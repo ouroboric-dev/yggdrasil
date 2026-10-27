@@ -162,8 +162,8 @@ type ModelServer struct {
 `SandboxSpec.Models *ModelServer`. `Validate` refuses a name that is not one DNS label
 (`^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$`, `gungnir.ValidModelHost`), a network that does not match
 `^[a-z0-9][a-z0-9_.-]{0,62}$` (`gungnir.ValidModelNetwork`), and a port outside 1 to 65535. The name is one label
-because the firewall resolves it through every resolver it has: a dotted name such as `x.example.com` would open a
-public host. `ParseModels` applies the same checks to `server.name` and `server.network`.
+because the firewall's resolver answers outside names too: a dotted name such as `x.example.com` would open a public
+host. `ParseModels` applies the same checks to `server.name` and `server.network`.
 
 ### 3.7 Gleipnir's sandbox
 

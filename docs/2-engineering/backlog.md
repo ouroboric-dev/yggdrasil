@@ -1813,14 +1813,14 @@ Source of items B-221 to B-223: LM-T07's review, the review of gleipnir#32 and t
   `output_refused` ("not a valid ygg.review/v1"), and the repair got a valid answer in 1-3 turns. OpenRouter's copy
   took p90 17 turns.
 - **Fix:** [gungnir#34](https://github.com/ouroboric-dev/gungnir/pull/34) (the failure kind `turn-limit`),
-  [gleipnir#31](https://github.com/ouroboric-dev/gleipnir/pull/31) (both adapters report a session at its turn cap as `turn-limit`, with its last
-  text as its notes), [jormungandr#13](https://github.com/ouroboric-dev/jormungandr/pull/13) (`TurnBudget`, the budget line),
-  [gungnir#36](https://github.com/ouroboric-dev/gungnir/pull/36) (the run record's `harness.turn_limited`) and
-  [odin#TURNCAP](https://github.com/ouroboric-dev/odin/pull/TURNCAP). The `output_refused` line names the cap; the repair is told the earlier
-  session ran out of turns and gets its notes as data; a session of a node with `max_turns` is told the turn cap it
-  is given (its `max_turns`, bounded by what the run's caps still allow); `ygg metrics` counts turn-limit refusals
-  apart. Change: [turn cap](changes/2026-10-27-turn-cap/proposal.md). The cap's value is not revisited: the reviewer
-  bench run costs money and waits for the founder (B-223).
+  [gleipnir#31](https://github.com/ouroboric-dev/gleipnir/pull/31) (both adapters report a session at its turn cap as
+  `turn-limit`, with its last text as its notes), [jormungandr#13](https://github.com/ouroboric-dev/jormungandr/pull/13)
+  (`TurnBudget`, the budget line), [gungnir#36](https://github.com/ouroboric-dev/gungnir/pull/36) (the run record's
+  `harness.turn_limited`) and [odin#51](https://github.com/ouroboric-dev/odin/pull/51). The `output_refused` line names
+  the cap; the repair is told the earlier session ran out of turns and gets its notes as data; a session of a node with
+  `max_turns` is told the turn cap it is given (its `max_turns`, bounded by what the run's caps still allow);
+  `ygg metrics` counts turn-limit refusals apart. Change: [turn cap](changes/2026-10-27-turn-cap/proposal.md). The cap's
+  value is not revisited: the reviewer bench run costs money and waits for the founder (B-223).
 - **Status:** done, except the cap's value, which waits for the bench run (B-223).
 - **Fixed:** 2026-10-28.
 
@@ -1831,13 +1831,13 @@ Source of items B-221 to B-223: LM-T07's review, the review of gleipnir#32 and t
   only because aardvark-dns forwards outside names on an internal network. If a later netavark stops doing that,
   refreshes fail closed ("keeping the earlier addresses"). The same forwarding gives containers on an internal
   network a DNS-only channel out.
-- **Fix:** [gleipnir#33](https://github.com/ouroboric-dev/gleipnir/pull/33): `egress.sh` takes `ns_out`, the nameserver inside a connected
-  subnet of the interface that carries the lowest-metric default route, and asks it every name. It rewrites its
-  `resolv.conf` to name `ns_out` alone, allows DNS to `ns_out` alone, and refuses to open without it. One resolver,
-  not one per network: the probe (the change's T1) showed that every network's aardvark-dns answers the names of the
-  networks the asking container is on, so the default network's resolver answers the services and the model server
-  too. The red run reproduced the bug (6 of 6 DNS packets to the model network's resolver); the green one sends 6 of
-  6 to the default network's. Change: [firewall resolvers](changes/2026-10-27-firewall-resolvers/proposal.md). The
+- **Fix:** [gleipnir#33](https://github.com/ouroboric-dev/gleipnir/pull/33): `egress.sh` takes `ns_out`, the nameserver
+  inside a connected subnet of the interface that carries the lowest-metric default route, and asks it every name. It
+  rewrites its `resolv.conf` to name `ns_out` alone, allows DNS to `ns_out` alone, and refuses to open without it. One
+  resolver, not one per network: the probe (the change's T1) showed that every network's aardvark-dns answers the names
+  of the networks the asking container is on, so the default network's resolver answers the services and the model
+  server too. The red run reproduced the bug (6 of 6 DNS packets to the model network's resolver); the green one sends 6
+  of 6 to the default network's. Change: [firewall resolvers](changes/2026-10-27-firewall-resolvers/proposal.md). The
   DNS-only channel out stays B-216.
 - **Status:** done (proved: the real-engine model-network test, red then green).
 - **Fixed:** 2026-10-27.
@@ -1847,8 +1847,8 @@ Source of items B-221 to B-223: LM-T07's review, the review of gleipnir#32 and t
 - **Where:** `gungnir/schema/models.go` (`plainValue`).
 - **Problem:** the pinned llama.cpp parser treats quotes as plain characters, so the refusal is stricter than needed.
   It blocks a JSON value such as `chat-template-kwargs`.
-- **Fix:** [gungnir#35](https://github.com/ouroboric-dev/gungnir/pull/35): an `args` value may hold `"` and `'`; `#`, `;`, a line break, space
-  at either end and an empty value are still refused, and `file` still refuses quotes. Change:
+- **Fix:** [gungnir#35](https://github.com/ouroboric-dev/gungnir/pull/35): an `args` value may hold `"` and `'`; `#`,
+  `;`, a line break, space at either end and an empty value are still refused, and `file` still refuses quotes. Change:
   [local models changes](changes/2026-10-27-local-models-amendments/proposal.md).
 - **Status:** done.
 - **Fixed:** 2026-10-27.
@@ -1859,13 +1859,13 @@ Source of items B-221 to B-223: LM-T07's review, the review of gleipnir#32 and t
 - **Problem:** the image tag ignores `CUDA_ARCH`, so a build for another architecture reuses the tag; the gate has
   no cap on concurrent requests or body read time (32 MiB each); the container runs as root; the entrypoint sets its
   signal trap after starting both programs.
-- **Fix:** [gleipnir#32](https://github.com/ouroboric-dev/gleipnir/pull/32) and [odin#CUDAARCH](https://github.com/ouroboric-dev/odin/pull/CUDAARCH): the tag hashes the
-  CUDA architecture when it is not the default `89` (`ModelsImageFor`; `ygg models image --cuda-arch N` prints the
-  tag `ygg models build --cuda-arch N` builds); the gate passes at most 8 requests at once (503 for one more), reads
-  a body within 60 seconds of the headers (408), and closes the connection after every refusal; the entrypoint sets
-  its trap before it starts the two programs. Change:
-  [local models changes](changes/2026-10-27-local-models-amendments/proposal.md). The container still runs as root:
-  that is not fixed here, and is B-221.
+- **Fix:** [gleipnir#32](https://github.com/ouroboric-dev/gleipnir/pull/32) and
+  [odin#52](https://github.com/ouroboric-dev/odin/pull/52): the tag hashes the CUDA architecture when it is not the
+  default `89` (`ModelsImageFor`; `ygg models image --cuda-arch N` prints the tag `ygg models build --cuda-arch N`
+  builds); the gate passes at most 8 requests at once (503 for one more), reads a body within 60 seconds of the headers
+  (408), and closes the connection after every refusal; the entrypoint sets its trap before it starts the two programs.
+  Change: [local models changes](changes/2026-10-27-local-models-amendments/proposal.md). The container still runs as
+  root: that is not fixed here, and is B-221.
 - **Status:** done, except the root user (B-221).
 - **Fixed:** 2026-10-28.
 

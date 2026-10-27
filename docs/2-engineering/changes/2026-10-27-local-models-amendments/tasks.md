@@ -38,7 +38,7 @@ and the gate caps requests at once and the time to read a body.
 **Result:** built in [gungnir#35](https://github.com/ouroboric-dev/gungnir/pull/35) (quotes),
 [gleipnir#32](https://github.com/ouroboric-dev/gleipnir/pull/32) (the tag, as `ModelsImageFor(cudaArch)` beside
 `ModelsImage()`; the gate; the entrypoint's trap, set before it starts the two programs) and
-[odin#CUDAARCH](https://github.com/ouroboric-dev/odin/pull/CUDAARCH) (`ygg models image --cuda-arch`). The gate also
+[odin#52](https://github.com/ouroboric-dev/odin/pull/52) (`ygg models image --cuda-arch`). The gate also
 answers 500 when it cannot set or clear the body's read deadline, and closes the connection after every refusal;
 the spec's §3.5 says so. The model server still runs as root: backlog B-221. The folder stays here until v0's
 `system/` exists ([changes](../README.md)).

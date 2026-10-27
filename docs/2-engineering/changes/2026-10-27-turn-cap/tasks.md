@@ -46,7 +46,7 @@ its notes, and every session that hands back a contract is told its budget.
 [jormungandr#13](https://github.com/ouroboric-dev/jormungandr/pull/13) (the budget line, as its own function
 `TurnBudget`, which Odin adds after the answer section),
 [gungnir#36](https://github.com/ouroboric-dev/gungnir/pull/36) (the run record's `harness.turn_limited`) and
-[odin#TURNCAP](https://github.com/ouroboric-dev/odin/pull/TURNCAP) (the log line, the repair with the notes, the
+[odin#51](https://github.com/ouroboric-dev/odin/pull/51) (the log line, the repair with the notes, the
 budget line, `ygg metrics`). The budget line names the turn cap the session is given: the node's `max_turns`, bounded
 by what the run's caps still allow. Of T5, the fold into the v0 spec, B-207 and the pointers are done; the folder
 stays here until v0's `system/` exists ([changes](../README.md)). T5 stays open: the reviewer bench run is not done.

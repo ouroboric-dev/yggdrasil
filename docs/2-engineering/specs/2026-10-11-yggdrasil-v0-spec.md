@@ -610,9 +610,9 @@ ends as failed with the failure kind `token-limit`, and its usage counts against
 as a failed attempt; outside a loop the node fails. It is not an approval point. A tool that reports usage only at
 the end of a step stops after the step that crossed the limit.
 
-A session stopped by its turn cap (its node's `max_turns`, bounded by the turns the run's caps still allow) before
-it hands back a contract's output ends as failed with the failure kind `turn-limit` (§5). Its usage counts against
-the run's caps.
+A session stopped by its turn cap (its node's `max_turns`, or the turns the run's caps still allow when those are
+fewer or the node sets none) before it hands back a contract's output ends as failed with the failure kind
+`turn-limit` (§5). Its usage counts against the run's caps.
 
 ## 8. Routing (package in Odin; future module Ratatoskr)
 
@@ -931,8 +931,8 @@ holds:
 - the objective numbers by task, loop and graph: the metrics above, and for each task its estimated size against
   the lines it added (hand-written, tests and generated), its attempts, and its findings by source and severity,
   raised and closed;
-- the harness's health: the outputs refused and repaired by role and model, the `blocked` answers, the notes, and
-  the open questions left to the spec;
+- the harness's health: the outputs refused and repaired by role and model and, of the refused, those at their turn
+  cap (`turn_limited`), the `blocked` answers, the notes, and the open questions left to the spec;
 - the retrospective and the operator's judgements.
 
 Odin MUST write `record.json` whenever a run ends (done, failed or stopped), and before the retrospective runs.
