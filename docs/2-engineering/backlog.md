@@ -1709,37 +1709,6 @@ their task and whole-branch reviews and from proof run 1 (`20261025-113131-8e9cb
 model from T012. Pinned to `gungnir` `5935d57`, `gleipnir` `d1a5eb7`, `odin` `abf44b9`, `voluspa` `fc84ff0` and
 `ouroboric` `bfeae79`.
 
-### B-207: a reviewer at its turn cap is logged as an invalid answer
-
-- **Where:** `voluspa/software/graph.yaml` (the loop reviewers' `max_turns: 20`); the reviewer prompts; Odin's
-  repair of an `output_refused` session.
-- **Problem:** at medium effort the local reviewer used exactly 20 turns three times in run 1 (T013 quality, T014
-  simplicity, T014 quality), still reading files, and never called `ygg_submit`. Odin logged each as
-  `output_refused` ("not a valid ygg.review/v1"), and the repair got a valid answer in 1-3 turns. OpenRouter's copy
-  took p90 17 turns.
-- **Fix:** tell the reviewer its turn budget and to submit before it ends, or keep the last turn for the submit; log
-  "turn cap reached" instead of an invalid answer; then revisit the cap with the bench.
-- **Status:** proved (run 1 transcripts, 2026-10-26).
-
-### B-209: the firewall takes the first nameserver as its resolver
-
-- **Where:** `gleipnir/sandbox/assets/egress.sh` (`ns=` from the first `nameserver` line).
-- **Problem:** with the model network joined, the first nameserver is often the internal network's. Refreshes work
-  only because aardvark-dns forwards outside names on an internal network. If a later netavark stops doing that,
-  refreshes fail closed ("keeping the earlier addresses"). The same forwarding gives containers on an internal
-  network a DNS-only channel out.
-- **Fix:** take the resolver of the network that carries the default route, test first with the probe
-  `TestIntegrationModelNetwork` already runs.
-- **Status:** proved for today's behavior (LM-T06's integration test); the failure case is reasoned.
-
-### B-211: quotes are refused anywhere in a preset value
-
-- **Where:** `gungnir/schema/models.go` (`plainValue`).
-- **Problem:** the pinned llama.cpp parser treats quotes as plain characters, so the refusal is stricter than needed.
-  It blocks a JSON value such as `chat-template-kwargs`.
-- **Fix:** allow quotes inside a value; keep refusing `#`, `;`, line breaks and edge space.
-- **Status:** reasoned (checked against llama.cpp `4c3c581`'s `common/preset.cpp`).
-
 ### B-213: no runbook sets up the engine on a new machine
 
 - **Where:** `docs/3-using/operations/`.
@@ -1747,15 +1716,6 @@ model from T012. Pinned to `gungnir` `5935d57`, `gleipnir` `d1a5eb7`, `odin` `ab
   devcontainer CLI and the `XDG_RUNTIME_DIR` fix are set up by hand. The local models guide names this gap.
 - **Fix:** an install runbook, or a script beside `ygg-gpu.sh` that checks and sets them up.
 - **Status:** proved (each was hit on the founder's machine, 2026-10-25 to 27).
-
-### B-215: the model server image and gate have small gaps
-
-- **Where:** `gleipnir/sandbox/models.go`, `assets/modelgate/main.go`, `assets/models-entrypoint.sh`.
-- **Problem:** the image tag ignores `CUDA_ARCH`, so a build for another architecture reuses the tag; the gate has
-  no cap on concurrent requests or body read time (32 MiB each); the container runs as root; the entrypoint sets its
-  signal trap after starting both programs.
-- **Fix:** each in turn, with a test.
-- **Status:** reasoned (LM-T07's review).
 
 Source of item B-216: the change proposal for B-209 (`changes/2026-10-27-firewall-resolvers/`), pinned to
 `gleipnir` `d1a5eb7`.
@@ -1812,7 +1772,102 @@ Source of items B-218 to B-220: the reviews of gleipnir#28 and ouroboric#92, pin
 - **Fix:** say "not found".
 - **Status:** reasoned (the whole-branch review of ouroboric#92).
 
+Source of items B-221 to B-223: LM-T07's review, the review of gleipnir#32 and the turn-cap change's T5, pinned to
+`gleipnir` `cef721e`, `voluspa` `fc84ff0` and `ouroboric` `a2573b3`.
+
+### B-221: the model server's container runs as root
+
+- **Where:** `gleipnir/sandbox/assets/Containerfile.models` (no `USER`); `ouroboric/scripts/ygg-models.sh` (`start`).
+- **Problem:** the model server runs as root in its container. Under rootless Podman, root in the container is the
+  operator's user, and the container runs with `--cap-drop=ALL` and `no-new-privileges`, so the risk is small. Another
+  user may not read the weights or the GPU devices.
+- **Fix:** prove a non-root user on the real engine with the GPU (it needs a restart of the shared server), then set
+  it.
+- **Status:** reasoned (LM-T07's review; split from B-215).
+
+### B-222: the model gate has no idle timeout for keep-alive connections
+
+- **Where:** `gleipnir/sandbox/assets/modelgate/main.go` (the `http.Server` in `main`).
+- **Problem:** a keep-alive connection that finished a request stays open with no limit. Every refusal closes its
+  connection, so only successful requests leave one open.
+- **Fix:** set `IdleTimeout`, test first.
+- **Status:** reasoned (gleipnir#32's review).
+
+### B-223: the turn cap's value for the loop reviewers is not measured
+
+- **Where:** `voluspa/software/graph.yaml` (the loop reviewers' `max_turns: 20`).
+- **Problem:** B-207's change tells a session its turn budget and repairs a capped one with its notes, but the cap
+  itself is the old guess. Proof run 1's local reviewer used 20 to 22 turns against it.
+- **Fix:** run the reviewer bench (`ouroboric/scripts/ygg-reviewer-bench.sh`, `--dry-run` first; it costs money) on
+  the local model after the turn-cap change, and set the value from it, in a voluspa change.
+- **Status:** reasoned (the turn-cap proposal's T5).
+
 ## Done
+
+### B-207: a reviewer at its turn cap is logged as an invalid answer
+
+- **Where:** `voluspa/software/graph.yaml` (the loop reviewers' `max_turns: 20`); the reviewer prompts; Odin's
+  repair of an `output_refused` session.
+- **Problem:** at medium effort the local reviewer used exactly 20 turns three times in run 1 (T013 quality, T014
+  simplicity, T014 quality), still reading files, and never called `ygg_submit`. Odin logged each as
+  `output_refused` ("not a valid ygg.review/v1"), and the repair got a valid answer in 1-3 turns. OpenRouter's copy
+  took p90 17 turns.
+- **Fix:** [gungnir#34](https://github.com/ouroboric-dev/gungnir/pull/34) (the failure kind `turn-limit`),
+  [gleipnir#31](https://github.com/ouroboric-dev/gleipnir/pull/31) (both adapters report a session at its turn cap as `turn-limit`, with its last
+  text as its notes), [jormungandr#13](https://github.com/ouroboric-dev/jormungandr/pull/13) (`TurnBudget`, the budget line),
+  [gungnir#36](https://github.com/ouroboric-dev/gungnir/pull/36) (the run record's `harness.turn_limited`) and
+  [odin#TURNCAP](https://github.com/ouroboric-dev/odin/pull/TURNCAP). The `output_refused` line names the cap; the repair is told the earlier
+  session ran out of turns and gets its notes as data; a session of a node with `max_turns` is told the turn cap it
+  is given (its `max_turns`, bounded by what the run's caps still allow); `ygg metrics` counts turn-limit refusals
+  apart. Change: [turn cap](changes/2026-10-27-turn-cap/proposal.md). The cap's value is not revisited: the reviewer
+  bench run costs money and waits for the founder (B-223).
+- **Status:** done, except the cap's value, which waits for the bench run (B-223).
+- **Fixed:** 2026-10-28.
+
+### B-209: the firewall takes the first nameserver as its resolver
+
+- **Where:** `gleipnir/sandbox/assets/egress.sh` (`ns=` from the first `nameserver` line).
+- **Problem:** with the model network joined, the first nameserver is often the internal network's. Refreshes work
+  only because aardvark-dns forwards outside names on an internal network. If a later netavark stops doing that,
+  refreshes fail closed ("keeping the earlier addresses"). The same forwarding gives containers on an internal
+  network a DNS-only channel out.
+- **Fix:** [gleipnir#33](https://github.com/ouroboric-dev/gleipnir/pull/33): `egress.sh` takes `ns_out`, the nameserver inside a connected
+  subnet of the interface that carries the lowest-metric default route, and asks it every name. It rewrites its
+  `resolv.conf` to name `ns_out` alone, allows DNS to `ns_out` alone, and refuses to open without it. One resolver,
+  not one per network: the probe (the change's T1) showed that every network's aardvark-dns answers the names of the
+  networks the asking container is on, so the default network's resolver answers the services and the model server
+  too. The red run reproduced the bug (6 of 6 DNS packets to the model network's resolver); the green one sends 6 of
+  6 to the default network's. Change: [firewall resolvers](changes/2026-10-27-firewall-resolvers/proposal.md). The
+  DNS-only channel out stays B-216.
+- **Status:** done (proved: the real-engine model-network test, red then green).
+- **Fixed:** 2026-10-27.
+
+### B-211: quotes are refused anywhere in a preset value
+
+- **Where:** `gungnir/schema/models.go` (`plainValue`).
+- **Problem:** the pinned llama.cpp parser treats quotes as plain characters, so the refusal is stricter than needed.
+  It blocks a JSON value such as `chat-template-kwargs`.
+- **Fix:** [gungnir#35](https://github.com/ouroboric-dev/gungnir/pull/35): an `args` value may hold `"` and `'`; `#`, `;`, a line break, space
+  at either end and an empty value are still refused, and `file` still refuses quotes. Change:
+  [local models changes](changes/2026-10-27-local-models-amendments/proposal.md).
+- **Status:** done.
+- **Fixed:** 2026-10-27.
+
+### B-215: the model server image and gate have small gaps
+
+- **Where:** `gleipnir/sandbox/models.go`, `assets/modelgate/main.go`, `assets/models-entrypoint.sh`.
+- **Problem:** the image tag ignores `CUDA_ARCH`, so a build for another architecture reuses the tag; the gate has
+  no cap on concurrent requests or body read time (32 MiB each); the container runs as root; the entrypoint sets its
+  signal trap after starting both programs.
+- **Fix:** [gleipnir#32](https://github.com/ouroboric-dev/gleipnir/pull/32) and [odin#CUDAARCH](https://github.com/ouroboric-dev/odin/pull/CUDAARCH): the tag hashes the
+  CUDA architecture when it is not the default `89` (`ModelsImageFor`; `ygg models image --cuda-arch N` prints the
+  tag `ygg models build --cuda-arch N` builds); the gate passes at most 8 requests at once (503 for one more), reads
+  a body within 60 seconds of the headers (408), and closes the connection after every refusal; the entrypoint sets
+  its trap before it starts the two programs. Change:
+  [local models changes](changes/2026-10-27-local-models-amendments/proposal.md). The container still runs as root:
+  that is not fixed here, and is B-221.
+- **Status:** done, except the root user (B-221).
+- **Fixed:** 2026-10-28.
 
 ### B-206: `Down` fails for a sandbox with a running service container
 

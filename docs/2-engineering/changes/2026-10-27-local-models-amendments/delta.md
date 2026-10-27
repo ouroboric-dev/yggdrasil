@@ -1,6 +1,6 @@
 ---
 title: Delta for the local models changes
-status: draft
+status: implemented
 date: 2026-10-27
 related: [proposal.md, tasks.md, ../../specs/2026-10-25-local-models.md]
 style: spec
@@ -25,6 +25,11 @@ None.
 - §3.5, the answers. Was: "Otherwise it answers 403 (path or model), 413 (size), 400 (not JSON) or 503 (no allow
   file)." Becomes: "Otherwise it answers 403 (path or model), 413 (size), 400 (not JSON), 503 (no allow file, or 8
   requests already in flight) or 408 (a body not read within 60 seconds of the headers)."
+
+  **Result:** folded with one more answer, as built in
+  [gleipnir#32](https://github.com/ouroboric-dev/gleipnir/pull/32) and told to the founder there: 500 (the read
+  deadline cannot be set or cleared; net/http's HTTP/1 server always supports it, so the gate fails closed on a case
+  that does not happen in practice), and every refusal closes the connection.
 
 ## Removed
 
