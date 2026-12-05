@@ -14,8 +14,9 @@ merged. Test fixtures name only "Example Studio". Sizes: S is under 100 changed 
 finishes before UI-T10.
 
 ```text
-SM-T00 ──┬─ SM-T01 ── SM-T02 ── SM-T03 ── SM-T04 ─────┬── SM-T08 ── SM-T09
-         └─ SM-T05 ── SM-T06 ── SM-T07 ───────────────┘
+SM-T00 ──┬─ SM-T01 ── SM-T02 ── SM-T03 ── SM-T04 ──┬── SM-T08 ──┬── SM-T09
+         └─ SM-T05 ── SM-T06 ── SM-T07 ────────────┘            │
+                              SM-T04 ── SM-T10 ─────────────────┘
 ```
 
 - [ ] **SM-T00 Fold the delta.** Layer `yggdrasil`. Size S. Depends on: the founder's approval.
@@ -56,6 +57,13 @@ SM-T00 ──┬─ SM-T01 ── SM-T02 ── SM-T03 ── SM-T04 ───�
   - Test: `template_test.go`, `TestTheTemplateAsScaffoldedKeepsTheScreenModel`; `prompts_test.go`,
     `TestPromptNamesTheScreenModelOnlyForALeafThatHasIt`.
 
+- [ ] **SM-T10 The check in the product's CI.** Layer `midgard-react`. Size S. Depends on: SM-T04.
+  - Accept: `templates/web/.github/screen-model/check.mjs` is the same bytes as its source and finds the TypeScript
+    parser both in the image and in a leaf's packages; the job `test` of the template's CI runs it after the install;
+    the template as scaffolded passes it and the template's lint; a view that calls `fetch` fails it with the file and
+    line.
+  - Test: `template_test.go`, `TestTheProductsCIRunsTheBoundaryCheck`.
+
 ## The earlier designs
 
 - [ ] **SM-T05 The source.** Layer `gungnir`. Size S. Depends on: SM-T00.
@@ -81,7 +89,7 @@ SM-T00 ──┬─ SM-T01 ── SM-T02 ── SM-T03 ── SM-T04 ───�
 
 ## Together
 
-- [ ] **SM-T09 Pointers and a smoke.** Layers `ouroboric`, then `yggdrasil`. Size M. Depends on: SM-T08.
+- [ ] **SM-T09 Pointers and a smoke.** Layers `ouroboric`, then `yggdrasil`. Size M. Depends on: SM-T08, SM-T10.
   - Accept: a script in `ouroboric/scripts/` runs, with scripted agents on the real engine, two runs on one project of
     "Example Studio": the first creates the web leaf, which passes `boundaries`; a task whose view calls `fetch` fails
     that rung with the file and line; the second run's `ui-design` prompt holds the first design's screen and

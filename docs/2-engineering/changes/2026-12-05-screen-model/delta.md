@@ -60,6 +60,9 @@ style: spec
 - The screen type SHOULD be a union with one member for each state a person can see. A view MUST word each state. A
   view MUST hold a form's draft and hand it to an action of the screen type; the hook MUST check it and send it.
 - A view MUST NOT work out a rule of the business.
+- The template MUST hold the checker of the rung `boundaries` (§9.5) under `.github/screen-model/`, the same bytes as
+  its source, and the job `test` of the template's CI MUST run it after the install. In CI it parses with the
+  TypeScript that the leaf's lock file pins, at the version that the template pins.
 - The template MUST hold a working example screen in this shape, with a test of its view and of its hook, and MUST
   pass the boundary check as scaffolded.
 - The template MUST hold `screen-model.md` at the leaf's root: these rules, with a section "For reviewers". Its source

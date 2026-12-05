@@ -14,8 +14,8 @@ Every web leaf that `midgard-react` creates keeps its user interface apart from 
 adapters. Each screen has a **screen type**, a **hook** and a **view**, and a check that no leaf file or code comment
 can switch off fails a task whose imports cross the lines. The API behind the web app (its backend for the frontend)
 does not change. The same change shows the UI design stage the screens and components of the product's earlier
-designs. Both are built before the proof run UI-T10. Approving this proposal approves the defaults below; the open
-questions at the end can change them.
+designs. Both are built before the proof run UI-T10. The founder answered the open questions on 2026-12-05; the
+answers are at the end.
 
 It does **not** make the factory able to add features to an existing product. That is unproven, and in one respect
 missing: see [What a second run does today](#what-a-second-run-does-today).
@@ -45,6 +45,8 @@ missing: see [What a second run does today](#what-a-second-run-does-today).
   existing product already has.
 - **Decided 2026-12-05:** both are built before the proof run, which rebuilds an earlier prototype in full from the
   new template.
+- **Decided 2026-12-05:** the product's own CI runs the boundary check too, if that is low to medium work. It is low:
+  see [The check in the product's CI](#the-check-in-the-products-ci).
 
 ## The three parts of a screen
 
@@ -166,6 +168,17 @@ section of `screen-model.md`:
 
 Where the API lacks a rule that the web app needs, the web task cannot add it. The reviewer names it in `notes`.
 
+### The check in the product's CI
+
+The template holds a copy of the checker at `.github/screen-model/check.mjs`, the same bytes as the factory's, and the
+product's required check `test` runs it after the install. Every rung already refuses a task's change under
+`.github/`, so no factory run can edit it. In CI the checker parses with the TypeScript that the product's lock file
+pins, as the type check there does; in the factory it parses with the one baked in the image. This is one small task
+(SM-T10).
+
+Two limits. The product's people can change or remove the step, since the folder is theirs. And a product keeps the
+checker it was created with: a later change of the realm's rules does not reach it by itself.
+
 ## Existing leaves stay as they are
 
 `screen-model.md` at the leaf's root is also the mark that the leaf has this shape.
@@ -253,7 +266,7 @@ one folder, and a leaf says which shape it has by a protected file of its own.
 | --- | --- |
 | `gungnir` | the built-in input source `earlier_ui` |
 | `odin` | reads and merges the earlier designs; the section and its files; the list of what is kept, changed and replaced |
-| `midgard-react` | `devcontainer/screen-model/`, `web-boundaries.sh`, the rung in `pack.yaml`, the protected file, the template, the implementer's prompt |
+| `midgard-react` | `devcontainer/screen-model/`, `web-boundaries.sh`, the rung in `pack.yaml`, the protected file, the template and its CI, the implementer's prompt |
 | `voluspa` | `ui-design` declares `earlier_ui`; the prompts of `spec`, `ui-design`, `plan` and the quality reviewer |
 | `yggdrasil` | the v0 spec, backlog, pointers |
 | `ouroboric` | a smoke script with its test |
@@ -293,18 +306,20 @@ Two points need care. The reader of earlier designs reads only the fields it sho
 - Server-driven UI.
 - Showing the existing code, spec or API to `design`, `spec` or `plan`.
 - Migrating existing leaves.
-- Running the boundary check in a product's own CI.
+- Updating the checker of a product that already exists.
 - Screens or their states on `/styleguide`.
 
-## Open questions
+## Questions answered
 
-| ID | Question | Recommendation |
+The founder answered on 2026-12-05.
+
+| ID | Question | Answer |
 | --- | --- | --- |
-| Q1 | Is `devcontainer/screen-model/` the folder you meant, with the example, the prompt section and the reviewer section outside it? | yes. One folder that holds everything needs templates and prompts that a pack can compose, which is work for the second pattern |
-| Q2 | Are a view's packages an allow list or a block list? A new UI package, such as a date picker, needs a realm change under an allow list | allow list: it fails closed, and a block list never names every way to call a server. A task that needs another package answers `blocked` |
-| Q3 | Does the reviewer's guidance live in the leaf's `screen-model.md`, or in Voluspa's prompt? | in the leaf's protected file: the graph serves every realm, and a second pattern brings its own file. Voluspa only points at it |
-| Q4 | Do designs of runs that failed after the UI gate count as earlier designs? | yes, said as "approved, maybe not built". The project holds no durable record of which run finished (`.factory/` is not committed). A person who does not want one reverts its publication |
-| Q5 | Merge all publications, or ask each design to repeat the whole product so that the newest one is enough? | merge. Repeating every prototype costs output tokens and invites silent drift |
-| Q6 | Should a changed recipe of an existing component stop the run, beyond being listed at the UI gate? | no: the founder sees it at the gate and decides |
+| Q1 | Is `devcontainer/screen-model/` the folder meant, with the example, the prompt section and the reviewer section outside it? | yes. One folder that holds everything needs templates and prompts that a pack can compose, which is work for the second pattern |
+| Q2 | Are a view's packages an allow list or a block list? | allow list: it fails closed. A task that needs another package answers `blocked` |
+| Q3 | Where does the reviewer's guidance live? | in the leaf's protected `screen-model.md`; Voluspa only points at it |
+| Q4 | Do designs of runs that failed after the UI gate count as earlier designs? | yes, said as "approved, maybe not built". A person who does not want one reverts its publication |
+| Q5 | Merge all publications, or ask each design to repeat the whole product? | merge |
+| Q6 | Should a changed recipe of an existing component stop the run? | no: the founder sees it at the UI gate and decides |
 | Q7 | When is the missing sight of `design`, `spec` and `plan` into an existing product designed? | a change of its own after the proof run, before anyone relies on a feature run. SM-T00 files it |
-| Q8 | Should the product's CI run the boundary check, so that people's own changes are held to it too? | not now: it needs the checker copied into the product, where people may edit it. Decide with the second pattern |
+| Q8 | Should the product's CI run the boundary check? | yes, if low to medium work; it is low (SM-T10) |
