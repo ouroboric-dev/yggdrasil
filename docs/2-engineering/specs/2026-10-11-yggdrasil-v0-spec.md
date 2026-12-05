@@ -143,6 +143,9 @@ L1  project umbrella
 L2  leaf repos (e.g. api, web)
 ```
 
+A project whose graph takes a design input (§4.1) also holds it in `.factory/design/`, and each UI leaf holds a
+copy in `design/`.
+
 Deeper trees are allowed: an umbrella's child MAY be another umbrella. The engine MUST walk the tree
 recursively. The engine MUST NOT assume a fixed depth. v0 projects use L0→L1→L2. A test fixture with
 an extra umbrella level proves that deeper trees work. A new level SHOULD be added only when a subtree
@@ -210,6 +213,23 @@ A pointer move in an umbrella means "this child, at this SHA, passed this level'
    hash at start is hashed when it is first loaded.
 3. Bring up the sandboxes for each leaf (§6). Then start to walk the graph.
 
+**The design input.** A graph pack MAY declare that its runs need a design input; the `software` graph does. A
+design input is a folder in the shape of a company's identity: `tokens.json`, `tokens.css`, `fonts.css` and the
+font files, `logo/` and `reference/`, as the brand tools spec's token contract
+([§5.5](2026-10-26-brand-tools.md#55-the-token-contract)) and reference
+([§5.8](2026-10-26-brand-tools.md#58-the-reference)) define them.
+
+- The company's own repository is the source of a company's design system. A product holds a copy of one version
+  of it, and a newer version reaches the product only through a new run.
+- The operator names the folder with `ygg run --design DIR`. For a product with no company behind it, the operator
+  gives the same shape by hand, and the rest of the graph does not see a difference.
+- Odin MUST refuse a run of such a graph without a design input, or with one that fails the token contract's
+  validation, with a message that names what is missing. It MUST refuse before any agent session starts.
+- Odin MUST copy the design input into the project at `.factory/design/` and record its hash in the ledger. No
+  agent session MAY change that copy.
+- Each leaf of a UI realm (§9.4) MUST hold a committed copy at `design/`, which Odin writes, so the leaf builds and
+  releases by itself.
+
 ### 4.2 The web realm graph
 
 <!-- diagram: assets/diagrams/software-graph.mmd -->
@@ -219,8 +239,10 @@ A pointer move in an umbrella means "this child, at this SHA, passed this level'
 </picture>
 
 ```text
-design ─► [gate: design] ─► spec ─► conformance review ─► [gate: spec] ─► plan + reuse review ─► DoR check
-agent                       agent    agent (read-only)                    agent + Ponytail       exec
+design ─► [gate: design] ─► spec ─► conformance review ─► [gate: spec] ─► ui-design ─► [gate: ui]
+agent                       agent    agent (read-only)                    agent, UI realms only
+  ─► plan + reuse review ─► DoR check
+     agent + Ponytail       exec
   ─► init ─► [gate: plan] ─► for each ready task:
      agent+exec               implement ⇄ check ladder  (loop, max N)
                               └─► checkpoint ─► [gate: feature] ─► merge gate ─► [gate: merge]
@@ -262,6 +284,12 @@ The stages:
     deviations. Odin MUST check it before the conformance review. A spec that does not goes back to the spec stage
     once, with the ids it misses. An open question that no person answered stays allowed: the spec decides it and
     records the decision.
+- **ui-design** (agent, only when the spec names a leaf of a UI realm): from the spec and the design input (§4.1)
+  it writes `ui.md`: the screens, the flows between them, each screen's layout and the base components it uses, and
+  the product's own components as recipes from the same tokens (a recipe names, for each part and state, the tokens
+  it uses). It writes one static prototype page per screen, built only from the reference's `components.css` and the
+  new recipes, with sample content and no client data. The `ui` approval point (§7.1) follows. `plan` and the tasks
+  read `ui.md`, and a task that builds a screen names its prototype.
 - **plan + reuse review** (agent): returns the plan: its goal, decisions, risks and tasks. Each decision
   MUST carry its date, and Odin renders it as a `**Decided YYYY-MM-DD:** …` line. Odin renders `plan.md` and
   `tasks.md` in the canonical layout. A Ponytail reuse review flags new dependencies or abstractions where the
@@ -537,6 +565,7 @@ building within it is automatic.**
 | --- | --- | --- | --- | --- |
 | `design` | design doc ready | stop | stop | stop (default; explicit override only) |
 | `spec` | spec passed the design-conformance review | stop | auto; stop on deviation (option `spec: stop`) | auto; stop on deviation |
+| `ui` | UI design ready, before planning (UI realms) | stop | stop | stop (default; explicit override only) |
 | `plan` | tasks passed DoR, init done | stop | auto | auto |
 | `feature` | a task passed its loop | stop | auto | auto |
 | `merge` | feature branch → leaf `main`, after the merge gate | stop | auto | auto |
@@ -549,6 +578,16 @@ The hard approval points are `deploy-prod`, `store-submit`, `real-secrets-or-use
 rule broken or config tampered with), `shrink-guard` (§8.3), and `guardrail-change`.
 `guardrail-change` covers any change to approval points, modes, sandbox hardening, policies, ledger
 integrity or the escape-attempt suite. It is active from self-hosting stage 1 (§15.4).
+
+**The UI gate.** The product owner approves the product's screens and flows from their prototypes, in both modes,
+at phone, tablet and desktop widths, before planning starts. A UI change after the gate goes back through it.
+
+- A `ygg` command MUST serve the gate's review page on `127.0.0.1` only. The page follows the choice-page rules of
+  the brand tools spec ([§5.7](2026-10-26-brand-tools.md#57-the-choice-pages)): the choices and reasons are saved
+  where the run reads them, every option visibly changes the page, and the page reopens on the saved choice.
+- The page MUST save them as a decisions file (§7.2) in the run's gate folder, which `ygg approve` or `ygg reject`
+  reads. An owner on another device downloads the file and gives it to the operator.
+- The saved choices MUST reach `ui.md` before `plan`.
 
 ### 7.2 Mechanics
 
@@ -812,6 +851,22 @@ start Postgres and the S3 store from the task image, with their data under `/app
 with a message naming the part when a part does not start; and stop every part when it is stopped (readiness item
 RR-25).
 
+UI realms: a build realm whose leaf has a user interface MUST say so in its recipe (`leaf.ui: true` in
+`pack.yaml`); `midgard-react` does. Its leaves get the design input's copy (§4.1), and for them:
+
+- The template MUST generate its theme from the design input: the Tailwind theme and the shadcn/ui variables from
+  the token contract's properties (`tokens.css`, brand tools spec
+  [§5.5](2026-10-26-brand-tools.md#55-the-token-contract)), and the fonts from `fonts.css`, self-hosted. Nothing in
+  the template sets a colour, font, size, radius, shadow or duration of its own.
+- The template's base components (button, link, field, card, message, navigation, image, icon) MUST follow the
+  component recipes with the variants the design input names, with every state, in light and dark.
+- The template MUST ship a `/styleguide` route that renders every base component and every product component in
+  every state, in light and dark; it is built with the product and never linked from its navigation.
+- The implementer's prompt MUST point it at `ui.md`, the screen's prototype, the reference's screenshots and
+  `components.css`, and MUST say to build only from theme tokens and base components.
+
+Web only: a mobile realm, when there is one, reads the same design input and token contract.
+
 ### 9.5 The check ladder
 
 <!-- diagram: assets/diagrams/check-ladder.mmd -->
@@ -873,6 +928,20 @@ people.
    Odin MUST give each grading attempt a random key as the environment variable `YGG_SCORE_KEY`, a score line MUST carry
    it, and Odin MUST ignore a line that does not. A grade MUST fail, with no score written, when the stdout holds no
    score line with the key, or more than one. A grade that fails MUST NOT count as a score of 0.
+
+**UI checks**, for the leaves of a UI realm (§9.4):
+
+- **Design copy (per task):** a leaf whose `design/` differs from the hash the ledger records (§4.1) is a finding.
+- **Token use (per task):** the product's source sets no colour, font family, font size, radius, shadow or duration
+  outside the theme; a literal is a finding with its location.
+- **Accessibility (per task):** an automated accessibility check of each screen in both modes; a finding names the
+  rule and the element.
+- **Screens beside their prototypes (review):** each screen built in the task is captured in both modes and shown
+  beside its prototype to the spec-compliance and quality reviewers, who read images.
+- **Fidelity (merge gate):** a pinned headless browser renders the product's `/styleguide` and the reference's
+  component sheet, in both modes and at 390, 820 and 1280 pixels wide, and compares the computed styles of each base
+  component and state; any difference is a finding naming the component, the state, the property and both values.
+  This check answers readiness item RB-25 (Asgard v0 design §8).
 
 ### 9.6 Dependency policy (all realms)
 
@@ -1304,3 +1373,6 @@ Yggdrasil to publish their source. That would make the factory unusable for most
 | One set of instructions per run (2026-10-24, rulings R55, R56) | the sha256 of each prompt and skill recorded at run start, or at its first read for a realm's prompt or a skill loaded later (B-187); a session whose prompt changed since fails | hash the files when the record is written; allow a prompt fix mid-run |
 | Grade without a grader (2026-10-25, the founder; rulings R63, R65) | the grade node is skipped and logged when `factory.yaml` has no `grader`, and the run goes on; the `software` graph's last nodes are the grade, then the retrospective | refuse a factory with no grader; grade in a separate `ygg grade` step |
 | Inputs a prompt names (2026-10-25, the founder; rulings R66, R67) | a prompt backticks only its session's declared inputs, checked at run start, at `init` and in `ygg doctor` | check nothing, and learn of a missing input from a blocked session |
+| A product's design system (2026-12-05, the founder) | a copy of the company's identity: `.factory/design/` in the project and `design/` in each UI leaf, hashed in the ledger; a versioned dependency is later work (B-224) | the leaf's copy only; a submodule of the company's repository in the leaf; only the generated theme committed |
+| Which runs need a design input (2026-12-05, the founder) | the graph pack declares it, so the run is refused at start; a realm's pack marks its UI leaf | the realm only, refused after the spec names the leaves |
+| The UI gate's page (2026-12-05, the founder) | a local server that saves the choices as a decisions file | static files and a downloaded file; a hosted private preview (B-202) |

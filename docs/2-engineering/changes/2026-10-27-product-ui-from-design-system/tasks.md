@@ -1,6 +1,6 @@
 ---
 title: Tasks for a product's UI from its company's design system
-status: draft
+status: accepted
 date: 2026-10-27
 related: [proposal.md, delta.md]
 style: spec
@@ -24,24 +24,29 @@ UI-T00 ── UI-T01 ──┬─ UI-T02 ── UI-T03 ──┬─ UI-T04
 
 ## Yggdrasil
 
-- [ ] **UI-T00 Fold the delta and a fixture.** Once approved: amend the v0 spec (§4.1, §4.2, §7.1, §9.4, §9.5) with
+- [x] **UI-T00 Fold the delta and a fixture.** Once approved: amend the v0 spec (§4.1, §4.2, §7.1, §9.4, §9.5) with
       the delta. Add a fixture design input under `odin/internal/run/testdata/` (or the realm's `testdata/`): a full
       `tokens.json` to the token contract with two palettes, five type roles, foundations and component variants,
       a free font with its licence, a logo, and a `reference/` with `components.css`. Every later test reads it.
+      The fixtures are `midgard-react/testdata/design-input/` and `design-input-alt/`
+      ([midgard-react#24](https://github.com/ouroboric-dev/midgard-react/pull/24)), generated with the brand tools;
+      another repo's tests take a copy of what they read.
 
 ## Odin
 
 - [ ] **UI-T01 The design input.** `odin/internal/cli` (the run flag), `odin/internal/run` (start): `ygg run` takes
       `--design DIR`; Odin validates it against the token contract (required keys, hex colours, a font file and licence
-      per role, the reference present), copies it read-only into the project (fixed path, for example
-      `.factory/design/`), and writes its hash to the ledger. A graph whose realm declares a UI refuses to start
-      without one. Tests: a valid input is copied and hashed; a missing key, a missing font file and a missing input on
-      a UI realm are each refused with a message naming what is missing.
+      per role, `tokens.css`, `fonts.css`, the reference present), copies it into the project at `.factory/design/`,
+      writes its hash to the ledger, and commits the copy in each leaf of a UI realm at `design/`. A graph pack that
+      declares it needs a design input is refused at start without one. First a `gungnir` pull request: the pack
+      schema's two declarations (the graph pack's need, a recipe's `leaf.ui`), set in `voluspa/software` and
+      `midgard-react`. Tests: a valid input is copied and hashed; a missing key, a missing font file and a missing
+      input are each refused with a message naming what is missing.
 
 ## `midgard-react`
 
 - [ ] **UI-T02 The theme.** `templates/web/src/index.css`, `components.json`, the scaffold (`init.sh`): generate a
-      `theme.css` from the design input that maps the contract's tokens to Tailwind v4 `@theme` variables and the
+      `theme.css` from the leaf's `design/` that maps the contract's properties to Tailwind v4 `@theme` variables and the
       shadcn/ui CSS variables (`--background`, `--foreground`, `--primary`, `--primary-foreground`, `--card`,
       `--border`, `--ring`, `--radius`, …) in light and dark (`prefers-color-scheme` and `data-theme`), and
       `@font-face` for each role from the input's font files, served by the product. `baseColor: neutral` goes.
@@ -56,7 +61,8 @@ UI-T00 ── UI-T01 ──┬─ UI-T02 ── UI-T03 ──┬─ UI-T04
 - [ ] **UI-T04 The token-use check.** `devcontainer/checks/web-static.sh` or a new `web-tokens.sh` on the per-task
       rung: a literal colour (`#…`, `rgb(`, `hsl(`, named colours), font family, font size in px, radius, shadow or
       duration in `src/` outside `theme.css` is a finding with file and line; Tailwind arbitrary values (`[#…]`,
-      `[13px]`) count. Tests: one fixture source per kind of literal.
+      `[13px]`) count. The same rung refuses a `design/` that differs from the ledger's hash. Tests: one fixture source
+      per kind of literal, and a changed `design/`.
 - [ ] **UI-T05 The fidelity check.** A new `devcontainer/checks/web-fidelity.sh` on the merge-gate rung: a pinned
       headless browser (the one the e2e checks already use) opens the product's `/styleguide` and the design input's
       `reference/playground.html` component sheet, in light and dark at 390, 820 and 1280 px, reads the computed
@@ -83,8 +89,9 @@ UI-T00 ── UI-T01 ──┬─ UI-T02 ── UI-T03 ──┬─ UI-T04
       client gallery's spec writes one prototype per screen and a `ui.md` whose recipes use only contract tokens.
 - [ ] **UI-T07 The UI gate.** `odin/internal/gate` and the graph: an approval point after `ui-design`; its review
       page shows every prototype in both modes at three widths, under the choice-page rules (choices and reasons
-      saved where the agent reads them, every option visible, reopening on the saved choice); the saved choices go
-      back into `ui.md` before `plan`. Tests: the gate blocks until approved; a saved choice changes `ui.md`.
+      saved where the agent reads them, every option visible, reopening on the saved choice). A `ygg` command serves
+      the page on `127.0.0.1` and saves a decisions file in the run's gate folder; the saved choices go back into
+      `ui.md` before `plan`. Tests: the gate blocks until approved; a saved choice changes `ui.md`.
 - [ ] **UI-T10 A proof run.** The client gallery built for a company with a set design system (a fixture company, or
       a real one with its founder's consent); the founder compares the product with its prototypes, and the fidelity
       check passes. The run's report records the fidelity and accessibility findings.

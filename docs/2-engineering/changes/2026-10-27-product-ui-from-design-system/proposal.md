@@ -1,6 +1,6 @@
 ---
 title: A product's UI from its company's design system
-status: draft
+status: accepted
 date: 2026-10-27
 related: [delta.md, tasks.md, ../2026-10-27-asgard-design-system/proposal.md, ../../backlog.md]
 style: direction
@@ -48,6 +48,18 @@ missing is the way from there into a product the factory builds:
   (the product's `/styleguide` against the reference: the computed styles of each component and state must match, in
   both modes and at three widths); each screen's screenshot next to its prototype for the reviewers; accessibility
   in both modes.
+
+## Settled with the founder, 2026-12-05
+
+Before the first task, the founder settled what the proposal left open (the delta and the v0 spec hold the rules):
+
+- **Where the design input lives.** The company's own repository is the source. A product holds a copy of one version:
+  `.factory/design/` in the project and `design/` in each UI leaf. A real versioned dependency is later work
+  (backlog B-224).
+- **Which runs need it.** The graph pack declares it, so a run without one is refused at start; a realm's pack marks
+  its UI leaf.
+- **The UI gate's page.** A local server that saves the choices as a decisions file.
+- **Mobile.** This change is web only.
 
 ## Not in this change
 
