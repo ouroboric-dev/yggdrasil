@@ -83,7 +83,7 @@ their results with `brand.py contrast --json` and `brand.py fonts --json`, so ea
 
 | Tool | Version | Licence | Used for | Pinning |
 | --- | --- | --- | --- | --- |
-| Python | 3.10 or later | PSF-2.0 | every tool; the contrast check needs only the standard library | the CI's `setup-python` (3.11) |
+| Python | 3.12 or 3.13 for `brand.sh`'s tools; the company's checks also run on 3.11 | PSF-2.0 | every tool; the contrast check needs only the standard library | `brand.sh` takes 3.13, then 3.12 (the pinned `pyee` needs 3.12, VTracer crashes on 3.14); the company's `checks.yml` asks `setup-python` for 3.11 |
 | [VTracer](https://github.com/visioncortex/vtracer) (PyPI `vtracer`) | 0.6.15 (2026-03-23) | [MIT](https://github.com/visioncortex/vtracer/blob/0.6.15/LICENSE) | tracing | `requirements.txt`, exact version and `--hash` |
 | [Pillow](https://python-pillow.org) | 12.3.0 (2026-07-01) | MIT-CMU (PyPI metadata) | PNG reading, alpha cleanup, comparison, ICO and PNG export | same |
 | [fontTools](https://github.com/fonttools/fonttools) | 4.66.1 (2026-09-29) | MIT | font `name` and `OS/2` tables | same; also in the company's `checks.yml` |
