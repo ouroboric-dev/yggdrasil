@@ -1,6 +1,6 @@
 ---
 title: The firewall asks each name of the resolver that owns it
-status: draft
+status: implemented
 date: 2026-10-27
 related: [delta.md, tasks.md, ../../backlog.md, ../../specs/2026-10-25-local-models.md]
 style: spec
@@ -35,6 +35,13 @@ has not decided it. It changes a guardrail, the sandbox's egress firewall, so it
 2. **Container names go to the resolver of their network.** For each internal network the firewall is on, the
    nameserver inside its subnet answers the names of the containers on it: the services on `services`, the model
    server on its network. dnsmasq forwards each such name to that resolver.
+
+   **Result** ([gleipnir#33](https://github.com/ouroboric-dev/gleipnir/pull/33)): T1's clause applied, "item 2 of
+   the proposal shrinks to 'one resolver for all'". The probe showed that every network's resolver answers the names
+   of the networks the asking container is on, so `ns_out` answers the services and the model server too. dnsmasq
+   forwards the container names to `ns_out`; the script's own lookups ask `ns_out` alone, because it rewrites its
+   `resolv.conf` to name only `ns_out`, and refuses to start when it cannot; and the rules of item 4 allow DNS to
+   `ns_out` alone.
 3. **The script's own lookups ask the chosen resolver directly**, not through `/etc/resolv.conf`'s list, so a
    lookup never waits on a dropped query and never reaches a resolver the rules do not name.
 4. **The rules allow DNS to exactly those resolvers**: `ns_out`, and the resolver of each internal network the

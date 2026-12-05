@@ -97,8 +97,9 @@ models:
 - A path in `args` names the container's view, such as `/models/mtp.gguf`. The preset does not resolve a relative
   path.
 - A flag with no value is given as `"true"` or `"false"`. Keys are long option names: `ParseModels` refuses a key
-  that does not match `^[a-z][a-z0-9-]*$`, and an empty value. Values with `#`, `;`, quotes, a line break, or
-  space at either end are refused: the pinned parser would end, trim or split them.
+  that does not match `^[a-z][a-z0-9-]*$`, and an empty value. Values with `#`, `;`, a line break, or space at
+  either end are refused: the pinned parser would end or trim them. Quotes are plain characters to it, and are
+  allowed in `args` values.
 
 ### 3.3 The preset
 
@@ -113,7 +114,8 @@ the server's log when the container exits while starting.
 
 - The image is built by `ygg models build`. Its Containerfile builds `llama-server` from `ggml-org/llama.cpp` at
   commit `4c3c581` with `GGML_CUDA=ON` and `CMAKE_CUDA_ARCHITECTURES=89` (a build argument). The tag is a hash
-  of the Containerfile and the gate's source, like the sandbox images.
+  of the Containerfile, the entrypoint and the gate's source, and of the CUDA architecture when it is not the
+  default `89`. `ygg models image --cuda-arch N` prints the tag that `ygg models build --cuda-arch N` builds.
 - The container runs `llama-server --models-preset /etc/ygg-models/preset.ini --models-max 1 --host 0.0.0.0
   --port 8080`, and `ygg-modelgate -listen :<port> -upstream http://127.0.0.1:8080 -allow
   /etc/ygg-models/allowed`. When either process exits, the container exits.
@@ -141,8 +143,10 @@ The gate passes a request to `llama-server` only when all of these hold:
 3. `model` equals the trimmed content of the allow file.
 
 A request with a query string is refused (403): the router reads `?autoload=` from it. Otherwise it answers 403
-(path or model), 413 (size), 400 (not JSON) or 503 (no allow file). It streams the
-response as `llama-server` writes it.
+(path or model), 413 (size), 400 (not JSON), 503 (no allow file, or 8 requests already in flight), 408 (a body not
+read within 60 seconds of the headers) or 500 (the read deadline cannot be set or cleared: net/http's HTTP/1 server
+always supports it, so the gate fails closed on a case that does not happen in practice). Every refusal closes the
+connection. It streams the response as `llama-server` writes it.
 
 ### 3.6 `gungnir.SandboxSpec.Models`
 
@@ -158,8 +162,8 @@ type ModelServer struct {
 `SandboxSpec.Models *ModelServer`. `Validate` refuses a name that is not one DNS label
 (`^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$`, `gungnir.ValidModelHost`), a network that does not match
 `^[a-z0-9][a-z0-9_.-]{0,62}$` (`gungnir.ValidModelNetwork`), and a port outside 1 to 65535. The name is one label
-because the firewall resolves it through every resolver it has: a dotted name such as `x.example.com` would open a
-public host. `ParseModels` applies the same checks to `server.name` and `server.network`.
+because the firewall's resolver answers outside names too: a dotted name such as `x.example.com` would open a public
+host. `ParseModels` applies the same checks to `server.name` and `server.network`.
 
 ### 3.7 Gleipnir's sandbox
 
@@ -170,6 +174,13 @@ When `spec.Models` is set:
 - The firewall's services file gets the line `<Name> <Port>`, so the work container reaches the gate by name on
   that port and no other.
 - `Up` refuses the sandbox when `podman network inspect` does not say the network is internal.
+
+With or without `spec.Models`, the firewall MUST ask every name it resolves (the outside hosts, the services, the
+model server) of one resolver, `ns_out`: the nameserver of its `resolv.conf` inside a subnet connected to the
+interface that carries the lowest-metric default route. Its own lookups MUST go to `ns_out` alone: its `resolv.conf`
+names only `ns_out`. It MUST allow DNS to `ns_out` and to no other address. Without such a nameserver, or when it
+cannot rewrite its `resolv.conf`, it MUST NOT open: it exits before it sets any rule. One resolver serves every name
+because every network's resolver answers the names of the networks the asking container is on (§9, item 5).
 
 ### 3.8 The OpenCode adapter
 
@@ -313,7 +324,10 @@ LM-T01 checked these on the founder's engine and recorded them in the
 4. OpenCode, at the version gleipnir pins (1.18.32), uses `@ai-sdk/openai-compatible` in the sandbox without
    fetching it from npm (§3.8). **Confirmed.**
 5. A firewall sidecar that joins an external network resolves the server's name through the resolver of that
-   network (§3.7). **Confirmed**, also by LM-T06's integration test.
+   network (§3.7). **Confirmed**, also by LM-T06's integration test. The probe of the
+   [firewall resolvers change](../changes/2026-10-27-firewall-resolvers/proposal.md) found more: every network's
+   aardvark-dns answers the names of the networks the asking container is on, so the resolver of the default
+   network answers the server's name and the services' names too. §3.7's one resolver relies on it.
 
 ## 10. Deviations from the design doc
 

@@ -1,6 +1,6 @@
 ---
 title: A session that reaches its turn cap says so, and is told its budget
-status: draft
+status: implemented
 date: 2026-10-27
 related: [delta.md, tasks.md, ../../backlog.md, ../../specs/2026-10-11-yggdrasil-v0-spec.md]
 style: spec

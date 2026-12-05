@@ -1,6 +1,6 @@
 ---
 title: Three changes to the local models spec
-status: draft
+status: implemented
 date: 2026-10-27
 related: [delta.md, tasks.md, ../../backlog.md, ../../specs/2026-10-25-local-models.md]
 style: spec

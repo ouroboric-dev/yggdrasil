@@ -412,6 +412,15 @@ writes nothing; it never talks to Odin, the host or the network.
   or in one fence, and nothing else.
 - An output that does not validate MUST be asked for once more, in a new session given the errors. Then the node
   fails as an agent failure.
+- **Turn cap.** A session that reaches its turn cap (§7.4) without a valid `submit` call MUST end as failed with the
+  failure kind `turn-limit`, from every adapter, and its last text MUST be kept as its notes. Odin MUST treat it as
+  an output that does not validate, with the cause named in the ledger, and the session that asks once more MUST be
+  told the earlier session ran out of turns and be given its notes as data. `ygg metrics` counts these refusals in
+  the run record's `harness.turn_limited`, a subset of `refused` (§10.2).
+- A session of a node that sets `max_turns` MUST be told its turn budget: the turn cap the session is given (the
+  node's `max_turns`, bounded by what the run's caps still allow), N, in the line "You have N turns; each model step
+  is one. Hand back your answer before turn M: a session that runs out of turns hands back nothing.", where M is
+  N-2 and never below 1 (`jormungandr.TurnBudget`). A node without `max_turns` gets no line.
 - Every adapter MUST pass one contract suite, so swapping one adapter for another cannot change what Odin
   receives.
 
@@ -499,7 +508,8 @@ privacy: standard   # strict → only providers with no training and no retentio
 - **Mounts:** the sandbox MUST mount only the leaf working tree, plus its git directory read-only
   (§3.3). It MUST NOT mount the home directory, `~/.ssh`, `~/.aws` or the Podman socket.
 - **Egress:** the default MUST be deny. An allowlist opens only the model APIs and package registries
-  that the realm needs.
+  that the realm needs. The firewall's DNS MUST NOT depend on an internal network's resolver forwarding outside
+  names.
 - **Repo-level agent config:** managed settings MUST block repo hooks. They MUST allow exactly one MCP server,
   `ygg-submit` (§5), by its command. Sessions keep `--strict-mcp-config`, and Odin passes its own config only, so a
   leaf can add no server. A security test MUST prove it for each adapter. (Open item: whether `claude -p --bare`
@@ -599,6 +609,10 @@ A session of the node MUST be stopped when its tokens, input plus output and not
 ends as failed with the failure kind `token-limit`, and its usage counts against the run's caps. A loop treats it
 as a failed attempt; outside a loop the node fails. It is not an approval point. A tool that reports usage only at
 the end of a step stops after the step that crossed the limit.
+
+A session stopped by its turn cap (its node's `max_turns`, or the turns the run's caps still allow when those are
+fewer or the node sets none) before it hands back a contract's output ends as failed with the failure kind
+`turn-limit` (§5). Its usage counts against the run's caps.
 
 ## 8. Routing (package in Odin; future module Ratatoskr)
 
@@ -917,8 +931,8 @@ holds:
 - the objective numbers by task, loop and graph: the metrics above, and for each task its estimated size against
   the lines it added (hand-written, tests and generated), its attempts, and its findings by source and severity,
   raised and closed;
-- the harness's health: the outputs refused and repaired by role and model, the `blocked` answers, the notes, and
-  the open questions left to the spec;
+- the harness's health: the outputs refused and repaired by role and model and, of the refused, those at their turn
+  cap (`turn_limited`), the `blocked` answers, the notes, and the open questions left to the spec;
 - the retrospective and the operator's judgements.
 
 Odin MUST write `record.json` whenever a run ends (done, failed or stopped), and before the retrospective runs.
@@ -1062,7 +1076,8 @@ benchmarks/<task-id>/
 | --- | --- |
 | Transient (HTTP 429, network, CLI crash at start) | retry with backoff, up to 3 times; not a loop attempt |
 | Provider quota exhausted | pause the run, resumable, reason recorded |
-| Agent failure (non-zero exit, timeout, malformed output) | counts as a loop attempt |
+| Agent failure (non-zero exit, timeout, malformed output; a turn limit only when the repair reaches it too) | counts as a loop attempt |
+| Turn limit (a session at its turn cap with no valid output) | asked once more with the session's notes (§5); then an agent failure |
 | Check failure | output fed back into the loop |
 | Infra failure (sandbox won't start) | stop the run; no retry loop |
 | Policy violation | hard stop and quarantine: workspace kept for investigation, never auto-resumed |
