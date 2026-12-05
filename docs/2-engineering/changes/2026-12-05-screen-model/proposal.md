@@ -1,6 +1,6 @@
 ---
 title: Web screens are built as a screen type, a hook and a view
-status: draft
+status: accepted
 date: 2026-12-05
 related: [delta.md, tasks.md, ../2026-10-27-product-ui-from-design-system/proposal.md, ../../specs/2026-10-11-yggdrasil-v0-spec.md, ../../backlog.md]
 style: direction

@@ -1812,6 +1812,34 @@ Source of items B-221 to B-223: LM-T07's review, the review of gleipnir#32 and t
   by each product, and updated like any other dependency, with the UI checks run on the new version.
 - **Status:** reasoned (the founder, 2026-12-05, accepting the copy for now).
 
+Source of items B-225 and B-226: the screen model change
+([proposal](changes/2026-12-05-screen-model/proposal.md#what-a-second-run-does-today), SM-T00), read in `odin` at
+`8c5d59b`. Nothing was run.
+
+### B-225: `design`, `spec` and `plan` do not see the product that exists
+
+- **Where:** `voluspa/software/graph.yaml` (the inputs of `design`, `spec` and `plan`); `odin/internal/run`.
+- **Problem:** no planning node reads the existing code, an earlier spec or the existing API: the graph gives
+  `design` the brief and the decisions, `spec` the design, and `plan` the new documents. So a second spec is written as
+  if the product were new, unless the brief says otherwise. A task's contract is written without sight of the routes
+  that exist, and the web implementer is told to copy it exactly into the leaf; both contract rungs list breaking
+  changes without failing on them. The screen model change closes the gap for `ui-design` only (`earlier_ui`).
+- **Fix:** a change proposal of its own, after the proof run UI-T10 and before anyone relies on a run that adds a
+  feature to a product (the founder, 2026-12-05). SM-T09's smoke adds here what its second run shows.
+- **Status:** reasoned (the code and the graph, read).
+
+### B-226: a second run of the `software` graph on one project is unproven
+
+- **Where:** `odin/internal/run` (`tree_test.go` runs a second time on the toy graph only; `publication`,
+  `writeFeatures`, `publishUI`, `copyDocument`, `copyDesign`).
+- **Problem:** no test was found that runs the `software` graph twice on one project. By the code, a second run writes
+  over `docs/leaves.yaml` and `.factory/features.json`; a UI design with the same date and slug writes over the earlier
+  folder, and its extra pages stay. A different design input replaces each UI leaf's `design/`, and no test of that
+  across two runs was found.
+- **Fix:** a test, with scripted agents, that runs the `software` graph twice on one project and states what the
+  second run keeps, replaces and refuses; fix what it shows. SM-T09's smoke is a first run of it.
+- **Status:** reasoned (the code, read).
+
 ## Done
 
 ### B-207: a reviewer at its turn cap is logged as an invalid answer
