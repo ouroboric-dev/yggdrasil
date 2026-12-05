@@ -1,6 +1,6 @@
 ---
 title: Tasks for the screen model and the earlier designs
-status: draft
+status: accepted
 date: 2026-12-05
 related: [proposal.md, delta.md, ../2026-10-27-product-ui-from-design-system/tasks.md]
 style: spec
@@ -19,11 +19,12 @@ SM-T00 ──┬─ SM-T01 ── SM-T02 ── SM-T03 ── SM-T04 ──┬�
                               SM-T04 ── SM-T10 ─────────────────┘
 ```
 
-- [ ] **SM-T00 Fold the delta.** Layer `yggdrasil`. Size S. Depends on: the founder's approval.
+- [x] **SM-T00 Fold the delta.** Layer `yggdrasil`. Size S. Depends on: the founder's approval.
   - Accept: the v0 spec holds the delta with the founder's answers; the backlog gets, under the next free ids, the
     missing sight of `design`, `spec` and `plan` into an existing product (proposal, "What a second run does today")
     and the unproven second run of the `software` graph; UI-T10 of the product UI change names SM-T09 as a dependency.
   - Test: the repository's pre-commit passes on the changed files (documents only).
+  - Done: the backlog items are B-225 (the missing sight) and B-226 (the second run).
 
 ## The screen model (`midgard-react`)
 

@@ -94,4 +94,5 @@ UI-T00 ── UI-T01 ──┬─ UI-T02 ── UI-T03 ──┬─ UI-T04
       `ui.md` before `plan`. Tests: the gate blocks until approved; a saved choice changes `ui.md`.
 - [ ] **UI-T10 A proof run.** The client gallery built for a company with a set design system (a fixture company, or
       a real one with its founder's consent); the founder compares the product with its prototypes, and the fidelity
-      check passes. The run's report records the fidelity and accessibility findings.
+      check passes. The run's report records the fidelity and accessibility findings. Depends also on SM-T09 of the
+      [screen model change](../2026-12-05-screen-model/tasks.md): every task of that change finishes before this run.

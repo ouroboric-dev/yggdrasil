@@ -1,6 +1,6 @@
 ---
 title: Delta for the screen model and the earlier designs
-status: draft
+status: accepted
 date: 2026-12-05
 related: [proposal.md, tasks.md, ../../specs/2026-10-11-yggdrasil-v0-spec.md, ../2026-10-27-product-ui-from-design-system/delta.md]
 style: spec
@@ -42,7 +42,8 @@ style: spec
   MUST be written `#existing-<id>`.
 - When there are earlier designs, the UI gate's page, `ui.md` and the `ui-design` input of later sessions MUST list the
   components whose recipe equals the earlier one, the components whose recipe differs, and the screens that replace an
-  earlier screen.
+  earlier screen. A changed recipe MUST NOT stop the run by itself: the product owner sees it at the UI gate and
+  decides.
 - **plan** MUST NOT make a task only to build a component that the list gives as unchanged; the first task that uses
   it MUST say to use the leaf's component, and to build it from the recipe only when the leaf lacks it.
 
@@ -101,7 +102,8 @@ style: spec
 - Nothing but a test MAY import a test.
 - A screen MUST NOT import from another screen.
 - The presentation list is `react`, `react-dom`, `@radix-ui/*`, `class-variance-authority`, `clsx`, `tailwind-merge`,
-  and from `@tanstack/react-router` only `Link` and its types.
+  and from `@tanstack/react-router` only `Link` and its types. It is an allow list: a package it does not name is
+  refused, and a task that needs one answers `blocked`.
 - A screen type MUST hold only type declarations and type imports and exports.
 - A hook file and a file of `data/` MUST be `.ts`, and MUST NOT import `react-dom` or `createElement`.
 - In a screen type, a view, a component, `lib` and wiring, these are findings: `fetch`, `XMLHttpRequest`, `WebSocket`,

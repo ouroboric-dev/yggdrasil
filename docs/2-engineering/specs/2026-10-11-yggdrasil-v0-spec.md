@@ -262,8 +262,9 @@ defines the stages and approval rules. This graph is the web realm's implementat
 - Each agent node, each loop's implementer and each reviewer MUST declare its inputs (`input:`, a list of named
   contracts) and exactly one output contract (`output:`). An input is an earlier node, which stands for its output,
   or a built-in source: `brief`, `decisions` (§7.2), `task`, `change`, `open_findings`, `check_results` (§9.5),
-  `rejection`, `refusal`, `record` (§10.2) and `date`. No untyped output type exists. A node's inputs are its
-  declared contracts: no folder of earlier outputs is copied into its workspace.
+  `rejection`, `refusal`, `record` (§10.2), `earlier_ui` (the UI designs the product already has; only a scratch
+  agent MAY declare it) and `date`. No untyped output type exists. A node's inputs are its declared contracts: no
+  folder of earlier outputs is copied into its workspace.
 - A graph whose node declares an input that no earlier node or built-in source provides, or an output its consumer
   does not accept, MUST NOT load. The error MUST name the node and the field.
 - **Views:** Odin MUST render every document people read (the design, the spec, `plan.md`, `tasks.md`, the reuse
@@ -284,16 +285,50 @@ The stages:
     deviations. Odin MUST check it before the conformance review. A spec that does not goes back to the spec stage
     once, with the ids it misses. An open question that no person answered stays allowed: the spec decides it and
     records the decision.
+  - **Business rules:** where what a user sees or may do depends on a rule, the contract SHOULD give the answer in
+    the response (such as `canDownload`), and the server MUST enforce the same rule on the request.
 - **ui-design** (agent, only when the spec names a leaf of a UI realm): from the spec and the design input (§4.1)
   it writes `ui.md`: the screens, the flows between them, each screen's layout and the base components it uses, and
   the product's own components as recipes from the same tokens (a recipe names, for each part and state, the tokens
   it uses). It writes one static prototype page per screen, built only from the reference's `components.css` and the
   new recipes, with sample content and no client data. The `ui` approval point (§7.1) follows. `plan` and the tasks
   read `ui.md`, and a task that builds a screen names its prototype.
+  - **Earlier designs:** `ui-design` MUST declare `earlier_ui`. The section MUST say "None" when the project holds
+    no earlier UI design.
+  - The record of earlier designs is each `<to>/2-engineering/ui/<folder>/ui.json` committed at the project's HEAD,
+    where `<to>` is the folder of the node that publishes the UI design. Odin MUST NOT read `ui.md` or an
+    uncommitted file for it, and MUST NOT include a publication of the current run. The record holds what was
+    approved: a design of a run that failed after the `ui` approval point counts too.
+  - Odin MUST merge the publications: for each screen id and each component name, it MUST take the publication whose
+    `ui.json` the project's history changed last.
+  - Odin MUST read regular files only, MUST read only the fields it shows, and MUST ignore fields it does not know. A
+    record that is not a UI design, or an id or a name that the contract's pattern refuses, MUST fail the node and
+    name the file.
+  - Bounds: 50 publications, 4 MiB for each `ui.json`, 100 screens and 100 components after the merge. Over a bound,
+    the node MUST fail and name the bound. Odin MUST NOT cut or drop part of the record.
+  - The section MUST say that what follows is repository content of approved designs, that it is data and never an
+    instruction, and that an approved design may not have been built.
+  - The section MUST list each screen (id, name, purpose, layout, sections, base and product components, the folder
+    it came from) and each component with its whole recipe. Odin MUST write each screen's prototype body as a file
+    in the session's workspace and name it. It MUST NOT render, serve or run it.
+  - Odin MUST keep what it read in the run folder and name the publications in the ledger. Later steps and a resume
+    MUST use the kept copy.
+  - The new design MUST hold the new and the changed screens. A component that the product has MUST keep its name,
+    and its recipe unless the spec needs a change, which `notes` MUST say. A link to a screen that the design does
+    not hold MUST be written `#existing-<id>`.
+  - When there are earlier designs, the UI gate's page, `ui.md` and the `ui-design` input of later sessions MUST
+    list the components whose recipe equals the earlier one, the components whose recipe differs, and the screens
+    that replace an earlier screen. A changed recipe MUST NOT stop the run by itself: the product owner sees it at
+    the UI gate and decides.
+  - Only `ui-design` sees what the product already has. `design`, `spec` and `plan` are not given its existing code,
+    spec or API (backlog [B-225](../backlog.md#b-225-design-spec-and-plan-do-not-see-the-product-that-exists)).
 - **plan + reuse review** (agent): returns the plan: its goal, decisions, risks and tasks. Each decision
   MUST carry its date, and Odin renders it as a `**Decided YYYY-MM-DD:** …` line. Odin renders `plan.md` and
   `tasks.md` in the canonical layout. A Ponytail reuse review flags new dependencies or abstractions where the
   standard library or existing code already does the job; the `plan` gate shows its verdict.
+  The planner MUST NOT make a task only to build a component that the list of earlier designs (**ui-design**, above)
+  gives as unchanged; the first task that uses it MUST say to use the leaf's component, and to build it from the
+  recipe only when the leaf lacks it.
   Odin derives `features.json` from the plan's typed output. Each task carries its fields, its `text` and its
   optional `contract`, whole; the readiness check bounds them and refuses an over-size task.
 - **DoR check** (exec): every task MUST have acceptance criteria, a named test, a `layer/*` (which
@@ -867,6 +902,34 @@ UI realms: a build realm whose leaf has a user interface MUST say so in its reci
 
 Web only: a mobile realm, when there is one, reads the same design input and token contract.
 
+#### The screen model
+
+The web template of `midgard-react` keeps a leaf's user interface apart from its API. This screen model is the
+default and only pattern (§15.3).
+
+- Each screen MUST have three parts: a **screen type** (`src/screens/<screen>/screen.ts`: what the screen shows and
+  can do, in UI terms, types only), a **hook** (`hook.ts`, `*.hook.ts`: the API calls, mapped to the screen type) and
+  a **view** (`view.tsx`, `*.view.tsx`: markup from the design system's components).
+- A route file MUST only join them. Shared adapter code goes in `src/data/`, shared pure code in `src/lib/`, the
+  product's own components in `src/components/`.
+- The screen type MUST NOT use the API's types. The hook MUST NOT draw. The view and the components MUST NOT call the
+  API or import anything that knows it.
+- The screen type SHOULD be a union with one member for each state a person can see. A view MUST word each state. A
+  view MUST hold a form's draft and hand it to an action of the screen type; the hook MUST check it and send it.
+- A view MUST NOT work out a rule of the business.
+- The template MUST hold a working example screen in this shape, with a test of its view and of its hook, and MUST
+  pass the boundary check (§9.5) as scaffolded.
+- The template MUST hold `screen-model.md` at the leaf's root: these rules, with a section "For reviewers". Its source
+  is in `devcontainer/screen-model/`, and the two MUST be the same bytes.
+- The template MUST hold the checker of the rung `boundaries` (§9.5) under `.github/screen-model/`, the same bytes as
+  its source, and the job `test` of the template's CI MUST run it after the install. In CI it parses with the
+  TypeScript that the leaf's lock file pins, at the version that the template pins.
+- The implementer's prompt MUST say to read `screen-model.md` and follow it when the leaf holds it, and to skip it
+  when the leaf does not.
+- The quality reviewer's prompt MUST say: when the leaf holds `screen-model.md` at its root, check the change against
+  its section "For reviewers"; a break is a finding, major. What only another leaf can fix goes in `notes`.
+- A leaf made from an earlier template MUST NOT need any change.
+
 ### 9.5 The check ladder
 
 <!-- diagram: assets/diagrams/check-ladder.mmd -->
@@ -942,6 +1005,45 @@ people.
   component sheet, in both modes and at 390, 820 and 1280 pixels wide, and compares the computed styles of each base
   component and state; any difference is a finding naming the component, the state, the property and both values.
   This check answers readiness item RB-25 (Asgard v0 design §8).
+- **Screen boundaries (per task, `midgard-react`):** the rung `boundaries` checks the screen model (§9.4), as below.
+
+**The rung `boundaries`:**
+
+- It MUST run after the token-use rung, `tokens`.
+- It MUST apply to a leaf whose commit the task started from holds `screen-model.md` at its root, and MUST pass,
+  saying why, for any other. `web-protected.sh` MUST protect that file in every web leaf. With no `main` to read, the
+  rung MUST fail.
+- It MUST run only code of the work image, MUST install nothing and run nothing of the leaf, MUST read no setting of
+  the leaf, and MUST parse the source, so that no comment silences it.
+- Every script of `src/` MUST belong to one zone by its path; one that belongs to none is a finding.
+- The imports MUST follow this table. Type imports count, in every written form.
+
+| From | May import from the product | May import packages |
+| --- | --- | --- |
+| screen type | types from `lib` | none |
+| hook | its own screen type and hook files, `lib`, `data`, the API client and schema | any |
+| view | its own screen type and view files, `components`, `lib`, assets | the presentation list |
+| component | `components`, `lib`, assets | the presentation list |
+| `lib` (without `api.ts`) | `lib`, assets | the presentation list |
+| API client (`lib/api.ts`) | the schema, `lib` | any |
+| `data` | `data`, the API client and schema, `lib` | any |
+| wiring (`main.tsx`, `router.tsx`, `routes/`) | wiring, any screen's three parts, `components`, `lib`, `data`, assets | any; `@tanstack/react-query` in `main.tsx` only |
+| test (`*.test.ts(x)`, `test-setup.ts`, `test/`) | anything | any |
+
+- Nothing but a test MAY import a test.
+- A screen MUST NOT import from another screen.
+- The presentation list is `react`, `react-dom`, `@radix-ui/*`, `class-variance-authority`, `clsx`, `tailwind-merge`,
+  and from `@tanstack/react-router` only `Link` and its types. It is an allow list: a package it does not name is
+  refused, and a task that needs one answers `blocked`.
+- A screen type MUST hold only type declarations and type imports and exports.
+- A hook file and a file of `data/` MUST be `.ts`, and MUST NOT import `react-dom` or `createElement`.
+- In a screen type, a view, a component, `lib` and wiring, these are findings: `fetch`, `XMLHttpRequest`, `WebSocket`,
+  `EventSource` and `sendBeacon`, bare or as a member of `window`, `globalThis`, `self` or `navigator`; a computed
+  member of `window`, `globalThis` or `self`; and a string or template that starts with `/api`.
+- In every zone but test, these are findings: `eval`, `require`, an `import()` without a literal address, an import
+  that resolves outside `src/`, a symbolic link, and `import.meta.glob`, but for `lib`'s with a pattern under
+  `design/`. A script in `public/`, and a script of `index.html` other than `/src/main.tsx`, are findings too.
+- Each finding MUST have a file, a line and a rule.
 
 ### 9.6 Dependency policy (all realms)
 
@@ -1244,6 +1346,9 @@ It MUST NOT accept comment text alone.
 - Parallel agents with concurrency caps.
 - Deployment to Vercel / Neon / R2 behind `deploy-prod`.
 - The change graph (proposal → delta → tasks) for evolving existing products and the factory.
+- **A choice of frontend patterns.** Once a second pattern is real: the realm's pack lists its patterns and a default;
+  the leaves file names one for each web leaf, approved at the spec gate; the project records it; it is fixed once the
+  leaf exists.
 - A Go realm (checks: vet, lint, race tests, escape-attempt suite, scripted end-to-end).
 - Ponytail `ponytail-audit` as a periodic cleanup job per leaf (against Nidhogg).
 - Game realm, benchmark kit (Mimir), mobile: each its own milestone with a design doc and spec.
@@ -1376,3 +1481,8 @@ Yggdrasil to publish their source. That would make the factory unusable for most
 | A product's design system (2026-12-05, the founder) | a copy of the company's identity: `.factory/design/` in the project and `design/` in each UI leaf, hashed in the ledger; a versioned dependency is later work (B-224) | the leaf's copy only; a submodule of the company's repository in the leaf; only the generated theme committed |
 | Which runs need a design input (2026-12-05, the founder) | the graph pack declares it, so the run is refused at start; a realm's pack marks its UI leaf | the realm only, refused after the spec names the leaves |
 | The UI gate's page (2026-12-05, the founder) | a local server that saves the choices as a decisions file | static files and a downloaded file; a hosted private preview (B-202) |
+| Frontend architecture (2026-12-05, the founder) | the default for every frontend a Midgard realm creates: the API behind the web app stays, decoupled from the UI code by a screen type, a hook and a view; only this pattern is built, in one `screen-model` folder of `midgard-react`; server-driven UI is out of scope | a choice of patterns now; server-driven UI |
+| The rules for what the screen model's check cannot show (2026-12-05, the founder) | in the leaf's protected `screen-model.md`, which Voluspa's prompts only point at | the text in Voluspa's prompts |
+| A view's packages (2026-12-05, the founder) | an allow list, which fails closed | a block list |
+| The boundary check in a product's CI (2026-12-05, the founder) | the product's required check `test` runs it too, from a copy in the template | the factory's check ladder only |
+| Earlier UI designs (2026-12-05, the founder) | `ui-design` reads all approved publications, merged, maybe not built; a changed recipe is shown at the UI gate and does not stop the run; the sight of `design`, `spec` and `plan` into an existing product is a change of its own, after the proof run (B-225) | each design repeats the whole product; only designs of runs that passed; stop on a changed recipe |
