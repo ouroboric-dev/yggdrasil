@@ -1840,6 +1840,24 @@ Source of items B-225 and B-226: the screen model change
   second run keeps, replaces and refuses; fix what it shows. SM-T09's smoke is a first run of it.
 - **Status:** reasoned (the code, read).
 
+Source of item B-227: the reviewer screenshots change
+([proposal](changes/2026-12-05-reviewer-screenshots/proposal.md#which-models-read-images), RS-T00), checked on
+2026-12-05 against the versions that `gleipnir` pins. No session was run.
+
+### B-227: a local model cannot review screens, because it gets no images
+
+- **Where:** `gleipnir/opencode` (`ConfigJSON`, the configuration of a `local/<name>` model); the example model list
+  and the model server (change [local models](plans/2026-10-25-local-models/plan.md)).
+- **Problem:** the local configuration declares no input modalities, and OpenCode then replaces an image with the text
+  "this model does not support image input" (read in OpenCode 1.18.32's bundled code). The example model list loads no
+  projector file (`mmproj`). So a UI product's spec-compliance and quality reviewers, which get pictures of the screens
+  (v0 spec §5, §9.5), cannot be local models.
+- **Fix:** a change of its own, after the reviewer screenshots change (the founder, 2026-12-05: local images later):
+  the example list loads the projector (the example's Hugging Face repository holds `mmproj-F16.gguf`, 928 MB), a
+  `local/` role with `images: true` declares image input, and a session proves that an attached picture reaches the
+  model, with the GPU memory it takes measured.
+- **Status:** reasoned (the binary and the example list, read).
+
 ## Done
 
 ### B-207: a reviewer at its turn cap is logged as an invalid answer

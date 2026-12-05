@@ -2,7 +2,7 @@
 title: Tasks for a product's UI from its company's design system
 status: accepted
 date: 2026-10-27
-related: [proposal.md, delta.md]
+related: [proposal.md, delta.md, ../2026-12-05-reviewer-screenshots/tasks.md]
 style: spec
 ---
 
@@ -71,10 +71,13 @@ UI-T00 ── UI-T01 ──┬─ UI-T02 ── UI-T03 ──┬─ UI-T04
       a finding: component, state, mode, width, property, expected, found. Components carry matching
       `data-component` and `data-state` attributes in both pages. Tests: one deliberate drift per property family.
 - [ ] **UI-T08 The implementer and the reviewers.** `prompts/implementer.md`: read `ui.md`, the screen's prototype,
-      the reference screenshots and `components.css`; build only from theme tokens and the base components; add a new
-      component as a recipe in `ui.md` first. Reviewer prompts in `voluspa/software/prompts/reviewer-*.md`: each
-      screen's screenshots (both modes) beside its prototype; a visible difference is a finding with the screen and
-      the region. Tests: `prompts_test.go` asserts the context is named.
+      the reference screenshots and `components.css`; build only from theme tokens and the base components. A task
+      can need a screen with no prototype, or a component that no base component and no recipe of `ui.md` gives: the
+      implementer MUST NOT make it, and MUST NOT change the UI design; it MUST answer `blocked` and name what is
+      missing and why, and the loop escalates as `implementer-blocked` (the
+      [reviewer screenshots change](../2026-12-05-reviewer-screenshots/delta.md#94-pack-layout)). Reviewer prompts in
+      `voluspa/software/prompts/reviewer-*.md`: each screen's screenshots (both modes) beside its prototype; a visible
+      difference is a finding with the screen and the region. Tests: `prompts_test.go` asserts the context is named.
 - [ ] **UI-T09 Accessibility.** A `web-a11y.sh` check per task: axe-core through the e2e browser on every route in
       both modes; a violation is a finding with the rule and the element. Tests: a fixture page with a low-contrast
       text and a missing label.
@@ -96,3 +99,6 @@ UI-T00 ── UI-T01 ──┬─ UI-T02 ── UI-T03 ──┬─ UI-T04
       a real one with its founder's consent); the founder compares the product with its prototypes, and the fidelity
       check passes. The run's report records the fidelity and accessibility findings. Depends also on SM-T09 of the
       [screen model change](../2026-12-05-screen-model/tasks.md): every task of that change finishes before this run.
+      Depends also on RS-T13, RS-T16 and RS-T17 of the
+      [reviewer screenshots change](../2026-12-05-reviewer-screenshots/tasks.md): every task of that change finishes
+      before this run.

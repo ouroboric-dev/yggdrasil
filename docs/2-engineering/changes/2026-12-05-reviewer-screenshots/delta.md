@@ -1,6 +1,6 @@
 ---
 title: Delta for reviewer screenshots
-status: draft
+status: accepted
 date: 2026-12-05
 related: [proposal.md, tasks.md, ../../specs/2026-10-11-yggdrasil-v0-spec.md, ../2026-10-27-product-ui-from-design-system/delta.md]
 style: spec
