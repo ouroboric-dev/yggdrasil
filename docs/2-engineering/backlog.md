@@ -1802,6 +1802,16 @@ Source of items B-221 to B-223: LM-T07's review, the review of gleipnir#32 and t
   the local model after the turn-cap change, and set the value from it, in a voluspa change.
 - **Status:** reasoned (the turn-cap proposal's T5).
 
+### B-224: a company's design system is copied into each product, not depended on
+
+- **Where:** v0 spec §4.1 (the design input); change 2026-10-27-product-ui-from-design-system.
+- **Problem:** a company's repository holds the source of its design system, and each product keeps a copy of one
+  version of its identity folder, treated as if it were a dependency. It has no version or release of its own, no
+  update step and no way to see which products are behind. Two copies sit in each product.
+- **Fix:** make the design system a real dependency: published from the company's repository with a version, pinned
+  by each product, and updated like any other dependency, with the UI checks run on the new version.
+- **Status:** reasoned (the founder, 2026-12-05, accepting the copy for now).
+
 ## Done
 
 ### B-207: a reviewer at its turn cap is logged as an invalid answer
