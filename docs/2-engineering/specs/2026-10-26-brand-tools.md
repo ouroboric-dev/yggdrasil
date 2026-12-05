@@ -569,10 +569,13 @@ face marks emphasis). The property `--font-<role>` holds the family and its fall
 state of each variant uses. They are what the reference stylesheet (§5.8) builds, so a product that follows them
 looks the same as the reference. A recipe names tokens, never a literal value. A state not listed is the base state.
 
-States for every pressable part. **hover** lowers the part's brightness by 7%; **active** scales it to 0.97;
-**focus-visible** draws an outline of `--focus-width` in `--focus-color` at `--focus-offset`; **disabled** sets 45%
-opacity and the `not-allowed` cursor. Hover and active animate over `--motion-duration` with `--motion-easing`, and
-not at all where `motion.reduced` is `none` and the device asks for reduced motion.
+States for every pressable part. The pressable parts are a button (every variant, and a link drawn as a button), a
+link and each link of a navigation, the current page's too. A field's control is not one: it is typed in or chosen
+from, and takes focus-visible and disabled only; cards, messages, images and icons are not pressed. **hover** lowers
+the part's brightness by 7%; **active** scales it to 0.97; **focus-visible** draws an outline of `--focus-width` in
+`--focus-color` at `--focus-offset`; **disabled** sets 45% opacity and the `not-allowed` cursor. Hover and active
+animate over `--motion-duration` with `--motion-easing`, and not at all where `motion.reduced` is `none` and the
+device asks for reduced motion.
 
 #### button
 
@@ -624,12 +627,13 @@ Variants `tint`, `bar`; the colour `--c` is `--color-ok`, `--color-warn` or `--c
 
 Variants `left` (the logo at the start, the links at the end) and `centre` (the logo centred, the links beneath).
 Padding `--space-3` and `--space-4`, a 1 px bottom border in `--color-border`, links in `--font-ui` at `--text-small`,
-weight 500, in `--color-text`; the current page's link in `--color-accent-text`. Each link is at least `--target` high.
+weight `--weight-ui`, in `--color-text`; the current page's link in `--color-accent-text`. Each link is at least
+`--target` high.
 
 #### image
 
 Variants `borderless`, `rounded`, `framed`. `borderless` shows the image alone. `rounded` adds `--radius-md`.
-`framed` adds a `--space-1` border in `--color-bg` (a print's margin) and a 1 px shadow, 3 px blur, of `--color-text` mixed 18%
+`framed` adds a `--space-1` border in `--color-bg` (a print's margin) and a 1 px shadow, 3 px blur, of `--color-text` mixed 25%
 into transparent, so the frame shows in both modes.
 
 #### icon
@@ -871,9 +875,20 @@ plain Markdown with generated images.
 **Decided 2026-10-27:** Files under `.ouroboric/` use generic wording. They name an internal part of the factory only
 in a setting that is for that part.
 
+**Decided 2026-12-05:** Where §5.5 and the reference generator differed, the founder settled each. A framed image's
+shadow mixes `--color-text` 25% and a navigation link is set in `--weight-ui`, as the generator draws them. Every
+pressable part answers hover and press as §5.5 says, so the generator gives links and navigation links what it gave
+buttons only
+([change proposal](https://github.com/ouroboric-dev/yggdrasil/blob/main/docs/2-engineering/changes/2026-12-05-hover-press-recipes/proposal.md)).
+
 ## 10. Open questions for the founder
 
-None. The founder answered seven on 2026-10-27 (§9).
+One. The founder answered seven on 2026-10-27 (§9).
+
+- **How does a link inside a line of text answer a press?** (2026-12-05) CSS applies no transform to a run of text, so
+  the reference's link answers hover there and does not scale; it scales where it is a box of its own (an item of a
+  flex or grid row). The options are in the
+  [change proposal](https://github.com/ouroboric-dev/yggdrasil/blob/main/docs/2-engineering/changes/2026-12-05-hover-press-recipes/proposal.md#open-a-link-inside-a-line-of-text).
 
 ## 11. Not in this spec
 
