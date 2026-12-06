@@ -335,6 +335,48 @@ The stages:
     the UI gate and decides.
   - Only `ui-design` sees what the product already has. `design`, `spec` and `plan` are not given its existing code,
     spec or API (backlog [B-225](../backlog.md#b-225-design-spec-and-plan-do-not-see-the-product-that-exists)).
+  - **One screen at a time (2026-12-06, the founder):** the stage is three nodes, and the name `ui-design` is the node
+    that joins them, so the nodes that read it (`ui-gate`, `ui-docs`, `plan`, the implementer and the reviewers) keep
+    their inputs. A graph with a UI design stage MUST NOT give one agent session the whole `ygg.ui/v1`; a test of
+    `voluspa` MUST fail a graph that does, and the shipped `software` graph MUST NOT.
+    - **ui-outline** MUST be a scratch agent, with the condition `when: ui-realm`, that declares `spec`,
+      `design_input`, `earlier_ui`, `decisions`, `rejection` and `date`, and answers with `ygg.ui-outline/v1`. The
+      outline MUST hold: the title, the slug and the summary; for each screen its id, name, address, purpose, at most 2
+      failure states (each with id, name and the `requirement`) and the names of the product's own components it
+      uses; the flows; the `shell` (the frame and navigation that every prototype repeats); and the names and
+      purposes of the product's own components.
+    - Odin MUST check the outline before any later session of the stage: screen ids and addresses obey the rules of
+      **Addresses** and are unique; every flow names screens of the outline or `#existing-<id>`; every component a
+      screen names is in the list; each state has a requirement. A failed outline MUST go back to its session once
+      with the reasons.
+    - **ui-recipes** MUST be a scratch agent that declares `spec`, `design_input`, `earlier_ui`, `ui-outline` and
+      `rejection`, and answers with `ygg.ui-recipes/v1`: one recipe for each component of the outline, and no other.
+      A component that the product has MUST keep its name and recipe unless the spec needs a change, which `notes`
+      MUST say. Odin MUST refuse a recipe that is not made of the tokens of the design input, with the same check as
+      for `ygg.ui/v1`.
+    - **ui-design** MUST be a node of the kind `fanout`: it runs the one scratch agent node of its body once for each
+      screen of `ui-outline`, and Odin joins the answers. The body declares `design_input`, `ui-outline`,
+      `ui-recipes`, `earlier_ui`, `rejection` and `date`, and answers with `ygg.ui-screen/v1`: the screen's id,
+      layout, sections, base and product components, prototype, and the prototype of each state of the outline.
+    - A screen session MUST NOT add or change a recipe, a screen, an address or a state. It MAY answer `blocked`; the
+      node MUST then stop for a person and name the screen. Its `earlier_ui` section MUST hold only the earlier screen
+      of its id (with its prototype file) and the recipes of the outline's components.
+    - Odin MUST join the parts into `ygg.ui/v1` in the order of the outline: the outline's fields, the recipes, and
+      for each screen the outline's id, name, address, purpose and states with the session's other fields. It MUST
+      then run the checks that a one-session `ygg.ui/v1` meets, on the whole. A join that fails MUST name the screen
+      and the rule, and the screen MUST be asked again alone, up to the node's `attempts`.
+    - The joined design MUST be the output of node `ui-design`. The same parts MUST give the same `ui.json`, `ui.md`
+      and prototype pages, whatever order the sessions finish in.
+    - **The node kind `fanout`:** a `fanout` node MUST name `over` (the list `screens` of an earlier agent node's
+      typed output), `assemble` (the contract it yields: `ygg.ui/v1`), and a body of one scratch agent node. It MAY set
+      `parallel`, a whole number from 1; the default is 1, and the shipped `software` graph sets 1 (the operator
+      raises it). Odin MUST run the sessions inside the one node, at most `parallel` at a time, each in its own
+      scratch workspace; `Position`, gates and `back_to` MUST keep their meaning.
+    - Odin MUST write each session's answer in the run folder when the session ends. A resume MUST run only the items
+      that have no kept answer. A fresh run of the node MUST NOT use kept answers of another run of it. The run's
+      state, ledger and usage MUST be written under a lock. Caps (§7.4) MUST be checked before each session starts: a
+      session MUST NOT start when a cap is reached, and sessions already running MAY finish, and their usage counts.
+      A fanout with an empty list MUST fail the node and say so.
 - **plan + reuse review** (agent): returns the plan: its goal, decisions, risks and tasks. Each decision
   MUST carry its date, and Odin renders it as a `**Decided YYYY-MM-DD:** …` line. Odin renders `plan.md` and
   `tasks.md` in the canonical layout. A Ponytail reuse review flags new dependencies or abstractions where the
@@ -655,6 +697,8 @@ integrity or the escape-attempt suite. It is active from self-hosting stage 1 (�
 **The UI gate.** The product owner approves the product's screens and flows from their prototypes, in both modes,
 at phone, tablet and desktop widths, before planning starts. The approved UI design MUST NOT change after the gate in
 the same run. v0 has no route from a task back to `ui-design`.
+The gate's `reruns` MUST name `ui-outline`, so a rejection runs the three stages of the UI design again with the
+reason as `rejection`. It does not redo only the screens it names.
 
 - A `ygg` command MUST serve the gate's review page on `127.0.0.1` only. The page follows the choice-page rules of
   the brand tools spec ([§5.7](2026-10-26-brand-tools.md#57-the-choice-pages)): the choices and reasons are saved
@@ -726,6 +770,15 @@ the end of a step stops after the step that crossed the limit.
 A session stopped by its turn cap (its node's `max_turns`, or the turns the run's caps still allow when those are
 fewer or the node sets none) before it hands back a contract's output ends as failed with the failure kind
 `turn-limit` (§5). Its usage counts against the run's caps.
+
+The nodes of the UI design stage (§4.2) MUST each set `max_tokens` and `max_turns`; the screen node's limits are for
+one session. A session stopped by `max_tokens` fails that screen only, with the failure kind `token-limit`, and is asked
+again alone within `attempts`. The screen node MUST use its own role, `designer`, so that its reasoning is set in
+`factory.yaml` apart from the planner's.
+
+An adapter MUST end a session that produces no event for a configurable time (default a few minutes) as failed, with
+a failure kind that names inactivity, apart from the node's timeout; the attempt counts as a failed attempt and its
+usage counts against the run's caps.
 
 ## 8. Routing (package in Odin; future module Ratatoskr)
 
@@ -862,6 +915,11 @@ realm-web/
   templates/       api and web leaf starters: lint/test/e2e config, AGENTS.md, init.sh, run.sh, release.sh
   checks/          the check ladder scripts
 ```
+
+The prompts of the UI design stage are `ui-outline.md`, `ui-recipes.md` and `ui-screen.md`. `ui-screen.md` MUST say that
+the session designs one screen and no other, that the shell and the recipes are given and fixed, and that it writes no
+`style` attribute, script or link and uses only the classes and recipes it is given. Every other rule of the prototypes
+that the one-session prompt held MUST be kept.
 
 A runtime realm (`niflheim-local`) has a different layout:
 
@@ -1581,3 +1639,4 @@ Yggdrasil to publish their source. That would make the factory unusable for most
 | A missing component (2026-12-05, the founder) | the implementer reports itself blocked, and the approved UI design does not change in the run | a route back to `ui-design`; the implementer adds a recipe to `ui.md` |
 | The model of the screen reviewers (2026-12-05, the founder) | one that reads images, and the run is refused otherwise; the founder is open to newer models: `openrouter/qwen/qwen4-35b-a3b` for UI-T10 if it runs under the pinned OpenCode and names a planted difference (RS-T01), else `openrouter/qwen/qwen3.8-27b`, and the founder is told why; images for local models are later work (B-227) | a text-only reviewer; images for local models in the same change |
 | The screen model's check and `package.json` (2026-12-06, the founder) | it also reads the `name` field, and only that, of the `package.json` files beside and above a script, and refuses a leaf that imports itself by its own package name; the delta had not foreseen it | read no `package.json` at all, and let an import by the leaf's own name, which `exports` can point at any file, pass the import table |
+| The UI design per screen (2026-12-06, the founder) | an outline, the recipes and one `ui-screen` session for each screen, joined by Odin; two planning sessions; `parallel: 1` in the shipped graph; a rejection at the UI gate redoes everything from the outline; a `designer` role for the screens' reasoning cap; the proof run waits for the dry run of this stage | one session writing the file in pieces; one session for each screen with no outline; one planning session; a rejection that redoes only the named screens |
