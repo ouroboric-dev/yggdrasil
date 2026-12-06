@@ -1826,6 +1826,10 @@ Source of items B-225 and B-226: the screen model change
   changes without failing on them. The screen model change closes the gap for `ui-design` only (`earlier_ui`).
 - **Fix:** a change proposal of its own, after the proof run UI-T10 and before anyone relies on a run that adds a
   feature to a product (the founder, 2026-12-05). SM-T09's smoke adds here what its second run shows.
+- **Seen in the smoke** (SM-T09, scripted agents on the real engine, 2026-12-06): the second run's `design` and `spec`
+  prompts name nothing of the existing product, so a second spec is written as if the product were new; only `ui-design`
+  sees the first run (its input `earlier_ui`, and the gate page `ui.md` shows "Compared with the earlier designs").
+  The second run kept the web leaf, wrote two specs and two designs, and rewrote `docs/leaves.yaml` in two commits.
 - **Status:** reasoned (the code and the graph, read).
 
 ### B-226: a second run of the `software` graph on one project is unproven
@@ -1838,6 +1842,8 @@ Source of items B-225 and B-226: the screen model change
   across two runs was found.
 - **Fix:** a test, with scripted agents, that runs the `software` graph twice on one project and states what the
   second run keeps, replaces and refuses; fix what it shows. SM-T09's smoke is a first run of it.
+- **Seen in the smoke** (SM-T09, 2026-12-06): a second run overwrote `.factory/features.json` and rewrote
+  `docs/leaves.yaml`; the web leaf was kept. The test the fix asks for is still to write.
 - **Status:** reasoned (the code, read).
 
 Source of item B-227: the reviewer screenshots change
@@ -1872,6 +1878,11 @@ Source of item B-228: a rehearsal of the OpenCode adapter against a stand-in mod
 - **Fix:** the adapter ends a session that goes over its turn cap itself, test first against a stand-in, and both
   texts say what OpenCode does. The founder decided on 2026-12-06 to fix it before the proof run UI-T10.
 - **Status:** proved (reproduced against a stand-in, not a real model); fix in progress.
+- **Still open after the fix** (gleipnir#36, read 2026-12-06): `sandbox/driver.go` drops a failed in-container kill after
+  the context ends; Claude Code's `--max-turns` was not tried against a stand-in; cache reads and the title request
+  count against no cap; an agent the model starts from a shell is not stopped. Text that still says "tools turned off":
+  `docs/2-engineering/changes/2026-10-27-turn-cap/proposal.md` (line 20) and a comment in `jormungandr` `prompt.go`
+  ("last step has no tools"). `odin`'s turn-limit repair may get no notes after a capped session.
 
 Source of items B-229 to B-232: found while building the changes of 2026-12-05; read at `midgard-react` `01d710f`,
 `odin` `c625c10` and `asgard` `42fafb5`.
