@@ -86,9 +86,12 @@ in the pull request that accepts this change.
     prototype pages and the same UI gate page and `earlier_ui` comparison.
   - Test: `internal/engine/uijoin_publish_test.go`, `TestAJoinedDesignPublishesByteForByteTheSameFiles`.
   - Done: [odin#71](https://github.com/ouroboric-dev/odin/pull/71).
-- [ ] **UI-D09 The operator's text.** Layer `yggdrasil`. Size S. Depends on: UI-D07.
+- [x] **UI-D09 The operator's text.** Layer `yggdrasil`. Size S. Depends on: UI-D07.
   - Accept: `docs/3-using/operations/` names the three stages, `parallel`, and how to resume a screen.
   - Test: pre-commit passes on the changed files (documents only).
+  - Done: [yggdrasil#165](https://github.com/ouroboric-dev/yggdrasil/pull/165), with
+    [voluspa#16](https://github.com/ouroboric-dev/voluspa/pull/16) for the architecture text. The merged work it
+    describes: gungnir#44 #43 #45 #46, gleipnir#43, odin#69 #70 #71 #72 #73 #74 #75, voluspa#15.
 - [ ] **UI-D10 The paid dry run.** Layer `yggdrasil` (a run, no code). Size S. Depends on: UI-D07.
   - Accept: the UI-T06 project reaches the UI gate with the per-screen stage on the same model; the cost, the time and
     each session's tokens are recorded beside the single-session figures of 2026-12-06; the founder sees the gate.
