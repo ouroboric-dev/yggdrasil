@@ -1,6 +1,6 @@
 ---
 title: Tasks for reviewer screenshots
-status: draft
+status: accepted
 date: 2026-12-05
 related: [proposal.md, delta.md, ../2026-10-27-product-ui-from-design-system/tasks.md]
 style: spec
@@ -25,10 +25,11 @@ RS-T11 ── RS-T16
 RS-T08 ── RS-T17
 ```
 
-- [ ] **RS-T00 Fold the delta.** Layer `yggdrasil`. Size S. Depends on: the founder's approval.
+- [x] **RS-T00 Fold the delta.** Layer `yggdrasil`. Size S. Depends on: the founder's approval.
   - Accept: the v0 spec holds the delta with the founder's answers; the UI-T08 task of the product UI change carries
     the new missing-component sentence; the two changes link each other.
   - Test: the repository's pre-commit passes on the changed files (documents only).
+  - Done: the backlog item for images for local models is B-227.
 - [ ] **RS-T01 Prove that an image reaches a headless session.** Layer `gleipnir`. Size S. Depends on: RS-T00,
       the founder's yes to Q5 (given 2026-12-05).
   - Accept: for `opencode` 1.18.32 with `--file` and a prompt on stdin, and for `claude` 2.1.284 with

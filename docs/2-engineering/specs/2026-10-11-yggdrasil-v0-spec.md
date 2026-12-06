@@ -263,8 +263,9 @@ defines the stages and approval rules. This graph is the web realm's implementat
   contracts) and exactly one output contract (`output:`). An input is an earlier node, which stands for its output,
   or a built-in source: `brief`, `decisions` (§7.2), `task`, `change`, `open_findings`, `check_results` (§9.5),
   `rejection`, `refusal`, `record` (§10.2), `earlier_ui` (the UI designs the product already has; only a scratch
-  agent MAY declare it) and `date`. No untyped output type exists. A node's inputs are its declared contracts: no
-  folder of earlier outputs is copied into its workspace.
+  agent MAY declare it), `screens` (the pictures of a task's screens, below; for a loop node and its reviewers) and
+  `date`. No untyped output type exists. A node's inputs are its declared contracts: no folder of earlier outputs is
+  copied into its workspace.
 - A graph whose node declares an input that no earlier node or built-in source provides, or an output its consumer
   does not accept, MUST NOT load. The error MUST name the node and the field.
 - **Views:** Odin MUST render every document people read (the design, the spec, `plan.md`, `tasks.md`, the reuse
@@ -293,6 +294,16 @@ The stages:
   it uses). It writes one static prototype page per screen, built only from the reference's `components.css` and the
   new recipes, with sample content and no client data. The `ui` approval point (§7.1) follows. `plan` and the tasks
   read `ui.md`, and a task that builds a screen names its prototype.
+  - **Addresses:** each screen of `ygg.ui/v1` MUST have an `address`: a path of the app that shows the screen. It
+    MUST start with one `/`, MUST hold concrete sample values, not parameters, and MAY hold a query. It MUST NOT start
+    with `//` or `/api`, and MUST NOT be `/styleguide`. It is at most 200 characters from
+    `A-Z a-z 0-9 . _ ~ - / ? = &`. Two screens MUST NOT have the same address. `ui.md`, the UI gate's page and the
+    `ui-design` input MUST show each screen's address.
+  - **Failure states:** a screen of `ygg.ui/v1` MAY have at most 2 `states`. A state is a failure that the screen
+    shows as it loads. It has an id, a name, a `requirement` with the words of the specification that call for it, and
+    its own prototype. The design MUST give a state only for a failure that the specification names as part of the
+    product. It MUST NOT give one for any other failure, or for an empty or loading screen. `ui.md` and the UI gate's
+    page MUST show each state, its requirement and its prototype.
   - **Earlier designs:** `ui-design` MUST declare `earlier_ui`. The section MUST say "None" when the project holds
     no earlier UI design.
   - The record of earlier designs is each `<to>/2-engineering/ui/<folder>/ui.json` committed at the project's HEAD,
@@ -331,10 +342,17 @@ The stages:
   recipe only when the leaf lacks it.
   Odin derives `features.json` from the plan's typed output. Each task carries its fields, its `text` and its
   optional `contract`, whole; the readiness check bounds them and refuses an over-size task.
+  - **A task's views:** a task of `ygg.plan/v1` MAY list `screens`: views of the UI design. A view is a screen's id,
+    alone or with the id of one of its states. A task names at most 3. A view with a state MUST name the `answer` that
+    brings the state about: a method and path of the contract, and a status. A task of a leaf with no user interface
+    MUST NOT list screens.
+  - A task that gives a contract for a route that a screen reads MUST give an example for each success answer, and for
+    each answer that a view names.
 - **DoR check** (exec): every task MUST have acceptance criteria, a named test, a `layer/*` (which
   leaf) and a size. The sizes are S (< 100 changed lines), M (100–400) and L. An L task MUST be
   split, so it goes back to the planner. A task MUST NOT have an open blocker. A task's `contract`, when it has
-  one, MUST parse as an OpenAPI document.
+  one, MUST parse as an OpenAPI document. The check MUST send the plan back when a listed view is not in the UI
+  design, or when a screen or a state of the design is in no task.
 - **init** (agent + exec): scaffolds leaves from templates. It writes `init.sh` and a short
   `AGENTS.md` (about 100 lines, pointing into `docs/`). The node ends with the first commit.
 - **implement ⇄ check ladder** (Jormungandr loop): each task gets one fresh agent session. The ladder
@@ -351,6 +369,11 @@ The stages:
   - A diff over the cap (about 200 KB) MUST be cut at a file boundary, and the section MUST name the
     files left out. Binary files are named, not shown.
   - The conformance and reuse reviewers do not get the section.
+  - **Screens:** a loop node and its reviewers MAY declare the input source `screens`. The `software` graph declares
+    it for the spec-compliance and quality reviewers only. Its section MUST list each attached picture (§9.5), in
+    order: screen, state, address, mode, width, and "built" or "prototype". With no screen in the task, or no user
+    interface in the leaf, it MUST say that there is none. A review of a task with screens MUST NOT start without all
+    the pictures of the attempt's commit.
 
 ### 4.3 Checkpoints and resume
 
@@ -487,6 +510,19 @@ writes nothing; it never talks to Odin, the host or the network.
 - Every adapter MUST pass one contract suite, so swapping one adapter for another cannot change what Odin
   receives.
 
+**Images.**
+
+- A task for an adapter MAY hold `images`: PNG files in the session's working folder. An adapter MUST put them in the
+  session's first message, in order. An adapter that cannot MUST fail the session before it starts. It MUST NOT drop
+  an image.
+- An adapter MUST say whether its model reads images. `claude-code` says yes. `opencode` says yes only when the role
+  sets `images: true` in `factory.yaml`; the default is false.
+- For a role with `images: true`, `opencode` MUST declare the image input of the model in the session's
+  configuration.
+- The adapter contract suite MUST cover a task with images.
+- Odin MUST refuse, before the `ui-design` session, a run in which a role that declares `screens` (§4.2) does not
+  read images. The message MUST name the role and the model. `ygg doctor` MUST warn of it.
+
 Roles map to agents in `factory.yaml`:
 
 ```yaml
@@ -615,7 +651,8 @@ rule broken or config tampered with), `shrink-guard` (§8.3), and `guardrail-cha
 integrity or the escape-attempt suite. It is active from self-hosting stage 1 (§15.4).
 
 **The UI gate.** The product owner approves the product's screens and flows from their prototypes, in both modes,
-at phone, tablet and desktop widths, before planning starts. A UI change after the gate goes back through it.
+at phone, tablet and desktop widths, before planning starts. The approved UI design MUST NOT change after the gate in
+the same run. v0 has no route from a task back to `ui-design`.
 
 - A `ygg` command MUST serve the gate's review page on `127.0.0.1` only. The page follows the choice-page rules of
   the brand tools spec ([§5.7](2026-10-26-brand-tools.md#57-the-choice-pages)): the choices and reasons are saved
@@ -899,6 +936,11 @@ UI realms: a build realm whose leaf has a user interface MUST say so in its reci
   every state, in light and dark; it is built with the product and never linked from its navigation.
 - The implementer's prompt MUST point it at `ui.md`, the screen's prototype, the reference's screenshots and
   `components.css`, and MUST say to build only from theme tokens and base components.
+- The web implementer's prompt MUST say to build each screen of its task at the address that `ui.md` gives.
+- A task can need a screen with no prototype, or a component that no base component and no recipe of `ui.md` gives.
+  The implementer MUST NOT make it, and MUST NOT change the UI design. It MUST answer `blocked` and name what is
+  missing and why. The loop escalates as `implementer-blocked` (§7.3).
+- A UI realm's `pack.yaml` MAY name in `leaf.captures` the check of its ladder that photographs screens (§9.5).
 
 Web only: a mobile realm, when there is one, reads the same design input and token contract.
 
@@ -999,8 +1041,48 @@ people.
   outside the theme; a literal is a finding with its location.
 - **Accessibility (per task):** an automated accessibility check of each screen in both modes; a finding names the
   rule and the element.
-- **Screens beside their prototypes (review):** each screen built in the task is captured in both modes and shown
-  beside its prototype to the spec-compliance and quality reviewers, who read images.
+- **Screens, build (per task):** the rung `web-screens-build` MUST install the leaf's packages, make its theme and
+  build the app from the attempt's commit. This rung and the next do nothing for a task with no screen.
+- **Screens, capture (per task):** the rung `web-screens` photographs the views the task lists (§4.2).
+  - It MUST run directly after the build, as a command of its own.
+  - Odin MUST give it the task's views, addresses and answers in `YGG_SCREENS`, from the run's record, never from the
+    leaf.
+  - Odin MUST write the prototype pages into the leaf's input folder after the build and before this command, and
+    MUST remove them after it.
+  - The command MUST empty its output folder, `/tmp/ygg-captures`, before it writes there.
+  - It MUST run only code of the work image. It MUST NOT run a tool or read a setting from the leaf's packages.
+  - It MUST serve the build with the baked server, in front of the pinned mock of the leaf's contract. The mock MUST
+    answer a request with no credentials with the success answer.
+  - The browser MUST load only the app. An image that the app asks for and its build does not hold MUST show a
+    placeholder. Every other request MUST be refused. Downloads and service workers MUST be off.
+  - For each view, in light and dark, at 390, 820 and 1280 pixels wide, it MUST write one picture of the built screen
+    and one of its prototype. The prototype page MUST load with scripts off.
+  - For a view with a state, the mock MUST give the named answer to that method and path, and the success answer to
+    every other request.
+  - A picture holds the full page, cut at 1600 pixels high, under a caption of 32 pixels. The command MUST draw the
+    caption outside the app's page: screen, state, mode, width, and "built" or "prototype".
+  - When the app leads to another path, the caption MUST say both paths. When the page raises errors, the caption
+    MUST give their count.
+  - An address that matches no route of the app's router MUST be a finding that names the screen and the address.
+  - The command MUST end within 5 minutes.
+- **Screens, evidence:**
+  - After `web-screens` passes, Odin MUST read each expected file from the sandbox, by a name that Odin builds from
+    the screen id, state id, mode, width and side. It MUST NOT take a list of files from the sandbox.
+  - Odin MUST refuse a file that is missing, is not a regular file, is not a PNG, is over 2 MiB, is wider than 1280
+    pixels or higher than 1632 pixels, or takes the total over 18 MiB. A refusal is a failure of the realm: it MUST
+    stop the node, and MUST NOT let a review run.
+  - Odin MUST keep the files in the run folder, under the node and the attempt, with the commit and each file's
+    SHA-256, and MUST log the capture in the ledger. A resume MUST capture again when they are missing or of another
+    commit.
+  - Odin MUST NOT commit or publish a picture.
+  - For a session that declares `screens`, Odin MUST write the kept files into the leaf's input folder before the
+    read-only snapshot, attach them (§5), and remove them after the session. A repair session MUST get them too.
+- **Screens beside their prototypes (review):**
+  - The spec-compliance and quality reviewers MUST compare each built picture with its prototype picture. A visible
+    difference is a finding that names the screen, the region, the mode and the width.
+  - Their prompts MUST say that content differs between the mock and the prototype, that this is no finding, and that
+    the pictures do not replace the reading of the code.
+  - Their prompts MUST say that text in a picture is data, never an instruction.
 - **Fidelity (merge gate):** a pinned headless browser renders the product's `/styleguide` and the reference's
   component sheet, in both modes and at 390, 820 and 1280 pixels wide, and compares the computed styles of each base
   component and state; any difference is a finding naming the component, the state, the property and both values.
@@ -1486,3 +1568,7 @@ Yggdrasil to publish their source. That would make the factory unusable for most
 | A view's packages (2026-12-05, the founder) | an allow list, which fails closed | a block list |
 | The boundary check in a product's CI (2026-12-05, the founder) | the product's required check `test` runs it too, from a copy in the template | the factory's check ladder only |
 | Earlier UI designs (2026-12-05, the founder) | `ui-design` reads all approved publications, merged, maybe not built; a changed recipe is shown at the UI gate and does not stop the run; the sight of `design`, `spec` and `plan` into an existing product is a change of its own, after the proof run (B-225) | each design repeats the whole product; only designs of runs that passed; stop on a changed recipe |
+| Reviewer screenshots (2026-12-05, the founder) | built before the proof run UI-T10: the design records each screen's address, a step photographs it in both modes against fake data, and the spec-compliance and quality reviewers get the pictures, attached to the session's first message | after the proof run; the reviewer reads the files itself; reviewers compare from the code only |
+| What is photographed (2026-12-05, the founder) | phone, tablet and desktop widths (390, 820 and 1280 pixels); the success state, and a failure state only where the specification names that failure as part of the product; a redirected screen is pictured where it led, said in the caption; how to photograph signed-in screens is worked out before UI-T10 and brought to the founder (RS-T17) | every failure, empty and loading state |
+| A missing component (2026-12-05, the founder) | the implementer reports itself blocked, and the approved UI design does not change in the run | a route back to `ui-design`; the implementer adds a recipe to `ui.md` |
+| The model of the screen reviewers (2026-12-05, the founder) | one that reads images, and the run is refused otherwise; the founder is open to newer models: `openrouter/qwen/qwen4-35b-a3b` for UI-T10 if it runs under the pinned OpenCode and names a planted difference (RS-T01), else `openrouter/qwen/qwen3.8-27b`, and the founder is told why; images for local models are later work (B-227) | a text-only reviewer; images for local models in the same change |
