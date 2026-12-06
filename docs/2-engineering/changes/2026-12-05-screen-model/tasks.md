@@ -28,13 +28,14 @@ SM-T00 ──┬─ SM-T01 ── SM-T02 ── SM-T03 ── SM-T04 ──┬�
 
 ## The screen model (`midgard-react`)
 
-- [ ] **SM-T01 The checker: zones and imports.** Layer `midgard-react`. Size M. Depends on: SM-T00.
+- [x] **SM-T01 The checker: zones and imports.** Layer `midgard-react`. Size M. Depends on: SM-T00.
   - Accept: `devcontainer/screen-model/` holds `check.mjs` and a project with one package, the TypeScript parser at
     the template's version, with its lock file; the checker enforces the zones, the import table, the presentation
     list and "a screen type holds only types" of the delta, and reports file, line and rule.
   - Test: `boundaries_test.go`, `TestEveryCrossingOfTheImportTableIsAFindingWithItsLine`, with one fixture for each
     forbidden cell, each written form of an import (static, type, `import()`, `import("...")` in a type, re-export,
     `new URL`), the alias, a relative path and a leading `/`, and a passing leaf.
+  - Done: [midgard-react#35](https://github.com/ouroboric-dev/midgard-react/pull/35).
 - [ ] **SM-T02 The checker: globals and ways out.** Layer `midgard-react`. Size M. Depends on: SM-T01.
   - Accept: the globals, the `/api` strings, `eval`, `require`, computed `import()`, imports that leave `src/`, links,
     `import.meta.glob`, `public/` scripts and `index.html` of the delta are findings; a comment of any form changes no
@@ -67,15 +68,18 @@ SM-T00 ──┬─ SM-T01 ── SM-T02 ── SM-T03 ── SM-T04 ──┬�
 
 ## The earlier designs
 
-- [ ] **SM-T05 The source.** Layer `gungnir`. Size S. Depends on: SM-T00.
+- [x] **SM-T05 The source.** Layer `gungnir`. Size S. Depends on: SM-T00.
   - Accept: `earlier_ui` is a built-in source that a graph may declare; the graph's type check accepts it.
   - Test: `schema/graph_types_test.go`, `TestEarlierUIIsABuiltinSource`.
-- [ ] **SM-T06 Read, merge and show.** Layer `odin`. Size M. Depends on: SM-T05.
+  - Done: [gungnir#40](https://github.com/ouroboric-dev/gungnir/pull/40).
+- [x] **SM-T06 Read, merge and show.** Layer `odin`. Size M. Depends on: SM-T05.
   - Accept: the section and the prototype files meet "ui-design" of the delta; the kept copy is in the run folder and
     the ledger names the publications; `earlier_ui` outside a scratch agent is refused at the start. If reviewer
     screenshots merged first, the section shows each screen's address.
   - Test: `internal/engine`, `TestEarlierDesignsAreMergedByTheProjectsHistory`, with two publications of one date, an
     uncommitted edit, a link, a bad id, an older record without a newer field, each bound, and no publication.
+  - Done: [odin#60](https://github.com/ouroboric-dev/odin/pull/60). Reviewer screenshots had not merged, so the section
+    shows no screen's address (B-232).
 - [ ] **SM-T07 What is kept and what changes.** Layer `odin`. Size M. Depends on: SM-T06.
   - Accept: the UI gate's page, `ui.md` and the `ui-design` input of `plan`, the implementer and the reviewers list
     unchanged components, changed components and replaced screens, computed from the kept copy; with no earlier design

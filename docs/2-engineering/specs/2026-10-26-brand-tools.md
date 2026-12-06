@@ -577,6 +577,9 @@ the part's brightness by 7%; **active** scales it to 0.97; **focus-visible** dra
 animate over `--motion-duration` with `--motion-easing`, and not at all where `motion.reduced` is `none` and the
 device asks for reduced motion.
 
+A link inside a line of text stays a run of text: it answers hover and has no press transform, which CSS applies to
+boxes only. A link that is a box of its own, such as an item of a flex or grid row or a link of a navigation, scales.
+
 #### button
 
 Variants `filled`, `outlined`, `soft`. Parts: the box has a border of 1.5 px in `--color-accent`, `--radius-button`, height
@@ -881,14 +884,14 @@ pressable part answers hover and press as §5.5 says, so the generator gives lin
 buttons only
 ([change proposal](https://github.com/ouroboric-dev/yggdrasil/blob/main/docs/2-engineering/changes/2026-12-05-hover-press-recipes/proposal.md)).
 
+**Decided 2026-12-05:** A link inside a line of text stays a run of text, with hover and no press transform (§5.5).
+CSS applies no transform to a run of text. Making every link an inline block would stop a long link from wrapping with
+its sentence, and a second cue for press would add a value to the recipes
+([the options](https://github.com/ouroboric-dev/yggdrasil/blob/main/docs/2-engineering/changes/2026-12-05-hover-press-recipes/proposal.md#a-link-inside-a-line-of-text)).
+
 ## 10. Open questions for the founder
 
-One. The founder answered seven on 2026-10-27 (§9).
-
-- **How does a link inside a line of text answer a press?** (2026-12-05) CSS applies no transform to a run of text, so
-  the reference's link answers hover there and does not scale; it scales where it is a box of its own (an item of a
-  flex or grid row). The options are in the
-  [change proposal](https://github.com/ouroboric-dev/yggdrasil/blob/main/docs/2-engineering/changes/2026-12-05-hover-press-recipes/proposal.md#open-a-link-inside-a-line-of-text).
+None. The founder answered seven on 2026-10-27 and one on 2026-12-05 (§9).
 
 ## 11. Not in this spec
 

@@ -110,9 +110,9 @@ versions it knows.
 
 - A schema fixes which fields exist, their types and which are required. A prose field is free text, bounded only
   for safety, far above what a run has needed. No enum stands where judgement belongs.
-- The contracts are the design, the spec, the conformance review, the plan, the reuse review, a reviewer's report,
-  the implementer's answer, a check's result (§9.5), the retrospective, the operator's gate decisions (§7.2), the
-  operator's judgement and the run record (§10.2).
+- The contracts are the design, the spec, the conformance review, the UI design (`ygg.ui/v1`), the plan, the reuse
+  review, a reviewer's report, the implementer's answer, a check's result (§9.5), the retrospective, the operator's gate
+  decisions (§7.2), the operator's judgement and the run record (§10.2).
 
 ## 3. Repository topology and isolation
 
@@ -262,10 +262,10 @@ defines the stages and approval rules. This graph is the web realm's implementat
 - Each agent node, each loop's implementer and each reviewer MUST declare its inputs (`input:`, a list of named
   contracts) and exactly one output contract (`output:`). An input is an earlier node, which stands for its output,
   or a built-in source: `brief`, `decisions` (§7.2), `task`, `change`, `open_findings`, `check_results` (§9.5),
-  `rejection`, `refusal`, `record` (§10.2), `earlier_ui` (the UI designs the product already has; only a scratch
-  agent MAY declare it), `screens` (the pictures of a task's screens, below; for a loop node and its reviewers) and
-  `date`. No untyped output type exists. A node's inputs are its declared contracts: no folder of earlier outputs is
-  copied into its workspace.
+  `rejection`, `refusal`, `record` (§10.2), `design_input` (the run's design input, §4.1; only a scratch agent MAY
+  declare it), `earlier_ui` (the UI designs the product already has; only a scratch agent MAY declare it), `screens`
+  (the pictures of a task's screens, below; for a loop node and its reviewers) and `date`. No untyped output type
+  exists. A node's inputs are its declared contracts: no folder of earlier outputs is copied into its workspace.
 - A graph whose node declares an input that no earlier node or built-in source provides, or an output its consumer
   does not accept, MUST NOT load. The error MUST name the node and the field.
 - **Views:** Odin MUST render every document people read (the design, the spec, `plan.md`, `tasks.md`, the reuse
@@ -288,12 +288,14 @@ The stages:
     records the decision.
   - **Business rules:** where what a user sees or may do depends on a rule, the contract SHOULD give the answer in
     the response (such as `canDownload`), and the server MUST enforce the same rule on the request.
-- **ui-design** (agent, only when the spec names a leaf of a UI realm): from the spec and the design input (§4.1)
-  it writes `ui.md`: the screens, the flows between them, each screen's layout and the base components it uses, and
-  the product's own components as recipes from the same tokens (a recipe names, for each part and state, the tokens
-  it uses). It writes one static prototype page per screen, built only from the reference's `components.css` and the
-  new recipes, with sample content and no client data. The `ui` approval point (§7.1) follows. `plan` and the tasks
-  read `ui.md`, and a task that builds a screen names its prototype.
+- **ui-design** (agent, with the condition `when: ui-realm`: it runs only when the spec names a leaf of a UI realm, and
+  a run with none skips it, its publication and the `ui` approval point): a scratch agent that declares `design_input`.
+  From the spec and the design input (§4.1) it answers with the contract `ygg.ui/v1`, from which Odin writes `ui.md`:
+  the screens, the flows between them, each screen's layout and the base components it uses, and the product's own
+  components as recipes from the same tokens (a recipe names, for each part and state, the tokens it uses). The answer
+  holds one static prototype for each screen, built only from the reference's `components.css` and the new recipes, with
+  sample content and no client data, and Odin writes its page. The `ui` approval point (§7.1) follows. `plan` and the
+  tasks read `ui.md`, and a task that builds a screen names its prototype.
   - **Addresses:** each screen of `ygg.ui/v1` MUST have an `address`: a path of the app that shows the screen. It
     MUST start with one `/`, MUST hold concrete sample values, not parameters, and MAY hold a query. It MUST NOT start
     with `//` or `/api`, and MUST NOT be `/styleguide`. It is at most 200 characters from
@@ -1096,7 +1098,9 @@ people.
   saying why, for any other. `web-protected.sh` MUST protect that file in every web leaf. With no `main` to read, the
   rung MUST fail.
 - It MUST run only code of the work image, MUST install nothing and run nothing of the leaf, MUST read no setting of
-  the leaf, and MUST parse the source, so that no comment silences it.
+  the leaf, and MUST parse the source, so that no comment silences it. One thing of a leaf's configuration is read: of
+  each `package.json` beside a script and above it, up to the leaf's top folder, the rung MUST read the `name` field,
+  and only that, and MUST refuse a script that imports its own leaf by that name.
 - Every script of `src/` MUST belong to one zone by its path; one that belongs to none is a finding.
 - The imports MUST follow this table. Type imports count, in every written form.
 
@@ -1572,3 +1576,4 @@ Yggdrasil to publish their source. That would make the factory unusable for most
 | What is photographed (2026-12-05, the founder) | phone, tablet and desktop widths (390, 820 and 1280 pixels); the success state, and a failure state only where the specification names that failure as part of the product; a redirected screen is pictured where it led, said in the caption; how to photograph signed-in screens is worked out before UI-T10 and brought to the founder (RS-T17) | every failure, empty and loading state |
 | A missing component (2026-12-05, the founder) | the implementer reports itself blocked, and the approved UI design does not change in the run | a route back to `ui-design`; the implementer adds a recipe to `ui.md` |
 | The model of the screen reviewers (2026-12-05, the founder) | one that reads images, and the run is refused otherwise; the founder is open to newer models: `openrouter/qwen/qwen4-35b-a3b` for UI-T10 if it runs under the pinned OpenCode and names a planted difference (RS-T01), else `openrouter/qwen/qwen3.8-27b`, and the founder is told why; images for local models are later work (B-227) | a text-only reviewer; images for local models in the same change |
+| The screen model's check and `package.json` (2026-12-06, the founder) | it also reads the `name` field, and only that, of the `package.json` files beside and above a script, and refuses a leaf that imports itself by its own package name; the delta had not foreseen it | read no `package.json` at all, and let an import by the leaf's own name, which `exports` can point at any file, pass the import table |
