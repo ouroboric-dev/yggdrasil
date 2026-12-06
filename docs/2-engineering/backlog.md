@@ -2869,6 +2869,6 @@ Small, and worth doing soon: one word in each script, and one test per rung.
   472 s to 118 s locally) and [odin#64](https://github.com/ouroboric-dev/odin/pull/64) splits the CI into shards;
   [midgard-react#45](https://github.com/ouroboric-dev/midgard-react/pull/45) runs the tests in parallel (925 s to
   270 s locally) and [midgard-react#44](https://github.com/ouroboric-dev/midgard-react/pull/44) splits the CI into
-  shards (open on 2026-12-06; the others are merged).
+  shards (all four merged on 2026-12-06).
 - **Status:** done.
 - **Fixed:** 2026-12-06.
