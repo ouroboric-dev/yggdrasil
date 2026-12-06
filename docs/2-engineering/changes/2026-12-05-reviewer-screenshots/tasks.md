@@ -30,7 +30,7 @@ RS-T08 ── RS-T17
     the new missing-component sentence; the two changes link each other.
   - Test: the repository's pre-commit passes on the changed files (documents only).
   - Done: the backlog item for images for local models is B-227.
-- [ ] **RS-T01 Prove that an image reaches a headless session.** Layer `gleipnir`. Size S. Depends on: RS-T00,
+- [x] **RS-T01 Prove that an image reaches a headless session.** Layer `gleipnir`. Size S. Depends on: RS-T00,
       the founder's yes to Q5 (given 2026-12-05).
   - Accept: for `opencode` 1.18.32 with `--file` and a prompt on stdin, and for `claude` 2.1.284 with
     `--input-format stream-json`, a session on a generated picture of a random word answers that word; the exact
@@ -39,6 +39,11 @@ RS-T08 ── RS-T17
     difference planted between two pictures, and the result of each is recorded; all within $0.10.
   - Test: `integration_images_test.go`, `TestAnAttachedImageReachesTheModel`, skipped unless the operator asks for
     paid sessions.
+  - Done: gleipnir#37. `opencode` and `claude` both read a word from a picture. The first run failed: the blocky
+    test font made `qwen/qwen3.8-27b` misread letters; the second run, in a smooth font, passed. `qwen/qwen3.8-27b` read
+    both words and found the planted difference; `qwen/qwen4-35b-a3b` missed one letter of a word and found the
+    difference. The reviewer model is `qwen/qwen3.8-27b`. 36 pictures take about 51k input tokens. Both runs cost
+    about $0.012 on OpenRouter, within $0.10.
 - [ ] **RS-T02 The schemas of address, task screens, captures and the source.** Layer `gungnir`. Size M. Depends on:
       RS-T01.
   - Accept: `ygg.ui/v1` requires `screens[].address`, holds `screens[].states` (at most 2) and `Check` refuses a

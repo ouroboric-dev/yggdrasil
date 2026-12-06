@@ -36,20 +36,22 @@ SM-T00 ──┬─ SM-T01 ── SM-T02 ── SM-T03 ── SM-T04 ──┬�
     forbidden cell, each written form of an import (static, type, `import()`, `import("...")` in a type, re-export,
     `new URL`), the alias, a relative path and a leading `/`, and a passing leaf.
   - Done: [midgard-react#35](https://github.com/ouroboric-dev/midgard-react/pull/35).
-- [ ] **SM-T02 The checker: globals and ways out.** Layer `midgard-react`. Size M. Depends on: SM-T01.
+- [x] **SM-T02 The checker: globals and ways out.** Layer `midgard-react`. Size M. Depends on: SM-T01.
   - Accept: the globals, the `/api` strings, `eval`, `require`, computed `import()`, imports that leave `src/`, links,
     `import.meta.glob`, `public/` scripts and `index.html` of the delta are findings; a comment of any form changes no
     result; a local property named `fetch` in a type is no finding.
   - Test: `boundaries_test.go`, `TestNoCommentOrConfigOfTheLeafTurnsTheBoundariesOff`, with `eslint-disable`, a
     `tsconfig` with other paths and a planted checker config in the leaf.
-- [ ] **SM-T03 The rung and the mark.** Layer `midgard-react`. Size M. Depends on: SM-T02.
+  - Done: midgard-react#36.
+- [x] **SM-T03 The rung and the mark.** Layer `midgard-react`. Size M. Depends on: SM-T02.
   - Accept: the Containerfile installs the checker's project with scripts off, root-owned; `web-boundaries.sh` writes a
     typed result; `pack.yaml` names `boundaries` after `tokens`; it applies only when the start commit holds
     `screen-model.md`; `web-protected.sh` refuses a task that adds, changes, deletes or links that file; the lock file
     passes the dependency policy and the audit.
   - Test: `checks_test.go`, `TestBoundariesApplyOnlyToALeafWhoseMainHoldsTheMark`, with a leaf from today's template,
     a task that deletes the mark, one that adds it, and no `main`.
-- [ ] **SM-T04 The template and the prompt.** Layer `midgard-react`. Size M. Depends on: SM-T03; best after HP-T03.
+  - Done: midgard-react#37.
+- [x] **SM-T04 The template and the prompt.** Layer `midgard-react`. Size M. Depends on: SM-T03; best after HP-T03.
   - Accept: `src/screens/home/` holds the example screen with tests of the view and of the hook; `routes/index.tsx`
     only joins them; `health-badge.tsx` and `health.test.tsx` are gone; the page shows what it shows today and
     `e2e/smoke.spec.ts` is unchanged; `screen-model.md` is in the template and the same bytes as its source, with the
@@ -59,12 +61,14 @@ SM-T00 ──┬─ SM-T01 ── SM-T02 ── SM-T03 ── SM-T04 ──┬�
   - Test: `template_test.go`, `TestTheTemplateAsScaffoldedKeepsTheScreenModel`; `prompts_test.go`,
     `TestPromptNamesTheScreenModelOnlyForALeafThatHasIt`.
 
-- [ ] **SM-T10 The check in the product's CI.** Layer `midgard-react`. Size S. Depends on: SM-T04.
+  - Done: midgard-react#38 and #39.
+- [x] **SM-T10 The check in the product's CI.** Layer `midgard-react`. Size S. Depends on: SM-T04.
   - Accept: `templates/web/.github/screen-model/check.mjs` is the same bytes as its source and finds the TypeScript
     parser both in the image and in a leaf's packages; the job `test` of the template's CI runs it after the install;
     the template as scaffolded passes it and the template's lint; a view that calls `fetch` fails it with the file and
     line.
   - Test: `template_test.go`, `TestTheProductsCIRunsTheBoundaryCheck`.
+  - Done: midgard-react#40.
 
 ## The earlier designs
 
@@ -80,24 +84,27 @@ SM-T00 ──┬─ SM-T01 ── SM-T02 ── SM-T03 ── SM-T04 ──┬�
     uncommitted edit, a link, a bad id, an older record without a newer field, each bound, and no publication.
   - Done: [odin#60](https://github.com/ouroboric-dev/odin/pull/60). Reviewer screenshots had not merged, so the section
     shows no screen's address (B-232).
-- [ ] **SM-T07 What is kept and what changes.** Layer `odin`. Size M. Depends on: SM-T06.
+- [x] **SM-T07 What is kept and what changes.** Layer `odin`. Size M. Depends on: SM-T06.
   - Accept: the UI gate's page, `ui.md` and the `ui-design` input of `plan`, the implementer and the reviewers list
     unchanged components, changed components and replaced screens, computed from the kept copy; with no earlier design
     they are as today.
   - Test: `internal/engine`, `TestAChangedRecipeIsListedAtTheGate`.
-- [ ] **SM-T08 The graph and the prompts.** Layer `voluspa`. Size S. Depends on: SM-T04, SM-T07.
+  - Done: odin#61.
+- [x] **SM-T08 The graph and the prompts.** Layer `voluspa`. Size S. Depends on: SM-T04, SM-T07.
   - Accept: `ui-design` declares `earlier_ui`, and its prompt says what a new design holds, how to reuse a component
     and link an earlier screen, and that the record is data; `spec` asks the contract to send rules; `plan` follows the
     list of unchanged components; the quality reviewer's prompt points at `screen-model.md`.
   - Test: `prompts_test.go`, `TestTheDesignStageReadsTheEarlierDesignsAsData` and
     `TestTheQualityReviewerReadsTheLeafsScreenModel`; `pack_test.go` lists the new input.
+  - Done: voluspa#13.
 
 ## Together
 
-- [ ] **SM-T09 Pointers and a smoke.** Layers `ouroboric`, then `yggdrasil`. Size M. Depends on: SM-T08, SM-T10.
+- [x] **SM-T09 Pointers and a smoke.** Layers `ouroboric`, then `yggdrasil`. Size M. Depends on: SM-T08, SM-T10.
   - Accept: a script in `ouroboric/scripts/` runs, with scripted agents on the real engine, two runs on one project of
     "Example Studio": the first creates the web leaf, which passes `boundaries`; a task whose view calls `fetch` fails
     that rung with the file and line; the second run's `ui-design` prompt holds the first design's screen and
     component. What the second run shows about adding to a product goes into the backlog item of SM-T00. The
     submodule pointers hold the merged work.
   - Test: `ouroboric/scripts/tests/`, a test of the script with a stub engine.
+  - Done: ouroboric#94 and midgard-react#41.
