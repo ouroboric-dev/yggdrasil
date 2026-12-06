@@ -116,3 +116,4 @@ RS-T08 ── RS-T17
     sign-in or a private link the mock already shows as signed in, and which are redirected; for those it proposes how
     to photograph them. The founder decides before any of it is built.
   - Test: the repository's pre-commit passes on the changed files (documents only).
+  - Done: the note is `signed-in-screens.md`, beside this file; it waits for the founder's decision.
