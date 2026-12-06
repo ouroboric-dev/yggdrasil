@@ -1926,6 +1926,17 @@ Source of items B-229 to B-232: found while building the changes of 2026-12-05; 
   record without them still reads. Test first.
 - **Status:** reasoned (the code and both changes' tasks, read).
 
+### B-234: the capture rung and the mock: examples come only from the plan, and real Prism is not run in tests
+
+- **Where:** `midgard-react` (the capture rung and its mock of the API); `gleipnir/scripted` (the scripted implementer);
+  change [reviewer screenshots](changes/2026-12-05-reviewer-screenshots/tasks.md) (RS-T08, RS-T13).
+- **Problem:** the mock answers the success example of the contract only if the plan supplies examples. The scripted
+  implementer does not write the plan's examples into the leaf's contract, so a scripted run does not exercise that
+  path. The tests use a stub of Prism, and the real Prism is not run in them.
+- **Fix:** have the scripted implementer write the plan's examples into the contract, and add one test, or one smoke
+  step, that runs the real Prism. Test first.
+- **Status:** reasoned (the rung, the mock and the scripted adapter, read).
+
 ## Done
 
 ### B-207: a reviewer at its turn cap is logged as an invalid answer
@@ -2849,3 +2860,15 @@ Small, and worth doing soon: one word in each script, and one test per rung.
   with no `main`, no diff filter, untracked files including ignored ones, and a test case for each. The fix wave
   [helheim-go#10](https://github.com/ouroboric-dev/helheim-go/pull/10) made the refusal tests assert the refusal line
   and the message indent every path.
+
+### B-233: CI speed-ups
+
+- **Where:** `odin` and `midgard-react` (the test commands and the CI workflows).
+- **Problem:** the CI of both repos spent most of its time running the tests one package at a time.
+- **Fix:** [odin#66](https://github.com/ouroboric-dev/odin/pull/66) runs the tests in parallel (the engine's tests,
+  472 s to 118 s locally) and [odin#64](https://github.com/ouroboric-dev/odin/pull/64) splits the CI into shards;
+  [midgard-react#45](https://github.com/ouroboric-dev/midgard-react/pull/45) runs the tests in parallel (925 s to
+  270 s locally) and [midgard-react#44](https://github.com/ouroboric-dev/midgard-react/pull/44) splits the CI into
+  shards (all four merged on 2026-12-06).
+- **Status:** done.
+- **Fixed:** 2026-12-06.
