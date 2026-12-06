@@ -101,17 +101,17 @@ UI-T00 ── UI-T01 ──┬─ UI-T02 ── UI-T03 ──┬─ UI-T04
 
 ## `voluspa/software` and Odin
 
-- [x] **UI-T06 The UI design stage.** `voluspa/software/graph.yaml`: a `ui-design` node after `spec-gate` for realms
+- [ ] **UI-T06 The UI design stage.** `voluspa/software/graph.yaml`: a `ui-design` node after `spec-gate` for realms
       that declare a UI, and `prompts/ui-design.md`: from the spec and the design input, write `ui.md` (screens; the
       flows between them; for each screen its layout, sections and the base components used; the product's own
       components as recipes from the tokens) and one static prototype page per screen in `ui/`, built only from
       `reference/components.css` and the new recipes, with sample content and no client data. Test: a dry run on the
       client gallery's spec writes one prototype per screen and a `ui.md` whose recipes use only contract tokens.
-      Done: [gungnir#38](https://github.com/ouroboric-dev/gungnir/pull/38),
+      Merged: [gungnir#38](https://github.com/ouroboric-dev/gungnir/pull/38),
       [gleipnir#34](https://github.com/ouroboric-dev/gleipnir/pull/34),
       [odin#56](https://github.com/ouroboric-dev/odin/pull/56) and
       [voluspa#9](https://github.com/ouroboric-dev/voluspa/pull/9). The merged tests run the stage with a scripted
-      answer; no record of a dry run with a real agent was checked for this tick.
+      answer. Open until the dry run with a real agent, which this task's test names.
 - [x] **UI-T07 The UI gate.** `odin/internal/gate` and the graph: an approval point after `ui-design`; its review
       page shows every prototype in both modes at three widths, under the choice-page rules (choices and reasons
       saved where the agent reads them, every option visible, reopening on the saved choice). A `ygg` command serves
