@@ -143,10 +143,10 @@ RS-T08 ── RS-T17
     address and the API checks it.
   - Test: `prompts_test.go`, `TestPromptGuardsAskTheAPI`.
   - Done: [midgard-react#46](https://github.com/ouroboric-dev/midgard-react/pull/46).
-- [ ] **RS-T19 The sample session in the capture rung.** Layer `midgard-react`. Size S. Depends on: RS-T17.
+- [x] **RS-T19 The sample session in the capture rung.** Layer `midgard-react`. Size S. Depends on: RS-T17.
   - Accept: before it loads a built view, the rung writes `localStorage` `session=sample` and the cookie
     `session=sample`, and nothing else; the names are the rung's, never read from the leaf; a guard that reads
     another name still redirects, and the caption says so. The delta and §9.5 hold the sentence.
   - Test: `checks_test.go`, the subtest "the prepared session" of
     `TestScreensArePhotographedInBothModesBesideThePrototype`.
-  - Done: [midgard-react#47](https://github.com/ouroboric-dev/midgard-react/pull/47) (open when this was written).
+  - Done: [midgard-react#47](https://github.com/ouroboric-dev/midgard-react/pull/47) (merged 2026-12-06).
