@@ -256,6 +256,23 @@ What the run does and what it counts:
 - The ledger records a local session with provider `local` and a cost at the list's price, marked as estimated.
   `ygg metrics` and the report show it beside the real costs.
 
+### The `designer` role
+
+The UI design of the `software` graph runs its screen sessions in the role `designer`, so that their reasoning is set
+apart from the planner's. `factory.yaml` must name this role besides `planner`, `implementer`, `reviewer` and
+`retrospective`. A model that thinks at length can use all of a session's `max_tokens` on reasoning and answer
+nothing, so cap it here: `reasoning` takes `low`, `medium`, `high` or `off` (unset means `high`).
+
+```yaml
+roles:
+  planner: { agent: opencode, model: <model> }
+  designer: { agent: opencode, model: <model>, reasoning: low }
+```
+
+- Start the `designer` on the planner's model with `reasoning: low`. Raise it only when a screen comes back plain.
+- A run with a local model sets no `reasoning` on the `designer`, as on any local role; the model list sets the
+  effort, and two local roles may share the model.
+
 ### In the proof and smoke scripts
 
 The scripts refuse a local role without `--models`, `--models` without a local role, and roles on two local models.

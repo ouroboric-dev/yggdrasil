@@ -28,6 +28,46 @@ those.
   `needs` of the leaves' realms from it.
 - `--realm` is for `ygg sandbox build` only, which builds the stack of each realm it names (or `--all`).
 
+### The UI design in three stages
+
+A run of the `software` graph whose spec names a leaf of a UI realm designs the screens in three stages before the
+UI gate. A run with no UI realm skips all three and the gate.
+
+1. `ui-outline` (role `planner`) lists the screens: each one's id, address and flows, and the components it uses.
+2. `ui-recipes` (role `planner`) writes one recipe for each component the outline names.
+3. `ui-design` runs one session for each screen, in the role `designer`. Each session sees its own screen, the
+   recipes of its components and the screen it replaces from an earlier design, and nothing of the other new
+   screens. Odin joins the answers into one design in the outline's order and checks the whole. A screen the join
+   refuses is asked again alone, with the reason, up to `attempts` (3) in one run of the stage.
+
+`ui.md`, the prototype pages and the gate are the same as for a design made in one piece.
+
+**`parallel`.** The `ui-design` node of `graph.yaml` sets `parallel: 1`: one screen at a time. To run N screens
+together, copy the `software` graph folder, change the number in the copy's `graph.yaml`, and give the copy's path
+to `ygg run --graph`. Higher values finish sooner and use about the same tokens, but the provider sees N requests
+at once. A provider that rate-limits answers
+some of them with an error, and each failed session counts as a failed attempt of its screen. A local model server
+serves one request at a time (see [Local models](local-models.md)), so `parallel` above 1 gains nothing there. The
+token, turn and dollar caps are checked before each session starts. When a cap is reached no new session starts,
+the sessions already running finish, and their usage counts. Start with 1 and raise it only after a run showed
+that your provider and caps allow more.
+
+**Resume.** A resume of a stopped run asks only the screens that have no kept answer; the others are not run again,
+and cost nothing. This holds for a stop of any kind: a cap, a failed session or a screen that was blocked.
+
+- A screen whose session answers that it is blocked stops the run at `external-input`, and the stop names the screen
+  and gives its reason. Give what the screen lacks, as the reason says, then `ygg resume`: the blocked screen is asked again and the screens already answered are kept.
+- A session ended for silence (no output for 5 minutes; `factory.yaml` has no setting for this time) or for a cap on its tokens or
+  turns fails that screen only, and it is asked again alone within `attempts`.
+- A rejection at the UI gate is different: it runs all three stages again, from `ui-outline`, with the reason as
+  the `rejection` the stages read. The kept answers belong to the design that was rejected, so none is reused.
+
+**What the UI gate shows.** `ygg review <run-id> <gate>` serves the prototype of every screen, in light and dark at
+390, 820 and 1280 pixels, with a verdict and a reason for each screen and for the whole design. When the product has
+an earlier UI design, the page also lists the components whose recipe is kept or changed and the screens that
+replace an earlier screen. It shows the joined design, so the gate looks the same whatever `parallel` was. A saved
+choice approves nothing: run `ygg approve` or `ygg reject` after it.
+
 ### Run the content smoke run
 
 `ygg-smoke-realms.sh --graph software --brief <brief> --tag h15` (in `ouroboric/scripts`) runs the content smoke
