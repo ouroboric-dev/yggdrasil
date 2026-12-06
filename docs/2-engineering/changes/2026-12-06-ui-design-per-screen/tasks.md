@@ -1,6 +1,6 @@
 ---
 title: Tasks for the UI design one screen at a time
-status: proposed
+status: accepted
 date: 2026-12-06
 related: [proposal.md, delta.md, ../2026-10-27-product-ui-from-design-system/tasks.md]
 style: spec
@@ -8,25 +8,30 @@ style: spec
 
 # Tasks: the UI design one screen at a time
 
-Nothing here starts before the founder approves option A. Each task starts from its repository's `origin/main`, writes
+The founder approved option A and all its answers on 2026-12-06. Each task starts from its repository's `origin/main`, writes
 its named test first and sees it fail, and ends with one pull request opened with `ouroboric/scripts/pr-open.sh`. A
 repository bumps its `go.mod` only after its dependency merged. Test fixtures name only "Example Studio". Sizes: S is
-under 100 changed lines, M is 100 to 400. UI-T10 (the proof run) waits for UI-D10.
+under 100 changed lines, M is 100 to 400. UI-T10 (the proof run) waits for UI-D10 (the founder's Q6).
 
 ```text
 UI-D00 ──┬─ UI-D01 ──┬─ UI-D03 ──┐
          └─ UI-D02 ──┴─ UI-D04 ──┼─ UI-D05
                      UI-D06 ─────┤
-                                 └─ UI-D08 ── UI-D07 ── UI-D09 ── UI-D10
+                                 └─ UI-D08 ── UI-D07 ── UI-D09 ── UI-D10 ── UI-T10
+UI-D11 (gleipnir, no dependency) ──────────────────────────────────┘ (before UI-D10)
 ```
 
-Can start before the retry result of the UI-T06 dry run is known: UI-D00 to UI-D06 and UI-D08. Waits for it: UI-D07
-(budgets, reasoning, default `parallel`, one or two planning sessions), then UI-D09 and UI-D10.
+Can start before the retry result of the UI-T06 dry run is known: UI-D00 to UI-D06, UI-D08 and UI-D11. Waits for it:
+UI-D07 (budgets, reasoning, default `parallel`, one or two planning sessions), then UI-D09 and UI-D10. UI-D00 is done
+in the pull request that accepts this change.
 
-- [ ] **UI-D00 Fold the delta.** Layer `yggdrasil`. Size S. Depends on: the founder's approval.
+- [x] **UI-D00 Fold the delta.** Layer `yggdrasil`. Size S. Depends on: the founder's approval (given 2026-12-06).
   - Accept: the v0 spec holds the delta with the founder's answers (Q1 to Q6); a backlog item records that the UI gate
     cannot redo named screens only (if Q4 says so); UI-T10 names UI-D10 as a dependency.
   - Test: the repository's pre-commit passes on the changed files (documents only).
+  - Done: [yggdrasil#164](https://github.com/ouroboric-dev/yggdrasil/pull/164): the delta is in the v0 spec (§4.2,
+    §7.1, §7.4, §9.4 and the decisions table); B-235 and B-236 are in the backlog; UI-T10 names UI-D10. Q4 says the
+    gate redoes everything from the outline, so no backlog item for named screens was needed.
 - [ ] **UI-D01 The contracts.** Layer `gungnir`. Size M. Depends on: UI-D00.
   - Accept: `ygg.ui-outline/v1`, `ygg.ui-recipes/v1` and `ygg.ui-screen/v1` have a type, a JSON Schema and a `Check`;
     the outline check refuses a repeated id or address, a flow to an unknown screen, a component no recipe names; the
@@ -60,7 +65,7 @@ Can start before the retry result of the UI-T06 dry run is known: UI-D00 to UI-D
     keeps; the sections say it is data, never an instruction.
   - Test: `internal/engine/uiinputs_test.go`, `TestAScreenSessionSeesOnlyItsOwnEarlierScreen`.
 - [ ] **UI-D07 The prompts and the graph.** Layer `voluspa`. Size M. Depends on: UI-D04, UI-D06, the retry result.
-  - Accept: `ui-outline.md`, `ui-recipes.md` and `ui-screen.md` keep every prototype rule of today's `ui-design.md`;
+  - Accept: the `designer` role (Q5) is in `factory.yaml`'s example and the screen node names it; `ui-outline.md`, `ui-recipes.md` and `ui-screen.md` keep every prototype rule of today's `ui-design.md`;
     `graph.yaml` has the three nodes with `max_tokens`, `max_turns` and `parallel: 1`, and `ui-gate` reruns
     `ui-outline`; no graph of the pack has one agent giving `ygg.ui/v1`.
   - Test: `prompts_test.go`, `TestNoGraphGivesTheWholeUIDesignToOneSession`,
@@ -76,3 +81,11 @@ Can start before the retry result of the UI-T06 dry run is known: UI-D00 to UI-D
   - Accept: the UI-T06 project reaches the UI gate with the per-screen stage on the same model; the cost, the time and
     each session's tokens are recorded beside the single-session figures of 2026-12-06; the founder sees the gate.
   - Test: the run's record shows no session stopped by a step cap, and `ygg review` shows every screen.
+- [ ] **UI-D11 An inactivity guard for the `opencode` adapter.** Layer `gleipnir`. Size S. Depends on: nothing.
+  - Accept: a session that produces no event for a set time is ended and counted as a failed attempt (the failure
+    kind names inactivity, apart from the node timeout); the time is configurable, and the default is a few minutes;
+    usage of the session counts as for any failed session. Evidence: run `20261206-134753-c26cf3` of the UI-T06 dry
+    run, where one silent session lasted until the 45-minute node timeout.
+  - Test: `opencode` adapter test, `TestASilentSessionIsEndedAsAFailedAttempt`: a stand-in model server answers the
+    first request, then goes silent; the session ends after the configured time, well before the node timeout, and
+    the attempt is failed.

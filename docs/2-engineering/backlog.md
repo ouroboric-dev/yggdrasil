@@ -1937,6 +1937,27 @@ Source of items B-229 to B-232: found while building the changes of 2026-12-05; 
   step, that runs the real Prism. Test first.
 - **Status:** reasoned (the rung, the mock and the scripted adapter, read).
 
+Source of items B-235 and B-236: the paid dry run of UI-T06 (2026-12-06), run `20261206-134753-c26cf3`, model
+`qwen/qwen3.8-27b`.
+
+### B-235: the UI design one-shot stalls and hits the output limit
+
+- **Where:** `voluspa/software/prompts/ui-design.md` and the `ui-design` node; change
+  [UI design per screen](changes/2026-12-06-ui-design-per-screen/proposal.md).
+- **Problem:** two sessions of the one-session stage ended with the step reason `length` (32,000 tokens, about 30,000
+  of them reasoning) and wrote no `out/ui.json`; a third stalled (B-236).
+- **Fix:** the per-screen stage (UI-D01 to UI-D10 of the change); this item closes with UI-D10.
+- **Status:** proved (the transcripts of the run).
+
+### B-236: the `opencode` adapter has no inactivity guard
+
+- **Where:** `gleipnir` `opencode` adapter; task UI-D11 of the change above.
+- **Problem:** a session that gives no event is not ended until the node timeout: one silent session burned 45
+  minutes in the dry run.
+- **Fix:** end a session with no event for a configurable time (default a few minutes) as a failed attempt; test
+  first, with a stand-in model server that goes silent.
+- **Status:** proved (the run folder of the dry run).
+
 ## Done
 
 ### B-207: a reviewer at its turn cap is logged as an invalid answer

@@ -1,6 +1,6 @@
 ---
 title: The UI design is produced one screen at a time
-status: proposed
+status: accepted
 date: 2026-12-06
 related: [delta.md, tasks.md, ../2026-10-27-product-ui-from-design-system/proposal.md, ../2026-12-05-screen-model/proposal.md, ../2026-12-05-reviewer-screenshots/proposal.md, ../../specs/2026-10-11-yggdrasil-v0-spec.md]
 style: direction
@@ -14,8 +14,8 @@ The founder's rule of 2026-12-06: the UI design is produced one page at a time, 
 in parallel. This proposal recommends **option A**: a short **outline** session, a **recipes** session, then **one
 `ui-screen` session for each screen**, run side by side. Odin joins the answers into the same `ygg.ui/v1` output that
 `ui-design` gives today. Everything after it (the UI gate page, `ui.md`, `earlier_ui`, the publication, the capture
-rung) stays as it is. The graph engine needs one new node kind (`fanout`) for this. Nothing is built until the
-founder decides.
+rung) stays as it is. The graph engine needs one new node kind (`fanout`) for this. **The founder accepted all
+recommendations on 2026-12-06** (see Decisions).
 
 ## Why
 
@@ -128,13 +128,21 @@ The `ui-realm` condition is unchanged, so a run with no UI realm skips all three
   whether the outline and the recipes can be one session. The paid dry run of the new stages (UI-D10) follows UI-D07.
 - The rule itself does not wait: even if the retry succeeds, the founder has decided the stage is per screen.
 
-## Questions for the founder
+## Decisions of the founder (2026-12-06)
 
-| ID | Question | Recommended |
-| --- | --- | --- |
-| Q1 | Option A? | yes |
-| Q2 | Outline and recipes as two sessions, or one? | two; one only if the retry shows the model copes |
-| Q3 | Default `parallel`? | 1 in the shipped graph; the operator raises it (4 for a hosted model) |
-| Q4 | A rejection at the UI gate redoes the design from the outline, or only the screens it names? | from the outline now; named screens later |
-| Q5 | A cap on reasoning for the screen sessions: a new role (`designer`) in `factory.yaml`, or a field on the node? | a new role, since reasoning is per role today |
-| Q6 | Does UI-T10 (the proof run) wait for UI-D10? | yes: the proof run uses the per-screen stage |
+The founder approved every recommendation of Q1 to Q6.
+
+| ID | Decision |
+| --- | --- |
+| Q1 | Option A: outline, recipes, then one `ui-screen` session for each screen, joined by Odin. |
+| Q2 | Two sessions: the outline and the recipes. |
+| Q3 | `parallel: 1` in the shipped graph; the operator raises it. |
+| Q4 | A rejection at the UI gate redoes everything from the outline, for now. |
+| Q5 | A new role, `designer`, in `factory.yaml`, for the screen sessions' reasoning cap. |
+| Q6 | UI-T10 waits for UI-D10, the dry run of the per-screen stage. |
+
+**Found in the failed dry run, and added to the scope:** the `opencode` adapter has no inactivity guard. A silent
+session in run `20261206-134753-c26cf3` burned 45 minutes until the node timeout. Task UI-D11 (layer `gleipnir`) ends
+a session that gives no event for a set time, as a failed attempt. It does not depend on option A, and it protects
+every stage. Backlog items: [B-235](../../backlog.md#b-235-the-ui-design-one-shot-stalls-and-hits-the-output-limit) and
+[B-236](../../backlog.md#b-236-the-opencode-adapter-has-no-inactivity-guard).

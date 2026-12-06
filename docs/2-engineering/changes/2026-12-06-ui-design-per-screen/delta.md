@@ -1,6 +1,6 @@
 ---
 title: Delta for the UI design one screen at a time
-status: proposed
+status: accepted
 date: 2026-12-06
 related: [proposal.md, tasks.md, ../../specs/2026-10-11-yggdrasil-v0-spec.md, ../2026-12-05-screen-model/delta.md]
 style: spec
@@ -8,7 +8,7 @@ style: spec
 
 # Delta: v0 spec §4.2, §7.1, §7.4 and §9.4
 
-Written for option A of the proposal. It is not folded into the v0 spec until the founder approves.
+Written for option A of the proposal. The founder accepted it on 2026-12-06; UI-D00 folded it into the v0 spec.
 
 ## §4.2 The web realm graph
 
