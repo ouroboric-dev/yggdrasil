@@ -57,8 +57,9 @@ and cost nothing. This holds for a stop of any kind: a cap, a failed session or 
 
 - A screen whose session answers that it is blocked stops the run at `external-input`, and the stop names the screen
   and gives its reason. Give what the screen lacks, as the reason says, then `ygg resume`: the blocked screen is asked again and the screens already answered are kept.
-- A session ended for silence (no output for 5 minutes; `factory.yaml` has no setting for this time) or for a cap on its tokens or
-  turns fails that screen only, and it is asked again alone within `attempts`.
+- A session ended for silence (no output for 5 minutes by default; an `opencode` role's `inactivity` in
+  `factory.yaml` sets this time, from 30s to 1h) or for a cap on its tokens or turns fails that screen only, and it
+  is asked again alone within `attempts`.
 - A rejection at the UI gate is different: it runs all three stages again, from `ui-outline`, with the reason as
   the `rejection` the stages read. The kept answers belong to the design that was rejected, so none is reused.
 
