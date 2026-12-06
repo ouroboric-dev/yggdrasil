@@ -11,7 +11,7 @@ style: spec
 Each task starts from its repository's `origin/main`, writes its named test first and sees it fail, and ends with a
 pull request opened with `ouroboric/scripts/pr-open.sh`. A repository bumps its `go.mod` only after its dependency
 merged. Test fixtures name only "Example Studio". Sizes: S is under 100 changed lines, M is 100 to 400. The
-RS-T00 to RS-T13, RS-T16 and RS-T17 finish before UI-T10. RS-T14 and RS-T15, images for local models, were dropped
+RS-T00 to RS-T13 and RS-T16 to RS-T19 finish before UI-T10. RS-T14 and RS-T15, images for local models, were dropped
 from this change.
 
 ```text
@@ -135,5 +135,18 @@ RS-T08 ── RS-T17
     to photograph them. The founder decides before any of it is built.
   - Test: the repository's pre-commit passes on the changed files (documents only).
   - Done: [yggdrasil#160](https://github.com/ouroboric-dev/yggdrasil/pull/160) (the note only, `signed-in-screens.md`,
-    beside this file). Its three questions are still open (a prompt rule, a sample session task and browser guards):
-    decision pending.
+    beside this file). The founder decided on 2026-12-06: the prompt rule is yes (RS-T18), the sample session is yes
+    (RS-T19), and a screen behind a guard that reads the browser is not allowed unless the sample session covers it.
+- [x] **RS-T18 The guard rule in the implementer's prompt.** Layer `midgard-react`. Size S. Depends on: RS-T17.
+  - Accept: the implementer's prompt says that the guard of a screen asks the API (for example `GET /me`) and never
+    reads a token from the browser; the token goes in a request header; a private link carries its secret in the
+    address and the API checks it.
+  - Test: `prompts_test.go`, `TestPromptGuardsAskTheAPI`.
+  - Done: [midgard-react#46](https://github.com/ouroboric-dev/midgard-react/pull/46).
+- [ ] **RS-T19 The sample session in the capture rung.** Layer `midgard-react`. Size S. Depends on: RS-T17.
+  - Accept: before it loads a built view, the rung writes `localStorage` `session=sample` and the cookie
+    `session=sample`, and nothing else; the names are the rung's, never read from the leaf; a guard that reads
+    another name still redirects, and the caption says so. The delta and §9.5 hold the sentence.
+  - Test: `checks_test.go`, the subtest "the prepared session" of
+    `TestScreensArePhotographedInBothModesBesideThePrototype`.
+  - Done: [midgard-react#47](https://github.com/ouroboric-dev/midgard-react/pull/47) (open when this was written).

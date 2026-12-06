@@ -99,6 +99,10 @@ app from the attempt's commit. This rung and the next do nothing for a task with
   answer a request with no credentials with the success answer.
 - The browser MUST load only the app. An image that the app asks for and its build does not hold MUST show a
   placeholder. Every other request MUST be refused. Downloads and service workers MUST be off.
+- Before it loads a built view, it MUST write a fixed sample session and nothing else: the `localStorage` key
+  `session` with the value `sample`, and the cookie `session=sample` on the app's origin. The names are the realm's;
+  the command MUST NOT read them from the leaf. A screen behind a guard that reads the browser under another name is
+  not allowed in a product of the realm, and the guard of a screen asks the API (founder, 2026-12-06).
 - For each view, in light and dark, at 390, 820 and 1280 pixels wide, it MUST write one picture of the built screen
   and one of its prototype. The prototype page MUST load with scripts off.
 - For a view with a state, the mock MUST give the named answer to that method and path, and the success answer to
