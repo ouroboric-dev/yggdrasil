@@ -44,7 +44,7 @@ RS-T08 ── RS-T17
     both words and found the planted difference; `qwen/qwen4-35b-a3b` missed one letter of a word and found the
     difference. The reviewer model is `qwen/qwen3.8-27b`. 36 pictures take about 51k input tokens. Both runs cost
     about $0.012 on OpenRouter, within $0.10.
-- [ ] **RS-T02 The schemas of address, task screens, captures and the source.** Layer `gungnir`. Size M. Depends on:
+- [x] **RS-T02 The schemas of address, task screens, captures and the source.** Layer `gungnir`. Size M. Depends on:
       RS-T01.
   - Accept: `ygg.ui/v1` requires `screens[].address`, holds `screens[].states` (at most 2) and `Check` refuses a
     repeated or a forbidden address;
@@ -52,68 +52,88 @@ RS-T08 ── RS-T17
     names a check of `leaf.checks`; a loop and a reviewer may declare `screens`.
   - Test: `schema/ui_test.go`, `TestUIRefusesAForbiddenAddress`; `schema/pack_test.go`,
     `TestCapturesNamesACheckOfTheLeaf`.
-- [ ] **RS-T03 The adapter contract for images.** Layer `gungnir`. Size S. Depends on: RS-T01.
+  - Done: gungnir#41.
+- [x] **RS-T03 The adapter contract for images.** Layer `gungnir`. Size S. Depends on: RS-T01.
   - Accept: `Task.Images` (relative PNG paths, no `..`); the `ImageReader` interface; `factory.yaml`
     `roles.<role>.images`, a boolean, false by default.
   - Test: `agent_test.go`, `TestATaskRefusesAnImageOutsideItsFolder`.
-- [ ] **RS-T04 `ygg-submit` and the check's files.** Layer `gleipnir`. Size S. Depends on: RS-T02.
+  - Done: gungnir#42.
+- [x] **RS-T04 `ygg-submit` and the check's files.** Layer `gleipnir`. Size S. Depends on: RS-T02.
   - Accept: `ygg-submit` refuses what `UI.Check` refuses (parity fixtures); `checks.Spec` takes a folder and file
     names, and returns the bytes of each, read as a regular file with a bound for each file and for all; a missing
     file, a link, a pipe and a file over the bound are errors.
   - Test: `checks/checks_test.go`, `TestReadsOnlyTheNamedFilesWithinTheBound`.
-- [ ] **RS-T05 `opencode` attaches images.** Layer `gleipnir`. Size S. Depends on: RS-T03.
+  - Done: gleipnir#40.
+- [x] **RS-T05 `opencode` attaches images.** Layer `gleipnir`. Size S. Depends on: RS-T03.
   - Accept: one `--file` for each image, in order; with `images: true` the session's configuration declares image
     input for an OpenRouter and a local model; with images and `images` false the session does not start.
   - Test: `opencode/opencode_test.go`, `TestImagesAreAttachedOrTheSessionIsRefused`.
-- [ ] **RS-T06 `claude-code` attaches images.** Layer `gleipnir`. Size M. Depends on: RS-T03.
+  - Done: gleipnir#39 and gleipnir#41 (the contract skip).
+- [x] **RS-T06 `claude-code` attaches images.** Layer `gleipnir`. Size M. Depends on: RS-T03.
   - Accept: a task with images sends one user message with the prompt and one image block for each file, as the
     fixture of RS-T01; a task with none runs as today; the contract suite covers both adapters.
   - Test: `claudecode/claudecode_test.go`, `TestImagesGoInTheFirstMessage`.
-- [ ] **RS-T07 The route list as a library, and the build rung.** Layer `midgard-react`. Size S. Depends on: RS-T02.
+  - Done: gleipnir#38.
+- [x] **RS-T07 The route list as a library, and the build rung.** Layer `midgard-react`. Size S. Depends on: RS-T02.
   - Accept: `lib/routes.mjs` holds the route listing and matching that `a11y.mjs` uses, with its tests unchanged;
     `web-screens-build.sh` builds the app when `YGG_SCREENS` lists a screen and does nothing when it lists none.
   - Test: `checks_test.go`, `TestScreensBuildRunsOnlyForListedScreens`.
-- [ ] **RS-T08 The capture rung.** Layer `midgard-react`. Size M. Depends on: RS-T07.
+  - Done: midgard-react#42.
+- [x] **RS-T08 The capture rung.** Layer `midgard-react`. Size M. Depends on: RS-T07.
   - Accept: `web-screens.sh` and `lib/screens.mjs` meet "Screens, capture" of the delta; `pack.yaml` adds
     `screens-build` and `screens` after `a11y` and names `leaf.captures: screens`; the implementer prompt says to
     build each screen at its address.
   - Test: `checks_test.go`, `TestScreensArePhotographedInBothModesBesideThePrototype`, with cases for an unrouted
     address, a redirect, a mock with a security scheme, an outside request and a page that never stops. If the cases
     take the task past M, the prototype side and the caption become a second pull request.
-- [ ] **RS-T09 The address and the readiness rules.** Layer `odin`. Size M. Depends on: RS-T02.
+  - Done: midgard-react#43.
+- [x] **RS-T09 The address and the readiness rules.** Layer `odin`. Size M. Depends on: RS-T02.
   - Accept: `ui.md`, the gate page and the `ui-design` input show each address and each state with its prototype;
     `features.json` and the task input hold the task's views; the DoR check refuses an unknown view, a screen or state
     in no task, a state's answer with no example, and a view on a leaf with no user interface.
   - Test: `internal/engine`, `TestAScreenInNoTaskSendsThePlanBack`.
-- [ ] **RS-T10 Capture and collect.** Layer `odin`. Size M. Depends on: RS-T04, RS-T08, RS-T09.
+  - Done: odin#65.
+- [x] **RS-T10 Capture and collect.** Layer `odin`. Size M. Depends on: RS-T04, RS-T08, RS-T09.
   - Accept: `YGG_SCREENS` and the prototype pages reach the capture rung; the files are read by Odin's names,
     validated, kept in the run folder with commit and hashes, and logged; a file left in `/tmp/ygg-captures` is never
     taken; a resume with missing files captures again.
   - Test: `internal/engine`, `TestOnlyTheExpectedCapturesAreKept`.
-- [ ] **RS-T11 Delivery to the reviewers.** Layer `odin`. Size M. Depends on: RS-T05, RS-T06, RS-T10.
+  - Done: odin#67.
+- [x] **RS-T11 Delivery to the reviewers.** Layer `odin`. Size M. Depends on: RS-T05, RS-T06, RS-T10.
   - Accept: the `screens` input lists and attaches the kept files; they are written before the read-only snapshot
     and removed after the session; none is in a commit; a file the implementer left in the input folder is gone; a
     review does not start with a picture missing; a role that reads no images is refused before `ui-design`, and
     `ygg doctor` warns of it.
   - Test: `internal/engine`, `TestPlantedCapturesNeverReachAReviewer` and
     `TestAReviewerWithoutImagesRefusesAUIRun`.
-- [ ] **RS-T12 The graph and the prompts.** Layer `voluspa`. Size S. Depends on: RS-T11.
+  - Done: odin#68.
+- [x] **RS-T12 The graph and the prompts.** Layer `voluspa`. Size S. Depends on: RS-T11.
   - Accept: the spec-compliance and quality reviewers declare `screens`; their prompts hold "Screens beside their
     prototypes (review)" of the delta and no longer say that no picture exists; `ui-design` asks for an address for
     each screen; `plan` asks for each task's screens and for contract examples.
   - Test: `prompts_test.go`, `TestTheScreenReviewersDeclareAndReadThePictures`.
-- [ ] **RS-T13 Pointers and a smoke.** Layer `yggdrasil`. Size S. Depends on: RS-T12.
+  - Done: voluspa#14.
+- [x] **RS-T13 Pointers and a smoke.** Layer `yggdrasil`. Size S. Depends on: RS-T12.
   - Accept: the submodule pointers hold the merged work; a run with scripted agents on the real engine, whose one
     screen task is built from a fixture of "Example Studio", has one failure state, keeps 24 pictures, and the founder looks at them. The
     script goes to `ouroboric/scripts/`, with its test.
   - Test: `scripts/tests/`, a test of the smoke's script with a stub engine.
-- [ ] **RS-T16 The proof run's reviewer reads images.** Layer `ouroboric`. Size S. Depends on: RS-T11.
+  - Done: [ouroboric#96](https://github.com/ouroboric-dev/ouroboric/pull/96) (the script),
+    [gleipnir#42](https://github.com/ouroboric-dev/gleipnir/pull/42) (the scripted adapter reads images) and this pull
+    request (the pointers at the merged work, and `go 1.26.0` in `go.work`). The smoke ran on 2026-12-06 with no patch:
+    `ygg-smoke-captures.sh --build`, every check passed, 24 pictures (364 KiB), in
+    `~/ygg-it/smoke-captures-20261206-143738.CAjh` (the pictures are in its `pictures/` folder). The founder looks at
+    them.
+- [x] **RS-T16 The proof run's reviewer reads images.** Layer `ouroboric`. Size S. Depends on: RS-T11.
   - Accept: `ygg-proof-run.sh` writes `images: true` for an `opencode` reviewer when the operator says its model
     reads images, and its dry run prints it.
   - Test: `scripts/tests/`, `ygg-proof-run` writes the reviewer's `images` line.
-- [ ] **RS-T17 Signed-in screens.** Layer `yggdrasil`. Size S. Depends on: RS-T08.
+  - Done: ouroboric#95.
+- [x] **RS-T17 Signed-in screens.** Layer `yggdrasil`. Size S. Depends on: RS-T08.
   - Accept: a short note says, with a run of the capture rung on a fixture of "Example Studio", which screens behind
     sign-in or a private link the mock already shows as signed in, and which are redirected; for those it proposes how
     to photograph them. The founder decides before any of it is built.
   - Test: the repository's pre-commit passes on the changed files (documents only).
-  - Done: the note is `signed-in-screens.md`, beside this file; it waits for the founder's decision.
+  - Done: [yggdrasil#160](https://github.com/ouroboric-dev/yggdrasil/pull/160) (the note only, `signed-in-screens.md`,
+    beside this file). Its three questions are still open (a prompt rule, a sample session task and browser guards):
+    decision pending.

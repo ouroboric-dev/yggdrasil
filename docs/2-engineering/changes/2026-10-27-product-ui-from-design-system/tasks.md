@@ -127,3 +127,5 @@ UI-T00 ── UI-T01 ──┬─ UI-T02 ── UI-T03 ──┬─ UI-T04
       Depends also on RS-T13, RS-T16 and RS-T17 of the
       [reviewer screenshots change](../2026-12-05-reviewer-screenshots/tasks.md): every task of that change finishes
       before this run.
+      Blocked only on the founder's decisions and the paid dry run (2026-12-06): the other tasks of both changes are
+      done, except RS-T17's three open questions.
