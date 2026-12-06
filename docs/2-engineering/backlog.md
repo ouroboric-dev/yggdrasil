@@ -1858,6 +1858,63 @@ Source of item B-227: the reviewer screenshots change
   model, with the GPU memory it takes measured.
 - **Status:** reasoned (the binary and the example list, read).
 
+Source of item B-228: a rehearsal of the OpenCode adapter against a stand-in model server on the loopback address,
+2026-12-06, at `gleipnir` `963c158`.
+
+### B-228: OpenCode's step limit does not stop a model that keeps calling tools
+
+- **Where:** `gleipnir/opencode/opencode.go` (`finishConfig` sets `agent.build.steps`; the turn-limit comment in
+  `Run`) and `gleipnir/docs/architecture.md` (the `turn-limit` bullet).
+- **Problem:** both say that at its step limit OpenCode runs one last step with the tools turned off. In the rehearsal,
+  with `steps: 2` and a stand-in that answered every request with a tool call, OpenCode made 751 requests in about
+  60 s, and the tools were still offered. So `max_turns` does not bound such a session, and what it spends on a model
+  that is paid for.
+- **Fix:** the adapter ends a session that goes over its turn cap itself, test first against a stand-in, and both
+  texts say what OpenCode does. The founder decided on 2026-12-06 to fix it before the proof run UI-T10.
+- **Status:** proved (reproduced against a stand-in, not a real model); fix in progress.
+
+Source of items B-229 to B-232: found while building the changes of 2026-12-05; read at `midgard-react` `01d710f`,
+`odin` `c625c10` and `asgard` `42fafb5`.
+
+### B-229: a product created from the web template fails `reuse lint`
+
+- **Where:** `midgard-react/templates/web` (a `LICENSE`, and no `REUSE.toml`, `LICENSES/` or file headers).
+- **Problem:** `reuse lint` on a fresh export of the template finds licence information in none of its 44 files, so a
+  product created from it starts non-compliant.
+- **Fix:** the template, or the step that creates the leaf, declares the licence of every file, those of the design
+  copy at `design/` included (its fonts keep their own licences); a test runs `reuse lint` on a created leaf.
+- **Status:** proved for the template (`reuse lint` run on an export of it); a leaf created by a run was not linted.
+
+### B-230: `ygg bridge` has no `--design`
+
+- **Where:** `odin/internal/cli/bridge.go` (`bridge`'s flags and the arguments it gives `run`).
+- **Problem:** `ygg run` takes `--design DIR`, and the `software` graph pack declares `design_input`. `ygg bridge`
+  accepts only `--config`, `--graph`, `--work` and the common flags, and passes no design input on, so by the code a
+  bridge run of the `software` graph is refused at start.
+- **Fix:** `ygg bridge` takes `--design` and passes it to the run, with a test; `bench/harbor` gives it.
+- **Status:** reasoned (the code, read).
+
+### B-231: the company board tool overwrites a filled-in email signature with placeholders
+
+- **Where:** Asgard's `scripts/brand/design.py` (`applications_md`).
+- **Problem:** each time the board is made, it writes `applications/email-signature.html` again with `Your name`,
+  `Your role` and `example.com`. What a person filled in by hand there is lost.
+- **Fix:** keep what a person filled in: take the values from an input of the company's repository, or do not
+  overwrite a signature that no longer holds the placeholders; test first.
+- **Status:** reasoned (the code, read).
+
+### B-232: the earlier designs will not show a screen's address or its failure states
+
+- **Where:** `odin/internal/engine/earlierui.go` (`parseEarlier` reads named fields only); changes
+  [screen model](changes/2026-12-05-screen-model/tasks.md) (SM-T06) and
+  [reviewer screenshots](changes/2026-12-05-reviewer-screenshots/tasks.md).
+- **Problem:** the reviewer screenshots change adds `address` and `states` to a screen of `ygg.ui/v1`. SM-T06 merged
+  first and ignores fields it does not know, and no task of the screenshots change names the `earlier_ui` list. So a
+  later `ui-design` would not see where an earlier screen lives or which failures it shows.
+- **Fix:** once the schema has the fields, the `earlier_ui` section shows each screen's address and failure states; a
+  record without them still reads. Test first.
+- **Status:** reasoned (the code and both changes' tasks, read).
+
 ## Done
 
 ### B-207: a reviewer at its turn cap is logged as an invalid answer

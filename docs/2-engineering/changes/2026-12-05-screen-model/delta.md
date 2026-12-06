@@ -6,7 +6,7 @@ related: [proposal.md, tasks.md, ../../specs/2026-10-11-yggdrasil-v0-spec.md, ..
 style: spec
 ---
 
-# Delta: v0 spec §4.2, §9.4, §9.5 and §15.3
+# Delta: v0 spec §4.2, §9.4, §9.5, §15.3 and §18
 
 ## §4.2 The web realm graph
 
@@ -83,7 +83,9 @@ style: spec
   saying why, for any other. `web-protected.sh` MUST protect that file in every web leaf. With no `main` to read, the
   rung MUST fail.
 - It MUST run only code of the work image, MUST install nothing and run nothing of the leaf, MUST read no setting of
-  the leaf, and MUST parse the source, so that no comment silences it.
+  the leaf, and MUST parse the source, so that no comment silences it. One thing of a leaf's configuration is read: of
+  each `package.json` beside a script and above it, up to the leaf's top folder, the rung MUST read the `name` field,
+  and only that, and MUST refuse a script that imports its own leaf by that name.
 - Every script of `src/` MUST belong to one zone by its path; one that belongs to none is a finding.
 - The imports MUST follow this table. Type imports count, in every written form.
 
@@ -121,3 +123,11 @@ style: spec
 - **A choice of frontend patterns.** Once a second pattern is real: the realm's pack lists its patterns and a default;
   the leaves file names one for each web leaf, approved at the spec gate; the project records it; it is fixed once the
   leaf exists.
+
+## §18 Decision log
+
+**Added** on 2026-12-06, with the sentence on `package.json` in §9.5 above:
+
+| Decision | Chosen | Main alternatives |
+| --- | --- | --- |
+| The screen model's check and `package.json` (2026-12-06, the founder) | it also reads the `name` field, and only that, of the `package.json` files beside and above a script, and refuses a leaf that imports itself by its own package name; the delta had not foreseen it | read no `package.json` at all, and let an import by the leaf's own name, which `exports` can point at any file, pass the import table |
