@@ -605,6 +605,9 @@ at least `--target` high, with horizontal padding `--space-3`, background `--col
 `--radius-md`, its value in `--font-body` and `--color-text`, and its placeholder in `--color-muted`. On focus-visible the
 control gets the focus outline. In error the border is `--color-crit` and the message beneath is `--color-crit`, weight `--weight-ui`.
 
+A checkbox or a radio button inside a field MUST keep its own size, beside its label. It does not take the height
+and the padding of a text control.
+
 #### card
 
 Variants `bordered`, `surface`, `raised`. Padding `--space-3`, `--radius-lg`, the heading in `--font-heading` at
@@ -749,7 +752,8 @@ A company may use its own browser for `check-page`: `.ouroboric/browser.json`, `
 
 - `components.css`: every recipe and variant of §5.5 and their states (hover, active, focus-visible, disabled), built only
   from the variables of `tokens.css` (a test proves it holds no literal colour or font name, no size but the recipes'
-  own constants, and no variable `tokens.css` does not define). A product reads it with the tokens.
+  own constants, and no variable `tokens.css` does not define). A product reads it with the tokens. It is the
+  reference stylesheet, and it also holds the layout classes (below).
 - `playground.html`: one self-contained page with the tokens, the fonts embedded and every variant of every component,
   light and dark by the reader's setting. It cannot save anything: the choice is made.
 - `screenshots/`: that page in light and dark at 390, 820 and 1280 pixels, from the headless browser (§5.7), for people
@@ -758,6 +762,31 @@ A company may use its own browser for `check-page`: `.ouroboric/browser.json`, `
 `brand.py reference-fresh` reports the reference stale when its inputs change (`tokens.json`, the generated CSS, the font
 files, the logo's SVGs), as it does the board, and `check` runs it. The stylesheet is generated from one table of recipes;
 the playground keeps its own copy of the same rules, so the two could drift (a follow-up unifies them).
+
+**Layout classes.** The reference is part of a product's design input (v0 spec
+[§4.1](2026-10-11-yggdrasil-v0-spec.md#41-starting-a-run)), and a product's screens are laid out with it. The
+reference stylesheet MUST hold four layout classes, made only of the spacing tokens (§5.5): `ds-page`, `ds-stack`,
+`ds-row` and `ds-grid`. They MUST NOT set a colour, a face, a weight or a size of text. Layout is not a choice of the
+playground (§5.6): every company gets the same set.
+
+- `ds-page` MUST give its content side padding from the spacing scale at every width, and a largest width.
+  `data-width="narrow"` MUST give the smaller largest width of a page of fields. A paragraph inside a page MUST NOT be
+  wider than a set number of characters (guess: 65).
+- `ds-stack`, `ds-row` and `ds-grid` MUST take their gap from `data-gap`, a step of the spacing scale, with a default.
+  `ds-row` MUST wrap. `ds-grid` MUST wrap its equal columns. A link that stands alone in a row MUST have the target
+  height.
+- Inside `ds-page`, headings, paragraphs, lists, figures and sections MUST take their space from the spacing tokens,
+  so that content with no layout class does not touch. A field MUST NOT make its box wider than its place.
+- The design input MUST list the layout classes and the steps `data-gap` accepts. A design input without them MUST be
+  refused by the design input's check with a reason that says to regenerate the reference.
+
+The number marked "(guess)" is a guess: task UI-Q04 of the
+[change](https://github.com/ouroboric-dev/yggdrasil/blob/main/docs/2-engineering/changes/2026-12-07-ui-design-quality/tasks.md)
+settles it.
+
+**The logo of the mode.** The design input MUST list, for the logo and for the mark, the file of light mode and the
+file of dark mode (§5.3: `logo.svg` and `logo-dark.svg`, and `mark.svg` and `mark-dark.svg` when the company has a
+mark).
 
 ### 5.9 Where they run
 
@@ -888,6 +917,12 @@ buttons only
 CSS applies no transform to a run of text. Making every link an inline block would stop a long link from wrapping with
 its sentence, and a second cue for press would add a value to the recipes
 ([the options](https://github.com/ouroboric-dev/yggdrasil/blob/main/docs/2-engineering/changes/2026-12-05-hover-press-recipes/proposal.md#a-link-inside-a-line-of-text)).
+
+**Decided 2026-12-07:** The founder decided that layout lives in the reference stylesheet, as four classes made of
+the company's spacing tokens, and that it is not a choice of the playground: every company gets the same set (§5.8).
+The design input lists the layout classes and the logo files of each mode. A checkbox or a radio button inside a
+field keeps its own size (§5.5)
+([change proposal](https://github.com/ouroboric-dev/yggdrasil/blob/main/docs/2-engineering/changes/2026-12-07-ui-design-quality/proposal.md)).
 
 ## 10. Open questions for the founder
 

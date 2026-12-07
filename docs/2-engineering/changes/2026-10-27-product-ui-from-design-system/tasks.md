@@ -112,6 +112,10 @@ UI-T00 ── UI-T01 ──┬─ UI-T02 ── UI-T03 ──┬─ UI-T04
       [odin#56](https://github.com/ouroboric-dev/odin/pull/56) and
       [voluspa#9](https://github.com/ouroboric-dev/voluspa/pull/9). The merged tests run the stage with a scripted
       answer. Open until the dry run with a real agent, which this task's test names.
+      Still open on 2026-12-07: run `20261207-000919-168588` reached the UI gate with one prototype for each of its 9
+      screens, and its recipes passed the token check of the join. It wrote no `ui.md` and no prototype page in `ui/`:
+      `ui-docs` publishes them after the UI gate, and that run stays stopped at the gate. Missing: a dry run that
+      passes the UI gate and publishes them.
 - [x] **UI-T07 The UI gate.** `odin/internal/gate` and the graph: an approval point after `ui-design`; its review
       page shows every prototype in both modes at three widths, under the choice-page rules (choices and reasons
       saved where the agent reads them, every option visible, reopening on the saved choice). A `ygg` command serves
@@ -131,3 +135,7 @@ UI-T00 ── UI-T01 ──┬─ UI-T02 ── UI-T03 ──┬─ UI-T04
       [per-screen change](../2026-12-06-ui-design-per-screen/tasks.md): the run uses the per-screen UI design stage.
       Blocked only on the founder's decisions and the paid dry run (2026-12-06): the other tasks of both changes are
       done, except RS-T17's three open questions.
+      Depends also on UI-Q11 of the
+      [change of 2026-12-07](../2026-12-07-ui-design-quality/tasks.md) (the founder, 2026-12-07): UI-D10 ran, and
+      its design was not worth a review screen by screen. This run waits for a paid dry run that reaches the UI gate
+      with screens that the founder says are worth reviewing one by one.

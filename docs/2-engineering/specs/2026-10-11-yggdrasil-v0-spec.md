@@ -301,11 +301,12 @@ The stages:
     with `//` or `/api`, and MUST NOT be `/styleguide`. It is at most 200 characters from
     `A-Z a-z 0-9 . _ ~ - / ? = &`. Two screens MUST NOT have the same address. `ui.md`, the UI gate's page and the
     `ui-design` input MUST show each screen's address.
-  - **Failure states:** a screen of `ygg.ui/v1` MAY have at most 2 `states`. A state is a failure that the screen
-    shows as it loads. It has an id, a name, a `requirement` with the words of the specification that call for it, and
-    its own prototype. The design MUST give a state only for a failure that the specification names as part of the
-    product. It MUST NOT give one for any other failure, or for an empty or loading screen. `ui.md` and the UI gate's
-    page MUST show each state, its requirement and its prototype.
+  - **Failure states:** a screen of `ygg.ui/v1` MAY have at most 2 `states` of the kind `failure`. Such a state is a
+    failure that the screen shows as it loads. It has an id, a name, a `requirement` with the words of the
+    specification that call for it, and its own prototype. The design MUST give a state of this kind only for a failure
+    that the specification names as part of the product. It MUST NOT give one for any other failure, or for an empty
+    or loading screen. `ui.md` and the UI gate's page MUST show each state, its requirement and its prototype. A
+    state of another kind belongs to the design only (**Kinds of state**, below).
   - **Earlier designs:** `ui-design` MUST declare `earlier_ui`. The section MUST say "None" when the project holds
     no earlier UI design.
   - The record of earlier designs is each `<to>/2-engineering/ui/<folder>/ui.json` committed at the project's HEAD,
@@ -341,14 +342,15 @@ The stages:
     `voluspa` MUST fail a graph that does, and the shipped `software` graph MUST NOT.
     - **ui-outline** MUST be a scratch agent, with the condition `when: ui-realm`, that declares `spec`,
       `design_input`, `earlier_ui`, `decisions`, `rejection` and `date`, and answers with `ygg.ui-outline/v1`. The
-      outline MUST hold: the title, the slug and the summary; for each screen its id, name, address, purpose, at most 2
-      failure states (each with id, name and the `requirement`) and the names of the product's own components it
-      uses; the flows; the `shell` (the frame and navigation that every prototype repeats); and the names and
-      purposes of the product's own components.
+      outline MUST hold: the title, the slug and the summary; for each screen its id, name, address, purpose, brief,
+      the name of its shell, its states (each with id, name and `kind`, and a failure with the `requirement`) and the
+      names of the product's own components it uses; the flows; the `shells` (the frame and navigation that Odin
+      writes around the screens that name them); and the names and purposes of the product's own components. The
+      brief, the shells and the kinds of state are under **Laid out, measured and reviewed**, below.
     - Odin MUST check the outline before any later session of the stage: screen ids and addresses obey the rules of
       **Addresses** and are unique; every flow names screens of the outline or `#existing-<id>`; every component a
-      screen names is in the list; each state has a requirement. A failed outline MUST go back to its session once
-      with the reasons.
+      screen names is in the list; each failure state has a requirement. A failed outline MUST go back to its session
+      once with the reasons.
     - **ui-recipes** MUST be a scratch agent that declares `spec`, `design_input`, `earlier_ui`, `ui-outline` and
       `rejection`, and answers with `ygg.ui-recipes/v1`: one recipe for each component of the outline, and no other.
       A component that the product has MUST keep its name and recipe unless the spec needs a change, which `notes`
@@ -362,13 +364,14 @@ The stages:
       node MUST then stop for a person and name the screen. Its `earlier_ui` section MUST hold only the earlier screen
       of its id (with its prototype file) and the recipes of the outline's components.
     - Odin MUST join the parts into `ygg.ui/v1` in the order of the outline: the outline's fields, the recipes, and
-      for each screen the outline's id, name, address, purpose and states with the session's other fields. It MUST
-      then run the checks that a one-session `ygg.ui/v1` meets, on the whole. A join that fails MUST name the screen
-      and the rule, and the screen MUST be asked again alone, up to the node's `attempts`.
+      for each screen the outline's id, name, address, purpose, brief, shell and states with the session's other
+      fields. It MUST then run the checks that a one-session `ygg.ui/v1` meets, on the whole. A join that fails MUST
+      name the screen and the rule, and the screen MUST be asked again alone, up to the node's `attempts`.
     - The joined design MUST be the output of node `ui-design`. The same parts MUST give the same `ui.json`, `ui.md`
       and prototype pages, whatever order the sessions finish in.
     - **The node kind `fanout`:** a `fanout` node MUST name `over` (the list `screens` of an earlier agent node's
-      typed output), `assemble` (the contract it yields: `ygg.ui/v1`), and a body of one scratch agent node. It MAY set
+      typed output), `assemble` (the contract it yields: `ygg.ui/v1`), and a body of one scratch agent node. The body
+      MAY hold a second node, a review, and the fanout MAY then set `reviews` (**ui-review**, below). It MAY set
       `parallel`, a whole number from 1; the default is 1, and the shipped `software` graph sets 1 (the operator
       raises it). Odin MUST run the sessions inside the one node, at most `parallel` at a time, each in its own
       scratch workspace; `Position`, gates and `back_to` MUST keep their meaning.
@@ -377,6 +380,81 @@ The stages:
       state, ledger and usage MUST be written under a lock. Caps (§7.4) MUST be checked before each session starts: a
       session MUST NOT start when a cap is reached, and sessions already running MAY finish, and their usage counts.
       A fanout with an empty list MUST fail the node and say so.
+  - **Laid out, measured and reviewed (2026-12-07, the founder):** before the UI gate, each screen is laid out with
+    the layout classes of the design input and measured. In a graph with a review, a session that sees its pictures
+    reviews it. Every number marked "(guess)" below is a guess: task UI-Q04 of the
+    [change](../changes/2026-12-07-ui-design-quality/tasks.md) settles it from the measurements of UI-Q01.
+    - **The brief:** each screen of the outline MUST hold a brief: `first_read` (what a person must see first, one
+      sentence), `primary_action` (the one action of the screen, or empty) and `density` (`compact`, `balanced` or
+      `spacious`). `primary_action` is required and MAY be empty. Odin MUST refuse an outline where a screen has no
+      `first_read` or an unknown `density`.
+    - **The shells:** the outline's `shell` is no longer prose. The outline MUST hold `shells`: a list of at most 4.
+      Each shell has a name and a `header`, and MAY have a `footer`. The header and the footer are prototype markup,
+      under the rules of a prototype, and MUST show base components only. Each screen MUST name one shell, or none:
+      its `shell` is required and MAY be empty. Odin MUST refuse a shell that the prototype check refuses, and a
+      screen that names a shell the list does not hold.
+    - **Kinds of state:** each state of the outline MUST hold a `kind`: `failure`, `empty`, `error` or `step`. A
+      `failure` is as **Failure states** says: the spec names it, it holds the `requirement`, and a screen has at
+      most 2. A screen MAY hold at most 4 states of the other kinds (guess); they need no `requirement`. The plan, the
+      readiness check and the capture rung (§9.5) MUST read only the states of kind `failure`.
+    - **Older documents:** an outline written before this change MUST be refused. A joined design (`ygg.ui/v1`)
+      written before it MUST still be read: its state with no `kind` is a failure.
+    - **One `main`:** a screen's `prototype`, and each state's, MUST be one `main` element. It MUST NOT hold the
+      navigation. Odin MUST write the page with the header of the screen's shell before it and the footer after it,
+      and MUST mark the shell's link to the screen itself with `aria-current="page"`.
+    - **The page frame:** the content of `main` MUST sit in one `ds-page`, and the screen session MUST use the layout
+      classes of the design input (brand tools spec [§5.8](2026-10-26-brand-tools.md#58-the-reference)).
+    - **One moment:** a prototype MUST show one moment of the screen: as a person first meets it. Another moment (an
+      empty list, an error after a submit, a later step) MUST be a state of the outline, with its own prototype.
+    - **The logo of the mode:** a prototype MUST name a logo or a mark only by its file of light mode. Odin's page
+      MUST show, in each mode, the file of that mode, for a mode the person set and for the mode of the system.
+    - **The steps of a screen:** for each screen Odin MUST do these steps in order: the structure check of the
+      answer, as before; the measured check; then the review, when the body of the fanout has one. A failed step MUST
+      send the screen's session back with the reasons, as one attempt of the fanout.
+    - **The measured check, static:** Gungnir's prototype check MUST refuse, and the session's `check` (§5) MUST
+      report before `submit`:
+      - a `prototype` that is not one `main` with its content in one `ds-page`;
+      - a paragraph over a word budget (guess: 30), and a prototype over a word budget (guess: 90, headings and
+        labels counted);
+      - more than one filled button in one `section`;
+      - a link and a button that follow each other outside a `ds-row` or a `ds-stack`;
+      - a logo or a mark named by its file of dark mode.
+    - **The measured check, rendered:** Odin MUST draw each prototype of the screen (the screen and its states) with
+      the realm's pinned browser, in light mode, at 390 and 1280 pixels wide, and MUST refuse:
+      - content wider than the window, and the reason names what is widest;
+      - content that touches the side of the window (guess: nearer than 12 pixels);
+      - a paragraph line over the character limit of `ds-page`;
+      - two elements a person presses (`a`, `button`, `input`, `select`, `textarea`) nearer than a set distance
+        (guess: 8 pixels);
+      - a button or a field lower than the design system's target height, and a link that stands alone lower than a
+        set height (guess: 24 pixels);
+      - two blocks that follow each other with no space between them (guess: nearer than 4 pixels).
+    - Each reason of the measured check MUST name the rule, the width and the element (its tag, its class and its
+      first words). The same fault MUST be named once.
+    - Odin MUST also draw the screen in dark mode at 390 pixels wide, for the review and the UI gate.
+    - The drawing runs factory code only, in the sandbox, as the capture rung does (§9.5). Odin MUST keep the pictures
+      in the run folder with their hashes.
+    - A graph MAY switch the rendered check off for a realm with no pinned browser; the static rules still hold.
+    - **ui-review** MUST be a scratch agent of the role `design-reviewer` (§5), in the body of the fanout, after the
+      screen's node. It declares `ui-outline`, `ui-recipes`, `design_input` and the screen's answer. It gets the
+      pictures of the measured check, attached as the reviewer screenshots are (§5): the screen and each state at 390
+      and 1280 pixels in light mode, and the screen at 390 pixels in dark mode. It answers with `ygg.ui-review/v1`.
+      Its prompt MUST list, from `design_input`, the base components, their variants and the layout classes.
+    - `ygg.ui-review/v1` MUST hold: `screen`; `decision`, `pass` or `hold`; `findings`, at most 6, each with `widths`
+      (390, 1280 or both), `mode` (`light` or `dark`), `state` (empty for the screen itself), `seen`, `change` and
+      `verify`; `keep`, a list of sentences; and the `notes`, a list of sentences, and the `blocked` that every agent
+      output has. A `hold` MUST have at least one finding. A `pass` MUST have none.
+    - On `hold`, the screen's session MUST be asked again with the findings and the keep list in its `rejection`
+      input.
+    - A screen MUST be reviewed at most `reviews` times. `reviews` is a field of the fanout, a whole number from 0 to
+      5. The default is 2 when the body has a review node, and 0 switches the review off. A graph that sets `reviews`
+      above 0 on a fanout with no review node MUST NOT load. After the last `hold`, the screen's last answer MUST be
+      kept, and its findings MUST be kept with it.
+    - A review session that fails or answers nothing valid MUST NOT fail the screen: the screen is kept, and a
+      warning says the review did not run.
+    - **Published design:** each screen's brief and the name of its shell are published with it in `ui.md` and
+      `ui.json`, and the shells are published once. A published page holds its shell, as Odin wrote it. The review's
+      findings are not published: they belong to the run.
 - **plan + reuse review** (agent): returns the plan: its goal, decisions, risks and tasks. Each decision
   MUST carry its date, and Odin renders it as a `**Decided YYYY-MM-DD:** …` line. Odin renders `plan.md` and
   `tasks.md` in the canonical layout. A Ponytail reuse review flags new dependencies or abstractions where the
@@ -387,16 +465,16 @@ The stages:
   Odin derives `features.json` from the plan's typed output. Each task carries its fields, its `text` and its
   optional `contract`, whole; the readiness check bounds them and refuses an over-size task.
   - **A task's views:** a task of `ygg.plan/v1` MAY list `screens`: views of the UI design. A view is a screen's id,
-    alone or with the id of one of its states. A task names at most 3. A view with a state MUST name the `answer` that
-    brings the state about: a method and path of the contract, and a status. A task of a leaf with no user interface
-    MUST NOT list screens.
+    alone or with the id of one of its states of the kind `failure`. A task names at most 3. A view with a state MUST
+    name the `answer` that brings the state about: a method and path of the contract, and a status. A task of a leaf
+    with no user interface MUST NOT list screens.
   - A task that gives a contract for a route that a screen reads MUST give an example for each success answer, and for
     each answer that a view names.
 - **DoR check** (exec): every task MUST have acceptance criteria, a named test, a `layer/*` (which
   leaf) and a size. The sizes are S (< 100 changed lines), M (100–400) and L. An L task MUST be
   split, so it goes back to the planner. A task MUST NOT have an open blocker. A task's `contract`, when it has
   one, MUST parse as an OpenAPI document. The check MUST send the plan back when a listed view is not in the UI
-  design, or when a screen or a state of the design is in no task.
+  design, or when a screen or a state of the kind `failure` of the design is in no task.
 - **init** (agent + exec): scaffolds leaves from templates. It writes `init.sh` and a short
   `AGENTS.md` (about 100 lines, pointing into `docs/`). The node ends with the first commit.
 - **implement ⇄ check ladder** (Jormungandr loop): each task gets one fresh agent session. The ladder
@@ -592,6 +670,9 @@ privacy: standard   # strict → only providers with no training and no retentio
   to the model as the reasoning effort of every request of the role, and with `off` MUST pass none. `off` gives
   the model its own default, which made one model take its prompt for an empty message, so it is a risk the
   operator takes. The `claude-code` and `scripted` adapters ignore the setting, as they ignore `price`.
+- **The design reviewer:** `design-reviewer` is the role of the review of the UI design (**ui-review**, §4.2). An
+  operator who runs a graph with a review MUST give it a model that reads images; `ygg doctor` MUST say so when the
+  role is missing.
 
 ### 5.1 Skills and writing styles
 
@@ -699,6 +780,8 @@ at phone, tablet and desktop widths, before planning starts. The approved UI des
 the same run. v0 has no route from a task back to `ui-design`.
 The gate's `reruns` MUST name `ui-outline`, so a rejection runs the three stages of the UI design again with the
 reason as `rejection`. It does not redo only the screens it names.
+The review of each screen (§4.2) does not replace the gate, which stops in every mode, as before. Approving,
+rejecting and the decisions file do not change.
 
 - A `ygg` command MUST serve the gate's review page on `127.0.0.1` only. The page follows the choice-page rules of
   the brand tools spec ([§5.7](2026-10-26-brand-tools.md#57-the-choice-pages)): the choices and reasons are saved
@@ -706,6 +789,9 @@ reason as `rejection`. It does not redo only the screens it names.
 - The page MUST save them as a decisions file (§7.2) in the run's gate folder, which `ygg approve` or `ygg reject`
   reads. An owner on another device downloads the file and gives it to the operator.
 - The saved choices MUST reach `ui.md` before `plan`.
+- The gate file, `ygg review` and its export MUST show, for each screen, the brief and the review's result: `pass`,
+  or `hold` with the open findings, or "not reviewed". A screen with open findings MUST be marked before its
+  prototype. Each state MUST be shown with its kind.
 
 ### 7.2 Mechanics
 
@@ -921,6 +1007,17 @@ the session designs one screen and no other, that the shell and the recipes are 
 `style` attribute, script or link and uses only the classes and recipes it is given. Every other rule of the prototypes
 that the one-session prompt held MUST be kept.
 
+Since 2026-12-07 (§4.2, **Laid out, measured and reviewed**):
+
+- `ui-screen.md` MUST hold the design rules (step 4 of the
+  [change](../changes/2026-12-07-ui-design-quality/proposal.md#4-design-rules-in-the-screen-prompt)) and MUST stay
+  within the limit of a prompt of this stage (8 KB, a test of `voluspa`). It MUST NOT ask for a section that shows
+  another moment.
+- A graph with a review has one more prompt, `ui-review.md`. It MUST forbid: a finding with no visible evidence; a
+  change that needs a token, a colour, a face or a component that the design input and the recipes do not have; a
+  finding about words that the spec fixes (they go in `notes`); a finding about the words of a button where the brief
+  names only the action; reading a web page.
+
 A runtime realm (`niflheim-local`) has a different layout:
 
 ```text
@@ -992,6 +1089,9 @@ UI realms: a build realm whose leaf has a user interface MUST say so in its reci
   the template sets a colour, font, size, radius, shadow or duration of its own.
 - The template's base components (button, link, field, card, message, navigation, image, icon) MUST follow the
   component recipes with the variants the design input names, with every state, in light and dark.
+- The template MUST offer the four layout classes of the reference stylesheet (brand tools spec
+  [§5.8](2026-10-26-brand-tools.md#58-the-reference)) from the same tokens, and a logo that shows the file of the
+  mode.
 - The template MUST ship a `/styleguide` route that renders every base component and every product component in
   every state, in light and dark; it is built with the product and never linked from its navigation.
 - The implementer's prompt MUST point it at `ui.md`, the screen's prototype, the reference's screenshots and
@@ -1640,3 +1740,7 @@ Yggdrasil to publish their source. That would make the factory unusable for most
 | The model of the screen reviewers (2026-12-05, the founder) | one that reads images, and the run is refused otherwise; the founder is open to newer models: `openrouter/qwen/qwen4-35b-a3b` for UI-T10 if it runs under the pinned OpenCode and names a planted difference (RS-T01), else `openrouter/qwen/qwen3.8-27b`, and the founder is told why; images for local models are later work (B-227) | a text-only reviewer; images for local models in the same change |
 | The screen model's check and `package.json` (2026-12-06, the founder) | it also reads the `name` field, and only that, of the `package.json` files beside and above a script, and refuses a leaf that imports itself by its own package name; the delta had not foreseen it | read no `package.json` at all, and let an import by the leaf's own name, which `exports` can point at any file, pass the import table |
 | The UI design per screen (2026-12-06, the founder) | an outline, the recipes and one `ui-screen` session for each screen, joined by Odin; two planning sessions; `parallel: 1` in the shipped graph; a rejection at the UI gate redoes everything from the outline; a `designer` role for the screens' reasoning cap; the proof run waits for the dry run of this stage | one session writing the file in pieces; one session for each screen with no outline; one planning session; a rejection that redoes only the named screens |
+| Layout for the UI design (2026-12-07, the founder; Q1, Q2) | four layout classes in the design system's reference stylesheet, made of the company's spacing tokens, and the same classes in the web realm's template; one set for every company | layout in Odin's page only, which the built product would not have; layout as a choice in the playground |
+| The design review (2026-12-07, the founder; Q3 to Q6, T3) | our own typed stage, `ui-review`, that borrows the ideas of an outside reviewer prompt, which the change's proposal credits; it is built after one run without it (UI-Q08), which the founder looks at; a new role, `design-reviewer`; a screen that still holds when its reviews are used up goes on to the UI gate with its open findings shown; the re-asked screen session gets words, not pictures; the review sees one picture in dark mode, and its prompt holds the rules that the trial's reviewers had to guess | the outside file as the reviewer's prompt; no review session; a stop of the run for a person at the last hold; the pictures of its last answer for the re-asked session (B-237); the existing `reviewer` role |
+| The shell, the logo and the moments of a screen (2026-12-07, the founder; T1, T2) | Odin writes the shell, from the outline, and the logo of the mode; a page shows one moment, and another moment is a state with its own page | each screen session writes its own navigation and names one logo file for both modes; another moment as a section below the screen |
+| The proof run and the baseline run (2026-12-07, the founder; Q7, Q8) | UI-T10 waits for UI-Q11: a paid dry run that reaches the UI gate, and the founder says the screens are worth reviewing one by one; run `20261207-000919-168588` stays stopped at the UI gate as the baseline, not approved and not rejected | the proof run after UI-D10, whose design was not worth a review screen by screen; a rejection of that run, which spends |

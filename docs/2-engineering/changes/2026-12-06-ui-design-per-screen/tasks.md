@@ -92,10 +92,15 @@ in the pull request that accepts this change.
   - Done: [yggdrasil#165](https://github.com/ouroboric-dev/yggdrasil/pull/165), with
     [voluspa#16](https://github.com/ouroboric-dev/voluspa/pull/16) for the architecture text. The merged work it
     describes: gungnir#44 #43 #45 #46, gleipnir#43, odin#69 #70 #71 #72 #73 #74 #75, voluspa#15.
-- [ ] **UI-D10 The paid dry run.** Layer `yggdrasil` (a run, no code). Size S. Depends on: UI-D07.
+- [x] **UI-D10 The paid dry run.** Layer `yggdrasil` (a run, no code). Size S. Depends on: UI-D07.
   - Accept: the UI-T06 project reaches the UI gate with the per-screen stage on the same model; the cost, the time and
     each session's tokens are recorded beside the single-session figures of 2026-12-06; the founder sees the gate.
   - Test: the run's record shows no session stopped by a step cap, and `ygg review` shows every screen.
+  - Done: the fourth paid dry run, run `20261207-000919-168588`, after
+    [odin#82](https://github.com/ouroboric-dev/odin/pull/82), reached the UI gate with all 9 screens joined. The
+    founder saw the gate and found the design not worth a review screen by screen. The change
+    [the UI design laid out, measured and reviewed](../2026-12-07-ui-design-quality/proposal.md) follows from it,
+    and UI-T10 now waits for its UI-Q11. The run stays stopped at the UI gate as that change's baseline.
 - [x] **UI-D11 An inactivity guard for the `opencode` adapter.** Layer `gleipnir`. Size S. Depends on: nothing.
   - Accept: a session that produces no event for a set time is ended and counted as a failed attempt (the failure
     kind names inactivity, apart from the node timeout); the time is configurable, and the default is a few minutes;

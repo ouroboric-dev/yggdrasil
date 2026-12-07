@@ -89,12 +89,16 @@ Can start at once: UI-Q01, UI-Q02, UI-Q05 and UI-Q09. UI-Q10 also waits for the 
   and cap.
   - Accept: the run reaches the UI gate; the script of UI-Q01 is run on its export; the founder looks at the
     export.
-- [ ] **UI-Q09 The review contract.** Layer `gungnir`. Size M. Depends on: UI-Q00.
+- [x] **UI-Q09 The review contract.** Layer `gungnir`. Size M. Depends on: UI-Q00.
   - Accept: `ygg.ui-review/v1` has a type, a JSON Schema and a `Check` (a hold has a finding, a pass has none, at
     most 6 findings, known widths and mode); the fanout takes `reviews` and a review node in its body; the role
     `design-reviewer` is known.
   - Test: `schema/ui_review_test.go`, `TestAHoldNamesWhatIsSeen`; `schema/graph_test.go`,
     `TestAFanoutMayReviewEachScreen`.
+  - Done: [gungnir#49](https://github.com/ouroboric-dev/gungnir/pull/49). Two facts it decided, which the delta and
+    the spec now say: `notes` is the list of sentences that every agent output has, and the contract has the shared
+    `blocked` too; the fanout's field is `reviews` (0 to 5, default 2 when the body has a review node), and `reviews`
+    above 0 with no review node is refused.
 - [ ] **UI-Q10 The review in the fanout, and its prompt.** Layers `odin`, `voluspa`, `gleipnir`. Size M each. Depends
   on: UI-Q07, UI-Q09; the founder's view of UI-Q08.
   - Accept (`odin`): a screen that passed the measured check is reviewed with its pictures; a hold re-asks the
