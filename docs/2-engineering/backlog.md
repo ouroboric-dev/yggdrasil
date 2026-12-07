@@ -1937,7 +1937,7 @@ Source of items B-229 to B-232: found while building the changes of 2026-12-05; 
   step, that runs the real Prism. Test first.
 - **Status:** reasoned (the rung, the mock and the scripted adapter, read).
 
-Source of items B-237 to B-239: the change
+Source of items B-237 to B-240: the change
 [the UI design laid out, measured and reviewed](changes/2026-12-07-ui-design-quality/proposal.md) and its trial
 (2026-12-07) on the design of run `20261207-000919-168588`.
 
@@ -1967,6 +1967,21 @@ Source of items B-237 to B-239: the change
   the run of UI-Q08 shows how often these refusals happen.
 - **Status:** reasoned ([gleipnir#49](https://github.com/ouroboric-dev/gleipnir/pull/49) closed the rules that need
   only the design input, and lists these as the ones left).
+
+### B-240: the test that runs the real graph and realms skips in CI
+
+- **Where:** `odin` `internal/cli/realms_content_test.go`
+  (`TestTheRealRealmsBuildAProductFromABriefWithScriptedAgents`); the CI of `odin`, `voluspa` and `midgard-react`.
+- **Problem:** the test runs only when the other repos lie beside `odin`, so it skips in CI. Nobody saw it break as
+  the graph gained the UI stages, the capture rung and the measured check
+  ([odin#90](https://github.com/ouroboric-dev/odin/pull/90) repaired it). On 2026-12-07 two pull requests that each
+  passed CI failed it together: one counted the drawings of a run, the other added a drawing for each shell. A local
+  run of the merged branches found it. A change of the graph or of a realm's pack that breaks Odin is also seen only
+  by hand.
+- **Fix:** run the test in CI beside the other repos at their `main`: in `odin`'s CI, and in the CI of `voluspa` and
+  of each realm against `odin`'s `main`. It needs read access to the other repos from a workflow, which is a change
+  of the workflows that a human pushes.
+- **Status:** proved (the failure of the merged branches, before the fix in odin#90).
 
 ## Done
 
