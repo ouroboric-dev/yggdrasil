@@ -777,16 +777,19 @@ playground (§5.6): every company gets the same set.
   height.
 - Inside `ds-page`, headings, paragraphs, lists, figures and sections MUST take their space from the spacing tokens,
   so that content with no layout class does not touch. A field MUST NOT make its box wider than its place.
-- The design input MUST list the layout classes and the steps `data-gap` accepts. A design input without them MUST be
-  refused by the design input's check with a reason that says to regenerate the reference.
+- The reference stylesheet is the design input's list, as it is for the base components: the layout classes are
+  the class names it holds, and the steps `data-gap` accepts are the `[data-gap="N"]` rules it holds, one for each
+  step of the company's spacing scale. No other file lists them. A design input whose stylesheet has no `ds-page`
+  MUST be refused by the design input's check with a reason that says to regenerate the reference.
 
 The number marked "(guess)" is a guess: task UI-Q04 of the
 [change](https://github.com/ouroboric-dev/yggdrasil/blob/main/docs/2-engineering/changes/2026-12-07-ui-design-quality/tasks.md)
 settles it.
 
-**The logo of the mode.** The design input MUST list, for the logo and for the mark, the file of light mode and the
-file of dark mode (§5.3: `logo.svg` and `logo-dark.svg`, and `mark.svg` and `mark-dark.svg` when the company has a
-mark).
+**The logo of the mode.** The file names are the list: the logo of light mode is `logo/logo.svg` and the one of dark
+mode is `logo/logo-dark.svg`; a company with a mark has `logo/mark.svg` and `logo/mark-dark.svg`, written and removed
+together (§5.3). The file of dark mode is the file of light mode with `-dark` before `.svg`. No other file lists
+them.
 
 ### 5.9 Where they run
 
@@ -920,7 +923,8 @@ its sentence, and a second cue for press would add a value to the recipes
 
 **Decided 2026-12-07:** The founder decided that layout lives in the reference stylesheet, as four classes made of
 the company's spacing tokens, and that it is not a choice of the playground: every company gets the same set (§5.8).
-The design input lists the layout classes and the logo files of each mode. A checkbox or a radio button inside a
+The stylesheet's class names and `data-gap` rules, and the fixed names of the logo files, are the design input's
+list: no second file repeats them. A checkbox or a radio button inside a
 field keeps its own size (§5.5)
 ([change proposal](https://github.com/ouroboric-dev/yggdrasil/blob/main/docs/2-engineering/changes/2026-12-07-ui-design-quality/proposal.md)).
 

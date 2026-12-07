@@ -38,14 +38,16 @@ Can start at once: UI-Q01, UI-Q02, UI-Q05 and UI-Q09. UI-Q10 also waits for the 
   - Test: the script's test, on a two-screen export of "Example Studio" with one known fault for each rule.
 - [ ] **UI-Q02 Layout classes in the reference stylesheet.** Layer `asgard`. Size M. Depends on: UI-Q00.
   - Accept: `ds-page` (and its narrow width), `ds-stack`, `ds-row`, `ds-grid` and the content rhythm, made of the
-    spacing tokens only; the reference page uses them in place of its private rules; the design input lists them, the
-    `data-gap` steps and the logo and mark files of each mode; a checkbox or radio button in a field keeps its size.
+    spacing tokens only; the reference page uses them in place of its private rules; the stylesheet holds one
+    `data-gap` rule for each step of the company's spacing scale; a checkbox or radio button in a field keeps its
+    size. The logo and mark files keep their fixed names, which are the list (decided while building it).
   - Test: the brand tools' test that the generated stylesheet holds the four classes and names no colour, face or
     text size in them; the page check passes on the reference page; a test of the checkbox in a field.
 - [ ] **UI-Q03 The design input and the prototype check know the layout.** Layer `gungnir`. Size M. Depends on:
   UI-Q02.
-  - Accept: the design input's type holds the layout classes and the logo files of each mode; a design input
-    without them is refused with the reason; `CheckPrototype` accepts the classes and `data-gap`, refuses a prototype
+  - Accept: the design input's reading holds the layout classes and the `data-gap` steps, read from the
+    stylesheet, and pairs each logo and mark file with its `-dark` file; a design input whose stylesheet has no
+    `ds-page` is refused with the reason; `CheckPrototype` accepts the classes and `data-gap`, refuses a prototype
     that is not one `main` with one `ds-page`, and refuses a logo named by its dark file.
   - Test: `schema/ui_prototype_test.go`, `TestAPrototypeIsOneMainInThePageFrame`,
     `TestALogoIsNamedByItsLightFile`; `TestADesignInputWithoutLayoutIsRefused`.

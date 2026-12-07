@@ -30,13 +30,16 @@ the realm's template are in §9.4, the pack layout.
   height.
 - Inside `ds-page`, headings, paragraphs, lists, figures and sections MUST take their space from the spacing tokens,
   so that content with no layout class does not touch. A field MUST NOT make its box wider than its place.
-- The design input MUST list the layout classes and the steps `data-gap` accepts. A design input without them MUST be
-  refused by the design input's check with a reason that says to regenerate the reference.
+- The reference stylesheet is the design input's list, as it is for the base components: the layout classes are
+  the class names it holds, and the steps `data-gap` accepts are the `[data-gap="N"]` rules it holds, one for each
+  step of the company's spacing scale. No other file lists them. A design input whose stylesheet has no `ds-page`
+  MUST be refused by the design input's check with a reason that says to regenerate the reference.
 
 **Modified**, **the field**: a checkbox or a radio button inside a field MUST keep its own size, beside its label.
 
-**Added**, **the logo of the mode**: the design input MUST list, for the logo and for the mark, the file of light
-mode and the file of dark mode.
+**Added**, **the logo of the mode**: the file names are the list. The logo of light mode is `logo/logo.svg` and the
+one of dark mode is `logo/logo-dark.svg`; a company with a mark has `logo/mark.svg` and `logo/mark-dark.svg`. The file
+of dark mode is the file of light mode with `-dark` before `.svg`. No other file lists them.
 
 ## §4.2 The web realm graph
 
