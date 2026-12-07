@@ -234,11 +234,19 @@ changed, a list item added to a flow list, a reviewer added, a reviewer removed,
 1. A round trip through the YAML library's node tree.
 2. Edits made on the text, at the lines and columns the node tree gives.
 
-Its note names the way slice 2 uses, and this spec gains §9 from it.
+Result ([the note](../../5-research/2026-12-08-graph-write-back-spike.md)): both ways changed only the intended
+lines on all five edits (0 unintended lines), and wrote byte-identical files, each accepted by
+`schema.ParseGraph`. Way 1 with the encoder's indent set to 2 also reproduces the file unchanged when nothing
+is edited; at the default indent of 4 it changes 442 lines. It loses a blank line and shortens the spaces before
+a line comment, which the real file does not have today.
+
+**Slice 2 uses way 1**, the round trip through the node tree, with indent 2. It checks that a round trip of the
+file as read is byte-identical before it saves, parses the result with `ParseGraph`, and shows the diff
+before the write.
 
 ## 9. Changing a graph
 
-Not written yet: it follows the spike of §8.
+Not written yet: it follows the note of §8.
 
 ## 10. Deviations from the design doc
 
