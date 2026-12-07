@@ -1,6 +1,6 @@
 ---
 title: The UI design is laid out, measured and reviewed before a person sees it
-status: proposed
+status: accepted
 date: 2026-12-07
 related: [delta.md, tasks.md, ../2026-12-06-ui-design-per-screen/proposal.md, ../2026-12-05-reviewer-screenshots/proposal.md, ../2026-10-27-asgard-design-system/proposal.md, ../../specs/2026-10-11-yggdrasil-v0-spec.md]
 style: direction
@@ -22,13 +22,20 @@ no layout, and it may write no style of its own. This proposal recommends four s
    that sees the pictures answers pass or hold against that brief.
 4. **Design rules in the screen prompt**, a few lines.
 
-The UI gate stays as it is. These steps decide what reaches it. Nothing here is accepted yet: the founder's questions
-are at the end.
+The UI gate stays as it is. These steps decide what reaches it. **The founder accepted every recommendation on
+2026-12-07**, after a trial on the failed design (see "The trial"). The trial added three more steps, accepted the
+same day:
+
+- Step 5, **Odin writes the shell and the logo.** The navigation is written once, in the outline, and the logo is the
+  one of the mode.
+- Step 6, **one moment on a page.** An empty list, an error or a step is a state with its own page, not a section
+  below.
+- Step 7, **the review sees dark mode too**, and its prompt says what the trial's reviewers had to guess.
 
 ## Why
 
 What the run produced, read from `outputs/ui-design.json`, the prompts and the stylesheet of the run's design input.
-The rendered pages were not measured: no browser was at hand for this proposal, and task UI-Q01 measures them first.
+The trial below then drew and measured the pages, and confirmed it.
 
 - **No layout exists.** The reference stylesheet (`reference/components.css`, 7 KB) has eight classes: `ds-btn`,
   `ds-card`, `ds-field`, `ds-icon`, `ds-image`, `ds-link`, `ds-message`, `ds-nav`. It has no class for a page, a
@@ -90,8 +97,8 @@ the join's refusals already use.
   set distance apart; each is at least the design system's target height; two blocks that follow each other do not
   touch.
 
-Every number (words, distances, line length) is a guess until the baseline run of UI-Q01 gives the values of the
-failed design. The rules are fixed in the delta; the numbers are settled in UI-Q04.
+Every number (words, distances, line length) is a guess. The trial used a first set; UI-Q01 makes the measuring a
+kept script, and UI-Q04 settles the numbers from it. The rules are fixed in the delta.
 
 ### 3. A design brief and a design review
 
@@ -117,6 +124,58 @@ This is the part borrowed from the "UI Finish-Gate Reviewer" (see the next secti
 About ten lines, inside the 8 KB limit of a UI prompt: the brief's first-read comes first; one filled button; a
 form is one column; a text says one thing and fits the word budget; the page frame and the stack carry the space.
 
+### 5. Odin writes the shell and the logo
+
+- The outline holds each **shell** as markup, by name (for example `signed-out` and `signed-in`): the navigation, and
+  a footer if the product has one. Each screen names its shell, or none. A screen session writes only the content of
+  `main`. Odin puts the shell around it, and marks the link to the screen itself as the current page. The navigation
+  is then the same on every screen that names the same shell.
+- A prototype names the logo by its light file. Odin's page shows the picture of the mode: the dark file in dark
+  mode. No session chooses a mode.
+
+### 6. One moment on a page
+
+- A screen's prototype shows the screen at one moment: as a person first meets it, with usual content. It holds no
+  section that shows another moment or that describes the screen ("When a wrong pair is submitted", "Empty list").
+- Another moment is a **state** with its own prototype. The outline's states get a `kind`: `failure` (the spec names
+  it; planned and captured in the built product, as today) or a kind of the design only: `empty`, `error` or `step`.
+  Design-only states are drawn, reviewed and shown at the UI gate. The plan and the capture rung do not read them.
+
+### 7. The review sees dark mode, and its prompt is complete
+
+- The reviewer also gets the screen at phone width in dark mode.
+- Its input lists what the design system holds (the base components, their variants and the layout classes), so
+  "stay inside the design system" can be obeyed.
+- The brief's `primary_action` names the action, not the words on the button. Words that the spec fixes are not a
+  finding: the reviewer puts them in `notes` for the person.
+- A finding names every width it shows at. At most 6 findings; a smaller one is dropped, not moved to `notes`.
+
+## The trial (2026-12-07)
+
+Before the founder accepted, the proposal was tried on the kept design of run `20261207-000919-168588`, outside the
+factory, with no change to a repository and no paid session. The pictures and the report stay on the founder's
+machine: they carry a company's brand and belong in no Ouroboric repository.
+
+- **Method.** Each of the 12 prototype pages was drawn as the run wrote it ("before"), and again after a fixed script
+  put draft layout classes on the same content ("after"): no text changed, and no model designed anything. A draft of
+  the measured check ran on both. Two fresh reviewer sessions (not the factory's model) judged the pictures against
+  hand-written briefs with a draft of the reviewer prompt, one on "before" and one on "after".
+- **Layout.** As written, no page has side padding: text and cards touch the window. With the layout classes the
+  measured findings fall on every page, for example the home screen from 34 to 1 and log-in from 15 to 0. The
+  gallery management screen keeps 17: a file control and an upload list that run out of their card.
+- **The logo.** 11 of 12 pages show the light logo in dark mode, where it cannot be read. The founder saw the same
+  at the UI gate. A prototype is one page for both modes and names one file, so no session can do better.
+- **The shell.** The navigation has 9 different shapes on 9 screens: the size of the logo, a wordmark or none, the
+  links.
+- **The review.** It held all 9 screens before and after the re-layout, with 3 to 6 findings each. After the
+  re-layout the findings are no longer about space. They are: sections that show other moments or describe the
+  screen, on 7 of 9 screens (our own prompt asks for them: "show it too, in a section below"); every button filled,
+  the destructive one like the main one; one-word error messages; the browser's own file control. So layout and
+  measured checks do not replace the review.
+- **What the reviewers had to guess** is now in step 7.
+- **A bug of the design system, found on the way:** a checkbox inside a field is drawn at the height of a text
+  field. UI-Q02 fixes it.
+
 ## The "UI Finish-Gate Reviewer": use it, or borrow from it
 
 The source is `design/design-ui-finish-gate-reviewer.md` of `github.com/msitarzewski/agency-agents` (MIT licence),
@@ -131,7 +190,7 @@ What the reviewer file gets right, and this proposal takes:
 | A hard decision, PASS or HOLD, never a list of nice-to-haves | `decision` in `ygg.ui-review/v1` |
 | Evidence before opinion: every finding is something visible, with a change and a way to verify it | The fields of a finding |
 | A "Keep" list, so a rework does not rewrite what works | `keep`, given to the re-asked session |
-| Reviews the real screens at desktop and phone size, not a description | The reviewer gets pictures at both widths |
+| Reviews the real screens at desktop and phone size, not a description | The reviewer gets pictures at both widths, and one in dark mode |
 | States (empty, error, loading) are part of the finished screen | The state prototypes are reviewed too |
 
 What does not fit, and why the file is not used as it is (option A below):
@@ -155,8 +214,9 @@ What does not fit, and why the file is not used as it is (option A below):
 - **C. No review session: layout and measured checks only.** The cheapest. It catches spacing and length, which are
   most of the founder's list. It cannot judge order and emphasis: whether the first thing seen is the right one.
 
-The order of the tasks lets C be tried first for free: steps 1, 2 and 4 are built and run once (UI-Q06) before the
-review (UI-Q07 onward). If the founder finds that run reviewable, the review can wait.
+The order of the tasks lets C be tried first: steps 1, 2 and 4 to 6 are built and run once (UI-Q08) before the
+review joins the fanout (UI-Q10). The trial says the review will still be needed; that run confirms it on a design
+that a model wrote with the layout.
 
 ## Cost
 
@@ -185,6 +245,9 @@ screen session.
 - **The layout classes change every company's design input.** A company that has a design system regenerates its
   reference and commits it, in its own repository, before its next run. An older design input has no layout classes:
   the design input's check says so, and the UI stage stops before any session.
+- **The reviewer holds everything.** In the trial it held all 9 screens twice. Part of that is the missing rules of
+  step 7 and the sections our prompt asked for. The rest is unknown until a real run: UI-Q11 records how many screens
+  pass, and the limit on reviews keeps a strict reviewer from stopping a run.
 - **More sessions in the fanout.** With `parallel` above 1 the caps can be passed by more sessions. The cap rule is
   unchanged: checked before each launch.
 - **The UI gate is not weakened.** It stops in every mode as today. The review only adds what the person sees.
@@ -196,17 +259,25 @@ screen session.
   (see Q5).
 - A review of the built product's look. The spec-compliance and quality reviewers already see the built screens
   beside the prototypes.
-- A stronger default model for the designer. The runs of UI-Q06 and UI-Q10 show whether it is needed.
+- A stronger default model for the designer. The runs of UI-Q08 and UI-Q11 show whether it is needed.
 
-## Questions for the founder
+## Decisions of the founder (2026-12-07)
 
-| ID | Question | Recommendation |
-| --- | --- | --- |
-| Q1 | Where does the layout live? | In the design system's reference stylesheet, made of the company's spacing tokens, and in the web realm's template. Not in Odin's page: the built product would not have it. |
-| Q2 | Is layout a choice in the playground? | No, for now: one set for every company. |
-| Q3 | The review: A (vendor the file), B (own typed stage that borrows the ideas) or C (no review)? | B, built after one run of C (UI-Q06) that the founder looks at. |
-| Q4 | When the reviews of a screen are used up and it still holds? | The screen goes on to the UI gate with its open findings shown. The other choice is to stop the run for a person. |
-| Q5 | May the re-asked screen session get the pictures of its last answer? | Not in this change. It forces a designer model that reads images. |
-| Q6 | A new role `design-reviewer`, or the existing `reviewer`? | A new role: its model must read images, and the operator may want it different from the designer's. |
-| Q7 | What unblocks UI-T10 now? | UI-Q10: a paid dry run that reaches the UI gate, and the founder says the screens are worth reviewing one by one. |
-| Q8 | The run stopped at the UI gate (`20261207-000919-168588`)? | Leave it stopped as the baseline. Do not approve or reject it: a rejection spends. |
+The founder accepted every recommendation of Q1 to Q8, and the three steps the trial added.
+
+| ID | Decision |
+| --- | --- |
+| Q1 | The layout lives in the design system's reference stylesheet, made of the company's spacing tokens, and in the web realm's template. |
+| Q2 | Layout is not a choice in the playground: one set for every company. |
+| Q3 | The review is our own typed stage that borrows the ideas (option B). It is built after one run without it (UI-Q08), which the founder looks at. |
+| Q4 | A screen that still holds when its reviews are used up goes on to the UI gate with its open findings shown. |
+| Q5 | The re-asked screen session gets words, not pictures, in this change. |
+| Q6 | A new role, `design-reviewer`. |
+| Q7 | UI-T10 waits for UI-Q11: a paid dry run that reaches the UI gate, and the founder says the screens are worth reviewing one by one. |
+| Q8 | Run `20261207-000919-168588` stays stopped at the UI gate as the baseline. It is not approved and not rejected. |
+| T1 | Odin writes the shell, from the outline, and the logo of the mode. |
+| T2 | A page shows one moment; other moments are states with their own pages. |
+| T3 | The review sees one picture in dark mode, and its prompt holds the rules of step 7. |
+
+The founder's view of the trial: the improvement is clear, and the process needs it. What is left on single pages is
+design feedback, which is what the UI gate is for.
