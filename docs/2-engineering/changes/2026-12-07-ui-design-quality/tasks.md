@@ -31,19 +31,19 @@ Can start at once: UI-Q01, UI-Q02, UI-Q05 and UI-Q09. UI-Q10 also waits for the 
     §5, §7.1, §9.4 and the decisions table) and in the brand tools spec (§5.5, §5.8 and §9). UI-T10 names UI-Q11, and
     UI-D10 is ticked. B-235 and B-236 are in Done, and B-237 (Q5) and B-238 (the checkbox) are new. UI-T06 stays
     open: the run published no `ui.md`.
-- [ ] **UI-Q01 The measuring script.** Layer `ouroboric` (script). Size M. Depends on: UI-Q00.
+- [x] **UI-Q01 The measuring script.** Layer `ouroboric` (script). Size M. Depends on: UI-Q00.
   - Accept: a script draws the prototype pages of a `ygg review --export` file at 390 and 1280 pixels, in light mode
     and in dark mode, and prints for each page the findings of the rendered and static rules of the delta, each fault
     once. The trial's scripts are its start. Its thresholds are arguments with the delta's guesses as defaults.
   - Test: the script's test, on a two-screen export of "Example Studio" with one known fault for each rule.
-- [ ] **UI-Q02 Layout classes in the reference stylesheet.** Layer `asgard`. Size M. Depends on: UI-Q00.
+- [x] **UI-Q02 Layout classes in the reference stylesheet.** Layer `asgard`. Size M. Depends on: UI-Q00.
   - Accept: `ds-page` (and its narrow width), `ds-stack`, `ds-row`, `ds-grid` and the content rhythm, made of the
     spacing tokens only; the reference page uses them in place of its private rules; the stylesheet holds one
     `data-gap` rule for each step of the company's spacing scale; a checkbox or radio button in a field keeps its
     size. The logo and mark files keep their fixed names, which are the list (decided while building it).
   - Test: the brand tools' test that the generated stylesheet holds the four classes and names no colour, face or
     text size in them; the page check passes on the reference page; a test of the checkbox in a field.
-- [ ] **UI-Q03 The design input and the prototype check know the layout.** Layer `gungnir`. Size M. Depends on:
+- [x] **UI-Q03 The design input and the prototype check know the layout.** Layer `gungnir`. Size M. Depends on:
   UI-Q02.
   - Accept: the design input's reading holds the layout classes and the `data-gap` steps, read from the
     stylesheet, and pairs each logo and mark file with its `-dark` file; a design input whose stylesheet has no
@@ -57,7 +57,7 @@ Can start at once: UI-Q01, UI-Q02, UI-Q05 and UI-Q09. UI-Q10 also waits for the 
     with the numbers UI-Q01 supports; each reason names the element; `check` in the session reports the same.
   - Test: `TestThePrototypeKeepsToItsWordBudget`, `TestOneFilledButtonInASection`; gleipnir's parity test on new
     fixtures.
-- [ ] **UI-Q05 The outline holds the brief, the shells and the kinds of state.** Layer `gungnir`. Size M. Depends
+- [x] **UI-Q05 The outline holds the brief, the shells and the kinds of state.** Layer `gungnir`. Size M. Depends
   on: UI-Q00.
   - Accept: `ygg.ui-outline/v1` holds each screen's brief and the name of its shell, `shells` as prototype markup,
     and each state's `kind`; its check refuses a missing `first_read`, an unknown `density`, an unknown shell, a shell
