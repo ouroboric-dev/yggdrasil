@@ -79,7 +79,7 @@ Can start at once: UI-Q01, UI-Q02, UI-Q05 and UI-Q09. UI-Q10 also waits for the 
   - Test: gleipnir's `TestSubmitAgreesWithGungnir` on the new fixtures; `internal/uipage/uipage_test.go`, `TestEveryPageOfAShellHasTheSameNavigation`,
     `TestTheLogoIsTheOneOfTheMode`; `internal/engine/uijoin_publish_test.go`, `TestTheBriefIsPublishedWithItsScreen`;
     `TestThePlanReadsOnlyFailureStates`.
-- [ ] **UI-Q07 The rendered check, the layout in the realm, and the prompts.** Layers `odin`, `midgard-react`,
+- [x] **UI-Q07 The rendered check, the layout in the realm, and the prompts.** Layers `odin`, `midgard-react`,
   `voluspa`. Size M each, one pull request each. Depends on: UI-Q03, UI-Q04, UI-Q06.
   - Accept (`odin`): after the structure check of a screen, Odin draws its prototypes in the sandbox and applies
     the rendered rules; a refusal re-asks that screen with the reasons, as one attempt; a screen that still fails
