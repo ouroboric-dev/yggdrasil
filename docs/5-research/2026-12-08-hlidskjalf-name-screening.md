@@ -31,31 +31,33 @@ GitHub), and each answered "taken" (HTTP 200).
 
 | Where | Lookup | Result |
 | --- | --- | --- |
-| npm | `https://registry.npmjs.org/hlidskjalf` | **taken** (200): a terminal UI for monitoring Turborepo tasks, built with Ink. MIT, author Charlie Beckstrand, created 2026-03-15, version 0.4.5 published 2026-09-29. 10,917 downloads from 2026-11-07 to 2026-12-06 (`https://api.npmjs.org/downloads/point/last-month/hlidskjalf`) |
+| npm | `https://registry.npmjs.org/hlidskjalf` | **taken** (200): a terminal UI for monitoring Turborepo tasks, built with Ink. MIT, a single author, created 2026-03-15, version 0.4.5 published 2026-09-29. 10,917 downloads from 2026-11-07 to 2026-12-06 (`https://api.npmjs.org/downloads/point/last-month/hlidskjalf`) |
 | npm | `https://registry.npmjs.org/hlidskjalf-cli`, `/hlidskialf` | free (404) |
-| npm search | `https://registry.npmjs.org/-/v1/search?text=hlidskjalf` | 2 packages: `hlidskjalf` (above) and `@zerwiz/hlidskjalf-mobile` (no description, created 2026-09-16, 21 downloads in the same month) |
+| npm search | `https://registry.npmjs.org/-/v1/search?text=hlidskjalf` | 2 packages: `hlidskjalf` (above) and a package under a personal scope, `hlidskjalf-mobile` (no description, created 2026-09-16, 21 downloads in the same month) |
 | npm search | `https://registry.npmjs.org/-/v1/search?text=hlidskialf` | 0 packages |
 | PyPI | `https://pypi.org/pypi/hlidskjalf/json`, `/hlidskjalf-cli/json`, `/hlidskialf/json` | free (404) |
 | crates.io | `https://crates.io/api/v1/crates/hlidskjalf`, `/hlidskjalf-cli`, `/hlidskialf`, and a search for `hlidskjalf` | free (404); the search finds no crate |
 | Docker Hub | `https://hub.docker.com/v2/users/hlidskjalf/` | **taken** (200): a user account joined 2019-07-17, no profile details |
-| Docker Hub | `https://hub.docker.com/v2/users/hlidskjalf-cli/` | free (404), unconfirmed (see below) |
+| Docker Hub | `https://hub.docker.com/v2/users/hlidskjalf-cli/`, `https://hub.docker.com/v2/orgs/hlidskjalf-cli/` and the same without the trailing slash | free (404 on all three), unconfirmed (see below) |
 | Docker Hub search | `https://hub.docker.com/v2/search/repositories/?query=hlidskjalf` | 0 repos |
 | Homebrew | `https://formulae.brew.sh/api/formula/hlidskjalf.json`, `/api/cask/hlidskjalf.json`, `/api/formula/hlidskjalf-cli.json` | free (404) |
 | GitHub account | `https://api.github.com/users/hlidskjalf` | taken: a personal account created 2014-05-27, 16 public repos, last profile update 2020-11-08, bio "IT, App developer, Indie Game developer" |
 | GitHub, our org | `https://api.github.com/repos/ouroboric-dev/hlidskjalf` | free (404) |
 | GitHub repos | `https://api.github.com/search/repositories?q=hlidskjalf+in:name` | 34 repos; the largest has 2 stars |
-| GitHub repos | the same search for `hlidskialf` | 4 repos; the largest is `hlidskialf/alarming`, an Android alarm clock with 17 stars |
+| GitHub repos | the same search for `hlidskialf` | 4 repos; the largest is an Android alarm clock with 17 stars |
 | GitHub repos | `https://api.github.com/search/repositories?q=hliðskjálf` (URL-encoded) | 6 repos, the largest with 3 stars |
 
 Method notes:
 
 - Docker Hub's `users` endpoint misses organisations and reserved names (found on 2026-10-12). The `orgs` endpoint
-  answered with a redirect (308), not a result, so the "free" for `hlidskjalf-cli` on Docker Hub is unconfirmed.
+  was asked for `hlidskjalf-cli` with and without the trailing slash (`https://hub.docker.com/v2/orgs/hlidskjalf-cli/`
+  and `.../hlidskjalf-cli`) and answered 404 both times. For the taken names it answers 308, a redirect to the
+  `users` endpoint (`orgs/hlidskjalf/` and `orgs/gleipnir/`), so it does answer "taken" in its own way. Even so,
+  reserved names are not excluded, so the "free" for `hlidskjalf-cli` on Docker Hub stays unconfirmed.
   Ouroboric publishes images on GHCR only, so this does not matter for us.
-- The GitHub repos are small personal projects. A few are close to our field: `charliebeckstrand/hlidskjalf` (the
-  source of the npm package, no stars), `declanshanaghy/odins-throne-hermes` ("Odin's Throne inside the Hermes
-  desktop app", Hlidskjalf as a job list in a pane) and `hrabanazviking/RuneForgeAI-Project-Hlidhskjalf` (an
-  edge co-processor and HUD, 3 stars). Others are a Wi-Fi planner, a media viewer for open directories and a
+- The GitHub repos are small personal projects. A few are close to our field: the source of the npm package (no
+  stars), a desktop-app add-on that shows Hlidskjalf as a job list in a pane, and an edge co-processor with a
+  HUD (3 stars). They are found by the search addresses above. Others are a Wi-Fi planner, a media viewer for open directories and a
   Magma computation tool.
 - The `hlidskialf` hits are an old Android developer's personal account and a blog engine, not a product with the
   Hlidskjalf spelling.
@@ -79,7 +81,8 @@ hold was not read, so who owns them and what they show is unconfirmed.
 
 ## Trademarks
 
-A web search for "HLIDSKJALF trademark" on 2026-12-08 found no trademark record for HLIDSKJALF. It returned only
+A web search for "HLIDSKJALF trademark" on 2026-12-08, made with the web search tool of the agent tooling (a
+general web index, no single site), found no trademark record for HLIDSKJALF. It returned only
 Norse-themed marks of others (for example ÚLFHÉÐNAR, VANADIS, HRÍMNIR), none the same. This is an absence in a
 web search, not a finding that no mark exists.
 
@@ -99,7 +102,7 @@ misspelling `hlidskialf` already exists as someone's name for an unrelated accou
 downloads a month, and on Docker Hub and on GitHub as a personal account. That differs from Voluspa, which had
 every registry name free. For us it matters little in practice: the factory publishes no npm package and no
 Docker Hub image, and `ouroboric-dev/hlidskjalf` is free. It would matter if the tool were ever published on npm
-as `hlidskjalf`, which is not possible without a scope, or promoted under this name beside the Turborepo tool,
+as `hlidskjalf`, which is not possible without a scope, because the unscoped name is taken, or promoted under this name beside the Turborepo tool,
 which a developer searching the name would meet first.
 
 [ANALYSIS] `hlidskjalf-cli` is free on every registry checked except unconfirmed Docker Hub, but a name that
@@ -107,8 +110,8 @@ differs from a live tool's only by a suffix does not give a separate identity.
 
 ## Verdict
 
-**Not clear to use as a free-standing name; usable as a component name under the Ouroboric umbrella if the
-founder accepts the npm overlap.** The exact name `hlidskjalf` is taken on npm by an active, used developer tool
+**Not clear to use as a free-standing name.** It is usable as a component name under the Ouroboric umbrella only
+if the founder accepts the npm overlap. The exact name `hlidskjalf` is taken on npm by an active, used developer tool
 in an adjacent field, and by accounts on Docker Hub and GitHub. No trademark was found in a web search, but the
 official registers were not read. It would be clear for a repo `ouroboric-dev/hlidskjalf` and a Go module,
 as `voluspa` is, and not clear for an npm package or a product brand. The decision is the founder's, as it was
