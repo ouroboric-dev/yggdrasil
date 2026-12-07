@@ -1937,7 +1937,7 @@ Source of items B-229 to B-232: found while building the changes of 2026-12-05; 
   step, that runs the real Prism. Test first.
 - **Status:** reasoned (the rung, the mock and the scripted adapter, read).
 
-Source of items B-237 and B-238: the change
+Source of items B-237 to B-239: the change
 [the UI design laid out, measured and reviewed](changes/2026-12-07-ui-design-quality/proposal.md) and its trial
 (2026-12-07) on the design of run `20261207-000919-168588`.
 
@@ -1953,15 +1953,20 @@ Source of items B-237 and B-238: the change
   a change proposal. Decide after the runs of UI-Q08 and UI-Q11 show what words alone do.
 - **Status:** reasoned (the founder's decision of 2026-12-07: words, not pictures, in that change).
 
-### B-238: the reference stylesheet draws a checkbox inside a field at the height of a text field
+### B-239: the check tool of a screen session cannot read the outline and the recipes
 
-- **Where:** `asgard/scripts/brand/reference.py` (the field's rules in `components.css`); brand tools spec
-  [§5.5](specs/2026-10-26-brand-tools.md#field).
-- **Problem:** a checkbox or a radio button inside a field takes the rules of the field's control, so it is drawn at
-  the height of a text field.
-- **Fix:** task UI-Q02 of the change above: a checkbox or a radio button in a field keeps its own size, beside its
-  label. Test first. This item closes when that pull request merges.
-- **Status:** proved (the pictures of the trial); the fix is planned as UI-Q02, not built yet.
+- **Where:** `gleipnir` `sandbox/assets/ygg-submit.mjs` (the rules it skips for a `ygg.ui-screen/v1`); `odin`
+  `internal/engine/scratch.go` (`seedScratch`: what a screen session's workspace holds).
+- **Problem:** the outline and the recipes reach a screen session only in its prompt, not as files. So `check` and
+  `submit` accept a screen's answer that the engine then refuses: a link to a screen the outline does not hold, a
+  listed product component with no recipe, a part its recipe lacks, and a state or a component that is not the
+  outline's for that screen. The session learns it only after it ended, and the screen costs one more session.
+- **Fix:** Odin writes the kept `ygg.ui-outline/v1` and `ygg.ui-recipes/v1` as JSON at fixed paths of the workspace
+  of a node whose output is `ygg.ui-screen/v1`, in a folder that `inputFiles` does not empty; the tool reads them,
+  each a regular file of at most 4 MiB, and applies the same rules, with parity fixtures. Test first. Decide after
+  the run of UI-Q08 shows how often these refusals happen.
+- **Status:** reasoned ([gleipnir#49](https://github.com/ouroboric-dev/gleipnir/pull/49) closed the rules that need
+  only the design input, and lists these as the ones left).
 
 ## Done
 
@@ -2928,3 +2933,15 @@ Small, and worth doing soon: one word in each script, and one test per rung.
   operator's text is [yggdrasil#166](https://github.com/ouroboric-dev/yggdrasil/pull/166).
 - **Status:** done (proved: gleipnir's test with a stand-in model server that goes silent).
 - **Fixed:** 2026-12-06.
+
+### B-238: the reference stylesheet draws a checkbox inside a field at the height of a text field
+
+- **Where:** `asgard/scripts/brand/reference.py` (the field's rules in `components.css`); brand tools spec
+  [§5.5](specs/2026-10-26-brand-tools.md#field).
+- **Problem:** a checkbox or a radio button inside a field took the rules of the field's control, so it was drawn at
+  the height of a text field.
+- **Fix:** [asgard#55](https://github.com/ouroboric-dev/asgard/pull/55), task UI-Q02 of the change
+  [the UI design laid out, measured and reviewed](changes/2026-12-07-ui-design-quality/proposal.md): a checkbox or a
+  radio button in a field keeps its own size, beside its label.
+- **Status:** done (proved: the brand tools' test of a checkbox in a field).
+- **Fixed:** 2026-12-07.

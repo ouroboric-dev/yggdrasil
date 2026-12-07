@@ -51,7 +51,7 @@ Can start at once: UI-Q01, UI-Q02, UI-Q05 and UI-Q09. UI-Q10 also waits for the 
     that is not one `main` with one `ds-page`, and refuses a logo named by its dark file.
   - Test: `schema/ui_prototype_test.go`, `TestAPrototypeIsOneMainInThePageFrame`,
     `TestALogoIsNamedByItsLightFile`; `TestADesignInputWithoutLayoutIsRefused`.
-- [ ] **UI-Q04 The static rules and the numbers.** Layer `gungnir`, then `gleipnir` (the vocabulary file). Size M.
+- [x] **UI-Q04 The static rules and the numbers.** Layer `gungnir`, then `gleipnir` (the vocabulary file). Size M.
   Depends on: UI-Q01, UI-Q03.
   - Accept: the word budgets, one filled button in a section, and a link beside a button inside a row or a stack,
     with the numbers UI-Q01 supports; each reason names the element; `check` in the session reports the same.
@@ -65,7 +65,7 @@ Can start at once: UI-Q01, UI-Q02, UI-Q05 and UI-Q09. UI-Q10 also waits for the 
     brief, the shells and the kinds.
   - Test: `schema/ui_outline_test.go`, `TestAScreenNamesItsBriefAndItsShell`, `TestAShellIsPrototypeMarkup`,
     `TestOnlyFailureStatesNeedARequirement`.
-- [ ] **UI-Q06 Odin writes the shell and the logo, and shows the brief.** Layers `gleipnir`, then `odin`. Size M
+- [x] **UI-Q06 Odin writes the shell and the logo, and shows the brief.** Layers `gleipnir`, then `odin`. Size M
   each, one pull request each. Depends on: UI-Q05.
   - Accept (`gleipnir`): `submit` and `check` know the outline's new shape and rules (the brief, the shells as
     markup with base components only, the kinds of state) and the new fields of `ygg.ui/v1`; the parity fixtures of
