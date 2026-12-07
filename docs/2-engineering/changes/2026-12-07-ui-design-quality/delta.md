@@ -75,7 +75,8 @@ of dark mode is the file of light mode with `-dark` before `.svg`. No other file
 
 **Modified**, **ui-design** (the fanout): its body MAY hold a second node, a review. For each screen Odin MUST do
 these steps in order, and a failed step MUST send the screen's session back with the reasons, as one attempt of
-the fanout:
+the fanout. A screen that fails the structure check on its last attempt fails the node, as today. A screen that
+fails only the measured check on its last attempt MUST be kept, with its open findings (the founder, 2026-12-07):
 
 1. the structure check of the answer, as today;
 2. the measured check (below);
@@ -105,7 +106,17 @@ the fanout:
 - Odin MUST also draw the screen in dark mode at 390 pixels wide, for the review and the UI gate.
 - The drawing runs factory code only, in the sandbox, as the capture rung does. Odin MUST keep the pictures in the
   run folder with their hashes.
-- A graph MAY switch the rendered check off for a realm with no pinned browser; the static rules still hold.
+- The rules are Odin's, one set for every realm. A UI realm's `pack.yaml` names in `leaf.renders` the command
+  that draws pages and runs Odin's rules in them; the command knows no rule. The sandbox of the drawing MUST have
+  no network and MUST mount only a folder that Odin wrote.
+- A fanout MAY set `render: skip` to switch the rendered check off, for a realm with no pinned browser; the static
+  rules still hold. Without it, a UI realm that names no `leaf.renders` MUST stop the node before any screen
+  session.
+- A fault that lives only in a shell is not a reason for a screen (the founder, 2026-12-07). Odin MUST draw each
+  shell alone before any screen session, and a fault MUST send the outline back to its session with the reasons,
+  as a refused shell does.
+- A drawing that fails (the browser stops, a picture is missing or out of bounds) MUST NOT be a reason for a
+  session. Odin draws once more, and a second failure fails the node.
 
 **Added**, **ui-review**:
 
@@ -134,7 +145,8 @@ the fanout:
 
 **Modified**, **the UI approval point**: it stops in every mode, as today. The gate file, `ygg review` and its export
 MUST show, for each screen, the brief and the review's result: `pass`, or `hold` with the open findings, or "not
-reviewed". A screen with open findings MUST be marked before its prototype. Each state MUST be shown with its kind.
+reviewed". They MUST show the open findings of the measured check too. A screen with open findings MUST be marked
+before its prototype. Each state MUST be shown with its kind.
 
 **Unchanged**: approving, rejecting, the decisions file, and that a rejection reruns from the outline.
 
@@ -148,6 +160,9 @@ published: they belong to the run.
 
 **Added**: the realm's template MUST offer the four layout classes from the same tokens, and a logo that shows the
 file of the mode.
+
+**Added**: the realm's `pack.yaml` MAY name in `leaf.renders` the check that draws prototype pages for the rendered
+check. It is no rung of the ladder. The web realm names one.
 
 ## `factory.yaml`
 
