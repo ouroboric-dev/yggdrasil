@@ -59,12 +59,18 @@ Can start at once: UI-Q01, UI-Q02, UI-Q05 and UI-Q09. UI-Q10 also waits for the 
     brief, the shells and the kinds.
   - Test: `schema/ui_outline_test.go`, `TestAScreenNamesItsBriefAndItsShell`, `TestAShellIsPrototypeMarkup`,
     `TestOnlyFailureStatesNeedARequirement`.
-- [ ] **UI-Q06 Odin writes the shell and the logo, and shows the brief.** Layer `odin`. Size M. Depends on: UI-Q05.
-  - Accept: the join copies the brief, the shell names and the kinds from the outline; every page is written with
+- [ ] **UI-Q06 Odin writes the shell and the logo, and shows the brief.** Layers `gleipnir`, then `odin`. Size M
+  each, one pull request each. Depends on: UI-Q05.
+  - Accept (`gleipnir`): `submit` and `check` know the outline's new shape and rules (the brief, the shells as
+    markup with base components only, the kinds of state) and the new fields of `ygg.ui/v1`; the parity fixtures of
+    the outline have the new shape.
+  - Accept (`odin`): the join copies the brief, the shell names and the kinds from the outline; every page is written with
     its shell around `main`, the link to the screen itself marked; a logo shows the file of the mode; `ui.md`,
     `ui.json`, the gate file and the review page show the brief and each state's kind; the plan, the readiness check
-    and the capture rung read only the states of kind `failure`.
-  - Test: `internal/uipage/uipage_test.go`, `TestEveryPageOfAShellHasTheSameNavigation`,
+    and the capture rung read only the states of kind `failure`; a shell is checked with the classes of the design
+    input before any screen starts; the gate file, `ui.md` and the review page print a `requirement` only for a
+    failure state.
+  - Test: gleipnir's `TestSubmitAgreesWithGungnir` on the new fixtures; `internal/uipage/uipage_test.go`, `TestEveryPageOfAShellHasTheSameNavigation`,
     `TestTheLogoIsTheOneOfTheMode`; `internal/engine/uijoin_publish_test.go`, `TestTheBriefIsPublishedWithItsScreen`;
     `TestThePlanReadsOnlyFailureStates`.
 - [ ] **UI-Q07 The rendered check, the layout in the realm, and the prompts.** Layers `odin`, `midgard-react`,
