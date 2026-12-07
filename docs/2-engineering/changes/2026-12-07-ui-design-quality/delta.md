@@ -8,8 +8,13 @@ style: spec
 
 # Delta: v0 spec §4.2, §7.1 and §9.4, and the brand tools spec
 
-The founder accepted the proposal on 2026-12-07 (Q1 to Q8, T1 to T3); UI-Q00 folds this delta into the specs. Every
+The founder accepted the proposal on 2026-12-07 (Q1 to Q8, T1 to T3); UI-Q00 folded this delta into the specs. Every
 number marked "(guess)" is settled by UI-Q04 from the measurements of UI-Q01.
+
+Two tasks made this delta more exact as they were built, and the fold says the same: UI-Q09 (`notes`, `blocked` and
+`reviews` of the review) and UI-Q05 (what is required in the outline, what a shell shows, and older documents). The
+part headed "§9.4 Published design" is folded into §4.2, where the v0 spec says what is published; the prompts and
+the realm's template are in §9.4, the pack layout.
 
 ## Brand tools spec: the reference stylesheet
 
@@ -25,29 +30,35 @@ number marked "(guess)" is settled by UI-Q04 from the measurements of UI-Q01.
   height.
 - Inside `ds-page`, headings, paragraphs, lists, figures and sections MUST take their space from the spacing tokens,
   so that content with no layout class does not touch. A field MUST NOT make its box wider than its place.
-- The design input MUST list the layout classes and the steps `data-gap` accepts. A design input without them MUST be
-  refused by the design input's check with a reason that says to regenerate the reference.
+- The reference stylesheet is the design input's list, as it is for the base components: the layout classes are
+  the class names it holds, and the steps `data-gap` accepts are the `[data-gap="N"]` rules it holds, one for each
+  step of the company's spacing scale. No other file lists them. A design input whose stylesheet has no `ds-page`
+  MUST be refused by the design input's check with a reason that says to regenerate the reference.
 
 **Modified**, **the field**: a checkbox or a radio button inside a field MUST keep its own size, beside its label.
 
-**Added**, **the logo of the mode**: the design input MUST list, for the logo and for the mark, the file of light
-mode and the file of dark mode.
+**Added**, **the logo of the mode**: the file names are the list. The logo of light mode is `logo/logo.svg` and the
+one of dark mode is `logo/logo-dark.svg`; a company with a mark has `logo/mark.svg` and `logo/mark-dark.svg`. The file
+of dark mode is the file of light mode with `-dark` before `.svg`. No other file lists them.
 
 ## §4.2 The web realm graph
 
 **Modified**, **ui-outline**:
 
 - Each screen MUST also hold a brief: `first_read` (what a person must see first, one sentence), `primary_action`
-  (the one action of the screen, or empty) and `density` (`compact`, `balanced` or `spacious`). Odin MUST refuse an
-  outline where a screen has no `first_read` or an unknown `density`.
-- `shell` is no longer prose. The outline MUST hold `shells`: a list of at most 4, each with a name and a `header`,
-  and MAY hold a `footer`, written as prototype markup under the rules of a prototype. Each screen MUST name one
-  shell, or none. Odin MUST refuse a shell that the prototype check refuses, and a screen that names no shell of the
-  list.
+  (the one action of the screen, or empty) and `density` (`compact`, `balanced` or `spacious`). `primary_action` is
+  required and MAY be empty. Odin MUST refuse an outline where a screen has no `first_read` or an unknown `density`.
+- `shell` is no longer prose. The outline MUST hold `shells`: a list of at most 4. Each shell has a name and a
+  `header`, and MAY have a `footer`. The header and the footer are prototype markup, under the rules of a prototype,
+  and MUST show base components only. Each screen MUST name one shell, or none: its `shell` is required and MAY be
+  empty. Odin MUST refuse a shell that the prototype check refuses, and a screen that names a shell the list does not
+  hold.
 - Each state MUST hold a `kind`: `failure`, `empty`, `error` or `step`. A `failure` is as today: the spec names it,
   it holds the `requirement`, and a screen has at most 2. A screen MAY hold at most 4 states of the other kinds
   (guess); they need no `requirement`.
 - The plan, the readiness check and the capture rung MUST read only the states of kind `failure`.
+- An outline written before this change MUST be refused. A joined design (`ygg.ui/v1`) written before it MUST still
+  be read: its state with no `kind` is a failure.
 
 **Modified**, **ui-screen**:
 
@@ -105,10 +116,13 @@ the fanout:
 - Its prompt MUST list, from `design_input`, the base components, their variants and the layout classes.
 - `ygg.ui-review/v1` MUST hold: `screen`; `decision`, `pass` or `hold`; `findings`, at most 6, each with `widths` (390,
   1280 or both), `mode` (`light` or `dark`), `state` (empty for the screen itself), `seen`, `change` and `verify`;
-  `keep`, a list of sentences; and `notes`. A `hold` MUST have at least one finding. A `pass` MUST have none.
+  `keep`, a list of sentences; and the `notes`, a list of sentences, and the `blocked` that every agent output has. A
+  `hold` MUST have at least one finding. A `pass` MUST have none.
 - On `hold`, the screen's session MUST be asked again with the findings and the keep list in its `rejection` input.
-- A screen MUST be reviewed at most `reviews` times (a field of the fanout, default 2, 0 to 5; 0 switches the review
-  off). After the last `hold`, the screen's last answer MUST be kept, and its findings MUST be kept with it.
+- A screen MUST be reviewed at most `reviews` times. `reviews` is a field of the fanout, a whole number from 0 to 5.
+  The default is 2 when the body has a review node, and 0 switches the review off. A graph that sets `reviews` above 0
+  on a fanout with no review node MUST NOT load. After the last `hold`, the screen's last answer MUST be kept, and
+  its findings MUST be kept with it.
 - A review session that fails or answers nothing valid MUST NOT fail the screen: the screen is kept, and a warning
   says the review did not run.
 - The reviewer's prompt MUST forbid: a finding with no visible evidence; a change that needs a token, a colour, a

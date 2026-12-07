@@ -1937,26 +1937,31 @@ Source of items B-229 to B-232: found while building the changes of 2026-12-05; 
   step, that runs the real Prism. Test first.
 - **Status:** reasoned (the rung, the mock and the scripted adapter, read).
 
-Source of items B-235 and B-236: the paid dry run of UI-T06 (2026-12-06), run `20261206-134753-c26cf3`, model
-`qwen/qwen3.8-27b`.
+Source of items B-237 and B-238: the change
+[the UI design laid out, measured and reviewed](changes/2026-12-07-ui-design-quality/proposal.md) and its trial
+(2026-12-07) on the design of run `20261207-000919-168588`.
 
-### B-235: the UI design one-shot stalls and hits the output limit
+### B-237: the designer session cannot see a picture of its own page
 
-- **Where:** `voluspa/software/prompts/ui-design.md` and the `ui-design` node; change
-  [UI design per screen](changes/2026-12-06-ui-design-per-screen/proposal.md).
-- **Problem:** two sessions of the one-session stage ended with the step reason `length` (32,000 tokens, about 30,000
-  of them reasoning) and wrote no `out/ui.json`; a third stalled (B-236).
-- **Fix:** the per-screen stage (UI-D01 to UI-D10 of the change); this item closes with UI-D10.
-- **Status:** proved (the transcripts of the run).
+- **Where:** the `ui-screen` sessions of the UI design stage: `odin` (the fanout and what it gives a session that is
+  asked again) and `gleipnir` (the session's sandbox); the change above, "Not in this change" and the founder's Q5.
+- **Problem:** a screen session writes markup and never sees it drawn. When the measured check or the review sends
+  it back, it gets words only. A picture needs a browser in the session's sandbox and a designer model that reads
+  images.
+- **Fix:** give a session that is asked again the pictures of its last answer, or let it draw its page in its
+  sandbox, and require a `designer` model that reads images. It changes behavior the spec states, so it goes through
+  a change proposal. Decide after the runs of UI-Q08 and UI-Q11 show what words alone do.
+- **Status:** reasoned (the founder's decision of 2026-12-07: words, not pictures, in that change).
 
-### B-236: the `opencode` adapter has no inactivity guard
+### B-238: the reference stylesheet draws a checkbox inside a field at the height of a text field
 
-- **Where:** `gleipnir` `opencode` adapter; task UI-D11 of the change above.
-- **Problem:** a session that gives no event is not ended until the node timeout: one silent session burned 45
-  minutes in the dry run.
-- **Fix:** end a session with no event for a configurable time (default a few minutes) as a failed attempt; test
-  first, with a stand-in model server that goes silent.
-- **Status:** proved (the run folder of the dry run).
+- **Where:** `asgard/scripts/brand/reference.py` (the field's rules in `components.css`); brand tools spec
+  [§5.5](specs/2026-10-26-brand-tools.md#field).
+- **Problem:** a checkbox or a radio button inside a field takes the rules of the field's control, so it is drawn at
+  the height of a text field.
+- **Fix:** task UI-Q02 of the change above: a checkbox or a radio button in a field keeps its own size, beside its
+  label. Test first. This item closes when that pull request merges.
+- **Status:** proved (the pictures of the trial); the fix is planned as UI-Q02, not built yet.
 
 ## Done
 
@@ -2892,4 +2897,34 @@ Small, and worth doing soon: one word in each script, and one test per rung.
   270 s locally) and [midgard-react#44](https://github.com/ouroboric-dev/midgard-react/pull/44) splits the CI into
   shards (all four merged on 2026-12-06).
 - **Status:** done.
+- **Fixed:** 2026-12-06.
+
+### B-235: the UI design one-shot stalls and hits the output limit
+
+- **Where:** `voluspa/software/prompts/ui-design.md` and the `ui-design` node; change
+  [UI design per screen](changes/2026-12-06-ui-design-per-screen/proposal.md).
+- **Problem:** in the paid dry run of UI-T06 (2026-12-06, run `20261206-134753-c26cf3`, model `qwen/qwen3.8-27b`),
+  two sessions of the one-session stage ended with the step reason `length` (32,000 tokens, about 30,000 of them
+  reasoning) and wrote no `out/ui.json`; a third stalled (B-236).
+- **Fix:** the per-screen stage, tasks UI-D01 to UI-D10 of the
+  [change](changes/2026-12-06-ui-design-per-screen/tasks.md), which names each pull request: an outline, the recipes
+  and one session for each screen, joined by Odin. In the dry run of UI-D10 (run `20261207-000919-168588`, the same
+  model) the stage reached the UI gate with all 9 screens joined, and no session ended at a token limit, a turn limit
+  or for silence. The quality of that design is another matter: the
+  [change of 2026-12-07](changes/2026-12-07-ui-design-quality/proposal.md).
+- **Status:** done (proved: the ledger of that run).
+- **Fixed:** 2026-12-07.
+
+### B-236: the `opencode` adapter has no inactivity guard
+
+- **Where:** `gleipnir` `opencode` adapter; task UI-D11 of the
+  [per-screen change](changes/2026-12-06-ui-design-per-screen/tasks.md).
+- **Problem:** a session that gives no event is not ended until the node timeout: one silent session burned 45
+  minutes in the dry run of UI-T06 (2026-12-06, run `20261206-134753-c26cf3`).
+- **Fix:** [gleipnir#43](https://github.com/ouroboric-dev/gleipnir/pull/43) (the guard: a session with no event for
+  5 minutes ends as a failed attempt, with a failure kind that names inactivity),
+  [gungnir#47](https://github.com/ouroboric-dev/gungnir/pull/47) (a role's `inactivity` in `factory.yaml` sets the time) and
+  [odin#77](https://github.com/ouroboric-dev/odin/pull/77) (Odin gives the role's `inactivity` to the adapter). The
+  operator's text is [yggdrasil#166](https://github.com/ouroboric-dev/yggdrasil/pull/166).
+- **Status:** done (proved: gleipnir's test with a stand-in model server that goes silent).
 - **Fixed:** 2026-12-06.

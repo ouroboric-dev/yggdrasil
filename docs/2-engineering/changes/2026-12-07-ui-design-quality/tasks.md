@@ -22,11 +22,15 @@ UI-Q00 ─┬─ UI-Q01 ──────────────────�
 
 Can start at once: UI-Q01, UI-Q02, UI-Q05 and UI-Q09. UI-Q10 also waits for the founder's view of UI-Q08 (Q3).
 
-- [ ] **UI-Q00 Fold the delta.** Layer `yggdrasil`. Size S. Depends on: the founder's acceptance (given 2026-12-07).
+- [x] **UI-Q00 Fold the delta.** Layer `yggdrasil`. Size S. Depends on: the founder's acceptance (given 2026-12-07).
   - Accept: the v0 spec and the brand tools spec hold the delta; UI-T10 names UI-Q11 as a dependency; UI-D10 is
     ticked as "reached the UI gate; the design was not worth a review" with a link here; B-236 is closed; backlog
     items record the designer seeing its own page (Q5) and the checkbox drawn as a text field.
   - Test: the repository's pre-commit passes on the changed files (documents only).
+  - Done: [yggdrasil#168](https://github.com/ouroboric-dev/yggdrasil/pull/168): the delta is in the v0 spec (§4.2,
+    §5, §7.1, §9.4 and the decisions table) and in the brand tools spec (§5.5, §5.8 and §9). UI-T10 names UI-Q11, and
+    UI-D10 is ticked. B-235 and B-236 are in Done, and B-237 (Q5) and B-238 (the checkbox) are new. UI-T06 stays
+    open: the run published no `ui.md`.
 - [ ] **UI-Q01 The measuring script.** Layer `ouroboric` (script). Size M. Depends on: UI-Q00.
   - Accept: a script draws the prototype pages of a `ygg review --export` file at 390 and 1280 pixels, in light mode
     and in dark mode, and prints for each page the findings of the rendered and static rules of the delta, each fault
@@ -34,14 +38,16 @@ Can start at once: UI-Q01, UI-Q02, UI-Q05 and UI-Q09. UI-Q10 also waits for the 
   - Test: the script's test, on a two-screen export of "Example Studio" with one known fault for each rule.
 - [ ] **UI-Q02 Layout classes in the reference stylesheet.** Layer `asgard`. Size M. Depends on: UI-Q00.
   - Accept: `ds-page` (and its narrow width), `ds-stack`, `ds-row`, `ds-grid` and the content rhythm, made of the
-    spacing tokens only; the reference page uses them in place of its private rules; the design input lists them, the
-    `data-gap` steps and the logo and mark files of each mode; a checkbox or radio button in a field keeps its size.
+    spacing tokens only; the reference page uses them in place of its private rules; the stylesheet holds one
+    `data-gap` rule for each step of the company's spacing scale; a checkbox or radio button in a field keeps its
+    size. The logo and mark files keep their fixed names, which are the list (decided while building it).
   - Test: the brand tools' test that the generated stylesheet holds the four classes and names no colour, face or
     text size in them; the page check passes on the reference page; a test of the checkbox in a field.
 - [ ] **UI-Q03 The design input and the prototype check know the layout.** Layer `gungnir`. Size M. Depends on:
   UI-Q02.
-  - Accept: the design input's type holds the layout classes and the logo files of each mode; a design input
-    without them is refused with the reason; `CheckPrototype` accepts the classes and `data-gap`, refuses a prototype
+  - Accept: the design input's reading holds the layout classes and the `data-gap` steps, read from the
+    stylesheet, and pairs each logo and mark file with its `-dark` file; a design input whose stylesheet has no
+    `ds-page` is refused with the reason; `CheckPrototype` accepts the classes and `data-gap`, refuses a prototype
     that is not one `main` with one `ds-page`, and refuses a logo named by its dark file.
   - Test: `schema/ui_prototype_test.go`, `TestAPrototypeIsOneMainInThePageFrame`,
     `TestALogoIsNamedByItsLightFile`; `TestADesignInputWithoutLayoutIsRefused`.
@@ -89,12 +95,16 @@ Can start at once: UI-Q01, UI-Q02, UI-Q05 and UI-Q09. UI-Q10 also waits for the 
   and cap.
   - Accept: the run reaches the UI gate; the script of UI-Q01 is run on its export; the founder looks at the
     export.
-- [ ] **UI-Q09 The review contract.** Layer `gungnir`. Size M. Depends on: UI-Q00.
+- [x] **UI-Q09 The review contract.** Layer `gungnir`. Size M. Depends on: UI-Q00.
   - Accept: `ygg.ui-review/v1` has a type, a JSON Schema and a `Check` (a hold has a finding, a pass has none, at
     most 6 findings, known widths and mode); the fanout takes `reviews` and a review node in its body; the role
     `design-reviewer` is known.
   - Test: `schema/ui_review_test.go`, `TestAHoldNamesWhatIsSeen`; `schema/graph_test.go`,
     `TestAFanoutMayReviewEachScreen`.
+  - Done: [gungnir#49](https://github.com/ouroboric-dev/gungnir/pull/49). Two facts it decided, which the delta and
+    the spec now say: `notes` is the list of sentences that every agent output has, and the contract has the shared
+    `blocked` too; the fanout's field is `reviews` (0 to 5, default 2 when the body has a review node), and `reviews`
+    above 0 with no review node is refused.
 - [ ] **UI-Q10 The review in the fanout, and its prompt.** Layers `odin`, `voluspa`, `gleipnir`. Size M each. Depends
   on: UI-Q07, UI-Q09; the founder's view of UI-Q08.
   - Accept (`odin`): a screen that passed the measured check is reviewed with its pictures; a hold re-asks the
