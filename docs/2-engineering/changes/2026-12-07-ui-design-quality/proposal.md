@@ -280,8 +280,11 @@ The founder accepted every recommendation of Q1 to Q8, and the three steps the t
 | T3 | The review sees one picture in dark mode, and its prompt holds the rules of step 7. |
 | R1 | A fault of the rendered check that lives only in a shell goes back to the outline's session. Odin draws each shell alone before any screen session. No screen session is refused for it. |
 | R2 | A screen that still fails only the measured check on its last attempt is kept, and the UI gate shows its open findings. A screen that fails the structure check on its last attempt still fails the node. |
+| R3 | A shell that still fails only the measured check on the second answer of the outline's session is kept, and the UI gate shows its open findings once, where the shells are named. A shell that the prototype check refuses on the second answer still fails the node. |
 
 R1 and R2 came later the same day, when the design of the rendered check showed that the delta did not say either.
+R3 came when the shells were built: R1 did not say what a second faulty answer does. It is R2 applied to the
+outline. The agent proposed it, and the founder accepted it by approving the pull request that added this row.
 
 The founder's view of the trial: the improvement is clear, and the process needs it. What is left on single pages is
 design feedback, which is what the UI gate is for.

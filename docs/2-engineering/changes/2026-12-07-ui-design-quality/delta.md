@@ -114,7 +114,9 @@ fails only the measured check on its last attempt MUST be kept, with its open fi
   session.
 - A fault that lives only in a shell is not a reason for a screen (the founder, 2026-12-07). Odin MUST draw each
   shell alone before any screen session, and a fault MUST send the outline back to its session with the reasons,
-  as a refused shell does.
+  as a refused shell does. A shell that still has only faults of the measured check on the second answer of the
+  outline's session MUST be kept, with its open findings (R3: R2 applied to the outline). A shell that the
+  prototype check refuses on the second answer fails the node, as today.
 - A drawing that fails (the browser stops, a picture is missing or out of bounds) MUST NOT be a reason for a
   session. Odin draws once more, and a second failure fails the node.
 
@@ -146,7 +148,8 @@ fails only the measured check on its last attempt MUST be kept, with its open fi
 **Modified**, **the UI approval point**: it stops in every mode, as today. The gate file, `ygg review` and its export
 MUST show, for each screen, the brief and the review's result: `pass`, or `hold` with the open findings, or "not
 reviewed". They MUST show the open findings of the measured check too. A screen with open findings MUST be marked
-before its prototype. Each state MUST be shown with its kind.
+before its prototype. Each state MUST be shown with its kind. They MUST name the shells of the design, each with
+the screens it is written around, and MUST show the open findings of a shell once, there, and not on each screen.
 
 **Unchanged**: approving, rejecting, the decisions file, and that a rejection reruns from the outline.
 
