@@ -444,7 +444,9 @@ The stages:
       screen session.
     - A fault that lives only in a shell is not a reason for a screen. Odin MUST draw each shell alone before any
       screen session, and a fault MUST send the outline back to its session with the reasons, as a refused shell
-      does.
+      does. A shell that still has only faults of the measured check on the second answer of the outline's session
+      MUST be kept, with its open findings. A shell that the prototype check refuses on the second answer fails
+      the node.
     - A drawing that fails (the browser stops, a picture is missing or out of bounds) MUST NOT be a reason for a
       session. Odin draws once more, and a second failure fails the node.
     - **ui-review** MUST be a scratch agent of the role `design-reviewer` (§5), in the body of the fanout, after the
@@ -804,6 +806,8 @@ rejecting and the decisions file do not change.
 - The gate file, `ygg review` and its export MUST show, for each screen, the brief and the review's result: `pass`,
   or `hold` with the open findings, or "not reviewed". They MUST show the open findings of the measured check
   too. A screen with open findings MUST be marked before its prototype. Each state MUST be shown with its kind.
+  They MUST name the shells of the design, each with the screens it is written around, and MUST show the open
+  findings of a shell once, there, and not on each screen.
 
 ### 7.2 Mechanics
 
@@ -1756,6 +1760,6 @@ Yggdrasil to publish their source. That would make the factory unusable for most
 | The UI design per screen (2026-12-06, the founder) | an outline, the recipes and one `ui-screen` session for each screen, joined by Odin; two planning sessions; `parallel: 1` in the shipped graph; a rejection at the UI gate redoes everything from the outline; a `designer` role for the screens' reasoning cap; the proof run waits for the dry run of this stage | one session writing the file in pieces; one session for each screen with no outline; one planning session; a rejection that redoes only the named screens |
 | Layout for the UI design (2026-12-07, the founder; Q1, Q2) | four layout classes in the design system's reference stylesheet, made of the company's spacing tokens, and the same classes in the web realm's template; one set for every company | layout in Odin's page only, which the built product would not have; layout as a choice in the playground |
 | The design review (2026-12-07, the founder; Q3 to Q6, T3) | our own typed stage, `ui-review`, that borrows the ideas of an outside reviewer prompt, which the change's proposal credits; it is built after one run without it (UI-Q08), which the founder looks at; a new role, `design-reviewer`; a screen that still holds when its reviews are used up goes on to the UI gate with its open findings shown; the re-asked screen session gets words, not pictures; the review sees one picture in dark mode, and its prompt holds the rules that the trial's reviewers had to guess | the outside file as the reviewer's prompt; no review session; a stop of the run for a person at the last hold; the pictures of its last answer for the re-asked session (B-237); the existing `reviewer` role |
-| The rendered check (2026-12-07, the founder; R1, R2) | a fault that lives only in a shell goes back to the outline's session, and Odin draws each shell alone before any screen session; a screen that fails only the measured check on its last attempt is kept, and the UI gate shows its open findings; the rules are Odin's and a realm offers only the command that draws (`leaf.renders`); a fanout switches the check off with `render: skip` | every fault of a page as a reason for its screen's session; a stop of the run at the last failed attempt; the rules in each realm; a silent skip when a realm names no command |
+| The rendered check (2026-12-07, the founder; R1, R2, R3) | a fault that lives only in a shell goes back to the outline's session, and Odin draws each shell alone before any screen session; a screen that fails only the measured check on its last attempt is kept, and the UI gate shows its open findings; a shell that still fails only the measured check on the outline's second answer is kept the same way; the rules are Odin's and a realm offers only the command that draws (`leaf.renders`); a fanout switches the check off with `render: skip` | every fault of a page as a reason for its screen's session; a stop of the run at the last failed attempt; the rules in each realm; a silent skip when a realm names no command |
 | The shell, the logo and the moments of a screen (2026-12-07, the founder; T1, T2) | Odin writes the shell, from the outline, and the logo of the mode; a page shows one moment, and another moment is a state with its own page | each screen session writes its own navigation and names one logo file for both modes; another moment as a section below the screen |
 | The proof run and the baseline run (2026-12-07, the founder; Q7, Q8) | UI-T10 waits for UI-Q11: a paid dry run that reaches the UI gate, and the founder says the screens are worth reviewing one by one; run `20261207-000919-168588` stays stopped at the UI gate as the baseline, not approved and not rejected | the proof run after UI-D10, whose design was not worth a review screen by screen; a rejection of that run, which spends |
