@@ -22,11 +22,15 @@ UI-Q00 ─┬─ UI-Q01 ──────────────────�
 
 Can start at once: UI-Q01, UI-Q02, UI-Q05 and UI-Q09. UI-Q10 also waits for the founder's view of UI-Q08 (Q3).
 
-- [ ] **UI-Q00 Fold the delta.** Layer `yggdrasil`. Size S. Depends on: the founder's acceptance (given 2026-12-07).
+- [x] **UI-Q00 Fold the delta.** Layer `yggdrasil`. Size S. Depends on: the founder's acceptance (given 2026-12-07).
   - Accept: the v0 spec and the brand tools spec hold the delta; UI-T10 names UI-Q11 as a dependency; UI-D10 is
     ticked as "reached the UI gate; the design was not worth a review" with a link here; B-236 is closed; backlog
     items record the designer seeing its own page (Q5) and the checkbox drawn as a text field.
   - Test: the repository's pre-commit passes on the changed files (documents only).
+  - Done: [yggdrasil#168](https://github.com/ouroboric-dev/yggdrasil/pull/168): the delta is in the v0 spec (§4.2,
+    §5, §7.1, §9.4 and the decisions table) and in the brand tools spec (§5.5, §5.8 and §9). UI-T10 names UI-Q11, and
+    UI-D10 is ticked. B-235 and B-236 are in Done, and B-237 (Q5) and B-238 (the checkbox) are new. UI-T06 stays
+    open: the run published no `ui.md`.
 - [ ] **UI-Q01 The measuring script.** Layer `ouroboric` (script). Size M. Depends on: UI-Q00.
   - Accept: a script draws the prototype pages of a `ygg review --export` file at 390 and 1280 pixels, in light mode
     and in dark mode, and prints for each page the findings of the rendered and static rules of the delta, each fault
