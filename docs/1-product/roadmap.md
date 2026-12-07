@@ -24,7 +24,7 @@ This roadmap sets the order of work, not dates. Each step has its own design doc
    acceptance test. Its design doc is `design/2026-10-17-asgard-v0-design.md`. Its readiness script
    is `ygg readiness`, built once for Asgard and Ginnungagap (Ginnungagap design §8.3).
 3. **Iteration 2:** GitHub remote, bot identities and tracker. Then candidates, chosen by what v0's
-   runs measure: terminal UI; OpenTelemetry export; a Next.js comparison flavor of Midgard (`midgard-next`); Spec Kit planning
+   runs measure: OpenTelemetry export; a Next.js comparison flavor of Midgard (`midgard-next`); Spec Kit planning
    strategy; Ponytail cleanup job.
 4. **Self-hosting stage 1:** Yggdrasil builds one of its own features. It requires the change graph,
    the Go flavor of Helheim (`helheim-go`) and the `guardrail-change` hard approval point, built first: the factory must not
@@ -35,3 +35,7 @@ This roadmap sets the order of work, not dates. Each step has its own design doc
 7. **Benchmark kit (Mimir):** its own design doc and spec; then self-hosting stage 2.
 8. **Later:** the `kickstart` graph on Odin (Asgard automation), parallel agents, deployment,
    the mobile realm (Muspelheim), promotion (Bragi).
+
+Beside this order, in parallel: the **graph editor** (`ygg graph`), a page that draws a graph pack and lets an
+operator change it. It is a tool and changes no contract, so no step above waits for it. It replaces the terminal
+UI that iteration 2 named as a candidate. Its design doc is `design/2026-12-08-graph-editor-design.md`.
