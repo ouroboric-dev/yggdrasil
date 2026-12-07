@@ -278,6 +278,10 @@ The founder accepted every recommendation of Q1 to Q8, and the three steps the t
 | T1 | Odin writes the shell, from the outline, and the logo of the mode. |
 | T2 | A page shows one moment; other moments are states with their own pages. |
 | T3 | The review sees one picture in dark mode, and its prompt holds the rules of step 7. |
+| R1 | A fault of the rendered check that lives only in a shell goes back to the outline's session. Odin draws each shell alone before any screen session. No screen session is refused for it. |
+| R2 | A screen that still fails only the measured check on its last attempt is kept, and the UI gate shows its open findings. A screen that fails the structure check on its last attempt still fails the node. |
+
+R1 and R2 came later the same day, when the design of the rendered check showed that the delta did not say either.
 
 The founder's view of the trial: the improvement is clear, and the process needs it. What is left on single pages is
 design feedback, which is what the UI gate is for.

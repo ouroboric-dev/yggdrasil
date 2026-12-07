@@ -82,8 +82,13 @@ Can start at once: UI-Q01, UI-Q02, UI-Q05 and UI-Q09. UI-Q10 also waits for the 
 - [ ] **UI-Q07 The rendered check, the layout in the realm, and the prompts.** Layers `odin`, `midgard-react`,
   `voluspa`. Size M each, one pull request each. Depends on: UI-Q03, UI-Q04, UI-Q06.
   - Accept (`odin`): after the structure check of a screen, Odin draws its prototypes in the sandbox and applies
-    the rendered rules; a refusal re-asks that screen with the reasons, as one attempt; the pictures are kept, the
-    dark one too.
+    the rendered rules; a refusal re-asks that screen with the reasons, as one attempt; a screen that still fails
+    on its last attempt is kept with its open findings; each shell is drawn alone first, and its fault goes back to
+    the outline; the pictures are kept, the dark one too.
+  - The `odin` part is several pull requests, not one of size M: the structure check for each screen as it answers;
+    the rules package; the sandbox of the drawing and the kept pictures; the check in the fanout; the shells.
+    Before them, `gungnir` declares `leaf.renders`, `render: skip` and the numbers, and `midgard-react` adds the
+    command that draws.
   - Accept (`midgard-react`): the template offers the four layout classes from the same tokens, and a logo that
     shows the file of the mode.
   - Accept (`voluspa`): `ui-outline.md` asks for the brief, the shells and the kinds of state; `ui-screen.md` names
