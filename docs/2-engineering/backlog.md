@@ -2217,6 +2217,226 @@ and $0.04.
   cap is checked before each session, so the overshoot grows from about one session to about one for each slot.
 - **Status:** reasoned (the run's times; no run with `parallel` above 1 yet).
 
+Source of items B-256 to B-270: the build that followed the dry run of UI-Q08 (2026-12-08), three runs on the same
+approved design: `20261207-233144-8fdffa`, `20261208-070124-7f8dff` and `20261208-072415-eecfb4`. The first two each
+gave up their first API task and, with it, the eleven tasks that depend on it: the whole API leaf. The third, in
+key-points mode with an operator who decided each stop, landed six of 27 tasks in four and a half hours for about
+$6 billed (the reviews; the implementer ran on a subscription): 37 implementer sessions and 70 reviews, six
+escalations and four contract gates. B-262 to B-267 are what made it slow, and B-268 to B-270 are from its next
+three tasks. Three reviewer sessions reached their cap of 20 turns and were asked again, which is more evidence
+for B-223.
+
+### B-256: the spec and the plan are written without the realms' rules
+
+- **Where:** `voluspa` `software/graph.yaml` (the inputs of `spec` and `plan`: no realm) and `prompts/spec.md`,
+  `prompts/plan.md` (a few realm facts copied in by hand: the ports, `start.sh`, the forwarding); `helheim-go` and
+  `midgard-react` `templates/*/AGENTS.md` (the rules a leaf's agents follow); `gungnir` `schema/graph_types.go` (the
+  sources a node may read).
+- **Problem:** the spec said the API "checks that the bucket exists". The plan made of it, in the first API task,
+  "the bucket is provisioned by the runtime; the API creates nothing". The Go realm's rule, in the leaf's
+  `AGENTS.md`, says "At start the API makes the bucket `S3_BUCKET` when it is missing". The implementer followed the
+  realm and said a person must decide. The spec-compliance reviewer held the task's words for three attempts, and
+  the task was given up (run `20261208-070124-7f8dff`, $0.28). Neither author had seen the rule, and nothing
+  compares a plan with the rules of the realms its tasks are built in.
+- **Fix:** to decide in a change proposal. The spec's and the plan's authors read the rules of the realms they may
+  use, as an input that Odin fills from the realms (not copied into prompts), and the plan prompt says a task never
+  says otherwise and does not repeat them. The reviewer prompt says which wins when a task and the leaf's rules
+  disagree, and how it reports that.
+- **Status:** proved (the three texts, and the ledger of that run).
+
+### B-257: an unattended run gives up a whole leaf on one finding that a person had to decide
+
+- **Where:** `odin` `internal/engine/loop.go` and `stages.go` (`blocksTasks`, `blockTask`, `skipBlocked`); spec §7.3.
+- **Problem:** in unattended mode a loop that runs out of attempts blocks its task and every task that depends on
+  it, and the run goes on. The first task of a leaf is the base of the others, so one open finding there gives up
+  the leaf: twice in one day, 12 of 27 tasks, the first time on a fault of the factory's own image (B-259), the
+  second on two instructions that contradict each other (B-256). The run then builds the other leaf against
+  nothing and pays for its reviews. Only the operator who watches the ledger sees it in time.
+- **Fix:** to decide in the same proposal. Candidates: an unattended run stops, as the other modes do, when what it
+  gave up is more than a share of the plan, or is the first task of a leaf; the gate file names the decision. A
+  given-up task can be decided later (B-258), so that going on costs nothing that is lost.
+- **Status:** proved (both runs' ledgers; the third run, in key-points mode, stops at the same point for a
+  decision).
+
+### B-258: a task that was given up cannot be tried again in its run
+
+- **Where:** `odin` `internal/engine/stages.go` (`setTask`: a blocked task stays blocked; `blockTask` keeps the
+  work on `refs/ygg/<run>/blocked/<task>` and moves the position past the task); `internal/cli` (no command).
+- **Problem:** once the cause of a given-up task is repaired (an image, a rule, a decision), the run has no way to
+  take the task up again. A new run starts at the design and pays for it again, or needs a replay made by hand
+  (B-260). A resume also refuses a realm that changed, so a repaired realm ends the run in any case.
+- **Fix:** to decide in the same proposal: the operator decides a given-up task with the words of an escalation
+  gate (go on with the work as it is, or try again with a reason), the tasks blocked only because of it become to
+  do again, and a resume builds them. Open: what a resume does when the repair changed a realm.
+- **Status:** proved (the code; the three runs).
+
+### B-259: a known vulnerability in a realm's toolchain shows only on the first paid task
+
+- **Where:** `helheim-go` `devcontainer/Containerfile` (the pinned Go image) and its `deps` check; `odin`
+  `ygg doctor` and `ygg sandbox build`.
+- **Problem:** GO-2026-6859 is in the standard library of Go 1.26.10, the image the realm pinned. It was published
+  after the image was built. The `deps` check then refuses every Go task, and no product code can repair a
+  toolchain: the first API task was given up after three attempts and the leaf with it (run
+  `20261207-233144-8fdffa`). It happened before with 1.26.9 (GO-2026-6809). Nothing looks at the realm's own
+  toolchain before a run spends money. The fix was a new pin
+  ([helheim-go#17](https://github.com/ouroboric-dev/helheim-go/pull/17)), one day before the two weeks of RR-13.
+- **Fix:** `ygg doctor` (or `ygg sandbox build`) runs the realm's `deps` check on the realm's own template in the
+  built image, and warns before a run. A scheduled job in the realm's repository does the same on `main`, so the
+  pin is moved before a run meets it.
+- **Status:** proved (the scan of the given-up task's code: 1.26.10 reports it, 1.26.11 reports nothing).
+
+### B-260: a run's accepted answers are replayed by hand
+
+- **Where:** `gleipnir` `scripted/`; `odin` (no command); `ouroboric` `scripts/` (no script).
+- **Problem:** to build again on the design the founder approved, without paying for it again, the run's kept
+  outputs were turned into a script of the scripted agent by a program written that morning: every role scripted
+  up to the first task, a pause there, the config changed, a resume. It worked: the joined UI design was the same
+  file, byte for byte, in five minutes at no cost. Two things had to be found out: an answer may hold 262,144
+  bytes and the plan was larger, so it had to be a submitted document; and the UI gate stops again, for a design
+  that a person has approved already.
+- **Fix:** a command or a script, with a test: from a run and a node, a new run that takes the earlier run's
+  accepted outputs up to that node and starts the real roles there. It is the base of changing an approved
+  product in steps: the founder asked (2026-12-08) whether the factory suits that.
+- **Status:** proved (the replay of 2026-12-08, by hand).
+
+### B-261: the refusal of a pointer move names a log the implementer cannot read
+
+- **Where:** `odin` `internal/engine/engine.go` (`check %s failed: %v (output: %s)`, a path of the run's `logs/`
+  on the host); the `refusal` input of the implementer.
+- **Problem:** the acceptance check of the first API task failed: the product's start waited 60 seconds for the
+  API, whose last line was "checking the bucket ygg-store: status 404" (the consequence of B-256). The task went
+  back to its loop with the refusal "check accept failed: exit status 1", followed by the path of the log on the
+  host. The implementer's sandbox does not hold that path. Its answer: "I made no code changes this attempt, because I
+  couldn't read the acceptance log the refusal points to." The attempt and the reviews after it were paid for
+  nothing (run `20261208-072415-eecfb4`).
+- **Fix:** the refusal carries the end of the check's output (the last lines, cut to a size, as data), as a loop's
+  check results do, and not only the path.
+- **Status:** proved (the ledger and the log of that run).
+
+### B-262: a person's reason stays in a loop's later attempts and hides the open findings
+
+- **Where:** `odin` `internal/engine/inputs.go` (the `rejection` source: "A person sent the last attempt back at an
+  approval point, and this is why"); `internal/engine/loop.go` (`dropLoopReasons`: the reason goes only when the
+  loop passes).
+- **Problem:** at the first stop of the second task the operator sent the work back with a reason that named one
+  fault, a line that did not compile. The next attempt repaired it. Two attempts later the implementer was still
+  told that the last attempt was sent back for that fault, found it repaired, changed no code and left eight open
+  findings (run `20261208-072415-eecfb4`, attempt 6 of T002). The attempt and its reviews were paid for nothing.
+  An operator who knows this writes a reason that stays true in every attempt ("fix every finding that is open"),
+  which tells the implementer nothing.
+- **Fix:** the first attempt after the decision gets the reason as now. Later attempts get it under words that say
+  it is an earlier ruling, after the open findings, or do not get it once an attempt has answered it. To decide
+  with the rule that a person's ruling reaches the reviewers
+  ([change proposal](changes/2026-12-08-given-up-tasks/proposal.md)).
+- **Status:** proved (the code, and the implementer's answer of that attempt in the ledger).
+
+### B-263: three reviewers in sequence use up the three attempts
+
+- **Where:** `voluspa` `software/graph.yaml` (the task loop: `attempts: 3`, the reviewers `spec-compliance`,
+  `simplicity`, `quality`); `jormungandr` `loop.go` (the round ends at the first reviewer with a blocking finding).
+- **Problem:** a reviewer looks for the first time only after the reviewers before it have passed, and each first
+  look that finds something costs an attempt. With a failed check first, the third attempt is the first one the
+  simplicity or the quality reviewer sees, and no attempt is left for what it finds. Four of the first seven tasks
+  ended their three attempts that way and stopped for a person (T002, T004 twice, T007). In unattended mode each
+  would have been given up, and its dependents with it (B-257).
+- **Fix:** to decide in a change proposal. Candidates: on the first attempt whose checks pass, all the reviewers
+  look, so the implementer gets every first finding at once (more reviews on that attempt, fewer attempts); or the
+  attempts are counted for each reviewer and not for the loop.
+- **Status:** proved (the ledger of run `20261208-072415-eecfb4`: the attempts of T002, T004 and T007).
+
+### B-264: the simplicity review does not end by itself
+
+- **Where:** `voluspa` `software/prompts/reviewer-simplicity.md` and the skill `ponytail-review`; `gungnir`
+  (the severities of a finding).
+- **Problem:** in each round the simplicity reviewer raised new findings on what the last repair left: 4, 2 and 2
+  on T002; 7, 2 and 1 on T004. The last one on T004 was a struct field that the repair of the round before had
+  left written and not read: three lines, no change of behaviour, severity major, so it blocked the task at its
+  seventh attempt and a person approved the work as it was. Each round is an implementer session and up to three
+  reviews. Nothing says when a change is simple enough.
+- **Fix:** to decide in a change proposal. Candidates: the reviewer's first look is the whole list and a later
+  look only confirms repairs and what a repair broke; a finding that removes dead code with no change of
+  behaviour is minor, and minor findings do not block.
+- **Status:** proved (the ledger and the gate file `gates/client-gallery-lite-t004-implement-7.md` of that run).
+
+### B-265: an escalation's gate file lists as open the findings the last attempt repaired
+
+- **Where:** `odin` `internal/engine/escalation.go` (`stopEscalation`: "Findings still open" is the loop's book).
+- **Problem:** a finding is closed when its reviewer looks again. When the attempts run out on an earlier
+  reviewer's finding, the later reviewers do not look, so their findings stay in the book as open although the
+  last attempt repaired them. At the second stop of T002 the file listed nine findings; six were repaired. The
+  person who decides reads the code to learn which are real.
+- **Fix:** the gate file says for each finding whether its reviewer has looked since the last attempt, and puts
+  the ones not looked at again under their own heading.
+- **Status:** observed (the gate file `gates/client-gallery-lite-t002-implement-6.md` of that run against the
+  code of attempt 5; no test).
+
+### B-266: key-points stops at every task that adds the contract its own plan gave
+
+- **Where:** `odin` `internal/routing/contract.go` (the verdict "changes a contract that ... read by extracted
+  edges"); `internal/gate/decide.go` (pointer-contract); spec §7.3.
+- **Problem:** the plan gives an API task its `contract` text: the operations to add to `openapi.yaml`. The web
+  leaf reads that file, so each such task fails the contract verdict and key-points stops for a person: four of
+  the first six tasks. Each time the operator compared the operations added with the task's contract text; they
+  were the same, nothing was removed, and the answer was yes. The stop is for a contract that changes outside the
+  spec; here the change is the plan's own.
+- **Fix:** the verdict compares the change with the task's contract text. Operations added that the text holds,
+  with none removed or changed, pass with that evidence; anything else stops as now.
+- **Status:** proved (the four gate files of that run and the comparisons in the run's journal).
+
+### B-267: the implementer cannot run the tests on Postgres that the plan asks for
+
+- **Where:** `helheim-go` `pack.yaml` (the `integration` check has Postgres and the store; the implementer's
+  session has neither), `templates/api/AGENTS.md` and `prompts/implementer.md`.
+- **Problem:** the plan says an API task's tests use real Postgres and the real store. The implementer has neither
+  in its session, writes tests on fakes in memory, and says so. A reviewer then asks for the real tests: on T002,
+  T003, T004 and T007, an attempt each time. The tests it then writes without running them fail later: one did
+  not compile (T002), one failed on a database that was not empty, at the merge gate (T004).
+- **Fix:** to decide. Candidates: the implementer's session gets the services of the `integration` check; or the
+  realm's rules say that a change to SQL or to the store comes with a test under the `integration` tag, compiled
+  with `go vet -tags integration`, and the loop's `integration` check is the first to run it.
+- **Status:** proved (the ledger of that run: the four findings, and the two failures).
+
+### B-268: a check that fails for the sandbox's own reason costs the implementer an attempt
+
+- **Where:** `odin` `internal/engine/loop.go` (`Check`); `helheim-go` `pack.yaml` (`needs: [postgres, s3]`) and
+  `devcontainer/checks/` (the `integration` check); the services of a check's sandbox.
+- **Problem:** in the fifth attempt of T008 the `integration` check could not find its database: "lookup postgres
+  on 10.89.1.1:53 ... i/o timeout", in five tests. The five failures went to the implementer as blocking findings
+  to fix. It could not: "all five fail with `lookup postgres`". The sixth attempt was lost, the loop ran out and
+  stopped for a person. The check passed on the next run with no change to the code.
+- **Fix:** the check waits for the services it needs before it runs a test, and says with its own exit status
+  that a service did not answer. Odin runs such a check again and counts no attempt; when it fails the same way
+  twice the run stops with that as its reason, which no implementer can repair.
+- **Status:** proved (`logs/client-gallery-lite-t008-implement-5-integration.log` of run
+  `20261208-072415-eecfb4`, and the implementer's answer of attempt 6).
+
+### B-269: a task's contract text and its own words can disagree
+
+- **Where:** `voluspa` `software/prompts/plan.md` and `prompts/reuse-review.md`; `prompts/reviewer-spec.md`.
+- **Problem:** T009's contract text gave the photo items of one route `favourite` and no `size_bytes`, and those
+  of the next route `size_bytes` and no `favourite`. The task's text said the second route answers "the same body"
+  as the first. The implementer made one body with both fields. The spec reviewer held for three attempts that it
+  matched neither list, and wrote that the difference "needs to be resolved deliberately": a person's work, raised
+  as a finding against the implementer, who could not close it. Kin of B-256: there the plan disagreed with a
+  realm, here with itself.
+- **Fix:** to decide. The plan prompt: a body that two routes share is written once in the contract text and
+  referenced. The reuse review compares each task's text with its contract text. The spec reviewer reports a task
+  that contradicts itself as a question for a person and not as a finding, and the person's ruling reaches it
+  ([change proposal](changes/2026-12-08-given-up-tasks/proposal.md)).
+- **Status:** proved (the plan's task, and the gate file `gates/client-gallery-lite-t009-implement-3.md`).
+
+### B-270: an approval at an escalation skips the reviewers that had not looked
+
+- **Where:** `odin` `internal/engine/escalation.go` (`decideText`: "The work goes on as it is"); `jormungandr`
+  `loop.go`.
+- **Problem:** the reviewers look in sequence, so a loop that stops on the first reviewer's finding has never
+  shown the work to the others. When the operator approves, the work lands without them. T009 (the client's
+  password step, the limit of attempts, the authorisation) landed with no simplicity and no quality review; the
+  operator read the code to make up for it. The gate file does not say which reviewers have not looked.
+- **Fix:** the gate file names the reviewers that have not seen the last attempt. To decide: after an approval
+  those reviewers look once, with the ruling, and only then the work goes on.
+- **Status:** proved (the ledger of that run: three spec reviews of T009, no other).
+
 ## Done
 
 ### B-207: a reviewer at its turn cap is logged as an invalid answer
