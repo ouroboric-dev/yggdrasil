@@ -26,7 +26,8 @@ GE-T02 yggdrasil: the write-back spike                            (no dependency
 GE-T03 gungnir: the view and store documents                      (no dependency)
 GE-T05 odin: the pre-run checks a run and the server share        (no dependency)
 GE-T06 ouroboric: tokens-copy.sh                                  (no dependency)
-GE-T03 ─────────► GE-T04 odin: the model
+GE-T03 ─────────► GE-T03b gleipnir: the session tool knows the two new contracts
+GE-T03, GE-T03b ► GE-T04 odin: the model
 GE-T06 ─────────► GE-T07 odin: tokens, fonts and the mark
 GE-T04, GE-T05 ─► GE-T08 odin: the store and the view
 GE-T07, GE-T08 ─► GE-T09 odin: the server
@@ -37,7 +38,8 @@ GE-T09 ─────────► GE-T13 odin: ygg graph and its docs
 GE-T12, GE-T13 ─► GE-T14 founder: the check by hand, and pointers
 ```
 
-GE-T04 bumps `gungnir` in Odin as its first step. Odin's tasks each go in their own pull request, in the order
+GE-T04 bumps `gungnir` and `gleipnir` in Odin as its first step. GE-T03b was added during execution: Odin's
+guard holds the session tool's table of contracts to Gungnir's, so the two pins move together. Odin's tasks each go in their own pull request, in the order
 above.
 
 ## Global constraints
