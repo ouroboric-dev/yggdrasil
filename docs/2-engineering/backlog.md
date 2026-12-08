@@ -2217,9 +2217,13 @@ and $0.04.
   cap is checked before each session, so the overshoot grows from about one session to about one for each slot.
 - **Status:** reasoned (the run's times; no run with `parallel` above 1 yet).
 
-Source of items B-256 to B-261: the build that followed the dry run of UI-Q08 (2026-12-08), three runs on the same
+Source of items B-256 to B-267: the build that followed the dry run of UI-Q08 (2026-12-08), three runs on the same
 approved design: `20261207-233144-8fdffa`, `20261208-070124-7f8dff` and `20261208-072415-eecfb4`. The first two each
-gave up their first API task and, with it, the eleven tasks that depend on it: the whole API leaf.
+gave up their first API task and, with it, the eleven tasks that depend on it: the whole API leaf. The third, in
+key-points mode with an operator who decided each stop, landed six of 27 tasks in four and a half hours for about
+$6 billed (the reviews; the implementer ran on a subscription): 37 implementer sessions and 70 reviews, six
+escalations and four contract gates. B-262 to B-267 are what made it slow. Three reviewer sessions reached their
+cap of 20 turns and were asked again, which is more evidence for B-223.
 
 ### B-256: the spec and the plan are written without the realms' rules
 
@@ -2307,6 +2311,89 @@ gave up their first API task and, with it, the eleven tasks that depend on it: t
 - **Fix:** the refusal carries the end of the check's output (the last lines, cut to a size, as data), as a loop's
   check results do, and not only the path.
 - **Status:** proved (the ledger and the log of that run).
+
+### B-262: a person's reason stays in a loop's later attempts and hides the open findings
+
+- **Where:** `odin` `internal/engine/inputs.go` (the `rejection` source: "A person sent the last attempt back at an
+  approval point, and this is why"); `internal/engine/loop.go` (`dropLoopReasons`: the reason goes only when the
+  loop passes).
+- **Problem:** at the first stop of the second task the operator sent the work back with a reason that named one
+  fault, a line that did not compile. The next attempt repaired it. Two attempts later the implementer was still
+  told that the last attempt was sent back for that fault, found it repaired, changed no code and left eight open
+  findings (run `20261208-072415-eecfb4`, attempt 6 of T002). The attempt and its reviews were paid for nothing.
+  An operator who knows this writes a reason that stays true in every attempt ("fix every finding that is open"),
+  which tells the implementer nothing.
+- **Fix:** the first attempt after the decision gets the reason as now. Later attempts get it under words that say
+  it is an earlier ruling, after the open findings, or do not get it once an attempt has answered it. To decide
+  with the rule that a person's ruling reaches the reviewers
+  ([change proposal](changes/2026-12-08-given-up-tasks/proposal.md)).
+- **Status:** proved (the code, and the implementer's answer of that attempt in the ledger).
+
+### B-263: three reviewers in sequence use up the three attempts
+
+- **Where:** `voluspa` `software/graph.yaml` (the task loop: `attempts: 3`, the reviewers `spec-compliance`,
+  `simplicity`, `quality`); `jormungandr` `loop.go` (the round ends at the first reviewer with a blocking finding).
+- **Problem:** a reviewer looks for the first time only after the reviewers before it have passed, and each first
+  look that finds something costs an attempt. With a failed check first, the third attempt is the first one the
+  simplicity or the quality reviewer sees, and no attempt is left for what it finds. Four of the first seven tasks
+  ended their three attempts that way and stopped for a person (T002, T004 twice, T007). In unattended mode each
+  would have been given up, and its dependents with it (B-257).
+- **Fix:** to decide in a change proposal. Candidates: on the first attempt whose checks pass, all the reviewers
+  look, so the implementer gets every first finding at once (more reviews on that attempt, fewer attempts); or the
+  attempts are counted for each reviewer and not for the loop.
+- **Status:** proved (the ledger of run `20261208-072415-eecfb4`: the attempts of T002, T004 and T007).
+
+### B-264: the simplicity review does not end by itself
+
+- **Where:** `voluspa` `software/prompts/reviewer-simplicity.md` and the skill `ponytail-review`; `gungnir`
+  (the severities of a finding).
+- **Problem:** in each round the simplicity reviewer raised new findings on what the last repair left: 4, 2 and 2
+  on T002; 7, 2 and 1 on T004. The last one on T004 was a struct field that the repair of the round before had
+  left written and not read: three lines, no change of behaviour, severity major, so it blocked the task at its
+  seventh attempt and a person approved the work as it was. Each round is an implementer session and up to three
+  reviews. Nothing says when a change is simple enough.
+- **Fix:** to decide in a change proposal. Candidates: the reviewer's first look is the whole list and a later
+  look only confirms repairs and what a repair broke; a finding that removes dead code with no change of
+  behaviour is minor, and minor findings do not block.
+- **Status:** proved (the ledger and the gate file `gates/client-gallery-lite-t004-implement-7.md` of that run).
+
+### B-265: an escalation's gate file lists as open the findings the last attempt repaired
+
+- **Where:** `odin` `internal/engine/escalation.go` (`stopEscalation`: "Findings still open" is the loop's book).
+- **Problem:** a finding is closed when its reviewer looks again. When the attempts run out on an earlier
+  reviewer's finding, the later reviewers do not look, so their findings stay in the book as open although the
+  last attempt repaired them. At the second stop of T002 the file listed nine findings; six were repaired. The
+  person who decides reads the code to learn which are real.
+- **Fix:** the gate file says for each finding whether its reviewer has looked since the last attempt, and puts
+  the ones not looked at again under their own heading.
+- **Status:** observed (the gate file `gates/client-gallery-lite-t002-implement-6.md` of that run against the
+  code of attempt 5; no test).
+
+### B-266: key-points stops at every task that adds the contract its own plan gave
+
+- **Where:** `odin` `internal/routing/contract.go` (the verdict "changes a contract that ... read by extracted
+  edges"); `internal/gate/decide.go` (pointer-contract); spec §7.3.
+- **Problem:** the plan gives an API task its `contract` text: the operations to add to `openapi.yaml`. The web
+  leaf reads that file, so each such task fails the contract verdict and key-points stops for a person: four of
+  the first six tasks. Each time the operator compared the operations added with the task's contract text; they
+  were the same, nothing was removed, and the answer was yes. The stop is for a contract that changes outside the
+  spec; here the change is the plan's own.
+- **Fix:** the verdict compares the change with the task's contract text. Operations added that the text holds,
+  with none removed or changed, pass with that evidence; anything else stops as now.
+- **Status:** proved (the four gate files of that run and the comparisons in the run's journal).
+
+### B-267: the implementer cannot run the tests on Postgres that the plan asks for
+
+- **Where:** `helheim-go` `pack.yaml` (the `integration` check has Postgres and the store; the implementer's
+  session has neither), `templates/api/AGENTS.md` and `prompts/implementer.md`.
+- **Problem:** the plan says an API task's tests use real Postgres and the real store. The implementer has neither
+  in its session, writes tests on fakes in memory, and says so. A reviewer then asks for the real tests: on T002,
+  T003, T004 and T007, an attempt each time. The tests it then writes without running them fail later: one did
+  not compile (T002), one failed on a database that was not empty, at the merge gate (T004).
+- **Fix:** to decide. Candidates: the implementer's session gets the services of the `integration` check; or the
+  realm's rules say that a change to SQL or to the store comes with a test under the `integration` tag, compiled
+  with `go vet -tags integration`, and the loop's `integration` check is the first to run it.
+- **Status:** proved (the ledger of that run: the four findings, and the two failures).
 
 ## Done
 
