@@ -582,3 +582,224 @@ found).
 
 - [ ] **Step 1:** build `ygg` with `scripts/ygg-build.sh`. **Step 2 (founder):** the check.
 - [ ] **Step 3:** write the how-to, move the pointers, record the findings.
+
+---
+
+Tasks GE-T15 to GE-T21 come from the founder's check of GE-T14 (spec §11).
+
+### Task GE-T15: the words of the contract
+
+**Files (in `gungnir`):** Create `schema/about.go`, `schema/about_test.go`. Modify `schema/graph_view.go`,
+`schema/graph-store.schema.json`, `schema/graph_view_test.go`, `docs/architecture.md`.
+
+**Interfaces.** Produces `schema.AboutKind(kind string) string`, `schema.AboutField(key string) string`,
+`schema.AboutSource(name string) string`, `schema.AboutContract(c Contract) string` (spec §3.8), and in
+`schema.GraphStore`: `About GraphStoreAbout` with `Kinds`, `Fields`, `Sources`, `Contracts`, each a
+`map[string]string` (JSON `about.kinds`, `about.fields`, `about.sources`, `about.contracts`); and in a role entry
+`Reasoning string`, `Images bool`, `Inactivity string` (JSON `reasoning`, `images`, `inactivity`, left out when
+unset).
+
+**Acceptance criteria:**
+
+- [ ] Every node kind and `reviewer`, every key `graph.schema.json` allows on a node or a reviewer, every name of
+      `BuiltinSources()` and every contract with a schema file has a sentence. An unknown name gives `""`.
+- [ ] A sentence of `AboutKind`, `AboutField` and `AboutSource` is one line of plain text of at most 200
+      characters, ends with a full stop and names no person.
+- [ ] `AboutContract` gives the `description` of the contract's embedded schema file, unchanged.
+- [ ] The store schema accepts a store with `about` and with the three new fields of a role, and still refuses an
+      unknown key. A store with no `about` is refused: the field is required.
+
+**Named test:** `schema/about_test.go`, `TestEveryNameOfTheGraphContractHasItsSentence`,
+`TestASentenceIsOneShortLine`, `TestAboutContractIsTheSchemasDescription`; `schema/graph_view_test.go`,
+`TestStoreCarriesTheWords`. **Layer:** `gungnir`. **Size:** M. **Depends on:** nothing.
+
+- [ ] **Step 1:** write `TestEveryNameOfTheGraphContractHasItsSentence`: it walks the node kinds, the keys of
+      `graph.schema.json` (the node, the body node and the reviewer), `BuiltinSources()` and `Contracts()`. Run it.
+      Expected: FAIL, `AboutKind` is not defined.
+- [ ] **Step 2:** write `about.go`. The founder reads the sentences in the pull request: they are the product's
+      words. **Step 3:** add the store's fields and `TestStoreCarriesTheWords`. **Step 4:** run the package's
+      tests. Expected: PASS. **Step 5:** add `about.go` to `docs/architecture.md`.
+
+---
+
+### Task GE-T16: the store carries the words, and the server serves a prompt
+
+**Files (in `odin`):** Modify `go.mod` (the pin of `gungnir`), `internal/graphserve/store.go`,
+`internal/graphserve/server.go`, `internal/graphserve/store_test.go`, `internal/graphserve/server_test.go`,
+`README.md`, `docs/architecture.md`.
+
+**Interfaces.** Consumes GE-T15. Produces the store's `about` and role fields, and the route
+`GET /g/<key>/api/prompt?pack=<name>&node=<key>&realm=<name>` of spec §3.5.
+
+**Acceptance criteria:**
+
+- [ ] `Store` fills `about` from the four functions of GE-T15, and each role with what `factory.yaml` sets.
+- [ ] `api/prompt` answers `200` and `text/plain; charset=utf-8` with the bytes of the file, for an agent node, for
+      a reviewer by its session key, and for a loop with `realm: leaf` when the request names a realm of the store.
+- [ ] `404` with `{"error": text}`: a pack, node or realm the store or the graph does not hold; a node with no
+      prompt; a loop with `realm: leaf` and no `realm`; a missing or repeated `pack` or `node`.
+- [ ] `422` with `{"error": text}`: a prompt that is a symbolic link, a folder, outside its pack or realm, or over
+      1 MiB. Nothing behind a link is read.
+- [ ] The route has the guards of the others: host, key, `GET` only, the headers of spec §3.5. A value of `node`
+      is compared with the graph's names and is never joined to a path.
+
+**Named test:** `internal/graphserve/server_test.go`, `TestPromptOfANode`, `TestPromptOfAReviewer`,
+`TestPromptOfALeafLoopNeedsARealm`, `TestPromptRefusals`, `TestPromptNeverReadsBehindALink`;
+`internal/graphserve/store_test.go`, `TestStoreHoldsTheWordsAndTheRoles`. **Layer:** `odin`. **Size:** M.
+**Depends on:** GE-T15.
+
+- [ ] **Step 1:** move the pin of `gungnir`, and of `gleipnir` if Odin's guard asks for it. **Step 2:** write the
+      tests. Run them. Expected: FAIL, the route is `404` and the store has no `about`.
+- [ ] **Step 3:** fill the store. Write the route, with the path found in the parsed graph, and the realm's prompt
+      found as a run finds it. **Step 4:** run `go test ./internal/graphserve/ ./internal/cli/`. Expected: PASS.
+- [ ] **Step 5:** add the route to `README.md` and `docs/architecture.md`.
+
+---
+
+### Task GE-T17: the fields explain themselves
+
+**Files (in `odin`):** Modify `internal/graphserve/page/pick.js`, `page/page.js`, `page/page.css`,
+`page/page.html`, `internal/graphserve/testdata/pick/run.js`, `internal/graphserve/layout_test.go`,
+`internal/graphserve/page_test.go`.
+
+**Interfaces.** Consumes GE-T16. Produces `YggPick.rows(found, view, store)`: the rows of a pick, each
+`{key, value, about, implied, rows, opens, picks}`. `rows` holds the rows under a key (a role's, an input's
+entries), `opens` names a prompt to open, and `picks` names a node to pick. The page draws what it gives and holds
+no words of its own for a key.
+
+**Acceptance criteria:**
+
+- [ ] Spec §3.6, "the fields explain themselves": the kind's sentence under the id; a row with its sentence for
+      each written and each implied key; the rows of `role`; `prompt` as a button; `input` as one row for each
+      entry, a node as a button that picks it, with its `output` and the contract's sentence; `output` with the
+      contract's sentence.
+- [ ] The side panel shows the graph file or the prompt opened last, with two buttons to choose. A prompt that the
+      server refuses shows the refusal in the panel.
+- [ ] Every button is a `button` element, reached with Tab, with a name a screen reader says. Nothing is shown on
+      hover only. A sentence and a prompt are written as text.
+- [ ] The style tests still pass, the new rules included.
+
+**Named test:** `internal/graphserve/layout_test.go`, `TestPickRows` (Node, on the view of `voluspa/software` kept
+as a fixture and a store with `about`); `internal/graphserve/page_test.go`, the existing guards; `style_test.go`,
+`TestContrast`. **Layer:** `odin`. **Size:** M. **Depends on:** GE-T16.
+
+- [ ] **Step 1:** write `TestPickRows`: for `design`, `implement` and the reviewer `quality`, the rows, their
+      sentences, what each input picks, and what `prompt` opens. Run it. Expected: FAIL, `rows` is not defined.
+- [ ] **Step 2:** write `YggPick.rows`. **Step 3:** draw the rows and the side panel's two texts in `page.js`, with
+      their style rules. **Step 4:** run `go test ./internal/graphserve/`. Expected: PASS. **Step 5:** open
+      `voluspa/software` by hand in both modes, pick `design`, `implement` and `quality`, and open a prompt.
+
+---
+
+### Task GE-T18: the realm preview says what it does
+
+**Files (in `odin`):** Modify `internal/graphserve/page/pick.js`, `page/page.js`, `page/page.css`,
+`page/page.html`, `internal/graphserve/testdata/pick/run.js`, `internal/graphserve/layout_test.go`.
+
+**Interfaces.** Consumes GE-T17's files. Produces `YggPick.realmNotice(view, store)`: `{realm, loops, words}`,
+where `loops` is each loop with `realm: leaf` as `{id, checks}`.
+
+**Acceptance criteria:**
+
+- [ ] A line beside the realm preview says what it is for, in the words of spec §3.6.
+- [ ] With a realm picked, a notice under the top bar names the realm and, for each loop with `realm: leaf`, the
+      number and the names of its checks. A button in it scrolls the map to that loop and picks it. The notice is
+      announced to a screen reader when it changes.
+- [ ] With a realm picked and no loop with `realm: leaf`, the notice says that the preview changes only the machine
+      part of the verdict. With no realm picked there is no notice.
+- [ ] A store with no realm says why the picker is empty: `factory.yaml` has no `realms` section, or the folder
+      holds no realm.
+
+**Named test:** `internal/graphserve/layout_test.go`, `TestRealmNotice` (Node: `software` with `helheim-go`, with
+a realm of no checks, and a view with no leaf loop). **Layer:** `odin`. **Size:** S. **Depends on:** GE-T17.
+
+- [ ] **Step 1:** write `TestRealmNotice`. Run it. Expected: FAIL. **Step 2:** write `realmNotice`, the line and
+      the notice. **Step 3:** run the tests, then pick each realm by hand on `voluspa/software` in both modes.
+
+---
+
+### Task GE-T19: the legend
+
+**Files (in `odin`):** Modify `internal/graphserve/page/pick.js`, `page/page.js`, `page/page.css`,
+`page/page.html`, `internal/graphserve/testdata/pick/run.js`, `internal/graphserve/layout_test.go`,
+`internal/graphserve/page_test.go`.
+
+**Interfaces.** Consumes the store's `about` (GE-T16). Produces `YggPick.legend(store)`: the entries of the
+legend in order, each `{look, name, about}`, where `look` is a look `YggPick.about` gives a box, or one of `closed`,
+`line reference`, `line back`, `line implied`, `picked`.
+
+**Acceptance criteria:**
+
+- [ ] A toggle in the top bar opens and closes the legend, a panel over a corner of the map (spec §3.6). The file
+      and the legend can be open together, and the legend covers no control of the map.
+- [ ] Each entry is drawn with the style rules the map uses for that look, so a change of the map's look changes
+      the legend. The sentence of a node kind comes from `about.kinds`; the sentences of the lines and of the mark
+      are the page's.
+- [ ] The legend starts closed, and the page keeps whether it is open, as it keeps the mode.
+- [ ] The toggle says its state to a screen reader, and Escape closes an open legend that holds the focus.
+- [ ] The style tests still pass, the new rules included.
+
+**Named test:** `internal/graphserve/layout_test.go`, `TestLegendHoldsEveryLook` (Node: every look that
+`YggPick.about` can give a box, and every kind of arrow of `YggLayout`, has an entry). **Layer:** `odin`.
+**Size:** S. **Depends on:** GE-T18.
+
+- [ ] **Step 1:** write `TestLegendHoldsEveryLook`. Run it. Expected: FAIL, `legend` is not defined.
+- [ ] **Step 2:** write `YggPick.legend`, the toggle and the panel. **Step 3:** run `go test
+      ./internal/graphserve/`. Expected: PASS. **Step 4:** open the legend by hand in both modes, with the file open
+      and closed.
+
+---
+
+### Task GE-T20: two levels
+
+**Files (in `odin`):** Modify `internal/graphserve/page/layout.js`, `page/pick.js`, `page/page.js`,
+`page/page.css`, `page/page.html`, `internal/graphserve/testdata/layout/run.js`,
+`internal/graphserve/testdata/pick/run.js`, `internal/graphserve/layout_test.go`.
+
+**Interfaces.** Produces `YggLayout.layout(view, closed)` of spec §3.6, where `closed` is a list of the ids of
+top-level frames, and `YggPick.holds(node)`: the words of what a closed frame holds, such as
+`7 nodes: 1 loop, 4 gates`. A closed frame's box is `{id, kind, x, y, w: 176, h: 64, parent: "", closed: true}`.
+
+**Acceptance criteria:**
+
+- [ ] Spec criterion 14. An id in `closed` that is no top-level frame changes nothing.
+- [ ] A pack opens with every top-level frame closed. A click on a closed frame, or Enter on it, opens it and
+      picks it. A button on an open frame's caption closes it. **Overview** and **Details**, beside the zoom
+      control, close and open every frame.
+- [ ] A pick that names a node inside a closed frame opens the frame first: an input's button (GE-T17) and the
+      button of the realm preview's notice (GE-T18).
+- [ ] Opening and closing keep the scale and keep the frame's left edge in its place on the screen. A change of
+      the realm keeps what is open. Another pack starts closed.
+- [ ] A closed frame says to a screen reader that it is closed and what it holds. The legend (GE-T19) has the
+      closed frame's entry.
+- [ ] The tests of the layout pass as they are for a call with no `closed`.
+
+**Named test:** `internal/graphserve/layout_test.go`, `TestClosedFrameIsOneBox`,
+`TestArrowsOfAClosedFrameEndAtItsBox`, `TestNoClosedIsTheLayoutAsBefore`, `TestHoldsWords`. **Layer:** `odin`.
+**Size:** M. **Depends on:** GE-T19.
+
+- [ ] **Step 1:** write the four tests, on `all-kinds`, `large` and the view of `voluspa/software`. Run them.
+      Expected: FAIL, a closed frame still has its inside.
+- [ ] **Step 2:** write the closed frame in `layout.js`, and `YggPick.holds`. **Step 3:** run the tests. Expected:
+      PASS. **Step 4:** write the page's part: the start, the click, the two buttons, and the picks that open a
+      frame. **Step 5:** open `voluspa/software` by hand in both modes: the overview, `tasks` open, `ui-design` open,
+      Fit at each.
+
+---
+
+### Task GE-T21: the second check by hand
+
+**Files (in `yggdrasil`):** Modify `docs/3-using/how-to/see-a-graph.md`, the submodule pointers of `gungnir` and
+`odin`, `docs/2-engineering/specs/2026-12-08-graph-editor.md` (status, and what the check found).
+
+**Acceptance criteria:**
+
+- [ ] **Founder:** spec criterion 13, on `voluspa/software`.
+- [ ] What the founder finds is a task of this plan or a line of the backlog before the slice is called done.
+- [ ] The how-to says what the rows of a pick are, how to open a prompt, what the realm preview shows, where the
+      legend is, and how to open and close a frame.
+
+**Named test:** none (a check by a person). **Layer:** `yggdrasil`. **Size:** S. **Depends on:** GE-T20.
+
+- [ ] **Step 1:** build `ygg` with `scripts/ygg-build.sh`. **Step 2 (founder):** the check.
+- [ ] **Step 3:** update the how-to, move the pointers, record the findings, set the spec's status.

@@ -20,7 +20,8 @@ A run follows a graph from [Voluspa](https://github.com/ouroboric-dev/voluspa) a
 [Niflheim](https://github.com/ouroboric-dev/niflheim-local) holds the services a product runs on and the product
 start.
 How to name a graph is in [operations](3-using/operations/README.md#name-a-graph). How to create a realm is in
-[Create a realm](3-using/how-to/create-a-realm.md).
+[Create a realm](3-using/how-to/create-a-realm.md). How to see a graph as a map is in
+[See a graph](3-using/how-to/see-a-graph.md).
 
 This repo follows its own [documentation standard](https://github.com/ouroboric-dev/ouroboric/blob/main/docs/4-ways-of-working/docs-standard.md).
 Every product that Yggdrasil builds uses the same standard.

@@ -10,7 +10,9 @@ style: spec
 
 The engineering spec of the [graph editor design doc](../../1-product/design/2026-12-08-graph-editor-design.md).
 This version specifies slice 1, **see**: the command, the documents, the server and the page that draw a graph
-pack and say whether a run accepts it. Slices 2 and 3 (change, rearrange) add §9 after the spike of §8.
+pack and say whether a run accepts it. Slices 2 and 3 (change, rearrange) add §9 after the spike of §8. §11 holds
+what the founder's check of slice 1 found; what it added to this spec is §3.8 and the parts of §3.3, §3.5 and §3.6
+that §11 names.
 
 ## 1. Summary
 
@@ -24,6 +26,7 @@ in Gungnir. The page reads nothing but the server's routes, so another client ca
 | Part | Where | Depends on |
 | --- | --- | --- |
 | The documents | `gungnir/schema`: `graph_view.go`, `graph-view.schema.json`, `graph-store.schema.json` | nothing new |
+| The words | `gungnir/schema`: `about.go` (§3.8) | the graph schema and the contracts' schema files |
 | The model | `odin/internal/graphmap` | Gungnir, the YAML library, the standard library. No other package of Odin |
 | The pre-run checks | `odin/internal/run/graphchecks.go` | what `Prepare` uses today |
 | The server | `odin/internal/graphserve` | the model, the pre-run checks, `internal/realm` |
@@ -46,6 +49,10 @@ ygg graph [--config factory.yaml] [--port N] [<name|dir>]
 - `--config` defaults to `factory.yaml`, as `ygg run`. The file MUST load with `schema.ParseFactory`.
 - `<name|dir>` is resolved with `realm.Resolve(ref, graphs, "graph")`, as `ygg run --graph`. A pack that holds
   no graph is refused with the words `ygg run` uses for it.
+- The command reads the named pack with `schema.LoadPack` only, to learn that it holds a graph. It does not run
+  the machine part of §3.4: a pack with a change that is not committed, or with nothing committed, opens, and the
+  verdict says what a run refuses. An entry of `graphs.dir` that is a symbolic link is refused when it is named by
+  name, as §3.5 refuses it. A folder named by path may be a link.
 - With no argument the page starts on the list of packs. With no argument and no `graphs` section in
   `factory.yaml`, the command is refused: "ygg graph needs a graph: name a pack folder, or add a graphs section
   to FILE".
@@ -70,7 +77,8 @@ A **node** has `id`, `kind` (a node kind of Gungnir, or `reviewer`), `line` and 
 or `fanout`'s, in order). `fields` is the list of `{key, value}` the file gives the node, in the file's order,
 without `id`, `kind`, `nodes` and `reviewers`; `value` is the YAML value as JSON. `implied` is the same shape,
 for what Gungnir sets when the file does not: `attempts` of a loop, `returns` of a node with `back_to`, `reruns`
-of a gate, `reviews` of a fanout whose body holds a review node.
+of a gate, `reviews` of a fanout whose body holds a review node. A reviewer's node keeps the `id` the file gives
+it (`quality`), not its session key.
 
 **A line is exact, or there is no view.** `line` is the line of the node's dash, and `end_line` is the last line
 of the node's last value. The blank lines and comments between two nodes belong to neither; where a block scalar
@@ -92,8 +100,9 @@ What the operator can pick from. Go type `schema.GraphStore`.
 | --- | --- | --- |
 | `graphs_dir` | string | `graphs.dir` of `factory.yaml`, or empty |
 | `packs` | list | each `name`, `version`, `dir`; or `name` (the folder's) and `error` for a folder that does not load. A pack with no graph is left out, as in `ygg doctor` |
-| `roles` | list | each `name`, `agent`, `model`, from `factory.yaml`, sorted by name |
+| `roles` | list | each `name`, `agent`, `model`, and `reasoning`, `images` and `inactivity` where `factory.yaml` sets them, sorted by name |
 | `realms` | list | each `name`, `version`, `checks`: the check ladder of the realm's recipe, in order. Empty with no `realms` section |
+| `about` | object | the words of §3.8: `kinds`, `fields`, `sources` and `contracts`, each a map from a name to its sentence |
 
 ### 3.4 The verdict
 
@@ -108,7 +117,8 @@ empty. `refusal` is the text of the check that refused, unchanged. `machine` is 
 
 **The machine part**, in this order, stopping at the first refusal:
 
-1. `realm.Load(dir)`: the pack's limits, and in a git work tree its commit state.
+1. `realm.Load(dir)`: the pack's limits, and in a git work tree its commit state. It asks git with
+   `--no-optional-locks`, so a request never rewrites the index of the work tree.
 2. `run.GraphChecks`: for every agent, loop and reviewer, that its prompt file is in the pack (a node with
    `realm: leaf` takes its prompt from the realm and is skipped here) and that `factory.yaml` defines its role;
    that a node that does work names a repo; a `grade` node's need of the `sandbox` section; `checkEarlierUI`;
@@ -131,8 +141,9 @@ All under `/g/<key>/`, where the key is 16 random bytes in hex, new for every se
 | `/g/<key>/a/<name>` | GET | a file of the page: stylesheet, script, font, picture |
 | `/g/<key>/api/store` | GET | `ygg.graph-store/v1` |
 | `/g/<key>/api/view?pack=<name>&realm=<name>` | GET | `ygg.graph-view/v1`. `pack` is a name of the store, or `@open` for the pack the command named by folder. `realm` is optional |
+| `/g/<key>/api/prompt?pack=<name>&node=<key>&realm=<name>` | GET | the text of one prompt file, as `text/plain; charset=utf-8`. `node` is a node id, or a reviewer's session key. `realm` is optional |
 
-- Every answer of the two `api` routes validates against its schema; a test checks it. The server checks it too
+- Every answer of `api/store` and `api/view` validates against its schema; a test checks it. The server checks it too
   before it answers: a document that does not validate is `500` with `{"error": text}`.
 - The server reads the pack again for every `view`, so a file changed on disk shows on the next load.
 - `pack` and `realm` are names, never paths. The server only compares them with the names the store lists, and
@@ -151,6 +162,12 @@ All under `/g/<key>/`, where the key is 16 random bytes in hex, new for every se
 - A pack that is there and gives no view is `422` with `{"error": text}`: a `pack.yaml` or a graph file that is
   not a regular file of the pack, a file over the limit, or a layout the model does not map (§5). The page shows
   the text.
+- `api/prompt` gives the prompt a run gives that session: the file the node's `prompt` names in the pack, or, for
+  a node with `realm: leaf` and a `realm` in the request, the implementer prompt of that realm's leaf recipe. The
+  server finds the path in the graph it parses. The request names a node, never a path. The file is read only
+  when it is a regular file inside the pack or the realm, and at most 1 MiB; else `422` with `{"error": text}`. A
+  node the graph does not hold, a node with no prompt, and a node with `realm: leaf` when the request names no
+  realm are `404` with `{"error": text}`.
 - The server listens on `127.0.0.1` only and answers only its own two host names, as `ygg review`. It sets
   `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `Cache-Control: no-store` and
   `Cross-Origin-Resource-Policy: same-origin` on every answer. Every method but `GET` is `405` with `Allow: GET`,
@@ -162,7 +179,9 @@ All under `/g/<key>/`, where the key is 16 random bytes in hex, new for every se
 
 ### 3.6 The page
 
-Files in `page/`: `page.html`, `page.css`, `tokens.css`, `page.js`, `layout.js`, `fonts/`, `logo/`.
+Files in `page/`: `page.html`, `page.css`, `tokens.css`, `page.js`, `layout.js`, `pick.js`, `fonts/`, `logo/`.
+`pick.js` holds what a box and a pick say, as `layout.js` holds the layout: a plain script with nothing of the
+browser, tested in Node.
 
 - **`layout.js`** holds the layout and nothing of the browser: `layout(view)` takes a `ygg.graph-view/v1`
   document and returns `{width, height, boxes, arrows}`. A box is `{id, kind, x, y, w, h, parent}`. An arrow is
@@ -171,20 +190,59 @@ Files in `page/`: `page.html`, `page.css`, `tokens.css`, `page.js`, `layout.js`,
   corner. A top-level box has the `parent` `""`. A loop has three more boxes, `<loop>#implementer`,
   `<loop>#checks` and `<loop>#reviewers`, of the kinds `implementer`, `checks` and `reviewers`; a reviewer's
   `parent` is `<loop>#reviewers`. A box is 176 by 48 and a gate 28 by 28, so the page cuts a long id to fit.
+  `layout(view, closed)` takes a second, optional value: the ids of the top-level frames to draw closed. A closed
+  frame is one box of its own kind with `closed: true`, 176 by 64, and nothing inside it has a box. An arrow with
+  one end inside a closed frame ends at the frame's box. An arrow with both ends inside it is not in the result.
+  Two arrows that become the same arrow are one. With no second value every frame is open.
 - **The map** (design §5.2) is drawn as SVG from that result. Top-level nodes go left to right in order. A node
   with `reviews` sits under the node it reviews. A `foreach` or `fanout` is a dashed frame around its body. A loop
   is a frame that holds, left to right, the implementer, the checks and the reviewers, with an arrow from the
   reviewers back to the implementer labelled with the attempts. `back_to`, `reruns`, `reviews`, `over` and
-  `deviation_from` are arrows; `from` and `input` are labels in the fields. An implied arrow is marked.
-- **Picking** a node or a reviewer shows its `fields` and `implied` under the map, read-only in slice 1, with a
-  role's agent and model from the store, and scrolls the file panel to its lines.
-- **The file panel** shows `text` with line numbers. A toggle in the top bar opens and closes it; closed, the map
-  has the full width.
+  `deviation_from` are arrows; `from` and `input` are labels in the fields. An implied arrow is marked. A view
+  opens at 100%, at the start of the map. A control zooms, and one press fits the map to its area. A change of
+  the realm keeps the pick, the scale and the place. The layout and the page make a reviewer's session key,
+  `<loop>-<id>`, with one function, `YggLayout.sessionKey`.
+- **Two levels.** A top-level `foreach`, `fanout` or loop is a frame that is open or closed. Closed, it is one
+  box with its name, its kind and what it holds, such as `7 nodes: 1 loop, 4 gates`. Open, it shows all of its
+  inside, a frame inside it too: there is no third level. A pack opens with every top-level frame closed, so a
+  person first sees the whole order of the work. A click on a closed frame, or Enter on it, opens it and picks it.
+  An open frame has a button on its caption that closes it. Two buttons beside the zoom control, **Overview** and
+  **Details**, close and open every frame. A pick that names a node inside a closed frame opens that frame: the
+  button of an input, and the button of the realm preview's notice. Opening and closing keep the scale, and keep
+  the frame's left edge where it is. A change of the realm keeps what is open.
+- **The legend.** A toggle in the top bar, beside the one of the side panel, opens a small panel over a corner of
+  the map, so the legend and the file can be open together. It lists every shape and every line the map draws,
+  each drawn as the map draws it, with its name and one sentence: an agent's box, the box of a step Odin does, a
+  gate, a loop's frame, the dashed frame of a `foreach` or a `fanout`, a closed frame, a reference, a way back, an
+  implied line, and the mark of what is picked. The sentence of a node kind is Gungnir's (§3.8). The sentence of a
+  line or a mark is the page's own, since those are the page's drawing. The legend starts closed, and the page
+  keeps whether it is open, as it keeps the mode.
+- **Picking** a node or a reviewer shows it under the map, read-only in slice 1, and scrolls the open side panel
+  to its lines. A closed side panel stays closed.
+- **The fields explain themselves.** Under the node's id, its kind has the kind's sentence of §3.8. Each key the
+  file writes, and each implied key, is a row with the key, its value and the key's sentence. Nothing is shown on
+  hover only.
+  - `role` is followed by rows of its own for what `factory.yaml` gives the role: `agent`, `model`, and
+    `reasoning`, `images` and `inactivity` where they are set. A role `factory.yaml` does not define says so.
+  - `prompt` is a button. It opens the prompt's text in the side panel. A loop with `realm: leaf` says that its
+    prompt comes from the leaf's realm, and has the button when a realm is picked.
+  - `input` is a list with one row for each entry. An entry that is a node is a button that picks that node, with
+    the node's `output` and that contract's sentence. An entry that is a built-in source has the source's sentence.
+  - `output` has the contract's sentence.
+- **The side panel** shows `text` with line numbers, or the text of one prompt under the prompt's path. Two
+  buttons at its top choose between the graph file and the prompt opened last. A toggle in the top bar opens and
+  closes the panel; closed, the map has the full width.
 - **The verdict line** shows each part: accepted, or the refusal. With a contract refusal there is no map: the
   page shows the file and the refusal.
-- **The realm preview** is a picker of the store's realms. With a realm picked, a loop with `realm: leaf` shows
-  that realm's checks; with none, it says the checks come from the leaf's realm.
-- **Text from a pack is never markup.** The page writes every id, value and refusal as text.
+- **The realm preview** is a picker of the store's realms. A line beside it says what it is for: a loop with
+  `realm: leaf` takes its checks and its implementer prompt from the realm of each task's leaf, and the preview
+  shows the graph with one realm. With a realm picked, a loop with `realm: leaf` shows that realm's checks; with
+  none, it says the checks come from the leaf's realm.
+- **A picked realm shows where it lands.** A notice under the top bar names the realm and, for each loop with
+  `realm: leaf`, the number and the names of its checks. A button in the notice brings that loop into view and
+  picks it. When no loop of the graph has `realm: leaf`, the notice says that the preview changes only the machine
+  part of the verdict.
+- **Text from a pack is never markup.** The page writes every id, value, refusal, sentence and prompt as text.
 
 ### 3.7 Design system
 
@@ -210,6 +268,23 @@ Files in `page/`: `page.html`, `page.css`, `tokens.css`, `page.js`, `layout.js`,
 - A test computes, from `tokens.css`, the contrast of every text pair the stylesheet uses (4.5:1 or more) and of
   every shape that carries meaning (3:1 or more), in both modes.
 
+### 3.8 The words of the contract
+
+The page explains a graph with Gungnir's words, so the words and the rules have one source. In
+`gungnir/schema/about.go`:
+
+| Function | Gives |
+| --- | --- |
+| `AboutKind(kind string) string` | one sentence for each node kind, and for `reviewer` |
+| `AboutField(key string) string` | one sentence for each key the graph schema allows on a node or on a reviewer |
+| `AboutSource(name string) string` | one sentence for each built-in source of `BuiltinSources()` |
+| `AboutContract(c Contract) string` | the `description` of the contract's schema file, whole |
+
+Each gives `""` for a name it does not know. A sentence of the first three is plain text of at most 200
+characters. It says what the thing does in a run, and it names no person. Tests hold the lists whole: a test
+fails when a node kind, a key of `graph.schema.json`, a built-in source or a contract with a schema file has no
+sentence. The store carries the words as `about` (§3.3), and the page writes them as text.
+
 ## 4. Acceptance criteria
 
 1. `graphmap.Build` on a fixture pack that holds every node kind gives one node for every node and reviewer of
@@ -227,11 +302,31 @@ Files in `page/`: `page.html`, `page.css`, `tokens.css`, `page.js`, `layout.js`,
    loop lies inside its frame.
 8. The stylesheet tests of §3.7 pass, and the page asks no other host for anything (the policy of §3.5).
 9. The founder opens `voluspa/software` in both modes and finds on the map what the file says (design §9).
+10. Every node kind, every key of the graph schema, every built-in source and every contract with a schema file
+    has its sentence (§3.8), and the store's `about` holds each of them.
+11. `api/prompt` gives the bytes of the prompt file a run gives the named session: for a node of the pack, and
+    for a loop with `realm: leaf` when the request names a realm. A request with a path in `node`, a node with no
+    prompt, and a prompt that is a symbolic link are refused as §3.5 says.
+12. For a picked node of the `software` graph, `pick.js` gives a row for each key with its sentence, the rows of
+    the role, and for each input the node it picks or the source's sentence. For a picked realm it gives the
+    notice's words for each loop with `realm: leaf`.
+13. The founder picks nodes of `voluspa/software` and reads what each attribute is with no other document open,
+    opens a prompt from its node, and sees what a picked realm changed without a search of the map. The founder
+    reads the map's shapes from the legend, and goes from the overview into `tasks` and back.
+14. `layout(view, closed)` gives a closed frame one box and no box for anything inside it, ends at that box every
+    arrow that crosses its edge, and gives no arrow twice. With no `closed` it gives what `layout(view)` gave
+    before this change, for every fixture view.
+15. The legend has an entry for every look a box of the map can have and for every kind of line. A test fails
+    when the map gains a look or a line that the legend lacks.
 
 ## 5. Security considerations
 
 - The key is in the address. The command says to give it to nobody.
-- The server reads the folders `factory.yaml` names and the pack it was given. It writes nothing in slice 1.
+- The server reads the folders `factory.yaml` names and the pack it was given. It writes nothing in slice 1. It
+  asks git for a pack's commit state with `--no-optional-locks`: a plain `git status` can rewrite the index of the
+  work tree.
+- `api/prompt` reads one file, inside the pack or the previewed realm, which it finds by a node's name in the
+  graph it parsed. No request names a path.
 - Pack text is untrusted: a prompt path or a command may hold markup. §3.6 and the policy of §3.5 keep it text.
 - A `graph.yaml` or a `pack.yaml` over 1 MiB is refused before it is parsed; `realm.Load` bounds the rest of the
   pack. A run sets no limit of its own on `pack.yaml`, so a pack with one over 1 MiB runs and has no view.
@@ -274,6 +369,41 @@ drawing itself is checked by hand (criterion 9).
 - **Decided 2026-12-08:** the layout keeps two arrows apart. No two arrows of one result have the same points,
   and a reference from a node to itself gives no arrow. So an implied `reruns` and a `deviation_from` between
   the same two nodes both show.
+- **Decided 2026-12-08:** a reviewer's node keeps the id the file gives it, and a ref names it by its session
+  key. The first build gave the node its session key, so a reviewer could not be picked from its box. The layout
+  and the page now make the key with one function.
+- **Decided 2026-12-08:** a view opens at 100%, at the start of the map, and Fit is one press away. A map fitted
+  to its area at the start was too small to read for a graph the size of `software`.
+- **Decided 2026-12-08:** the command reads the named pack only to learn that it holds a graph. The first build
+  ran `realm.Load` in the command and so refused packs the page is there to show, such as a pack with a change
+  that is not committed. A linked entry of `graphs.dir` named by name stays refused, as in the server.
+- **Decided 2026-12-08:** `--no-optional-locks` goes into `internal/realm/committed.go`, which `ygg run` and
+  `ygg doctor` use too. Each load of the page rewrote `.git/index` of the pack's work tree. No output, no message
+  and no order of refusals changes. The cost if this is wrong is one argument taken out again.
+- **Decided 2026-12-08, after the check of §11:** the words that explain a graph are Gungnir's, and the store
+  carries them. Words written in the page would be quicker to add and would drift from the contract. The cost is a
+  change in Gungnir for each new key, kind, source or contract, which a test asks for.
+- **Decided 2026-12-08, after the check of §11:** an explanation is text that is always there, a row under its
+  key, and not a tooltip. A tooltip needs a pointer held still, and a person with a keyboard, a touch screen or a
+  screen reader does not get it. The cost is a longer list of fields.
+- **Decided 2026-12-08, after the check of §11:** a prompt's text has a route of its own and is plain text. In
+  the view it would be read and sent with every view, and as a document it would be one more contract for the
+  bytes of a file. The cost is a third route to guard.
+- **Decided 2026-12-08, after the check of §11:** `about` and the role's three fields join `ygg.graph-store/v1`
+  with no new version. No release holds the document, and its one client, the page, is served by the binary that
+  writes it. The cost if another client exists by then is a version 2.
+- **Decided 2026-12-08, after the check of §11:** the map has two levels and no more. A top-level frame is open
+  or closed, and an open frame shows everything inside it. The founder took the idea from C4 diagrams and judged
+  two of its four levels enough. A level for each nested frame would need a state for each, and the largest pack
+  has one frame inside another.
+- **Decided 2026-12-08, after the check of §11:** a pack opens with its frames closed, and a click on a closed
+  frame opens it and picks it. The overview is the reason for the levels, so it comes first. The cost is one more
+  click to see a loop, and that a person who wants only the fields of a `foreach` also gets it opened.
+- **Decided 2026-12-08, after the check of §11:** which frames are closed is the page's state, and the layout
+  takes it as a value. The view document does not change, so another client is free to show one level.
+- **Decided 2026-12-08, after the check of §11:** the legend is a panel over a corner of the map with a toggle of
+  its own, and it starts closed. In the side panel it would take the file's place, and a person reads the legend
+  while the file is open.
 
 ## 8. Spike: writing the file back
 
@@ -310,3 +440,32 @@ Not written yet: it follows the note of §8.
 None found: way 2 keeps what design §7.4 lists on the files tried. Two limits, not proven deviations: the tool
 refuses an edit, and writes nothing, when it cannot find a block's start or end on the text (no shape that does
 this was measured), which sits beside design goal §3.1(2); and the open decision of §8 may end in a refusal (b).
+
+## 11. The check by hand
+
+The founder made the check of criterion 9 on 2026-12-08, at `odin` `36d7372`: `ygg graph software` on
+`voluspa/software`, in light and in dark mode, in a desktop browser. The stages, gates, loops, reviewers and ways
+back of the file were found on the map, and the map was judged good overall. Five things were hard to use. Each is
+part of this spec now, and a task of the plan.
+
+| What the check found | Where this spec answers | Task |
+| --- | --- | --- |
+| A realm picked in the realm preview seems to change nothing, and what the control is for is not clear. What changes is the checks box of the loop, which is out of sight on a wide map, and the title of the machine part | §3.6, the realm preview and its notice | GE-T18 |
+| A picked box shows its attributes and does not say what the node or an attribute does | §3.6, the fields explain themselves; §3.8 | GE-T15, GE-T17 |
+| A role's agent and model are a small note beside the role, not attributes of their own | §3.3 `roles`; §3.6, the rows of `role` | GE-T16, GE-T17 |
+| `prompt` names a file that the page cannot show | §3.5 `api/prompt`; §3.6, the side panel | GE-T16, GE-T17 |
+| `output` and each entry of `input` are names with no meaning beside them, and an input that is a node does not lead to that node | §3.6, the rows of `input` and `output`; §3.8 | GE-T15, GE-T17 |
+
+The check also asked to change a value in the page. That is slice 2 (§9).
+
+After the check the founder asked for two more things, and both are in §3.6:
+
+| What the founder asked for | Why | Task |
+| --- | --- | --- |
+| A legend, opened by a button as the file is | The map is much easier to read once a person knows that a diamond is a gate | GE-T19 |
+| Two levels, as in C4 diagrams: a frame such as `tasks` is one box, and a click opens what is inside | The whole graph is wide. A person goes from the overview to the detail and back | GE-T20 |
+
+Not checked by a person yet: a screen reader, a browser other than the one used, and a window under about 790 px
+wide (backlog B-279 and B-282). What the reviews of the build left open is backlog B-271 to B-291.
+
+Criterion 13 is a second check by the founder, after GE-T20. Slice 1 is done when it passes.

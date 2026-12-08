@@ -36,7 +36,17 @@ GE-T07, GE-T09, GE-T10 ─► GE-T11 odin: the page's frame
 GE-T11 ─────────► GE-T12 odin: the map and the pick
 GE-T09 ─────────► GE-T13 odin: ygg graph and its docs
 GE-T12, GE-T13 ─► GE-T14 founder: the check by hand, and pointers
+GE-T14 ─────────► GE-T15 gungnir: the words of the contract
+GE-T15 ─────────► GE-T16 odin: the store carries the words, and the server serves a prompt
+GE-T16 ─────────► GE-T17 odin: the fields explain themselves
+GE-T17 ─────────► GE-T18 odin: the realm preview says what it does
+GE-T18 ─────────► GE-T19 odin: the legend
+GE-T19 ─────────► GE-T20 odin: two levels
+GE-T20 ─────────► GE-T21 founder: the second check by hand
 ```
+
+GE-T15 to GE-T21 were added after the check of GE-T14: they answer what the founder found and asked for (spec
+§11).
 
 GE-T04 bumps `gungnir` and `gleipnir` in Odin as its first step. GE-T03b was added during execution: Odin's
 guard holds the session tool's table of contracts to Gungnir's, so the two pins move together. Odin's tasks each go in their own pull request, in the order

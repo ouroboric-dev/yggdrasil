@@ -117,3 +117,6 @@ official registers were not read. It would be clear for a repo `ouroboric-dev/hl
 as `voluspa` is, and not clear for an npm package or a product brand. The decision is the founder's, as it was
 for Voluspa: accept the name for the component only, or choose another. If it is ever marketed on its own, a
 formal search in the official registers comes first, as the 2026-10-12 decisions require.
+
+**Decided 2026-12-08:** the founder accepted Hlidskjalf as the name of the component, with the npm overlap. It is
+not a product brand and not an npm package.
