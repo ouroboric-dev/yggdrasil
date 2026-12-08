@@ -10,7 +10,7 @@ style: research
 
 Task GE-T02 of the graph editor. It answers spec §8: which way of writing `voluspa/software/graph.yaml`
 back changes only the lines the operator touched. The editor fails its purpose if a save loses a comment,
-moves a key or changes a quote (design §7.4, anti-goals §3.3).
+a blank line, moves a key or changes a quote (design §7.4, anti-goals §3.3).
 
 ## What was tried
 
@@ -19,54 +19,82 @@ a loop with three reviewers, long comment blocks, flow lists such as `input: [br
 
 1. **Node tree.** Decode into a `yaml.Node` with `go.yaml.in/yaml/v3` (v3.0.5), change the tree, encode it.
 2. **Text edits.** Read the line and column of each node from the node tree, change the text at that
-   place, and write the rest of the lines as they were.
+   place, and write the other lines as they were.
 
 Five edits, on real targets:
 
 1. A scalar: `max_turns: 30` becomes `25` on the node `design`.
 2. A flow-list item: `earlier_ui` added to `input: [...]` of the node `design`.
 3. A reviewer added: a copy of `simplicity` under the id `security` (same prompt file), after `quality`.
+   A sixth run, 3f, adds the same reviewer built fresh, not copied.
 4. A reviewer removed: `simplicity`.
 5. A node moved one place: `plan-docs` and `reuse-docs` swapped. `schema.ParseGraph` accepts this swap.
 
-Every result was parsed with `schema.ParseGraph`. All twelve results below are accepted, and so is the
-original. "Unintended" means a changed line that the edit did not mean to change.
+The real file is tidy: no blank lines, no trailing spaces, comments with one space. The tool's main input is
+not tidy. People write these files by hand (design §3.2, §5.3), so the same edits were also run on ten
+variants of the file, made by a program from the real one:
+
+- `orig`: the real file.
+- `hard`: one blank line, a double-quoted scalar, extra spaces before a line comment.
+- `blank-above`: a blank line above each top-level node (above its comment, if it has one), 21 of them.
+- `blank-between`: a blank line between each top-level node's comment and the node.
+- `flush`: the top-level list flush with `nodes:`.
+- `flow-2-lines`: the `design` input list on two lines.
+- `trailing-spaces`: two spaces after `max_turns: 30` and after the closing `]` of the `design` input.
+- `crlf`: CRLF line ends. `no-last-newline`: no newline at the end. `doc-start`: a `---` first line.
+
+Every result was parsed with `schema.ParseGraph`. "Changed lines" is what `diff` shows as removed plus added,
+so one changed value counts 2. "Unintended" is the changed lines minus the lines the edit means to change
+(0 for no edit, 2, 2, 8, 8, 8 for edits 1 to 5; edit 3f is 8).
 
 ## Results
 
-| Way | Edit | Changed lines | Unintended |
-| --- | --- | --- | --- |
-| 1 | no edit, indent 2 | 0 | 0 |
-| 1 | no edit, indent 4 (the default) | 442 | 442 |
-| 1 | 1 scalar | 2 | 0 |
-| 1 | 2 flow-list item | 2 | 0 |
-| 1 | 3 reviewer added | 8 | 0 |
-| 1 | 4 reviewer removed | 8 | 0 |
-| 1 | 5 node moved | 8 | 0 |
-| 2 | 1 to 5 | 2, 2, 8, 8, 8 | 0 |
+Unintended changed lines. Way 1 uses encoder indent 2. Way 2 uses the move that keeps the gap between the two
+nodes (the first version refused some moves; see below).
 
-The two ways wrote byte-identical files for all five edits (`cmp` found no difference). So the diffs
-below are the same for both ways. They are shown once under each way, as the brief asks.
+| Input | Way 1, no edit | Way 1, edits 1 to 5 | Way 2, no edit | Way 2, edits 1 to 5 |
+| --- | --- | --- | --- | --- |
+| `orig` | 0 | 0, 0, 0, 0, 0 | 0 | 0, 0, 0, 0, 0 |
+| `hard` | 3 | 3, 3, 3, 3, 3 | 0 | 0, 0, 0, 0, 0 |
+| `blank-above` | 21 | 21, 21, 21, 21, 21 | 0 | 0, 0, 0, 0, 0 |
+| `blank-between` | 40 | 40, 40, 40, 40, 40 | 0 | 0, 0, 0, 0, 0 |
+| `flush` | 442 | 440, 440, 442, 426, 434 | 0 | 0, 0, 0, 0, 0 |
+| `flow-2-lines` | 3 | 3, 1, 3, 3, 3 | 0 | 0, 0, 0, 0, 0 |
+| `trailing-spaces` | 4 | 2, 2, 4, 4, 4 | 0 | 0, 0, 0, 0, 0 |
+| `crlf` | 508 | 506, 506, 508, 492, 500 | 0 | 0, 0, 0, 0, 0 |
+| `no-last-newline` | 2 | 2, 2, 2, 2, 2 | 0 | 0, 0, 0, 0, 0 |
+| `doc-start` | 1 | 1, 1, 1, 1, 1 | 0 | 0, 0, 0, 0, 0 |
 
-## Way 1: the node tree
+- The fresh reviewer (3f) gave the same numbers as the copied one (3) on all ten inputs, in both ways. For way 1
+  the new node must be given flow style on `input` and `skills`; I set it. Without that they print as block
+  lists. That was not measured.
+- Every output, and every input, is accepted by `ParseGraph`. The one exception is two moves that the first
+  version of way 2 refused to write (below).
+- For way 2, the decoded data of every output equals the decoded data of way 1's output for the same edit.
+- With the default encoder indent of 4, way 1 changes 442 lines on the real file with no edit.
+- The two ways wrote byte-identical files on the real file, for all five edits.
 
-### Round trip with no edit
+What each unintended line is, in way 1:
 
-With the encoder's indent set to 2 (`SetIndent(2)`), the output is byte-identical to the file. This includes
-the comments, the flow lists, the quotes, the key order, the long lines and the last newline. The diff is empty.
+- `hard`: the blank line is dropped (1 line), the spaces before the comment shrink (2 lines: removed, added).
+- `blank-above`: all 21 blank lines are dropped.
+- `blank-between`: the comment above each node moves inside the node, under `- id:`, and is re-indented. This
+  moves a comment: a different kind of change from a lost blank line.
+- `flush`, `crlf`: every line changes (re-indent, or LF for CRLF).
+- `flow-2-lines`: the list is joined on one line. `trailing-spaces`: the spaces are stripped.
+- `no-last-newline`: a newline is added. `doc-start`: the `---` line is dropped.
 
-The default indent is 4. With `SetIndent(4)` the diff is 442 changed lines, all re-indentation, so the
-indent must be 2. The file's block lists sit two columns inside their key (`nodes:` then a `- id:` line two columns in), and
-the library at indent 2 writes them the same way.
+## The diffs on the real file
 
-```text
-$ diff orig.yaml w1-noedit-i2.yaml
-$
-$ diff orig.yaml w1-noedit-i4.yaml | grep -c '^[<>]'
-442
-```
+The two ways wrote the same bytes here, so each diff below is that of both ways. They were produced by
+`diff -u orig.yaml w1-editN.yaml` and compared with `cmp w1-editN.yaml w2-editN.yaml`.
 
-The first hunk of the indent 4 diff, to show its kind (the diff is one hunk):
+### Way 1, round trip with no edit
+
+With the encoder's indent set to 2 (`SetIndent(2)`), the output is byte-identical to the file. The diff is
+empty. The file's block lists sit two columns inside their key (`nodes:` then a `- id:` line two columns in),
+and the library at indent 2 writes them the same way. At indent 4 the diff is one hunk of 442 changed lines,
+all re-indentation:
 
 ```diff
 @@ -16,224 +16,224 @@
@@ -82,7 +110,7 @@ The first hunk of the indent 4 diff, to show its kind (the diff is one hunk):
  ... (436 changed lines left out of 442)
 ```
 
-### Edit 1: scalar
+### Edit 1: scalar (way 1 and way 2)
 
 ```diff
 @@ -23,7 +23,7 @@
@@ -96,9 +124,7 @@ The first hunk of the indent 4 diff, to show its kind (the diff is one hunk):
      kind: gate
 ```
 
-Unintended changed lines: 0.
-
-### Edit 2: flow-list item
+### Edit 2: flow-list item (way 1 and way 2)
 
 ```diff
 @@ -21,7 +21,7 @@
@@ -112,9 +138,7 @@ Unintended changed lines: 0.
      timeout: 20m
 ```
 
-Unintended changed lines: 0. The list stays a flow list.
-
-### Edit 3: reviewer added
+### Edit 3: reviewer added (way 1 and way 2)
 
 ```diff
 @@ -197,6 +197,14 @@
@@ -134,9 +158,7 @@ Unintended changed lines: 0. The list stays a flow list.
          gate: feature
 ```
 
-Unintended changed lines: 0. The new node is a copy of the tree, so it has no indent to get wrong.
-
-### Edit 4: reviewer removed
+### Edit 4: reviewer removed (way 1 and way 2)
 
 ```diff
 @@ -182,14 +182,6 @@
@@ -156,9 +178,7 @@ Unintended changed lines: 0. The new node is a copy of the tree, so it has no in
              prompt: prompts/reviewer-quality.md
 ```
 
-Unintended changed lines: 0.
-
-### Edit 5: node moved
+### Edit 5: node moved (way 1 and way 2)
 
 ```diff
 @@ -141,14 +141,14 @@
@@ -182,19 +202,10 @@ Unintended changed lines: 0.
      from: plan
 ```
 
-Unintended changed lines: 0. A swap of two neighbours is accepted by `ParseGraph`; no refusal to show.
+## The diffs on a hand-written file
 
-### Comments move with their node
-
-The two swapped nodes above carry no comments. A second probe swapped `ui-gate` (which has a three-line
-comment above it) and `ui-docs`. The comment moved with `ui-gate`, and no other line changed. `ParseGraph`
-accepted it.
-
-### Where way 1 does change other lines
-
-The real file has no blank lines, no trailing spaces and no oddly spaced comments, so the clean round trip
-is a property of this file. A probe with one blank line, a double-quoted scalar and a comment with extra spaces
-before it showed:
+Way 1, edit 1 (`max_turns` 30 to 25), on `hard`: `hard/in.yaml` against `hard/way1-indent-2-edit1.yaml`. Way 2
+on the same file gives the edit-1 diff above and nothing else.
 
 ```diff
 @@ -25,7 +25,6 @@
@@ -206,110 +217,119 @@ before it showed:
 -    kind: gate   # the gate  
 +    kind: gate # the gate  
      gate: spec
+... (the hunk of the edit itself, 2 changed lines, left out; 5 changed lines in all)
 ```
 
-- A blank line is lost.
-- The spaces before a line comment shrink to one.
-- The double quote on `prompt: "prompts/spec.md"` was kept, so quotes are safe.
+The context lines of the two hunks shown are cut to their first lines.
+The quote on `prompt: "prompts/spec.md"` was kept by the library.
 
-The file's own comments say a person edits it, so a blank line may appear later. Way 1 would remove it on
-the next save, and that save would show up as an unintended line.
+## Way 2: how it works, and where it needs more
 
-## Way 2: text edits at the lines and columns of the node tree
-
-A node has a start line and column but no end. The program found the end of a block as the last line of
-its last descendant, and the start as the first line of its head comment. For a flow list it found the `]`
-by counting from the last item's column and length.
-
-All five results are byte-identical to way 1's, so the diffs are as above. Each result was written, parsed
-with `schema.ParseGraph` and accepted. The changed-line counts are 2, 2, 8, 8 and 8, with 0 unintended.
+A node has a start line and column but no end. The program found the end of a block as the last line of its
+last descendant, and the start as the first line of the comment lines right above the node. For a flow list it
+found the `]` by counting from the last item's column and length. A new block's indent came from a sibling's
+`-` column. The numbers above need none of this to be true of the whole file, only of the edited nodes.
 
 | Edit | What the program did |
 | --- | --- |
 | 1 | Replaced the value at its column on one line. |
-| 2 | Inserted `, earlier_ui` before the `]`. |
+| 2 | Inserted `, earlier_ui` before the `]`. It kept a two-line list as two lines. |
 | 3 | Copied the lines of `simplicity`, changed the id on the first, inserted them after the last line of `quality`. |
+| 3f | Wrote the eight lines of the new reviewer at the sibling's indent. |
 | 4 | Removed the lines of `simplicity`. |
-| 5 | Exchanged the two line ranges. |
+| 5 | Exchanged the two line ranges, and kept the lines between them where they are. |
 
-Way 2 diffs, in the same order:
+### Where way 2 failed first
 
-```diff
-@@ -23,7 +23,7 @@
--    max_turns: 30
-+    max_turns: 25
-@@ -21,7 +21,7 @@
--    input: [brief, decisions, rejection, date]
-+    input: [brief, decisions, rejection, date, earlier_ui]
-@@ -197,6 +197,14 @@
-+          - id: security
-+            role: reviewer
-+            prompt: prompts/reviewer-simplicity.md
-+            input: [task, change, open_findings, check_results, rejection]
-+            output: ygg.review/v1
-+            skills: [ponytail-review]
-+            max_turns: 20
-+            timeout: 10m
-@@ -182,14 +182,6 @@
--          - id: simplicity
--          ... (7 lines of the removed block, as in way 1 edit 4, left out)
-@@ -141,14 +141,14 @@
--  - id: plan-docs
--  ... (3 lines, as in way 1 edit 5, left out)
+My first move code refused when there was a gap between the two nodes. On `blank-above` it wrote nothing for
+edit 5 (and for the swap of `ui-gate` and `ui-docs`):
+
+```text
+blank-above | 2 | 5 | NO OUTPUT: gap between nodes (lines 162 to 162)
 ```
 
-The context lines are left out of this block. They are the same as in way 1, and `cmp` shows the files
-are byte-identical.
+That was a guard I had written, not a limit of the text. The fix is to keep the lines between the two ranges
+(the gap) where they are, and exchange only the two blocks. With it, edit 5 gave 8 changed lines and 0 unintended
+on all ten inputs. It takes a few more lines of code.
 
-What way 2 needs that way 1 does not:
+### What a move does not do cleanly
 
-- It must work out the end of a block, the start of a head comment, and where a flow list closes.
-- A new block must be indented by hand. The copy in edit 3 had the right indent only because it was copied
-  from a sibling at the same depth.
-- A flow list that is long or spans lines needs more code. The spike did not try one.
-- It has more cases to test, and a bug in them gives an unintended change in the file.
+The swap of `ui-gate` and `ui-docs` (edit 6) was run on `orig`, `blank-above` and `blank-between`. In `orig` the
+three-line comment above `ui-gate` is part of its block, and moves with it, in both ways.
+
+- In `blank-above`, way 2 changed 10 lines and way 1 changed 29. The 2 extra lines of way 2 are the blank
+  lines, which stay in their places (the diff shows them as moved).
+- In `blank-between` a blank line separates the comment from `ui-gate`. Way 2 treats the comment as free text:
+  it moves `ui-gate` and the comment stays where it was, so it now sits above `ui-docs`. 8 lines changed.
+  Way 1, with the same edit, changed 48 lines.
+
+Both results are legal, but the second may not be what the operator meant. This is a choice for a person: when
+a comment is set apart by a blank line, does it belong to the node under it? The spike did not decide this.
+
+### Not tried
+
+- A multi-line block scalar, a quoted last item in a flow list, anchors or tags in the edited nodes.
+- A flow list that does not fit the pattern "last item, then `]`" (a trailing comma, a comment before `]`).
+- Moving a node into another body or out of it. Design §5.3 says the page does not do that.
+- A comment between two reviewers when a reviewer is removed or added.
+- A comment attached to the end of a block (the foot of a node).
 
 ## Surprises
 
-- Way 1 at indent 2 reproduces this file exactly. The expectation was a handful of changed lines.
-- The default indent of 4 is the whole problem for way 1 on this file: 442 lines.
-- Comments followed the right node in both probes, also the long ones above a node.
-- Long lines were not re-wrapped. The last newline was kept. Quotes were kept.
-- Blank lines and the spacing before a line comment are lost. The real file has neither, today.
-- The scratch programs are not committed; the commands are in the appendix.
+- Way 1 at indent 2 reproduces the real file exactly. That makes the empty round trip look safe. It is a
+  property of this file, and of no hand-written one: every variant that a person might produce broke it.
+- One blank line is enough for a diff in a save that did not touch it.
+- With a blank line between a comment and its node, way 1 moves the comment into the node.
+- A flush-left list, or CRLF, rewrites the whole file in way 1.
+- My first move code refused on a gap, which I took at first for a limit of way 2.
+- Long lines were not re-wrapped. Quotes were kept. The last newline was kept (until the file lacked one).
 
 ## Recommendation
 
-Slice 2 uses **way 1, the node tree, with the encoder's indent set to 2**. It gives 0 unintended lines on the
-five edits and on the empty round trip, it writes new blocks with correct indent without extra code, and it
-needs the least code to test.
+Slice 2 uses **way 2, edits made on the text** at the lines and columns the node tree gives.
 
-Way 1 still needs:
+Why. Design §7.4 says comments, blank lines, key order, quoting and flow lists stay as they were, and §3.3 calls a
+save that changes lines the operator did not touch a failure, even if it runs. On the real file the two ways
+tie. On every hand-written variant, way 1 changes lines the operator did not touch (1 to 442 on the ten
+inputs), and way 2 changed none. Hand-written files are the tool's main input, so the tie on the real file does
+not decide it.
 
-1. **A check before any change is written.** Round-trip the file as read, with indent 2, and compare the bytes.
-   If they differ (for example a blank line was added by hand), the editor says so and does not save, or shows
-   the diff the save would make and asks. This keeps "leave every other byte" a checked claim, not a hope.
-2. **A check after each edit.** Parse the result with `schema.ParseGraph`, and show the diff of the file to
-   the operator before the write. The diff must hold only the lines of the edit.
-3. **A test with the real file.** The five edits of this note, each with its expected diff, run in the test
-   suite. A test with a blank line, a quote and a spaced comment, which states what is lost, is a second one.
-4. **No reindent code.** None of the five edits needs to reindent text. If a later edit does, for example
-   moving a node into the `foreach` body from the top level, the tree handles it, but a test must prove it.
+Why not "way 1, with a check that refuses a file whose round trip differs". That check makes a format rule of
+the tool's own: one blank line, one aligned comment or a two-line flow list would lock the operator out of a
+graph that `ygg run` accepts. The other behaviour, show the diff and ask, is the noisy save with a consent step.
+Way 2 needs neither.
 
-Way 2 is the fallback, if the check in 1 fails often. Its block-end and flow-list code is the cost.
+What way 2 needs in slice 2:
+
+1. **Code for each edit kind.** The spike has five (the scalar, the flow-list item, the reviewer, the removal and
+   the move), Each new kind of edit (a new node, a node in another body) needs its own
+   text edit and its own test. A new block takes its indent from a sibling and its flow style from the tool.
+2. **The gap-aware move** above, so a move across blank lines works.
+3. **A check on every result, before the write.** Parse it with `ParseGraph`. Decode it and compare the data with
+   the old data plus the intended change. Check that the diff against the file as read holds only the lines of
+   the edit. If a check fails, the tool writes nothing and says which check failed.
+4. **Tests on hand-written files.** The ten variants of this note are the first set: each edit on each, with
+   its expected diff (CRLF and `---` lines too).
+
+The limit of way 2: it must find the start and the end of a block on the text. For the shapes in "Not tried" it
+may not, and the tool then refuses that edit (it never guesses), says so, and leaves the file as it was.
+
+### Open decision
+
+When a node is moved, and a blank line separates a comment above it from the node, the comment stays where it is
+(way 2, above), and so the comment may end up above another node. A person decides which of two behaviours the
+tool has: (a) the comment stays in place, as in the spike; or (b) the tool refuses to move a node whose comment is
+set apart, and says why. This note does not choose.
 
 ## Appendix: commands
 
-The programs are in a scratch folder and are not committed. `main.go` decodes with `yaml.Unmarshal` into a
-`yaml.Node`, encodes with `yaml.NewEncoder` and `SetIndent`, and holds the five edits for both ways.
-`probe.go` and `probe2.go` hold the two probes. A Go module with a `replace` directive points at the local
-`gungnir` source.
+The programs are in a scratch folder and are not committed. `main.go` holds the two ways, the ten variants and
+the five edits (and edit 3f and the swap of `ui-gate`, called edit 6). `go.mod` points at the local `gungnir`
+source with a `replace` directive.
 
 ```text
 cp voluspa/software/graph.yaml orig.yaml
-go run .                  # writes w1-*.yaml and w2-*.yaml, prints one ParseGraph line each
-go run . probe            # swaps ui-gate and ui-docs
-go run . probe2           # blank line, quote and spaced comment
-diff -u orig.yaml w1-edit1.yaml
-cmp w1-edit1.yaml w2-edit1.yaml
+go run . > results.txt       # one line per variant, way and edit; outputs under out/<variant>/
+diff -u out/hard/in.yaml out/hard/way1-indent-2-edit1.yaml
+cmp out/orig/way1-indent-2-edit1.yaml out/orig/way2-strict-move-edit1.yaml
 ```
