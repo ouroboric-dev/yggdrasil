@@ -2100,8 +2100,8 @@ and $0.04.
   $0.10 to $0.30, where one more step of the same session is seconds and about a cent.
 - **Fix:** to decide in a change proposal, with
   [B-237](#b-237-the-designer-session-cannot-see-a-picture-of-its-own-page): the session's `check` asks Odin to draw
-  the draft in the render sandbox and gets the findings back, a bounded number of times. The session's sandbox has no browser and no way out, so the request goes through a file or the
-  tool's own channel, which is the design question.
+  the draft in the render sandbox and gets the findings back, a bounded number of times. The session's sandbox has no
+  browser and no way out, so the request goes through a file or the tool's own channel, which is the design question.
 - **Status:** reasoned (the run's times and costs).
 
 ### B-247: a boolean attribute with no value refuses a prototype
