@@ -2024,6 +2024,22 @@ Source of items B-237 to B-240: the change
 - **Order:** after slice 1 (see) of the graph editor. It does not wait for slices 2 and 3.
 - **Status:** reasoned (the run of 2026-12-07; no probe).
 
+### B-243: a refusal of a node with two unknown keys does not say the same words twice
+
+- **Where:** `gungnir` `schema/contract.go` (`pointers`: the sentences of a validation are sorted, the words inside
+  one sentence are the validator's); `schema/graph.go` (`ParseGraph`).
+- **Problem:** the JSON Schema validator lists a node's unknown keys in the order of a Go map: `additional
+  properties 'colour', 'shape' not allowed` in one call and `'shape', 'colour'` in the next. A graph node is tried
+  against each kind's branch, and each branch draws its own order, so one refusal holds many such sentences. The
+  same `graph.yaml` gave 20 different refusals in 20 calls of `ParseGraph` in one process. One unknown key is
+  stable. So a refusal of `ygg run` is not the same text twice, a test cannot compare it whole, and the graph
+  editor's verdict, which shows the refusal unchanged, changes when the page asks again.
+- **Fix:** in `pointers`, sort the names inside an "additional properties" sentence before the sentences are
+  sorted (or build that sentence from the validator's own list of names, sorted). Test first: a node with two
+  unknown keys gives the same refusal in 50 calls.
+- **Status:** proved (a `grade` node with `colour: red` and `shape: round`: 20 refusals in 20 calls, task GE-T04
+  of the graph editor's plan).
+
 ## Done
 
 ### B-207: a reviewer at its turn cap is logged as an invalid answer
