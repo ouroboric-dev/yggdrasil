@@ -190,6 +190,10 @@ browser, tested in Node.
   corner. A top-level box has the `parent` `""`. A loop has three more boxes, `<loop>#implementer`,
   `<loop>#checks` and `<loop>#reviewers`, of the kinds `implementer`, `checks` and `reviewers`; a reviewer's
   `parent` is `<loop>#reviewers`. A box is 176 by 48 and a gate 28 by 28, so the page cuts a long id to fit.
+  `layout(view, closed)` takes a second, optional value: the ids of the top-level frames to draw closed. A closed
+  frame is one box of its own kind with `closed: true`, 176 by 64, and nothing inside it has a box. An arrow with
+  one end inside a closed frame ends at the frame's box. An arrow with both ends inside it is not in the result.
+  Two arrows that become the same arrow are one. With no second value every frame is open.
 - **The map** (design §5.2) is drawn as SVG from that result. Top-level nodes go left to right in order. A node
   with `reviews` sits under the node it reviews. A `foreach` or `fanout` is a dashed frame around its body. A loop
   is a frame that holds, left to right, the implementer, the checks and the reviewers, with an arrow from the
@@ -198,6 +202,21 @@ browser, tested in Node.
   opens at 100%, at the start of the map. A control zooms, and one press fits the map to its area. A change of
   the realm keeps the pick, the scale and the place. The layout and the page make a reviewer's session key,
   `<loop>-<id>`, with one function, `YggLayout.sessionKey`.
+- **Two levels.** A top-level `foreach`, `fanout` or loop is a frame that is open or closed. Closed, it is one
+  box with its name, its kind and what it holds, such as `7 nodes: 1 loop, 4 gates`. Open, it shows all of its
+  inside, a frame inside it too: there is no third level. A pack opens with every top-level frame closed, so a
+  person first sees the whole order of the work. A click on a closed frame, or Enter on it, opens it and picks it.
+  An open frame has a button on its caption that closes it. Two buttons beside the zoom control, **Overview** and
+  **Details**, close and open every frame. A pick that names a node inside a closed frame opens that frame: the
+  button of an input, and the button of the realm preview's notice. Opening and closing keep the scale, and keep
+  the frame's left edge where it is. A change of the realm keeps what is open.
+- **The legend.** A toggle in the top bar, beside the one of the side panel, opens a small panel over a corner of
+  the map, so the legend and the file can be open together. It lists every shape and every line the map draws,
+  each drawn as the map draws it, with its name and one sentence: an agent's box, the box of a step Odin does, a
+  gate, a loop's frame, the dashed frame of a `foreach` or a `fanout`, a closed frame, a reference, a way back, an
+  implied line, and the mark of what is picked. The sentence of a node kind is Gungnir's (§3.8). The sentence of a
+  line or a mark is the page's own, since those are the page's drawing. The legend starts closed, and the page
+  keeps whether it is open, as it keeps the mode.
 - **Picking** a node or a reviewer shows it under the map, read-only in slice 1, and scrolls the open side panel
   to its lines. A closed side panel stays closed.
 - **The fields explain themselves.** Under the node's id, its kind has the kind's sentence of §3.8. Each key the
@@ -292,7 +311,13 @@ sentence. The store carries the words as `about` (§3.3), and the page writes th
     the role, and for each input the node it picks or the source's sentence. For a picked realm it gives the
     notice's words for each loop with `realm: leaf`.
 13. The founder picks nodes of `voluspa/software` and reads what each attribute is with no other document open,
-    opens a prompt from its node, and sees what a picked realm changed without a search of the map.
+    opens a prompt from its node, and sees what a picked realm changed without a search of the map. The founder
+    reads the map's shapes from the legend, and goes from the overview into `tasks` and back.
+14. `layout(view, closed)` gives a closed frame one box and no box for anything inside it, ends at that box every
+    arrow that crosses its edge, and gives no arrow twice. With no `closed` it gives what `layout(view)` gave
+    before this change, for every fixture view.
+15. The legend has an entry for every look a box of the map can have and for every kind of line. A test fails
+    when the map gains a look or a line that the legend lacks.
 
 ## 5. Security considerations
 
@@ -367,6 +392,18 @@ drawing itself is checked by hand (criterion 9).
 - **Decided 2026-12-08, after the check of §11:** `about` and the role's three fields join `ygg.graph-store/v1`
   with no new version. No release holds the document, and its one client, the page, is served by the binary that
   writes it. The cost if another client exists by then is a version 2.
+- **Decided 2026-12-08, after the check of §11:** the map has two levels and no more. A top-level frame is open
+  or closed, and an open frame shows everything inside it. The founder took the idea from C4 diagrams and judged
+  two of its four levels enough. A level for each nested frame would need a state for each, and the largest pack
+  has one frame inside another.
+- **Decided 2026-12-08, after the check of §11:** a pack opens with its frames closed, and a click on a closed
+  frame opens it and picks it. The overview is the reason for the levels, so it comes first. The cost is one more
+  click to see a loop, and that a person who wants only the fields of a `foreach` also gets it opened.
+- **Decided 2026-12-08, after the check of §11:** which frames are closed is the page's state, and the layout
+  takes it as a value. The view document does not change, so another client is free to show one level.
+- **Decided 2026-12-08, after the check of §11:** the legend is a panel over a corner of the map with a toggle of
+  its own, and it starts closed. In the side panel it would take the file's place, and a person reads the legend
+  while the file is open.
 
 ## 8. Spike: writing the file back
 
@@ -421,7 +458,14 @@ part of this spec now, and a task of the plan.
 
 The check also asked to change a value in the page. That is slice 2 (§9).
 
+After the check the founder asked for two more things, and both are in §3.6:
+
+| What the founder asked for | Why | Task |
+| --- | --- | --- |
+| A legend, opened by a button as the file is | The map is much easier to read once a person knows that a diamond is a gate | GE-T19 |
+| Two levels, as in C4 diagrams: a frame such as `tasks` is one box, and a click opens what is inside | The whole graph is wide. A person goes from the overview to the detail and back | GE-T20 |
+
 Not checked by a person yet: a screen reader, a browser other than the one used, and a window under about 790 px
 wide (backlog B-279 and B-282). What the reviews of the build left open is backlog B-271 to B-291.
 
-Criterion 13 is a second check by the founder, after GE-T18. Slice 1 is done when it passes.
+Criterion 13 is a second check by the founder, after GE-T20. Slice 1 is done when it passes.

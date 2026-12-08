@@ -585,7 +585,7 @@ found).
 
 ---
 
-Tasks GE-T15 to GE-T19 come from the founder's check of GE-T14 (spec §11).
+Tasks GE-T15 to GE-T21 come from the founder's check of GE-T14 (spec §11).
 
 ### Task GE-T15: the words of the contract
 
@@ -718,7 +718,76 @@ a realm of no checks, and a view with no leaf loop). **Layer:** `odin`. **Size:*
 
 ---
 
-### Task GE-T19: the second check by hand
+### Task GE-T19: the legend
+
+**Files (in `odin`):** Modify `internal/graphserve/page/pick.js`, `page/page.js`, `page/page.css`,
+`page/page.html`, `internal/graphserve/testdata/pick/run.js`, `internal/graphserve/layout_test.go`,
+`internal/graphserve/page_test.go`.
+
+**Interfaces.** Consumes the store's `about` (GE-T16). Produces `YggPick.legend(store)`: the entries of the
+legend in order, each `{look, name, about}`, where `look` is a look `YggPick.about` gives a box, or one of `closed`,
+`line reference`, `line back`, `line implied`, `picked`.
+
+**Acceptance criteria:**
+
+- [ ] A toggle in the top bar opens and closes the legend, a panel over a corner of the map (spec §3.6). The file
+      and the legend can be open together, and the legend covers no control of the map.
+- [ ] Each entry is drawn with the style rules the map uses for that look, so a change of the map's look changes
+      the legend. The sentence of a node kind comes from `about.kinds`; the sentences of the lines and of the mark
+      are the page's.
+- [ ] The legend starts closed, and the page keeps whether it is open, as it keeps the mode.
+- [ ] The toggle says its state to a screen reader, and Escape closes an open legend that holds the focus.
+- [ ] The style tests still pass, the new rules included.
+
+**Named test:** `internal/graphserve/layout_test.go`, `TestLegendHoldsEveryLook` (Node: every look that
+`YggPick.about` can give a box, and every kind of arrow of `YggLayout`, has an entry). **Layer:** `odin`.
+**Size:** S. **Depends on:** GE-T18.
+
+- [ ] **Step 1:** write `TestLegendHoldsEveryLook`. Run it. Expected: FAIL, `legend` is not defined.
+- [ ] **Step 2:** write `YggPick.legend`, the toggle and the panel. **Step 3:** run `go test
+      ./internal/graphserve/`. Expected: PASS. **Step 4:** open the legend by hand in both modes, with the file open
+      and closed.
+
+---
+
+### Task GE-T20: two levels
+
+**Files (in `odin`):** Modify `internal/graphserve/page/layout.js`, `page/pick.js`, `page/page.js`,
+`page/page.css`, `page/page.html`, `internal/graphserve/testdata/layout/run.js`,
+`internal/graphserve/testdata/pick/run.js`, `internal/graphserve/layout_test.go`.
+
+**Interfaces.** Produces `YggLayout.layout(view, closed)` of spec §3.6, where `closed` is a list of the ids of
+top-level frames, and `YggPick.holds(node)`: the words of what a closed frame holds, such as
+`7 nodes: 1 loop, 4 gates`. A closed frame's box is `{id, kind, x, y, w: 176, h: 64, parent: "", closed: true}`.
+
+**Acceptance criteria:**
+
+- [ ] Spec criterion 14. An id in `closed` that is no top-level frame changes nothing.
+- [ ] A pack opens with every top-level frame closed. A click on a closed frame, or Enter on it, opens it and
+      picks it. A button on an open frame's caption closes it. **Overview** and **Details**, beside the zoom
+      control, close and open every frame.
+- [ ] A pick that names a node inside a closed frame opens the frame first: an input's button (GE-T17) and the
+      button of the realm preview's notice (GE-T18).
+- [ ] Opening and closing keep the scale and keep the frame's left edge in its place on the screen. A change of
+      the realm keeps what is open. Another pack starts closed.
+- [ ] A closed frame says to a screen reader that it is closed and what it holds. The legend (GE-T19) has the
+      closed frame's entry.
+- [ ] The tests of the layout pass as they are for a call with no `closed`.
+
+**Named test:** `internal/graphserve/layout_test.go`, `TestClosedFrameIsOneBox`,
+`TestArrowsOfAClosedFrameEndAtItsBox`, `TestNoClosedIsTheLayoutAsBefore`, `TestHoldsWords`. **Layer:** `odin`.
+**Size:** M. **Depends on:** GE-T19.
+
+- [ ] **Step 1:** write the four tests, on `all-kinds`, `large` and the view of `voluspa/software`. Run them.
+      Expected: FAIL, a closed frame still has its inside.
+- [ ] **Step 2:** write the closed frame in `layout.js`, and `YggPick.holds`. **Step 3:** run the tests. Expected:
+      PASS. **Step 4:** write the page's part: the start, the click, the two buttons, and the picks that open a
+      frame. **Step 5:** open `voluspa/software` by hand in both modes: the overview, `tasks` open, `ui-design` open,
+      Fit at each.
+
+---
+
+### Task GE-T21: the second check by hand
 
 **Files (in `yggdrasil`):** Modify `docs/3-using/how-to/see-a-graph.md`, the submodule pointers of `gungnir` and
 `odin`, `docs/2-engineering/specs/2026-12-08-graph-editor.md` (status, and what the check found).
@@ -727,9 +796,10 @@ a realm of no checks, and a view with no leaf loop). **Layer:** `odin`. **Size:*
 
 - [ ] **Founder:** spec criterion 13, on `voluspa/software`.
 - [ ] What the founder finds is a task of this plan or a line of the backlog before the slice is called done.
-- [ ] The how-to says what the rows of a pick are, how to open a prompt, and what the realm preview shows.
+- [ ] The how-to says what the rows of a pick are, how to open a prompt, what the realm preview shows, where the
+      legend is, and how to open and close a frame.
 
-**Named test:** none (a check by a person). **Layer:** `yggdrasil`. **Size:** S. **Depends on:** GE-T18.
+**Named test:** none (a check by a person). **Layer:** `yggdrasil`. **Size:** S. **Depends on:** GE-T20.
 
 - [ ] **Step 1:** build `ygg` with `scripts/ygg-build.sh`. **Step 2 (founder):** the check.
 - [ ] **Step 3:** update the how-to, move the pointers, record the findings, set the spec's status.
