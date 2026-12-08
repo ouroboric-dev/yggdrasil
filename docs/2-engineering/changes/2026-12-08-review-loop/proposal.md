@@ -1,6 +1,6 @@
 ---
 title: A task's review loop ends by itself
-status: proposed
+status: accepted
 date: 2026-12-08
 related: [delta.md, tasks.md, ../../backlog.md, ../../specs/2026-10-11-yggdrasil-v0-spec.md, ../2026-12-08-given-up-tasks/proposal.md]
 style: direction
@@ -32,6 +32,9 @@ They are in the order of what they save:
 
 Eight questions for the founder are at the end, each with a recommendation. Steps 2 and 4 change how strict the
 factory is, so each is its own question. No hard approval point, cap or sandbox rule changes.
+
+**The founder accepted every recommendation of Q1 to Q8 on 2026-12-08**, with the approval of the pull request
+that held this proposal. The delta is folded into the v0 spec (RL-T00).
 
 ## Why
 
@@ -224,6 +227,8 @@ the implementer on a subscription and the reviewers billed) and from the code of
 The "wanted" numbers are guesses. The run settles them, and what it shows goes to the backlog.
 
 ## Questions for the founder
+
+The founder accepted the recommendation of each question on 2026-12-08.
 
 - **Q1. Do all three reviewers look at each attempt that passes its checks?** Recommended: yes. Other ways: all
   three only at the first such attempt, and one after another later (the implementer then learns late whether a

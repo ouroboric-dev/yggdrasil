@@ -1,6 +1,6 @@
 ---
 title: Delta for a task's review loop that ends by itself
-status: proposed
+status: accepted
 date: 2026-12-08
 related: [proposal.md, tasks.md, ../../specs/2026-10-11-yggdrasil-v0-spec.md, ../2026-12-08-given-up-tasks/delta.md]
 style: spec
@@ -8,9 +8,9 @@ style: spec
 
 # Delta: v0 spec §3.4, §4.6, §7.1, §7.2, §7.3, §9.4 and §9.5
 
-Every requirement here follows the recommendation of its question in the proposal (Q1 to Q8). An answer that
-differs changes the part marked with that question. The delta of the
-[given-up tasks](../2026-12-08-given-up-tasks/delta.md) is taken as folded.
+Every requirement here follows the recommendation of its question in the proposal (Q1 to Q8). The founder accepted
+every recommendation on 2026-12-08, and the v0 spec holds this delta since then (RL-T00), beside the delta of the
+[given-up tasks](../2026-12-08-given-up-tasks/delta.md).
 
 ## §9.5 The check ladder
 

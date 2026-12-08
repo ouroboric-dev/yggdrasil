@@ -1,6 +1,6 @@
 ---
 title: Tasks for a task's review loop that ends by itself
-status: proposed
+status: accepted
 date: 2026-12-08
 related: [proposal.md, delta.md]
 style: spec
@@ -8,7 +8,7 @@ style: spec
 
 # Tasks: a task's review loop that ends by itself
 
-No task starts before the founder accepts the proposal. Each task starts from its repository's `origin/main`,
+The founder accepted the proposal on 2026-12-08. Each task starts from its repository's `origin/main`,
 writes its named test first and sees it fail, and ends with one pull request opened with
 `ouroboric/scripts/pr-open.sh`. A repository bumps its `go.mod` only after its dependency merged. Test fixtures
 name only "Example Studio". Sizes: S is under 100 changed lines, M is 100 to 400. Only RL-T13 needs a paid run.

@@ -23,16 +23,19 @@ GU-T00 ─┬─ GU-T01 ── GU-T02 ── GU-T03 ─┐
 
 Can start at once after GU-T00: GU-T01, GU-T04a, GU-T04b, GU-T05, GU-T06 and GU-T09.
 
-- [ ] **GU-T00 Fold the delta.** Layer `yggdrasil`. Size S. Depends on: the founder's acceptance.
+- [x] **GU-T00 Fold the delta.** Layer `yggdrasil`. Size S. Depends on: the founder's acceptance.
   - Accept: the v0 spec holds the delta (§4.2, §7.2, §7.3, §9.4, §10.2 and the decisions table), with the
     founder's answers to Q1 to Q5; the proposal, the delta and these tasks say `accepted`; B-256, B-257 and B-258
     name this change.
   - Test: the repository's pre-commit passes on the changed files (documents only).
-- [ ] **GU-T01 The source `realm_rules`.** Layer `gungnir`. Size S. Depends on: GU-T00.
+  - Done: [yggdrasil#185](https://github.com/ouroboric-dev/yggdrasil/pull/185): the delta is in the v0 spec, and B-256 to B-258 name the change.
+- [x] **GU-T01 The source `realm_rules`.** Layer `gungnir`. Size S. Depends on: GU-T00.
   - Accept: `realm_rules` is a built-in source of input; only a scratch agent may declare it; a graph in which
     another node declares it is refused with a message that names the node.
   - Test: the graph type check's tests, with a scratch agent that declares it (accepted) and a loop that declares
     it (refused).
+  - Done: [gungnir#55](https://github.com/ouroboric-dev/gungnir/pull/55): gungnir refuses the source on a loop, a reviewer and an agent
+    that is not a scratch agent, when the graph loads.
 - [ ] **GU-T02 Odin fills `realm_rules`.** Layer `odin`. Size M. Depends on: GU-T01 merged.
   - Accept: a session that declares `realm_rules` gets, for each realm of the delta's rule (the realms folder
     before the spec, the spec's leaves after it), the realm's name, version and rules file under one heading, and
@@ -46,25 +49,31 @@ Can start at once after GU-T00: GU-T01, GU-T04a, GU-T04b, GU-T05, GU-T06 and GU-
     rule of the disagreement (judge by `AGENTS.md`, a note, not a finding). The realm facts copied into the two
     prompts by hand stay where the rules files do not hold them, and go where they do.
   - Test: the graph's test that both nodes declare the source; the prompt tests for the three rules.
-- [ ] **GU-T04a The Go implementer's rule.** Layer `helheim-go`. Size S. Depends on: GU-T00.
+- [x] **GU-T04a The Go implementer's rule.** Layer `helheim-go`. Size S. Depends on: GU-T00.
   - Accept: the implementer prompt says: where the task and `AGENTS.md` disagree, follow `AGENTS.md` and name the
     disagreement in the answer.
   - Test: the realm's prompt test for that sentence.
-- [ ] **GU-T04b The web implementer's rule.** Layer `midgard-react`. Size S. Depends on: GU-T00.
+  - Done: [helheim-go#18](https://github.com/ouroboric-dev/helheim-go/pull/18).
+- [x] **GU-T04b The web implementer's rule.** Layer `midgard-react`. Size S. Depends on: GU-T00.
   - Accept and test: as GU-T04a, for the web realm.
-- [ ] **GU-T05 `escalation: stop` in an unattended run.** Layer `odin`. Size S. Depends on: GU-T00.
+  - Done: [midgard-react#51](https://github.com/ouroboric-dev/midgard-react/pull/51).
+- [x] **GU-T05 `escalation: stop` in an unattended run.** Layer `odin`. Size S. Depends on: GU-T00.
   - Accept: with `gates: { escalation: stop }` an unattended run stops at a loop that gave up, with the gate file
     and the exit code of the other modes, and an approval or a rejection goes on as there; without the line the
     task is blocked and the run goes on, as today.
   - Test: an engine test with a scripted loop that runs out of attempts in a foreach, once with the override
     (stopped, exit 3, then approved) and once without (blocked, the next task runs).
-- [ ] **GU-T09 A ruling reaches the reviewers.** Layer `odin`, then `voluspa` (two pull requests). Size M.
+  - Done: [odin#101](https://github.com/ouroboric-dev/odin/pull/101): with the override the ledger's `escalation` event says `stopped`.
+- [x] **GU-T09 A ruling reaches the reviewers.** Layer `odin`, then `voluspa` (two pull requests). Size M.
   Depends on: GU-T00.
   - Accept: a rejection at a task's gate, and a rejection or an approval's note at a loop that gave up, is in the
     `rejection` input of each reviewer of that loop, under "The operator's ruling"; the three reviewer prompts say
     that a finding the ruling answers is not raised again.
   - Test: an engine test with a scripted loop: after a rejection at the feature gate, the prompt of the
     implementer and of each reviewer holds the reason; the prompt tests of the three reviewers.
+  - Done: [odin#102](https://github.com/ouroboric-dev/odin/pull/102) and [voluspa#20](https://github.com/ouroboric-dev/voluspa/pull/20): the reviewers read the
+    implementer's reason for as long as it stays, and an approval's note is kept as a ruling. A ruling cannot close
+    a finding: that is step 10 of the [review loop](../2026-12-08-review-loop/proposal.md) (RL-T16a, RL-T16b).
 - [ ] **GU-T06 `ygg retry`.** Layer `odin`. Size M. Depends on: GU-T00.
   - Accept: the command of the delta: the task and the tasks blocked only because of it become `todo`; the
     reason reaches the implementer and the reviewers as `rejection`; the loop has its attempts again; the run
