@@ -31,10 +31,10 @@ Five edits, on real targets:
 5. A node moved one place: `plan-docs` and `reuse-docs` swapped. `schema.ParseGraph` accepts this swap.
 
 The real file is tidy: no blank lines, no trailing spaces, comments with one space. The tool's main input is
-not tidy. People write these files by hand (design §3.2, §5.3), so the same edits were also run on ten
-variants of the file, made by a program from the real one:
+not tidy. People write these files by hand (design §3.2, §5.3), so the same edits were also run on nine
+variants of the file, made by a program from the real one (ten inputs with the real file):
 
-- `orig`: the real file.
+- `orig`: the real file (not a variant).
 - `hard`: one blank line, a double-quoted scalar, extra spaces before a line comment.
 - `blank-above`: a blank line above each top-level node (above its comment, if it has one), 21 of them.
 - `blank-between`: a blank line between each top-level node's comment and the node.
@@ -46,6 +46,7 @@ variants of the file, made by a program from the real one:
 Every result was parsed with `schema.ParseGraph`. "Changed lines" is what `diff` shows as removed plus added,
 so one changed value counts 2. "Unintended" is the changed lines minus the lines the edit means to change
 (0 for no edit, 2, 2, 8, 8, 8 for edits 1 to 5; edit 3f is 8).
+Edits 6 and 7 probe a comment set apart from its node; they are in "What a move or a removal does not do cleanly".
 
 ## Results
 
@@ -71,7 +72,8 @@ nodes (the first version refused some moves; see below).
 - Every output, and every input, is accepted by `ParseGraph`. The one exception is two moves that the first
   version of way 2 refused to write (below).
 - For way 2, the decoded data of every output equals the decoded data of way 1's output for the same edit.
-- With the default encoder indent of 4, way 1 changes 442 lines on the real file with no edit.
+- With the default encoder indent of 4 and no edit, way 1 changes 442 lines of the real file, and 432 to 508 on the
+  ten inputs (`flush` the least, `crlf` the most).
 - The two ways wrote byte-identical files on the real file, for all five edits.
 
 What each unintended line is, in way 1:
@@ -80,14 +82,16 @@ What each unintended line is, in way 1:
 - `blank-above`: all 21 blank lines are dropped.
 - `blank-between`: the comment above each node moves inside the node, under `- id:`, and is re-indented. This
   moves a comment: a different kind of change from a lost blank line.
-- `flush`, `crlf`: every line changes (re-indent, or LF for CRLF).
+- `flush`: every line is re-indented. `crlf`: all 239 lines are removed (the CR is lost) and 269 are added, 508 in
+  all. The 30 extra lines are blank lines the library puts inside the comment blocks.
 - `flow-2-lines`: the list is joined on one line. `trailing-spaces`: the spaces are stripped.
 - `no-last-newline`: a newline is added. `doc-start`: the `---` line is dropped.
 
 ## The diffs on the real file
 
 The two ways wrote the same bytes here, so each diff below is that of both ways. They were produced by
-`diff -u orig.yaml w1-editN.yaml` and compared with `cmp w1-editN.yaml w2-editN.yaml`.
+`diff -u orig/in.yaml orig/way1-indent-2-editN.yaml`, and `cmp` of that file with `orig/way2-strict-move-editN.yaml`
+found no difference.
 
 ### Way 1, round trip with no edit
 
@@ -204,23 +208,32 @@ all re-indentation:
 
 ## The diffs on a hand-written file
 
-Way 1, edit 1 (`max_turns` 30 to 25), on `hard`: `hard/in.yaml` against `hard/way1-indent-2-edit1.yaml`. Way 2
-on the same file gives the edit-1 diff above and nothing else.
+Way 1, edit 1 (`max_turns` 30 to 25), on `hard`: `hard/in.yaml` against `hard/way1-indent-2-edit1.yaml`. The
+edit is 2 lines; the other 3 are not meant. Way 2 on the same file gives the edit-1 diff above and nothing else.
 
 ```diff
-@@ -25,7 +25,6 @@
-     max_turns: 30
+@@ -23,9 +23,8 @@
+     scratch: true
+     input: [brief, decisions, rejection, date]
+     output: ygg.design/v1
+-    max_turns: 30
++    max_turns: 25
      timeout: 20m
 -
    - id: design-gate
+     kind: gate
+     gate: design
 @@ -54,7 +53,7 @@
+     # F2: the rehearsal's conformance reviewer ran out its 10-minute session on a ~62 KB review.
+     timeout: 20m
+   - id: spec-gate
 -    kind: gate   # the gate  
 +    kind: gate # the gate  
      gate: spec
-... (the hunk of the edit itself, 2 changed lines, left out; 5 changed lines in all)
+     reruns: spec
+     deviation_from: conformance
 ```
 
-The context lines of the two hunks shown are cut to their first lines.
 The quote on `prompt: "prompts/spec.md"` was kept by the library.
 
 ## Way 2: how it works, and where it needs more
@@ -252,19 +265,22 @@ That was a guard I had written, not a limit of the text. The fix is to keep the 
 (the gap) where they are, and exchange only the two blocks. With it, edit 5 gave 8 changed lines and 0 unintended
 on all ten inputs. It takes a few more lines of code.
 
-### What a move does not do cleanly
+### What a move or a removal does not do cleanly
 
-The swap of `ui-gate` and `ui-docs` (edit 6) was run on `orig`, `blank-above` and `blank-between`. In `orig` the
-three-line comment above `ui-gate` is part of its block, and moves with it, in both ways.
+The swap of `ui-gate` and `ui-docs` (edit 6) and the removal of `ui-gate` (edit 7) were run on `orig`,
+`blank-above` and `blank-between`. In `orig` the three-line comment above `ui-gate` is part of its block, and
+moves or goes with it, in both ways.
 
-- In `blank-above`, way 2 changed 10 lines and way 1 changed 29. The 2 extra lines of way 2 are the blank
+- In `blank-above`, the swap changed 10 lines in way 2 and 29 in way 1. The 2 extra lines of way 2 are the blank
   lines, which stay in their places (the diff shows them as moved).
-- In `blank-between` a blank line separates the comment from `ui-gate`. Way 2 treats the comment as free text:
-  it moves `ui-gate` and the comment stays where it was, so it now sits above `ui-docs`. 8 lines changed.
-  Way 1, with the same edit, changed 48 lines.
-
-Both results are legal, but the second may not be what the operator meant. This is a choice for a person: when
-a comment is set apart by a blank line, does it belong to the node under it? The spike did not decide this.
+- In `blank-between` a blank line separates the comment from `ui-gate`. Way 1 pushes the comment inside the
+  node, so it moves or goes with the node (swap 48 changed lines, removal 40, mostly its own 40). Way 2 as
+  first written treats the comment as free text: the swap leaves it where it was, above `ui-docs` (8 lines), and
+  the removal leaves it, now above the next node (4 lines).
+- Option c below (a comment directly above a node, set apart by blank lines only, belongs to it) was tried on the
+  text. It is one branch of one function, about a dozen lines. On `orig`, `blank-above` and `blank-between` the swap
+  carried the comment and the removal took it, with 8 changed lines each (`blank-between`), and `ParseGraph`
+  accepted every output. It was not run on other shapes.
 
 ### Not tried
 
@@ -272,12 +288,13 @@ a comment is set apart by a blank line, does it belong to the node under it? The
 - A flow list that does not fit the pattern "last item, then `]`" (a trailing comma, a comment before `]`).
 - Moving a node into another body or out of it. Design §5.3 says the page does not do that.
 - A comment between two reviewers when a reviewer is removed or added.
+- Option b of the open decision (a refusal needs no program to measure).
 - A comment attached to the end of a block (the foot of a node).
 
 ## Surprises
 
 - Way 1 at indent 2 reproduces the real file exactly. That makes the empty round trip look safe. It is a
-  property of this file, and of no hand-written one: every variant that a person might produce broke it.
+  property of this file. Each of the nine variants I tried broke it.
 - One blank line is enough for a diff in a save that did not touch it.
 - With a blank line between a comment and its node, way 1 moves the comment into the node.
 - A flush-left list, or CRLF, rewrites the whole file in way 1.
@@ -290,8 +307,8 @@ Slice 2 uses **way 2, edits made on the text** at the lines and columns the node
 
 Why. Design §7.4 says comments, blank lines, key order, quoting and flow lists stay as they were, and §3.3 calls a
 save that changes lines the operator did not touch a failure, even if it runs. On the real file the two ways
-tie. On every hand-written variant, way 1 changes lines the operator did not touch (1 to 442 on the ten
-inputs), and way 2 changed none. Hand-written files are the tool's main input, so the tie on the real file does
+tie. On every hand-written variant, way 1 changes lines the operator did not touch (1 to 508 on the nine
+variants), and way 2 changed none. Hand-written files are the tool's main input, so the tie on the real file does
 not decide it.
 
 Why not "way 1, with a check that refuses a file whose round trip differs". That check makes a format rule of
@@ -302,13 +319,13 @@ Way 2 needs neither.
 What way 2 needs in slice 2:
 
 1. **Code for each edit kind.** The spike has five (the scalar, the flow-list item, the reviewer, the removal and
-   the move), Each new kind of edit (a new node, a node in another body) needs its own
+   the move). Each new kind of edit (a new node, a node in another body) needs its own
    text edit and its own test. A new block takes its indent from a sibling and its flow style from the tool.
 2. **The gap-aware move** above, so a move across blank lines works.
 3. **A check on every result, before the write.** Parse it with `ParseGraph`. Decode it and compare the data with
    the old data plus the intended change. Check that the diff against the file as read holds only the lines of
    the edit. If a check fails, the tool writes nothing and says which check failed.
-4. **Tests on hand-written files.** The ten variants of this note are the first set: each edit on each, with
+4. **Tests on hand-written files.** The nine variants of this note are the first set: each edit on each, with
    its expected diff (CRLF and `---` lines too).
 
 The limit of way 2: it must find the start and the end of a block on the text. For the shapes in "Not tried" it
@@ -316,20 +333,32 @@ may not, and the tool then refuses that edit (it never guesses), says so, and le
 
 ### Open decision
 
-When a node is moved, and a blank line separates a comment above it from the node, the comment stays where it is
-(way 2, above), and so the comment may end up above another node. A person decides which of two behaviours the
-tool has: (a) the comment stays in place, as in the spike; or (b) the tool refuses to move a node whose comment is
-set apart, and says why. This note does not choose.
+A comment set apart from its node by a blank line: is it the node's comment? The file does not say, and the
+tool cannot know: the comment above `ui-outline` in the real file describes three nodes, not one. The question
+arises when the operator moves the node and when the operator removes it. A person decides which of three
+behaviours the tool has. The note does not choose.
+
+- **a. The comment stays where it is** (way 2 as first written). Nothing is refused and nothing is lost. After a
+  move the comment may sit above another node. After a removal it stays above the next node and describes a
+  node that is gone. The operator sees this in the diff before the write.
+- **b. The tool refuses the move or the removal** and says why. Nothing can go wrong in the file, but it is a format
+  rule of the tool's own on a file `ygg run` accepts: the operator must make that edit by hand. It is the same
+  kind of rule as the check this note holds against way 1, at the scope of one edit.
+- **c. The comment moves with the node, and goes with it on removal.** It costs that dozen lines and a wrong
+  guess: a comment that heads a group, set apart by a blank line, is carried off by one node, or deleted with it.
+  A deleted comment is a lost comment (design §3.3). The diff before the write shows it.
 
 ## Appendix: commands
 
-The programs are in a scratch folder and are not committed. `main.go` holds the two ways, the ten variants and
-the five edits (and edit 3f and the swap of `ui-gate`, called edit 6). `go.mod` points at the local `gungnir`
-source with a `replace` directive.
+The programs are in a scratch folder and are not committed. `main.go` holds the two ways, the nine variants,
+the five edits, edit 3f, the swap of `ui-gate` (6) and the removal of `ui-gate` (7), with option c as 6c and 7c.
+`go.mod` points at the local `gungnir` source with a `replace` directive. The program writes to the folder it is
+given, here `$OUT`: `$OUT/<variant>/in.yaml`, `$OUT/<variant>/way<N>-...-edit<E>.yaml` and the table on stdout.
 
 ```text
 cp voluspa/software/graph.yaml orig.yaml
-go run . > results.txt       # one line per variant, way and edit; outputs under out/<variant>/
-diff -u out/hard/in.yaml out/hard/way1-indent-2-edit1.yaml
-cmp out/orig/way1-indent-2-edit1.yaml out/orig/way2-strict-move-edit1.yaml
+OUT=$(mktemp -d)
+go run . "$OUT" > "$OUT/results.txt"    # one line per variant, way and edit
+diff -u "$OUT/hard/in.yaml" "$OUT/hard/way1-indent-2-edit1.yaml"
+cmp "$OUT/orig/way1-indent-2-edit1.yaml" "$OUT/orig/way2-strict-move-edit1.yaml"
 ```
