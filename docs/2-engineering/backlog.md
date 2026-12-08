@@ -2756,6 +2756,38 @@ at `gleipnir` `72e5d04`. The measurements are in
 - **Status:** proved (three free runs of `ouroboric/scripts/ygg-probe-services.sh` on the real engine; the sockets
   and tracked flows of the firewall container; the steps inside `dnsmasq` are reasoned from the measurements).
 
+### B-293: a UI outline with no flow joins into a design that Odin refuses
+
+- **Where:** `odin` `internal/engine/uijoin.go` (`joinUI`: `u.Flows` stays nil when the outline has no flow, or
+  when each of its flows reaches a screen the project already has); `gungnir` `schema/ui.go` (`Flows`, written with
+  `omitzero`); `schema/ui.schema.json` (`flows` is required).
+- **Problem:** `ygg.ui-outline/v1` takes an empty `flows`, and a product with one screen has none. The joined
+  `ygg.ui/v1` then has no `flows` key, and the node fails: `node ui-design: the joined design is not a valid
+  ygg.ui/v1: ygg.ui/v1: (document) missing property 'flows'`. No session can repair it: the outline was valid,
+  and no screen is at fault. The same holds for an outline whose only flows start or end at `#existing-<id>`, which
+  the join leaves out. `Components` is written the same way, so an outline with no component of its own should be
+  checked with it.
+- **Fix:** the join writes an empty list for a design with no flow (and no component). Test first: an engine test
+  of the fan-out with an outline of one screen and `"flows": []`. Then the fixture of the give-up smoke
+  (`ouroboric/scripts/testdata/smoke-giveup/script.yaml`) drops its flow from the screen to itself.
+- **Status:** proved (run `20261208-212226-abddbd` of `ygg-smoke-giveup.sh`, a free scripted run on the real
+  engine, 2026-12-08).
+
+### B-294: the screen smoke and the capture smoke script a session the graph no longer has
+
+- **Where:** `ouroboric` `scripts/testdata/smoke-screens/first.yaml` and `second.yaml`,
+  `scripts/testdata/smoke-captures/script.yaml` (each has a step `ui-design` and none for `ui-outline`,
+  `ui-recipes` and `ui-screen-<id>`); `voluspa/software/graph.yaml` (the three stages of the UI design, since
+  [voluspa#15](https://github.com/ouroboric-dev/voluspa/pull/15)).
+- **Problem:** `ygg-smoke-screens.sh` and `ygg-smoke-captures.sh` answer the UI design as one session. The graph
+  now asks an outline, the recipes and one session for each screen, and the scripted adapter has no answer for
+  them, so both smokes should fail at `ui-outline`. Their tests pass, because a stub stands in for `ygg`.
+- **Fix:** write the three stages in the three files, as `scripts/testdata/smoke-giveup/script.yaml` has them (its
+  status screen came from the screen smoke), and run both smokes on the real engine. A test of each fixture
+  against the graph's node names would have caught it: the scripts' tests could read the nodes of the graph they
+  are given.
+- **Status:** reasoned (the files and the graph were read; neither smoke was run).
+
 ## Done
 
 ### B-207: a reviewer at its turn cap is logged as an invalid answer
