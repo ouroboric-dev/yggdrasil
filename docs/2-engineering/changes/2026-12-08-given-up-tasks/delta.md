@@ -43,6 +43,12 @@ differs changes the part marked with that question.
 
 ## §7.2 Mechanics
 
+**Modified**, **Decide** (Q1):
+
+- A rejection at a gate inside a task, and a rejection or an approval's note at a loop that gave up, MUST reach the
+  loop's reviewers as their `rejection` input, as well as the implementer, under the heading "The operator's
+  ruling". The reviewer prompts MUST say: a finding that the ruling answers is not raised again.
+
 **Modified**, **Config** (Q3):
 
 - An override `gates: { escalation: stop }` MUST stop a run of every mode at a loop that gave up. In unattended

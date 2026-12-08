@@ -47,6 +47,11 @@ the Go realm.
 - **The third run** (`20261208-072415-eecfb4`, key-points mode) shows the cost of the other outcome. The implementer
   this time obeyed the task and took the bucket's creation out, and the reviewer closed its finding. That API
   stops at its start when the bucket is missing, and nothing else makes the bucket.
+- **A ruling does not reach the reviewer.** In that third run the operator rejected the task's feature gate with
+  the reason: the realm's rule on the bucket wins. The implementer then made the bucket. The spec-compliance
+  reviewer raised the same finding on each of the next three attempts, and the loop gave up. A rejection at a
+  task's gate goes to the implementer; a reviewer's `rejection` input holds only the answer to a block of its own.
+  The dispute took seven implementer sessions and seven reviews of one task.
 - **What unattended mode did.** A loop that runs out of attempts blocks its task and the tasks that depend on it,
   and the run goes on (spec §7.3). The first task of a leaf is the base of the others. The run then built the web
   leaf against no API and paid reviewers for it, until the operator stopped it.
@@ -74,6 +79,9 @@ the Go realm.
   - The implementer follows `AGENTS.md` and names the disagreement in its answer.
   - The spec-compliance reviewer judges the work by `AGENTS.md` where the two disagree, and writes the disagreement
     in its `notes`. It is not a finding, so it does not hold the task.
+  - A person's reason at a task's gate, or at its loop that gave up, reaches the loop's reviewers as well as the
+    implementer, under a heading that says it is the operator's ruling. A reviewer does not raise again a finding
+    that the ruling answers.
   - Why this way round: people review a realm's rules in pull requests, and the checks of the realm are built on
     them. A plan's task is a model's text that no gate reads in full.
 
@@ -130,5 +138,5 @@ the Go realm.
 
 ## Size
 
-Nine tasks in six repositories (`tasks.md`): four small and five medium. Three can start at once after the fold.
+Ten tasks in six repositories (`tasks.md`): five small and five medium. Six can start at once after the fold.
 No paid run is needed: every task proves itself with scripted sessions.

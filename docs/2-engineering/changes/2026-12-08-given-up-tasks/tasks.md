@@ -17,10 +17,11 @@ name only "Example Studio". Sizes: S is under 100 changed lines, M is 100 to 400
 GU-T00 ─┬─ GU-T01 ── GU-T02 ── GU-T03 ─┐
         ├─ GU-T04a, GU-T04b ───────────┤
         ├─ GU-T05 ── GU-T07 ───────────┼─ GU-T08 (free proof on the real engine)
-        └─ GU-T06 ─────────────────────┘
+        ├─ GU-T06 ─────────────────────┤
+        └─ GU-T09 ─────────────────────┘
 ```
 
-Can start at once after GU-T00: GU-T01, GU-T04a, GU-T04b, GU-T05 and GU-T06.
+Can start at once after GU-T00: GU-T01, GU-T04a, GU-T04b, GU-T05, GU-T06 and GU-T09.
 
 - [ ] **GU-T00 Fold the delta.** Layer `yggdrasil`. Size S. Depends on: the founder's acceptance.
   - Accept: the v0 spec holds the delta (§4.2, §7.2, §7.3, §9.4, §10.2 and the decisions table), with the
@@ -57,6 +58,13 @@ Can start at once after GU-T00: GU-T01, GU-T04a, GU-T04b, GU-T05 and GU-T06.
     task is blocked and the run goes on, as today.
   - Test: an engine test with a scripted loop that runs out of attempts in a foreach, once with the override
     (stopped, exit 3, then approved) and once without (blocked, the next task runs).
+- [ ] **GU-T09 A ruling reaches the reviewers.** Layer `odin`, then `voluspa` (two pull requests). Size M.
+  Depends on: GU-T00.
+  - Accept: a rejection at a task's gate, and a rejection or an approval's note at a loop that gave up, is in the
+    `rejection` input of each reviewer of that loop, under "The operator's ruling"; the three reviewer prompts say
+    that a finding the ruling answers is not raised again.
+  - Test: an engine test with a scripted loop: after a rejection at the feature gate, the prompt of the
+    implementer and of each reviewer holds the reason; the prompt tests of the three reviewers.
 - [ ] **GU-T06 `ygg retry`.** Layer `odin`. Size M. Depends on: GU-T00.
   - Accept: the command of the delta: the task and the tasks blocked only because of it become `todo`; the
     reason reaches the implementer and the reviewers as `rejection`; the loop has its attempts again; the run
@@ -73,7 +81,7 @@ Can start at once after GU-T00: GU-T01, GU-T04a, GU-T04b, GU-T05 and GU-T06.
     `--retry TASK --reason TEXT`.
   - Test: the proof-run script's test for the flag and for the continue form (dry run).
 - [ ] **GU-T08 The proof on the real engine.** Layer `ouroboric` (script). Size S. Depends on: GU-T03, GU-T04a,
-  GU-T04b and GU-T07 merged.
+  GU-T04b, GU-T07 and GU-T09 merged.
   - Accept: a free scripted run on the real engine, on the "Example Studio" fixture: a task whose loop gives up
     is given up, the run ends with exit code 5, `ygg retry` with a reason builds it and its dependents, and the run
     ends with exit code 0. The transcript of the `spec` and `plan` sessions shows the two realms' rules.
