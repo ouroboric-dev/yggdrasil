@@ -304,7 +304,9 @@ the text at the positions the parser gives. The spike's result goes into the spe
 
 - **A run on the map.** The same map document can carry a run's state from `run.json` and the ledger: the node
   that runs, the loop's attempt, the open findings, the gate that waits. This is the picture `ygg status
-  --watch` gives as text today.
+  --watch` gives as text today. Backlog item
+  [B-242](../../2-engineering/backlog.md#b-242-a-person-cannot-see-where-a-run-is-on-its-graph) holds what it
+  must show and its rules.
 - **A drawing for the docs.** The map as a file, in both modes, for a graph's README.
 - **The page as its own app** (approach 2), over the same interface.
 

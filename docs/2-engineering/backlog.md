@@ -1983,6 +1983,47 @@ Source of items B-237 to B-240: the change
   of the workflows that a human pushes.
 - **Status:** proved (the failure of the merged branches, before the fix in odin#90).
 
+### B-242: a person cannot see where a run is on its graph
+
+- **Where:** the graph editor (`ygg graph`), design doc
+  [§8](../1-product/design/2026-12-08-graph-editor-design.md#8-later-not-now), "A run on the map"; `odin`
+  `internal/run` (what a run writes under `<project>/.factory/runs/<run id>/`).
+- **Problem:** a run's progress is text only: `ygg status <run> --watch`, `ygg board` and `ygg metrics <run>`. On
+  2026-12-07 the founder followed a run of 40 minutes from a phone and had to ask a session for its state, which
+  the session read from the ledger with a script. What was hard to see, the most useful first:
+  - the stage the run is in, and for how long;
+  - a `fanout` as a table of its items, each with its attempt and its pass or its count of faults;
+  - the spend against the cap of `budget.per_run`;
+  - the kept pictures as they arrive;
+  - a long quiet stretch that is a session at work, not a hang.
+- **Fix:** a fourth slice of the graph editor, **watch**, with its own spec. `ygg graph --run <run id>` opens the
+  page on the graph the run pinned, with the run's state on the map. It changes nothing: no edit, no approval, no
+  rejection, no resume.
+  - **The seam stays.** Odin builds one typed document of Gungnir, a run's view, from `run.json` and
+    `ledger.jsonl`; the page draws it and holds no rule. The ledger's node ids are session keys, not graph nodes: a
+    `fanout` item (`ui-screen-<screen id>`), a shell drawn alone (`<outline id>--shell-<name>`), a task's node
+    after the plan expands a `foreach`, a loop's reviewer. Odin names those keys, so Odin maps each to its node of
+    the graph, and the page never parses a key.
+  - **The map.** A node is waiting, running, done, failed or paused; a loop shows its attempt; a gate that waits
+    shows the text a person reads at it. A `fanout` and an expanded `foreach` open as a table of their items in
+    the side panel, with attempt, result and open findings. A node the page has no place for is listed, never
+    dropped.
+  - **Beside the map.** The stage and the time in it; the spend against the cap, from the figures `ygg metrics`
+    gives; the kept pictures of a measured check; the time since the last event against the role's `inactivity`.
+  - **The graph is the run's.** The page loads the pack `run.json` pins, and says so when the pack on disk no
+    longer matches the run's hash.
+  - **A live run.** The page asks the server again on a timer; no new dependency. A half-written last line of
+    the ledger is not an error ([B-011](#b-011-doctor-reports-a-live-runs-half-written-ledger-line-as-an-error)).
+  - **What the server never reads:** a `grade` folder, `grade.log`, a score's scenarios, and `factory.env`.
+  - **A fixture.** A scripted run that stops at a gate with a `fanout` drawn, made by the test, with no brand of a
+    real company in it.
+- **Open, for the founder:** the page serves on this machine only, so it does not reach a phone. `ygg review` has
+  `--export <file>` for an owner on another device; the same flag here gives one picture of the run at a moment,
+  not a live view. A live view on another device means a server that other machines reach, which is a security
+  decision this item does not take.
+- **Order:** after slice 1 (see) of the graph editor. It does not wait for slices 2 and 3.
+- **Status:** reasoned (the run of 2026-12-07; no probe).
+
 ## Done
 
 ### B-207: a reviewer at its turn cap is logged as an invalid answer
