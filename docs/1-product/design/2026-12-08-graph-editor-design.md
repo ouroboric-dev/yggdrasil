@@ -356,3 +356,8 @@ From the seat he sees the whole order of the work and directs it, which is what 
 lives in Odin. Its cost is the spelling. The name has not been screened yet: it is screened by the method of the
 company's name checks before it is used in a package, a repo or the page, and the naming story gains its
 paragraph then.
+
+**Decided 2026-12-08:** the [screening](../../5-research/2026-12-08-hlidskjalf-name-screening.md) found the name
+taken on npm by another tool, and clear as the name of a component under Ouroboric. The founder accepted it as
+that. The naming story gains its paragraph in `ouroboric`. What is built still says "graph editor": a rename of the page's title or
+of a package is a change of its own.

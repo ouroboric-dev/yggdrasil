@@ -2437,7 +2437,7 @@ for B-223.
   those reviewers look once, with the ruling, and only then the work goes on.
 - **Status:** proved (the ledger of that run: three spec reviews of T009, no other).
 
-Source of items B-271 to B-290: the build of slice 1 (see) of the graph editor
+Source of items B-271 to B-291: the build of slice 1 (see) of the graph editor
 ([spec](specs/2026-12-08-graph-editor.md)), 2026-12-08: the task reviews and the final review of the whole branch,
 read at `odin` `36d7372` (pull request odin#100, with `gungnir` `19f9281` and `gleipnir` `72e5d04`). Each item is one
 the reviews saw and chose not to fix in that slice. B-243, B-244 and B-245 are the three the build already wrote
