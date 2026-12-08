@@ -1951,6 +1951,8 @@ Source of items B-237 to B-240: the change
 - **Fix:** give a session that is asked again the pictures of its last answer, or let it draw its page in its
   sandbox, and require a `designer` model that reads images. It changes behavior the spec states, so it goes through
   a change proposal. Decide after the runs of UI-Q08 and UI-Q11 show what words alone do.
+  The run of UI-Q08 (2026-12-08): words alone repaired all 4 screens that the measured check sent back, 3 with one
+  more session and 1 with two.
 - **Status:** reasoned (the founder's decision of 2026-12-07: words, not pictures, in that change).
 
 ### B-239: the check tool of a screen session cannot read the outline and the recipes
@@ -1965,6 +1967,7 @@ Source of items B-237 to B-240: the change
   of a node whose output is `ygg.ui-screen/v1`, in a folder that `inputFiles` does not empty; the tool reads them,
   each a regular file of at most 4 MiB, and applies the same rules, with parity fixtures. Test first. Decide after
   the run of UI-Q08 shows how often these refusals happen.
+  The run of UI-Q08 (2026-12-08) had none of them in 9 screens and 15 sessions.
 - **Status:** reasoned ([gleipnir#49](https://github.com/ouroboric-dev/gleipnir/pull/49) closed the rules that need
   only the design input, and lists these as the ones left).
 
@@ -2065,6 +2068,154 @@ Source of items B-237 to B-240: the change
   (or a shorter one), with a test for an id at the limit and one over it.
 - **Status:** proved (a probe in the review of task GE-T04: a 201-character id is accepted by `ParseGraph` and
   refused by the view schema).
+
+Source of items B-241, B-253 and B-254: the paid dry run of UI-Q08 (2026-12-08, run `20261207-233144-8fdffa`) of
+the change [the UI design laid out, measured and reviewed](changes/2026-12-07-ui-design-quality/proposal.md).
+
+### B-241: doctor warns that a scripted role reads no images when its script says it does
+
+- **Where:** `odin` `internal/cli/doctor.go` (the warning of a role that declares the input screens);
+  `internal/engine/screens.go` (`ReadsImages`, what doctor asks, and `readsImages`, what a run asks).
+- **Problem:** a run asks the adapter itself, and a scripted adapter whose script says `images: true` reads images.
+  Doctor asks `ReadsImages`, which reads `factory.yaml` only and answers no for every scripted role. So doctor warns
+  that "a run with a user interface is refused" for a config that the run accepts. On 2026-12-08 the dry run's
+  config had that warning, and the run was not refused.
+- **Fix:** for a scripted role, doctor reads the `images` of the script the role names, or says that it cannot tell
+  when the script is not readable. Test first.
+- **Status:** proved (the doctor output and the run of 2026-12-08).
+
+### B-254: a link that stands alone is lower than the measured check asks
+
+- **Where:** `asgard` `scripts/brand/recipes.css` (`.ds-link`: it sets no height); `odin`
+  `internal/uimeasure/rules.js` (`low-link`: a link that stands alone, not in a line of text, under 24 pixels);
+  `voluspa` `software/prompts/ui-screen.md`.
+- **Problem:** a `ds-link` alone in a `ds-row` or a `ds-stack` is as high as its line of text, 21 pixels with the
+  reference stylesheet. In the run of UI-Q08, 3 of the 4 screens that were asked again had this fault in their first
+  answer (`forgot`, `reset`, `gallery`), and `gallery` still had it in its second. Each was one more session: 2.5 to
+  10 minutes and about $0.12. The session cannot see the height; it finds a fix by trial.
+- **Fix:** the recipe gives a link that stands alone the height the rule asks (a `ds-link` that is a child of a
+  `ds-row` or a `ds-stack`), so the fault cannot be written. A sentence in the prompt is the weaker fix. It changes
+  the brand reference, so every design input is made again after it.
+- **Status:** proved (the manifests of the run's kept pictures).
+
+Source of items B-246 to B-252 and B-255: the retro of that run's design stage (2026-12-08), from its transcripts and
+its ledger. The stage cost $2.17 in 59 minutes over 17 sessions: $1.10 for output (321,521 of its 367,279 output tokens
+were reasoning), $0.68 for cache reads (each step reads the whole session again), $0.39 for new input. The 6 sessions
+that asked a screen again cost $0.94 and 27 minutes. A session with no refused check took 5 steps, about 50 seconds
+and $0.04.
+
+### B-255: a screen that is asked again starts from nothing
+
+- **Where:** `odin` `internal/engine` (the fanout: the workspace and the prompt of a screen session that is asked
+  again); `voluspa` `software/prompts/ui-screen.md`.
+- **Problem:** the session that answers again gets the findings in words and an empty `out/`. It reads the
+  stylesheet again and writes the whole screen again. `reset` cost $0.035 the first time and $0.097 the second, for
+  one link; `forgot` $0.041 and $0.097. A whole new answer can also bring a new fault: the second answer of
+  `gallery` kept its fault and added a line that was too long.
+- **Fix:** Odin puts the last answer in the workspace as the draft, and the prompt of a session that is asked again
+  says to change what the findings name and nothing else. Test first.
+- **Status:** proved (the transcripts of the run).
+
+### B-246: the measured check speaks only after the session ended
+
+- **Where:** `odin` `internal/engine` (the measured step of the fanout, the render sandbox); `gleipnir`
+  `sandbox/assets/ygg-submit.mjs` (`check` reads the static rules only).
+- **Problem:** a session checks its draft as often as it likes, and the tool cannot draw it. A fault that only a
+  drawing shows (a low link, two controls too near, a long line) costs a whole new session: 2.5 to 10 minutes and
+  $0.10 to $0.30, where one more step of the same session is seconds and about a cent.
+- **Fix:** to decide in a change proposal, with
+  [B-237](#b-237-the-designer-session-cannot-see-a-picture-of-its-own-page): the session's `check` asks Odin to draw
+  the draft in the render sandbox and gets the findings back, a bounded number of times. The session's sandbox has no
+  browser and no way out, so the request goes through a file or the tool's own channel, which is the design question.
+- **Status:** reasoned (the run's times and costs).
+
+### B-247: a boolean attribute with no value refuses a prototype
+
+- **Where:** `gungnir` `schema/ui_prototype.go` (the markup is read as well-formed XHTML); `gleipnir`
+  `sandbox/assets/ygg-submit.mjs` (the same rule in the session's tool).
+- **Problem:** the model writes `required`, `checked` and `hidden` as HTML does, with no value. It was the reason
+  of 8 of the 14 checks that a session's tool refused, in 7 of the 17 sessions. Each costs two steps or more.
+- **Fix:** both readers take a bare attribute when it is one of HTML's boolean attributes, and read it as
+  `name=""`. Any other bare attribute is still refused. Parity fixtures for the two readers. Test first.
+- **Status:** proved (the transcripts of the run).
+
+### B-248: a prototype is markup inside a JSON string
+
+- **Where:** `gungnir` `schema` (`ygg.ui-screen/v1`: `prototype` and each state's `prototype` are strings);
+  `gleipnir` `sandbox/assets/ygg-submit.mjs`; `voluspa` `software/prompts/ui-screen.md`.
+- **Problem:** the session writes a page of markup with every quote and every line end escaped. 4 of the 14
+  refused checks were a broken JSON document, each right after an edit of the markup. Two sessions wrote their
+  pages as `.html` files and a script of their own to join them into the answer.
+- **Fix:** the session writes each page as a file (`out/<state>.html`) and a short JSON that names them; `submit`
+  joins them into the contract's document, which stays as it is for Odin. It changes what a session is asked to
+  write, so it goes through a change proposal.
+- **Status:** proved (the refusals and the two sessions' own scripts).
+
+### B-249: most of the design stage's output is reasoning
+
+- **Where:** `factory.yaml` (`reasoning: low` on the roles `planner` and `designer`); `gleipnir`
+  `opencode/opencode.go` (the role's `reasoning` becomes the provider's `effort`).
+- **Problem:** with `reasoning: low`, 321,521 of the stage's 367,279 output tokens were reasoning: about $0.96 of
+  $2.17, and most of the minutes. One session of `gallery` reasoned for 32,000 tokens, reached the limit of one
+  answer and ended with nothing written: 4 minutes and $0.11 for a refused output.
+- **Fix:** first measure, for it may cost quality: one screen with reasoning off and one with `low`, same input (a
+  paid probe of a few cents, with the founder's yes). Then decide the roles' setting, and whether a step gets a
+  bound on its reasoning that leaves room to write.
+- **Status:** proved for the numbers (the transcripts' usage lines); the fix is reasoned.
+
+### B-250: a paragraph with a class can pass the line limit
+
+- **Where:** `asgard` `scripts/brand/` (the reference stylesheet limits the line of `.ds-page` paragraphs that
+  have no class); `odin` `internal/uimeasure/rules.js` (`long-line`, 65 characters).
+- **Problem:** `p.ds-message` is a paragraph with a class, so the limit does not reach it. At 1280 pixels a message
+  ran to 69 characters and the measured check sent the screen back.
+- **Fix:** the recipe of `ds-message` (and of any recipe that holds running text) takes the same limit, so the
+  fault cannot be written. Like [B-254](#b-254-a-link-that-stands-alone-is-lower-than-the-measured-check-asks):
+  where the stylesheet can make a measured fault impossible, it does.
+- **Status:** proved (the manifest of the second answer of `gallery`).
+
+### B-251: the engine check does not see a disk that is nearly full
+
+- **Where:** `ouroboric` `scripts/ygg-engine.sh` (`check`, `env`).
+- **Problem:** on 2026-12-07 the Windows drive that holds the Podman machine had 9 GB free. An image build ended
+  with "server probably quit: unexpected EOF", the machine's file system gave I/O errors, and the machine had to be
+  made again, which also dropped its images. `check` had passed. After a WSL restart there is also no
+  `/run/user/<uid>`, and `check` fails until the shell sets `XDG_RUNTIME_DIR` by hand.
+- **Fix:** `check` reads the free space where the engine keeps its data and warns under a bound (10 GB), and
+  `sandbox build` is not started under it. `env` and `check` make a private runtime folder when the usual one is
+  missing. Each with a test.
+- **Status:** proved (the failed build and the recovery of 2026-12-07).
+
+### B-252: the smoke of the design stage on the real engine is made by hand
+
+- **Where:** `ouroboric` `scripts/` (`ygg-smoke-captures.sh` is the model); `odin` (every test of the render
+  sandbox uses the fake engine).
+- **Problem:** before the paid run, a scripted run on the real engine proved the render sandbox, the realm's
+  browser and the rules, for free. It was a folder of files written for that night. It did not run the measuring
+  script on its export, so a fault of that script
+  ([ouroboric#100](https://github.com/ouroboric-dev/ouroboric/pull/100): 86 false findings) showed only on the
+  paid run's export.
+- **Fix:** `ygg-smoke-ui-design.sh`, with a test: the scripted answers of the Example Studio fixture, the real
+  engine, to the UI gate; then the export, the measuring script on it, and the kept pictures counted. Run it
+  before a paid run whenever the engine, an image or the rules changed.
+- **Status:** proved (the smoke of 2026-12-07 and what it missed).
+
+### B-253: only the graph says how many sessions of a fanout run together
+
+- **Where:** `gungnir` `schema/graph.go` (`parallel` of a `fanout` node, 1 when unset); `voluspa`
+  `software/graph.yaml` (`ui-design`: `parallel: 1`, "until a run shows that more is safe"); `factory.yaml`, which
+  has no say.
+- **Problem:** the run of UI-Q08 drew 9 screens one after another. Their first answers took 18 minutes and the
+  paid part 59. Nothing in the run depended on the order: a screen's checks read the outline, the recipes and its
+  own answer. How many sessions a provider takes at once differs for each operator (a rate limit, a budget, a local
+  model server with one slot), and the graph's author cannot know it.
+- **Fix:** the founder's direction (2026-12-08): a setting, for graphs and users differ. A proposal to decide in a
+  change proposal, for it changes what the spec says of `factory.yaml`: the graph's `parallel` is the most its
+  structure allows; a role in `factory.yaml` sets the most its provider takes (`parallel`, beside `inactivity`);
+  Odin runs the lower of the two. Open: what applies when `factory.yaml` says nothing (the graph's number, or 1).
+  Two facts for the proposal: the render sandbox draws one page at a time, so the measured check stays serial; the
+  cap is checked before each session, so the overshoot grows from about one session to about one for each slot.
+- **Status:** reasoned (the run's times; no run with `parallel` above 1 yet).
 
 ## Done
 
