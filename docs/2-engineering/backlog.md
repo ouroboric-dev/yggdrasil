@@ -2043,7 +2043,33 @@ Source of items B-237 to B-240: the change
 - **Status:** proved (a `grade` node with `colour: red` and `shape: round`: 20 refusals in 20 calls, task GE-T04
   of the graph editor's plan).
 
-Source of items B-241, B-244 and B-253: the paid dry run of UI-Q08 (2026-12-08, run `20261207-233144-8fdffa`) of
+### B-244: the tests of the graph editor's layout do not run in CI
+
+- **Where:** `odin` `.github/workflows/ci.yml` (the job runs in a Go image with no Node);
+  `internal/graphserve/layout_test.go` (`TestLayout`, `TestLargeViewMadeAgain`); the tests of
+  `internal/gate/uireview` that run a script in Node skip in the same way.
+- **Problem:** the layout is a JavaScript file, and its tests run it in Node and skip where Node is not
+  installed. CI has no Node, so a change to `layout.js`, to its checker or to the generated view passes the
+  required check untested. The tests run only on a machine that has Node.
+- **Fix:** give the CI job a pinned Node (an image that holds both, or a setup step with a pinned action), and
+  make the tests fail, not skip, when CI is set and Node is missing. Decide with the founder first: it adds a
+  tool to the required check.
+- **Status:** reasoned (the review of task GE-T10 of the graph editor's plan read `ci.yml`; no CI run was
+  read).
+
+### B-245: an id the graph contract accepts can break the view contract
+
+- **Where:** `gungnir` `schema/graph.schema.json` (`$defs/id` has a pattern and no length);
+  `schema/graph-view.schema.json` (a node's `id` and a ref's ends have `maxLength` 200).
+- **Problem:** `ParseGraph` accepts a node id of 201 characters. The view of that graph does not validate
+  (`/nodes/0/id maxLength: got 201, want 200`), so the graph editor's model returns an error for a graph a run
+  accepts. No real graph has such an id.
+- **Fix:** give `$defs/id` of the graph schema, and the other schemas that hold an id, the same limit as the view
+  (or a shorter one), with a test for an id at the limit and one over it.
+- **Status:** proved (a probe in the review of task GE-T04: a 201-character id is accepted by `ParseGraph` and
+  refused by the view schema).
+
+Source of items B-241, B-253 and B-254: the paid dry run of UI-Q08 (2026-12-08, run `20261207-233144-8fdffa`) of
 the change [the UI design laid out, measured and reviewed](changes/2026-12-07-ui-design-quality/proposal.md).
 
 ### B-241: doctor warns that a scripted role reads no images when its script says it does
@@ -2058,7 +2084,7 @@ the change [the UI design laid out, measured and reviewed](changes/2026-12-07-ui
   when the script is not readable. Test first.
 - **Status:** proved (the doctor output and the run of 2026-12-08).
 
-### B-244: a link that stands alone is lower than the measured check asks
+### B-254: a link that stands alone is lower than the measured check asks
 
 - **Where:** `asgard` `scripts/brand/recipes.css` (`.ds-link`: it sets no height); `odin`
   `internal/uimeasure/rules.js` (`low-link`: a link that stands alone, not in a line of text, under 24 pixels);
@@ -2072,13 +2098,13 @@ the change [the UI design laid out, measured and reviewed](changes/2026-12-07-ui
   the brand reference, so every design input is made again after it.
 - **Status:** proved (the manifests of the run's kept pictures).
 
-Source of items B-245 to B-252: the retro of that run's design stage (2026-12-08), from its transcripts and its
-ledger. The stage cost $2.17 in 59 minutes over 17 sessions: $1.10 for output (321,521 of its 367,279 output tokens
+Source of items B-246 to B-252 and B-255: the retro of that run's design stage (2026-12-08), from its transcripts and
+its ledger. The stage cost $2.17 in 59 minutes over 17 sessions: $1.10 for output (321,521 of its 367,279 output tokens
 were reasoning), $0.68 for cache reads (each step reads the whole session again), $0.39 for new input. The 6 sessions
 that asked a screen again cost $0.94 and 27 minutes. A session with no refused check took 5 steps, about 50 seconds
 and $0.04.
 
-### B-245: a screen that is asked again starts from nothing
+### B-255: a screen that is asked again starts from nothing
 
 - **Where:** `odin` `internal/engine` (the fanout: the workspace and the prompt of a screen session that is asked
   again); `voluspa` `software/prompts/ui-screen.md`.
@@ -2144,7 +2170,7 @@ and $0.04.
 - **Problem:** `p.ds-message` is a paragraph with a class, so the limit does not reach it. At 1280 pixels a message
   ran to 69 characters and the measured check sent the screen back.
 - **Fix:** the recipe of `ds-message` (and of any recipe that holds running text) takes the same limit, so the
-  fault cannot be written. Like [B-244](#b-244-a-link-that-stands-alone-is-lower-than-the-measured-check-asks):
+  fault cannot be written. Like [B-254](#b-254-a-link-that-stands-alone-is-lower-than-the-measured-check-asks):
   where the stylesheet can make a measured fault impossible, it does.
 - **Status:** proved (the manifest of the second answer of `gallery`).
 

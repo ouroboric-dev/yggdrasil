@@ -194,7 +194,8 @@ move its pin of Gungnir to GE-T03 until a Gleipnir on `main` lists the two contr
 
 ```go
 // Build reads the graph pack in dir and gives its view with the contract part of the verdict (spec §3.4).
-// The error is for a pack that cannot be read at all; a refusal is in the view's verdict, never an error.
+// The error is for a pack that cannot be read at all, or whose lines Build does not map (spec §3.2, §5); a
+// refusal is in the view's verdict, never an error.
 func Build(dir string) (*schema.GraphView, error)
 
 // MaxGraph is the most bytes of a graph.yaml Build reads.
@@ -215,6 +216,13 @@ const MaxGraph = 1 << 20
 - [ ] `TestBuildLines`: for every node, line `line` of `text` holds `- id: <id>`; `end_line` is the line before
       the next sibling's `line`, without the blank lines and comments between them; the lines of two top-level
       nodes do not overlap.
+- [ ] `TestBuildLayouts`: a table of layouts the contract accepts (a dash alone on its line, a list flush with
+      its key, comments and blank lines, block and quoted values, CRLF), each with the lines of every node
+      written by hand.
+- [ ] `TestBuildUnmapped`: each layout of spec §5 the model does not map is an error that names the file, the
+      line and the construct. `TestBuildUnreadable`: a `pack.yaml` or a graph file that is a link, a folder or a
+      pipe is an error, and nothing is read. `TestBuildRefusalOfAMissingGraph`: a pack with no graph file gives
+      a view with the read error as its refusal.
 - [ ] `TestBuildFields`: a node's `fields` are its keys in the file's order, without `id`, `kind`, `nodes` and
       `reviewers`; a flow list is a JSON array; a loop with no `attempts` has `implied` `attempts: 3`.
 - [ ] `TestBuildRefusal`: `broken-yaml` and `unknown-key` give `contract.ok` false, the refusal
@@ -362,8 +370,8 @@ func View(cfg *schema.Factory, cfgPath, dir string, preview *realm.Realm) (*sche
 
 - [ ] `TestViewUncommitted`: a pack in a git work tree with a changed tracked file gives `contract.ok` true and
       `machine.ok` false with `realm.Load`'s refusal (spec criterion 4).
-- [ ] `TestViewPreviewRealm`: with a realm that lacks a check a `realm: leaf` node names, `machine.ok` is false
-      and `verdict.realm` is the realm's name; with no realm, the same pack is accepted.
+- [ ] `TestViewPreviewRealm`: with a realm that has no leaf recipe and a graph with a `realm: leaf` node,
+      `machine.ok` is false and `verdict.realm` is the realm's name; with no realm, the same pack is accepted.
 - [ ] `TestViewContractRefused`: a pack the contract refuses has no `machine` part, and no machine check ran.
 - [ ] `TestStoreBrokenPack`: a `graphs.dir` with two good packs, one broken `pack.yaml` and one realm (no graph)
       lists the two, names the broken one with its error and leaves the realm out (review focus 3).
@@ -409,7 +417,9 @@ Routes, headers and the policy are spec §3.5. The server keeps `uireview`'s sha
       every answer validates against its contract (spec criterion 5).
 - [ ] `TestRefusals`: another `Host`, another key and a `POST` are refused; a pack that does not exist is `404`
       with an `error`; a pack removed after the store was read is `404`, and one changed on disk shows its new
-      text on the next request (review focus 4).
+      text on the next request (review focus 4). A pack that is there and gives no view (a graph file that is a
+      link, a layout the model does not map) is `422` with the model's error; a pack with no graph file is `200`
+      with the refusal (spec §3.5).
 - [ ] `TestOpenByFolder`: with `Options.Open`, `api/view?pack=@open` gives that pack, with no `graphs` section.
 - [ ] `TestPolicy`: the page's answer carries the policy of spec §3.5 with this server's own address in it, and
       an asset is served with its content type.
@@ -432,9 +442,10 @@ Routes, headers and the policy are spec §3.5. The server keeps `uireview`'s sha
 **Interfaces, produces:** `globalThis.YggLayout.layout(view)` → `{width, height, boxes, arrows}` (spec §3.6).
 `boxes` holds one box for every node and reviewer, by the ids of the view (a reviewer's is its session key), and
 for a loop three more, `<loop>#implementer`, `<loop>#checks` and `<loop>#reviewers`, whose `parent` is the loop.
+A reviewer's `parent` is `<loop>#reviewers`, and a top-level box's is `""`.
 `arrows` holds one arrow for each ref of kind `back_to`, `reruns`, `reviews`, `over` and `deviation_from`, and
-for each loop one of kind `findings` from `<loop>#reviewers` to `<loop>#implementer`. A view with no nodes gives
-no boxes and a width and height of 0.
+for each loop one of kind `findings` from `<loop>#reviewers` to `<loop>#implementer`. A ref from a node to itself
+gives no arrow. A view with no nodes gives no boxes and a width and height of 0.
 
 Layout rules: top-level nodes left to right in the view's order, on one baseline; a node that `reviews` another
 sits below it, in its column; a gate is a square 28 wide, drawn as a diamond; a frame is its children's bounds
@@ -446,6 +457,8 @@ plus a padding of 16 and a caption of 24 above; a gap of 32 between siblings.
       node that `reviews`, which shares its target's `x` and lies below it.
 - [ ] No two boxes with the same `parent` overlap, and every box lies inside its parent's box.
 - [ ] Each arrow's first point lies on its `from` box's edge and its last on its `to` box's edge.
+- [ ] No two arrows of one result have the same points. `gate-after-reviewer.json` holds the case: a gate after
+      a reviewer, with `deviation_from` and an implied `reruns` to that reviewer.
 - [ ] `large.json` (200 nodes, a fanout and a loop inside a `foreach` body) meets the same rules (review focus 5).
 - [ ] `refused.json` gives `{width: 0, height: 0, boxes: [], arrows: []}`.
 
