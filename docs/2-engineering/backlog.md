@@ -2040,6 +2040,32 @@ Source of items B-237 to B-240: the change
 - **Status:** proved (a `grade` node with `colour: red` and `shape: round`: 20 refusals in 20 calls, task GE-T04
   of the graph editor's plan).
 
+### B-244: the tests of the graph editor's layout do not run in CI
+
+- **Where:** `odin` `.github/workflows/ci.yml` (the job runs in a Go image with no Node);
+  `internal/graphserve/layout_test.go` (`TestLayout`, `TestLargeViewMadeAgain`); the tests of
+  `internal/gate/uireview` that run a script in Node skip in the same way.
+- **Problem:** the layout is a JavaScript file, and its tests run it in Node and skip where Node is not
+  installed. CI has no Node, so a change to `layout.js`, to its checker or to the generated view passes the
+  required check untested. The tests run only on a machine that has Node.
+- **Fix:** give the CI job a pinned Node (an image that holds both, or a setup step with a pinned action), and
+  make the tests fail, not skip, when CI is set and Node is missing. Decide with the founder first: it adds a
+  tool to the required check.
+- **Status:** reasoned (the review of task GE-T10 of the graph editor's plan read `ci.yml`; no CI run was
+  read).
+
+### B-245: an id the graph contract accepts can break the view contract
+
+- **Where:** `gungnir` `schema/graph.schema.json` (`$defs/id` has a pattern and no length);
+  `schema/graph-view.schema.json` (a node's `id` and a ref's ends have `maxLength` 200).
+- **Problem:** `ParseGraph` accepts a node id of 201 characters. The view of that graph does not validate
+  (`/nodes/0/id maxLength: got 201, want 200`), so the graph editor's model returns an error for a graph a run
+  accepts. No real graph has such an id.
+- **Fix:** give `$defs/id` of the graph schema, and the other schemas that hold an id, the same limit as the view
+  (or a shorter one), with a test for an id at the limit and one over it.
+- **Status:** proved (a probe in the review of task GE-T04: a 201-character id is accepted by `ParseGraph` and
+  refused by the view schema).
+
 ## Done
 
 ### B-207: a reviewer at its turn cap is logged as an invalid answer
