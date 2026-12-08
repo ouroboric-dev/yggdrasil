@@ -74,7 +74,7 @@ Can start at once after GU-T00: GU-T01, GU-T04a, GU-T04b, GU-T05, GU-T06 and GU-
   - Done: [odin#102](https://github.com/ouroboric-dev/odin/pull/102) and [voluspa#20](https://github.com/ouroboric-dev/voluspa/pull/20): the reviewers read the
     implementer's reason for as long as it stays, and an approval's note is kept as a ruling. A ruling cannot close
     a finding: that is step 10 of the [review loop](../2026-12-08-review-loop/proposal.md) (RL-T16a, RL-T16b).
-- [ ] **GU-T06 `ygg retry`.** Layer `odin`. Size M. Depends on: GU-T00.
+- [x] **GU-T06 `ygg retry`.** Layer `odin`. Size M. Depends on: GU-T00.
   - Accept: the command of the delta: the task and the tasks blocked only because of it become `todo`; the
     reason reaches the implementer and the reviewers as `rejection`; the loop has its attempts again; the run
     builds the `todo` tasks in the plan's order and no done task again; `task_retried` is in the ledger and counts
@@ -83,6 +83,9 @@ Can start at once after GU-T00: GU-T01, GU-T04a, GU-T04b, GU-T05, GU-T06 and GU-
   - Test: an engine test on a scripted plan of four tasks in two leaves (the first task of one leaf given up, its
     two dependents blocked, the other leaf's task done): after the retry the three are built in order, the done
     task has no new session, and the implementer's prompt holds the reason; a CLI test for each refusal.
+  - Done: [odin#103](https://github.com/ouroboric-dev/odin/pull/103): `ygg retry`. It also needed
+    [gungnir#56](https://github.com/ouroboric-dev/gungnir/pull/56), the ledger event `task_retried`. A retry is
+    counted among the rejections, with the kind `retry`, because the run record's schema takes no new counter.
 - [ ] **GU-T07 The operator's side.** Layer `yggdrasil` (the operations guide) and `ouroboric` (script). Size S.
   Depends on: GU-T05 and GU-T06 merged.
   - Accept: the operations guide says when to set `escalation: stop` (a paid run that a person watches), and how to

@@ -108,3 +108,75 @@ disputed blocker that no check settled. This is not `attempts-exhausted`.
 - You rule for the reviewer by sending the work back with guidance (`ygg reject`).
 - A dispute that a check settled does not stop the run. The finding is `overruled`, and `ygg status` lists it with
   both sides and the check run, so you can audit it afterwards.
+
+## A run gives up a task
+
+A task's loop gives up when its attempts run out, or when its reviewer's answer cannot be read. What the run does
+then depends on its mode.
+
+- A `key-points` or `step-by-step` run stops at that loop, with exit code 3. Read the gate file and rule on it
+  with `ygg approve` or `ygg reject --reason "..."`. `ygg` prints which of the two the stop takes.
+- An `unattended` run gives the task up and goes on. The task is blocked, with the reason, and each task that
+  depends on it is blocked too. The task's work is kept on the ref `refs/ygg/<run-id>/blocked/<task>` of its leaf,
+  and the leaf's `main` is as it was before the task. The run builds the other tasks and ends with exit code 5.
+  It lists the given-up tasks first, and `ygg status` shows each one on a `blocked:` line.
+
+### Stop an unattended run at a loop that gave up
+
+Put this line in `factory.yaml` before the run starts:
+
+```yaml
+gates: { escalation: stop }
+```
+
+An unattended run then stops at a loop that gave up, as a run of the other modes does: exit code 3, a gate file,
+and the run waits for `ygg approve` or `ygg reject`. It gives no task up at a loop. The line changes nothing in
+the other modes, which stop there without it.
+
+- Set it for a paid run that a person watches. You are there to rule on the loop at once. Without the line the
+  run goes on, and it pays for every task that it can still build before you see what went wrong.
+- Leave it out for a run that nobody watches, such as a benchmark run. That run must never wait for a person. It
+  ends with exit code 5, and you take up the given-up tasks afterwards.
+- At that stop you rule with `ygg approve` or `ygg reject`, not with `ygg retry`: the task is not blocked, and
+  `ygg retry` refuses it. A rejection gives the loop its attempts again, with your reason.
+- An approval of work whose own check still fails is refused later, at the merge gate.
+- The proof-run script writes the line with `--escalation-stop` (see [Proof runs](proof-runs.md)).
+
+### Take up a given-up task
+
+`ygg retry <run-id> <task>` takes up again a task that the run gave up. `<task>` is the id on a `blocked:` line of
+`ygg status`. Repair the cause first when it is outside the task, such as a service that was down: the retry
+builds the task as the plan has it.
+
+```zsh
+ygg status <run-id> --project <project>
+ygg retry <run-id> <task> --reason "..." --project <project>
+```
+
+The command goes on with the run, so it starts sessions and costs money. It needs the credentials and the engine
+environment, as `ygg resume` does: run it under `ygg-engine.sh`, as shown in "Run the content smoke run".
+
+What it does:
+
+- The task is to do again, and so is each task that was blocked only because of it. A task that also depends on
+  another blocked task stays blocked, and its reason names that task.
+- The run builds the tasks that are to do, in the plan's order. It builds no done task again.
+- `--reason` is one line of text. The task's implementer reads it, and the reviewers read it as the operator's
+  ruling. Say why the task is taken up again and what to do this time. Without `--reason` they get none.
+- The task's loop has its attempts again, with no finding open. The new attempt starts from the leaf's `main`.
+  It does not go on from the given-up work, which stays on `refs/ygg/<run-id>/blocked/<task>`. A task that is
+  given up a second time keeps that work on `blocked/<task>-2`.
+- A run that had ended with exit code 5 runs its nodes after the tasks again: the grade and the retrospective.
+  What they wrote before is kept in `earlier/<n>/` of the run folder.
+- A run that waits at an approval point still waits there. The retried task is built after the task in hand.
+- The ledger records `task_retried`. `ygg metrics` counts the retry as an intervention: it is one of the
+  rejections, with the kind `retry`.
+
+What it refuses, with exit code 2 and no change to the run:
+
+- The run is running. Wait for it to end, or stop it.
+- The task is not blocked.
+- The task is blocked only because a task that it depends on is blocked. The message names the task to take up,
+  and the retry of that task takes this one with it.
+- The run cannot be resumed. A realm that changed since the run started is refused as on a resume, and a retry
+  does not pass that refusal: the work needs a new run (B-260).
