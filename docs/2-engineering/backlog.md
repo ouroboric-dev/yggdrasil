@@ -2437,6 +2437,291 @@ for B-223.
   those reviewers look once, with the ruling, and only then the work goes on.
 - **Status:** proved (the ledger of that run: three spec reviews of T009, no other).
 
+Source of items B-271 to B-290: the build of slice 1 (see) of the graph editor
+([spec](specs/2026-12-08-graph-editor.md)), 2026-12-08: the task reviews and the final review of the whole branch,
+read at `odin` `36d7372` (pull request odin#100, with `gungnir` `19f9281` and `gleipnir` `72e5d04`). Each item is one
+the reviews saw and chose not to fix in that slice. B-243, B-244 and B-245 are the three the build already wrote
+down. Line numbers are not recorded: search by name.
+
+### B-271: the store document cannot say that the command named a pack
+
+- **Where:** `gungnir` `schema/graph-store.schema.json` and `schema/graph_view.go` (the store document has no such
+  field); `odin` `internal/graphserve/server.go` (`@open`), `internal/graphserve/page/page.js` (`start`).
+- **Problem:** the page cannot know whether `ygg graph` named a pack, so on every load it asks for `@open`. When no
+  pack was named, the server answers 404 and the browser's console shows one error on each load. The same 404 also
+  means "the named folder is gone, or has no `pack.yaml`". After the named pack is removed, a reload says "No pack is
+  open" and drops the named entry without a word of why.
+- **Fix:** add a flag to the store document (for example, `named`: true when the command named a folder). The page
+  asks for `@open` only when the flag is set, and says that the named folder is gone when the view answers 404 with
+  the flag set. It changes a contract of Gungnir, so a version of the contract and a change in Odin go together. Test
+  first: a store with no named pack gives no request for `@open`.
+- **Status:** proved (a headless browser's console, task GE-T11; the final review read the two 404 meanings in the
+  code).
+
+### B-272: a pack named on the command line is listed twice
+
+- **Where:** `odin` `internal/graphserve/page/page.js` (`packItem`: the entry `@open` and the entries of the store);
+  `internal/cli/graph.go`.
+- **Problem:** `ygg graph <name>` and `ygg graph <folder in graphs.dir>` give the page the named pack twice in the
+  pack list: once as the folder the command named ("The folder the command named") and once by its name from the
+  store. The final review saw both in the drawn page.
+- **Fix:** decide with B-271. When the named folder is one of the store's entries (same folder), the page shows one
+  entry and marks it as the named one. Test first, on a pack named by name and by folder.
+- **Status:** proved (the final review saw the drawn page; the command of the founder's own check,
+  `ygg graph software`, shows it).
+
+### B-273: the realm preview lists graph packs as realms, and a realm that does not load is left out
+
+- **Where:** `odin` `internal/graphserve/store.go` (`listRealms`); `gungnir` `schema/graph_view.go`
+  (`GraphStoreRealm` has no `error` field).
+- **Problem:** two faults of the realm list.
+  - With `realms.dir` equal to `graphs.dir`, a setup that `ygg doctor` knows (`sameFolder` in `checkGraphs`), every
+    graph pack is listed as a realm, with no checks.
+  - A realm that `realm.Load` refuses is left out of the list with no word of why, while a broken pack is listed with
+    its error. A person who picks a realm for the preview cannot find the one that is broken.
+- **Fix:** in `listRealms`, skip a folder that holds a graph when the two folders are the same. Give
+  `GraphStoreRealm` an optional `error` and list a realm that does not load with its error, as the packs are. The
+  second part changes a contract of Gungnir. Test first, for both.
+- **Status:** proved (the probes of tasks GE-T08 and GE-T12; the final review read `store.go`).
+
+### B-274: a view by name loads every pack once more
+
+- **Where:** `odin` `internal/graphserve/server.go` (the handler of `api/view`), `internal/graphserve/store.go`
+  (`Store`, `View`).
+- **Problem:** a view asked by name with a realm lists the whole store, which runs `realm.Load` on each pack and each
+  realm, to find one name, and then loads the found pack again. The cost is N+1 loads a request, each with git
+  processes in a work tree: about 5 ms for each pack, 12 ms in a work tree (task GE-T09's review). It is fine for
+  the size of Voluspa. It grows with `graphs.dir` and `realms.dir`.
+- **Fix:** find the entry by name with a lookup of one entry (the rule of the listing stays the same), and load only
+  the pack and the realm the request names. Do it with B-275, which gives the rule one home. Test first: a view asks
+  for no other pack.
+- **Status:** reasoned (the final review read the two calls; the times are from the review of task GE-T09).
+
+### B-275: two listing rules for the packs of `graphs.dir`
+
+- **Where:** `odin` `internal/cli/doctor.go` (`checkGraphs`) and `internal/graphserve/store.go` (`listPacks`);
+  `internal/realm`.
+- **Problem:** `ygg doctor` and the graph editor's store each decide which folders of `graphs.dir` are packs, and what
+  an entry with an error is. `TestTheStoreListsWhatDoctorChecks` in `internal/cli` pins the two to the same answers,
+  with one difference the spec asks for (the store keeps a pack with no graph; doctor reports it). A test keeps them
+  alike. It does not make them one rule. A third caller would be a third copy.
+- **Fix:** one function in `internal/realm` that lists the entries of a folder of packs with their loaded realm or
+  their error, and each caller makes its own report of them. Test first: the existing pin test stays and passes.
+- **Status:** reasoned (the two functions, side by side).
+
+### B-276: `graphmap` gives plain errors, and the server tells 404 from 422 by other means
+
+- **Where:** `odin` `internal/graphmap` (`Build`) and `internal/graphserve/server.go` (the status of a view).
+- **Problem:** `Build` returns errors made with `fmt.Errorf`. The server must say "no such folder or no `pack.yaml`"
+  (404) from "a pack that is there and gives no view" (422). It does it from the store's entry and from
+  `errors.Is(err, fs.ErrNotExist)`. Some causes of 422 give the same words as a bug: `Build`'s own "does not
+  validate", a permission error, an `Open` that is a file. A person cannot tell a pack fault from a tool fault.
+- **Fix:** a typed error in `graphmap` (for example, a kind with the values "not found", "not a regular file", "not
+  mapped" and "invalid view"), tested with `errors.As`; the server maps the kinds to its statuses. Test first.
+- **Status:** reasoned (task GE-T09's review; the final review kept it for the backlog).
+
+### B-277: the graph editor's server repeats the shape of the server of `uireview`
+
+- **Where:** `odin` `internal/graphserve/server.go` and `internal/gate/uireview` (its server): the host check, the
+  key in the address, the four headers, the policy, the `405` and the method list.
+- **Problem:** the two servers share about 60 lines of the same shape, copied. A fix of a security rule in one (the
+  host check, a header, the policy) is easy to leave out of the other. A third local server would be a third copy.
+- **Fix:** one internal package for the local read-only server's shell (host check, key, headers, methods), used by
+  both. Decide when a third server comes, or when one of the two has to change its security rule. Test first: the
+  tests of both servers stay and pass, and one table of hostile requests runs against the shared part.
+- **Status:** reasoned (task GE-T09's review).
+
+### B-278: the layout lays arrows apart only up to three between one pair of nodes
+
+- **Where:** `odin` `internal/graphserve/page/layout.js` (the way around that a later arrow between a stacked pair
+  takes) and its checker in `internal/graphserve/testdata/layout/run.js`.
+- **Problem:** the first arrow between one pair keeps its route, and each later one goes around the right on its own
+  upright line, up to three. From the fourth, the ends clamp at one corner point, and the way around reaches the
+  next column. From the fifth, it enters the next column's box. Also, an elbow into a gate shares its last segment
+  with a way around. So from the fourth arrow two arrows lie on one another and a person reads one. No known graph
+  has four arrows between one pair.
+- **Fix:** give each further arrow its own upright line with room kept by the number of arrows between that pair
+  (the checker already holds "no two arrows have the same points"; extend its fixtures to five arrows and to a gate).
+  Do it when a graph needs it, or when the layout is next changed for another reason.
+- **Status:** reasoned (task GE-T10's reviews; no real graph has it).
+
+### B-279: the top bar breaks under about 790 px of width, and the map does not fit again on a resize
+
+- **Where:** `odin` `internal/graphserve/page/page.css` (the bar), `internal/graphserve/page/page.js` (`drawMap`, the
+  start scale, `fit`).
+- **Problem:** two faults of a narrow or a resized window.
+  - Under about 790 px of width the bar's parts overflow. It is a desktop tool, so the final review left it.
+  - The map is not fitted again when the window is resized. By design, a map is never fitted by itself (a new view
+    starts at 100%, top left, so that the first screen can be read), so this is a choice, not an accident: after a
+    resize the person presses Fit.
+- **Fix:** let the bar wrap or drop its secondary parts under the width it needs, with a test that reads the
+  stylesheet's rule and a look in a browser at 600 px. For the resize, decide whether to refit when the map was
+  fitted before the resize (and only then).
+- **Status:** proved for the bar (width measured in headless Chrome, task GE-T11); reasoned for the resize.
+
+### B-280: the colour mode a person chose is lost on each new run of the command with the default port
+
+- **Where:** `odin` `internal/cli/graph.go` (`--port 0`: the address is new on each run);
+  `internal/graphserve/page/page.js` (the mode is kept in the browser's storage for the page's address).
+- **Problem:** the browser keeps the choice per address, and the address has a new port each time with `--port 0`.
+  A person who chose light or dark mode meets the system's mode again at the next command. A fixed `--port` keeps the
+  choice.
+- **Fix:** decide first: a default port for the graph editor (the same problem and a better answer than telling the
+  person to give `--port`), or a stored choice the command writes to a file in the user's own config and the page
+  asks for from the server (a write, which slice 1 does not have). The first is smaller. Test first on whichever is
+  chosen.
+- **Status:** proved (task GE-T11's review: the mode is kept per address and port; the way to keep it is written in
+  the founder's guide for the hand check).
+
+### B-281: the pack list stays open after a pack is picked
+
+- **Where:** `odin` `internal/graphserve/page/page.js` (`packItem`, the list panel) and `page.css`.
+- **Problem:** after a pack is picked from the list, the list panel stays open beside the map, so the map has its full
+  width only after the person closes the "Packs" toggle as well.
+- **Fix:** close the list when a pack is picked, and keep the toggle for opening it again. Decide at the founder's hand
+  check whether it is a fault: some people want the list to stay. Test first.
+- **Status:** proved (seen in the page; the ledger put it in the founder's guide for the hand check).
+
+### B-282: the page has gaps for a person who uses a keyboard or a screen reader
+
+- **Where:** `odin` `internal/graphserve/page/page.js` (`drawMap`, `pick`, the toggles, `#fields`) and `page.css` (the
+  gate's outline).
+- **Problem:** three gaps in a map that otherwise reaches every box by Tab and names each box whole.
+  - A box and a toggle do not say that they are picked or pressed (no `aria-pressed`).
+  - `#fields` changes when a pick changes it, and nothing announces it (no live region on it).
+  - A gate's focus outline has no bottom side, because its id's ground covers it. The same ground nicks a
+    neighbour's outline and the edge of a picked loop.
+  - No screen reader was tried, and no browser but headless Chrome 127 (the focus mark is a CSS outline on an SVG
+    shape, which another browser may draw differently).
+- **Fix:** set `aria-pressed` on the picked box and on each toggle, make `#fields` a polite live region with a short
+  sentence for a pick, draw the gate's outline above its ground, and try the page with a screen reader and in
+  Firefox and Safari. Add the first three to the page's tests as checks of the script's text (as `startFaults` does)
+  and of the stylesheet's rule.
+- **Status:** reasoned (the reviews of tasks GE-T11 and GE-T12; they could not try a screen reader).
+
+### B-283: arrow labels and captions overlap a box or another label in two fixtures
+
+- **Where:** `odin` `internal/graphserve/page/page.js` (the label placement: `labels`, `spot`) and the fixtures
+  `gate-after-reviewer` and `odd` (in `internal/graphserve/testdata`).
+- **Problem:** in `gate-after-reviewer` the words of the dotted arrow sit on the solid arrow. In `odd` two labels sit
+  on a box. A frame's caption has no ground, so arrows and labels do not avoid it. The final review left the
+  decision of what is hard to read to the founder's check.
+- **Fix:** let the label engine treat a frame's caption and a box as places a label cannot take, and try more
+  spots before it gives up (and then say it, with a small mark, not draw over). Test first with a browser (B-284):
+  no label's rectangle meets a box's or another label's in the fixtures.
+- **Status:** proved for the two fixtures (the reviews of task GE-T12, drawn in headless Chrome).
+
+### B-284: the page's tests use no browser
+
+- **Where:** `odin` `internal/graphserve/page_test.go`, `internal/graphserve/style_test.go` (the checks of
+  `page.js`, `pick.js` and `page.css`).
+- **Problem:** the tests read the text of the three scripts and of the stylesheet. They hold the guardrails (no
+  markup from text, no inline code, no address set by the script, contrast) and the layout's and the pick's logic in
+  Node. They do not hold what the page draws. `TestPageDrawsTheMap` holds of the drawing only that three strings are
+  in the file. The label engine has no check. `startFaults` reads the text of four functions and holds no
+  behaviour: a helper that opens a panel would pass. The drawing is checked by hand only, in headless Chrome, by the
+  reviewers.
+- **Fix:** a test that draws each fixture in a headless browser and checks what it can measure: every box has a
+  rectangle, no two labels meet, a pick marks the right lines, a closed panel stays closed. It needs a browser in the
+  CI image, as B-244 needs Node, so decide the two together with the founder: both add a tool to the required check.
+- **Status:** reasoned (the reviews of tasks GE-T11 and GE-T12, and the final review).
+
+### B-285: `page.js` does three jobs
+
+- **Where:** `odin` `internal/graphserve/page/page.js` (about 940 lines).
+- **Problem:** one file holds the page's frame (the store, the panels, the verdict), the map's drawing, and the
+  placement of labels. The reviewers read it in three passes. Slice 2 adds editing to the same file. A change of one
+  job has to be tested against the other two.
+- **Fix:** split it into three scripts (the frame, the map, the labels), each held by the same script checks as the
+  others (`markupFaults`, `reachFaults`, the policy's list of scripts). Do it before slice 2 adds to it, with the test
+  of B-284 in place first.
+- **Status:** reasoned (the review of task GE-T12; the final review kept it for the backlog).
+
+### B-286: the sizes of a box are written in `layout.js` and again in `page.js` and `page.css`
+
+- **Where:** `odin` `internal/graphserve/page/layout.js` (`BOX_W` 176, `BOX_H` 48, a gate's 28, the space of 32),
+  `internal/graphserve/page/page.js` (`CORRIDOR` 92, the literal 176 in `drawPlain`, `under` plus 11, `MAP_PAD` 16)
+  and `page.css` (the padding of `#map`).
+- **Problem:** a change to a size in the layout must be made again by hand in the page, and nothing fails if it is
+  missed: a label then sits on a box.
+- **Fix:** `YggLayout` gives its sizes out (a `sizes` object that the page reads), and `MAP_PAD` is read from the
+  stylesheet or moved into the script. Test first: a size the layout changes shows in the page's constants. Do it
+  with the next change to the layout.
+- **Status:** reasoned (the review of task GE-T12).
+
+### B-287: the model refuses an explicit key that it could map, and some of its guards have no test
+
+- **Where:** `odin` `internal/graphmap` (the lines of a node: `lines.go`, `blockEnd`).
+- **Problem:** the model gives no wrong line, so a construct it cannot map exactly is an error. Two of those errors
+  are stricter than needed or lack a test.
+  - A quoted value that ends with `? #"` is refused as an explicit key (`?` at the start of a line). The error is
+    clear and the line is never wrong, but the pack is refused for nothing.
+  - No test holds the refusal of an explicit key inside a reviewer or a body node. Two internal guards (for example,
+    "cannot find the dash") are reachable (`? nodes` followed by `: - id: a`) and have no test.
+- **Fix:** read a scalar's end before it decides the key is explicit, and add the missing cases to the table of
+  refusals. Test first.
+- **Status:** proved (a probe in the re-review of task GE-T04).
+
+### B-288: not all of the checks the graph editor shares with a run have a same-words test, and some code is twice
+
+- **Where:** `odin` `internal/run/graphchecks.go` (`GraphChecks`, `checkNode`, `checkBody` in `internal/run/run.go`);
+  `internal/engine/init.go` (the check for a leaf recipe).
+- **Problem:** the verdict of the page must say the words of a run's refusal. `GraphChecks` moved the checks that
+  need no project out of `Prepare`, and the tests hold some of them with a same-words case. Not all of them:
+  `checkEarlierUI`, a node's own prompt, a body agent's prompt, the role of a reviewer or of a top-level node, a
+  private library that cannot be opened, and the other refusals of `checkPublish` have none. All are
+  single-sourced today, so the words cannot differ yet. Two more:
+  - the walk over the sessions of a graph is written in `GraphChecks` and in `checkNode`/`checkBody`; a new node kind
+    that works outside a repo and has sessions would need both changed;
+  - `internal/engine/init.go` has its own "no leaf recipe" check, with other words than `plan.Recipe.CanProvide`, which
+    the realm preview uses. Both agree for every pack `LoadPack` accepts.
+- **Fix:** add a same-words case for each check that has none (a table in the test of the package, named by the
+  check), make the walk one function that both call, and let `init.go` call `CanProvide`. Test first, each with a
+  refusal in the old words.
+- **Status:** reasoned (the reviews of task GE-T05; the final review kept them for the backlog).
+
+### B-289: gaps in the graph view schema's own tests
+
+- **Where:** `gungnir` `schema/graph-view.schema.json`, `schema/graph_view.go` (`Check`) and their tests.
+- **Problem:** three small gaps found in the review of task GE-T03, never closed.
+  - No test holds the schema's list of node kinds to the `NodeKind` constants of the graph schema, so a new kind
+    added to one can be left out of the other.
+  - `end_line >= line` of a node, and "nodes is empty when the contract refuses", are neither enforced by `Check` nor
+    tested.
+  - The verdict test edits its fixture with a string replacement that depends on the fixture's spacing.
+- **Fix:** a test that reads both lists and compares them, a rule in `Check` for the two documented facts with a
+  case each, and a fixture built in code. Test first.
+- **Status:** reasoned (the review of task GE-T03).
+
+### B-290: small gaps in the tests and the tool of the page's assets
+
+- **Where:** `ouroboric` `scripts/tokens-copy.sh` and `scripts/tests/tokens-copy.test.sh`; `odin`
+  `internal/graphserve/SOURCES.md` and the tests in `internal/graphserve/assets_test.go`.
+- **Problem:** four gaps found in the reviews of tasks GE-T06 and GE-T07, none a fault today.
+  - The test of `tokens-copy.sh` builds `bash -c` strings by interpolation, and does not assert the message for a
+    doubled token.
+  - The script writes the file in place, not through a temporary file and a rename: a stop in the middle leaves a
+    half-written file.
+  - The rows of `SOURCES.md` are found by substring, so if a row holds two hashes the last one wins.
+- **Fix:** pass the arguments to `bash -c` as arguments, assert the message, write through a temporary file in the same
+  folder and rename it, and match the rows of `SOURCES.md` by their whole first column. Do it when a file of the
+  two is next changed.
+- **Status:** reasoned (the reviews of tasks GE-T06 and GE-T07).
+
+### B-291: notes for slice 2 (change): packs with a change, and `|+` blocks
+
+- **Where:** `odin` `internal/graphserve/store.go` (`listPacks` loads each pack with `realm.Load`);
+  `internal/graphmap` (the end line of a node with a `|+` or `>+` block scalar); spec §9.
+- **Problem:** two facts slice 2 must meet, written down so that the slice's spec starts from them.
+  - The store lists a pack through `realm.Load`, as `ygg doctor` does, so a pack with a change that is not committed
+    is an entry with an error. When the page edits a file, each pack that was edited shows so until it is committed.
+  - Under a `|+` or `>+` block scalar, the blank lines after the text are part of the value and outside the node's
+    lines. A change that writes a node's lines must keep them.
+- **Fix:** none now. In the spec of slice 2, decide whether the store lists by the contract (`schema.LoadPack`)
+  instead of by `realm.Load`, with the machine part still saying a run would refuse the pack; and add a test of a
+  `|+` block that is edited and keeps its blank lines.
+- **Status:** reasoned (the reviews of tasks GE-T04 and GE-T09, and the plan of slice 2).
+
 ## Done
 
 ### B-207: a reviewer at its turn cap is logged as an invalid answer
