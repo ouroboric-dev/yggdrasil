@@ -2217,6 +2217,83 @@ and $0.04.
   cap is checked before each session, so the overshoot grows from about one session to about one for each slot.
 - **Status:** reasoned (the run's times; no run with `parallel` above 1 yet).
 
+Source of items B-256 to B-260: the build that followed the dry run of UI-Q08 (2026-12-08), three runs on the same
+approved design: `20261207-233144-8fdffa`, `20261208-070124-7f8dff` and `20261208-072415-eecfb4`. The first two each
+gave up their first API task and, with it, the eleven tasks that depend on it: the whole API leaf.
+
+### B-256: the spec and the plan are written without the realms' rules
+
+- **Where:** `voluspa` `software/graph.yaml` (the inputs of `spec` and `plan`: no realm) and `prompts/spec.md`,
+  `prompts/plan.md` (a few realm facts copied in by hand: the ports, `start.sh`, the forwarding); `helheim-go` and
+  `midgard-react` `templates/*/AGENTS.md` (the rules a leaf's agents follow); `gungnir` `schema/graph_types.go` (the
+  sources a node may read).
+- **Problem:** the spec said the API "checks that the bucket exists". The plan made of it, in the first API task,
+  "the bucket is provisioned by the runtime; the API creates nothing". The Go realm's rule, in the leaf's
+  `AGENTS.md`, says "At start the API makes the bucket `S3_BUCKET` when it is missing". The implementer followed the
+  realm and said a person must decide. The spec-compliance reviewer held the task's words for three attempts, and
+  the task was given up (run `20261208-070124-7f8dff`, $0.28). Neither author had seen the rule, and nothing
+  compares a plan with the rules of the realms its tasks are built in.
+- **Fix:** to decide in a change proposal. The spec's and the plan's authors read the rules of the realms they may
+  use, as an input that Odin fills from the realms (not copied into prompts), and the plan prompt says a task never
+  says otherwise and does not repeat them. The reviewer prompt says which wins when a task and the leaf's rules
+  disagree, and how it reports that.
+- **Status:** proved (the three texts, and the ledger of that run).
+
+### B-257: an unattended run gives up a whole leaf on one finding that a person had to decide
+
+- **Where:** `odin` `internal/engine/loop.go` and `stages.go` (`blocksTasks`, `blockTask`, `skipBlocked`); spec §7.3.
+- **Problem:** in unattended mode a loop that runs out of attempts blocks its task and every task that depends on
+  it, and the run goes on. The first task of a leaf is the base of the others, so one open finding there gives up
+  the leaf: twice in one day, 12 of 27 tasks, the first time on a fault of the factory's own image (B-259), the
+  second on two instructions that contradict each other (B-256). The run then builds the other leaf against
+  nothing and pays for its reviews. Only the operator who watches the ledger sees it in time.
+- **Fix:** to decide in the same proposal. Candidates: an unattended run stops, as the other modes do, when what it
+  gave up is more than a share of the plan, or is the first task of a leaf; the gate file names the decision. A
+  given-up task can be decided later (B-258), so that going on costs nothing that is lost.
+- **Status:** proved (both runs' ledgers; the third run, in key-points mode, stops at the same point for a
+  decision).
+
+### B-258: a task that was given up cannot be tried again in its run
+
+- **Where:** `odin` `internal/engine/stages.go` (`setTask`: a blocked task stays blocked; `blockTask` keeps the
+  work on `refs/ygg/<run>/blocked/<task>` and moves the position past the task); `internal/cli` (no command).
+- **Problem:** once the cause of a given-up task is repaired (an image, a rule, a decision), the run has no way to
+  take the task up again. A new run starts at the design and pays for it again, or needs a replay made by hand
+  (B-260). A resume also refuses a realm that changed, so a repaired realm ends the run in any case.
+- **Fix:** to decide in the same proposal: the operator decides a given-up task with the words of an escalation
+  gate (go on with the work as it is, or try again with a reason), the tasks blocked only because of it become to
+  do again, and a resume builds them. Open: what a resume does when the repair changed a realm.
+- **Status:** proved (the code; the three runs).
+
+### B-259: a known vulnerability in a realm's toolchain shows only on the first paid task
+
+- **Where:** `helheim-go` `devcontainer/Containerfile` (the pinned Go image) and its `deps` check; `odin`
+  `ygg doctor` and `ygg sandbox build`.
+- **Problem:** GO-2026-6859 is in the standard library of Go 1.26.10, the image the realm pinned. It was published
+  after the image was built. The `deps` check then refuses every Go task, and no product code can repair a
+  toolchain: the first API task was given up after three attempts and the leaf with it (run
+  `20261207-233144-8fdffa`). It happened before with 1.26.9 (GO-2026-6809). Nothing looks at the realm's own
+  toolchain before a run spends money. The fix was a new pin
+  ([helheim-go#17](https://github.com/ouroboric-dev/helheim-go/pull/17)), one day before the two weeks of RR-13.
+- **Fix:** `ygg doctor` (or `ygg sandbox build`) runs the realm's `deps` check on the realm's own template in the
+  built image, and warns before a run. A scheduled job in the realm's repository does the same on `main`, so the
+  pin is moved before a run meets it.
+- **Status:** proved (the scan of the given-up task's code: 1.26.10 reports it, 1.26.11 reports nothing).
+
+### B-260: a run's accepted answers are replayed by hand
+
+- **Where:** `gleipnir` `scripted/`; `odin` (no command); `ouroboric` `scripts/` (no script).
+- **Problem:** to build again on the design the founder approved, without paying for it again, the run's kept
+  outputs were turned into a script of the scripted agent by a program written that morning: every role scripted
+  up to the first task, a pause there, the config changed, a resume. It worked: the joined UI design was the same
+  file, byte for byte, in five minutes at no cost. Two things had to be found out: an answer may hold 262,144
+  bytes and the plan was larger, so it had to be a submitted document; and the UI gate stops again, for a design
+  that a person has approved already.
+- **Fix:** a command or a script, with a test: from a run and a node, a new run that takes the earlier run's
+  accepted outputs up to that node and starts the real roles there. It is the base of changing an approved
+  product in steps: the founder asked (2026-12-08) whether the factory suits that.
+- **Status:** proved (the replay of 2026-12-08, by hand).
+
 ## Done
 
 ### B-207: a reviewer at its turn cap is logged as an invalid answer
