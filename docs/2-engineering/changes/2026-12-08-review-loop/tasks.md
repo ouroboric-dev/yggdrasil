@@ -30,11 +30,12 @@ RL-T16a.
 RL-T04 also waits for GU-T09 of the [given-up tasks](../2026-12-08-given-up-tasks/tasks.md), which changes the
 same input.
 
-- [ ] **RL-T00 Fold the delta.** Layer `yggdrasil`. Size S. Depends on: the founder's acceptance.
+- [x] **RL-T00 Fold the delta.** Layer `yggdrasil`. Size S. Depends on: the founder's acceptance.
   - Accept: the v0 spec holds the delta (§3.4, §4.6, §7.1, §7.2, §7.3, §9.4, §9.5 and the decisions table), with
     the founder's answers to Q1 to Q8; the proposal, the delta and these tasks say `accepted`; B-262 to B-270 name
     this change and their tasks.
   - Test: the repository's pre-commit passes on the changed files (documents only).
+  - Done: [yggdrasil#188](https://github.com/ouroboric-dev/yggdrasil/pull/188).
 - [ ] **RL-T01 Every reviewer looks.** Layer `jormungandr`. Size S. Depends on: RL-T00.
   - Accept: in an attempt whose checks all pass, the loop asks every reviewer in order, also after one of them
     raised a blocking finding; the loop passes only when none is open after the last; the state records, for each
