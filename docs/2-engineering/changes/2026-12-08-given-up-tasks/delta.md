@@ -1,6 +1,6 @@
 ---
 title: Delta for a plan that agrees with its realms and a given-up task that can be taken up again
-status: proposed
+status: accepted
 date: 2026-12-08
 related: [proposal.md, tasks.md, ../../specs/2026-10-11-yggdrasil-v0-spec.md]
 style: spec
@@ -8,8 +8,8 @@ style: spec
 
 # Delta: v0 spec §4.2, §7.2, §7.3, §9.4 and §10.2
 
-Every requirement here follows the recommendation of its question in the proposal (Q1 to Q5). An answer that
-differs changes the part marked with that question.
+Every requirement here follows the recommendation of its question in the proposal (Q1 to Q5). The founder accepted
+every recommendation on 2026-12-08, and the v0 spec holds this delta since then (GU-T00).
 
 ## §4.2 The sources of input
 

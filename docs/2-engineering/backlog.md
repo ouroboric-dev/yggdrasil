@@ -2238,10 +2238,11 @@ for B-223.
   realm and said a person must decide. The spec-compliance reviewer held the task's words for three attempts, and
   the task was given up (run `20261208-070124-7f8dff`, $0.28). Neither author had seen the rule, and nothing
   compares a plan with the rules of the realms its tasks are built in.
-- **Fix:** to decide in a change proposal. The spec's and the plan's authors read the rules of the realms they may
-  use, as an input that Odin fills from the realms (not copied into prompts), and the plan prompt says a task never
-  says otherwise and does not repeat them. The reviewer prompt says which wins when a task and the leaf's rules
-  disagree, and how it reports that.
+- **Fix:** accepted 2026-12-08 ([change](changes/2026-12-08-given-up-tasks/proposal.md), tasks GU-T01 to
+  GU-T04b and GU-T09). The spec's and the plan's authors read the rules of the realms they may use, as an input
+  that Odin fills from the realms (`realm_rules`, not copied into prompts), and their prompts say a task never says
+  otherwise and does not repeat them. Where a task and the leaf's rules still disagree, the leaf's rules win: the
+  reviewer writes a note, not a finding, and a person's ruling reaches the reviewers.
 - **Status:** proved (the three texts, and the ledger of that run).
 
 ### B-257: an unattended run gives up a whole leaf on one finding that a person had to decide
@@ -2252,9 +2253,9 @@ for B-223.
   the leaf: twice in one day, 12 of 27 tasks, the first time on a fault of the factory's own image (B-259), the
   second on two instructions that contradict each other (B-256). The run then builds the other leaf against
   nothing and pays for its reviews. Only the operator who watches the ledger sees it in time.
-- **Fix:** to decide in the same proposal. Candidates: an unattended run stops, as the other modes do, when what it
-  gave up is more than a share of the plan, or is the first task of a leaf; the gate file names the decision. A
-  given-up task can be decided later (B-258), so that going on costs nothing that is lost.
+- **Fix:** accepted 2026-12-08 ([change](changes/2026-12-08-given-up-tasks/proposal.md), task GU-T05). An
+  unattended run stops at a loop that gave up when the config says `gates: { escalation: stop }`, and not by a
+  rule of its own. A given-up task can be taken up later (B-258), so that going on costs nothing that is lost.
 - **Status:** proved (both runs' ledgers; the third run, in key-points mode, stops at the same point for a
   decision).
 
@@ -2265,9 +2266,10 @@ for B-223.
 - **Problem:** once the cause of a given-up task is repaired (an image, a rule, a decision), the run has no way to
   take the task up again. A new run starts at the design and pays for it again, or needs a replay made by hand
   (B-260). A resume also refuses a realm that changed, so a repaired realm ends the run in any case.
-- **Fix:** to decide in the same proposal: the operator decides a given-up task with the words of an escalation
-  gate (go on with the work as it is, or try again with a reason), the tasks blocked only because of it become to
-  do again, and a resume builds them. Open: what a resume does when the repair changed a realm.
+- **Fix:** accepted 2026-12-08 ([change](changes/2026-12-08-given-up-tasks/proposal.md), tasks GU-T06 to
+  GU-T08). `ygg retry <run> <task> [--reason TEXT]` makes the task, and the tasks blocked only because of it, to do
+  again, and the run builds them from the leaf's `main`. A realm that changed is still refused: such a run needs a
+  new run, which B-260 makes cheap.
 - **Status:** proved (the code; the three runs).
 
 ### B-259: a known vulnerability in a realm's toolchain shows only on the first paid task

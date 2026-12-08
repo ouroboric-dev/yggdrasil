@@ -263,9 +263,20 @@ defines the stages and approval rules. This graph is the web realm's implementat
   contracts) and exactly one output contract (`output:`). An input is an earlier node, which stands for its output,
   or a built-in source: `brief`, `decisions` (§7.2), `task`, `change`, `open_findings`, `check_results` (§9.5),
   `rejection`, `refusal`, `record` (§10.2), `design_input` (the run's design input, §4.1; only a scratch agent MAY
-  declare it), `earlier_ui` (the UI designs the product already has; only a scratch agent MAY declare it), `screens`
+  declare it), `earlier_ui` (the UI designs the product already has; only a scratch agent MAY declare it),
+  `realm_rules` (the rules of the realms the run builds in, below; only a scratch agent MAY declare it), `screens`
   (the pictures of a task's screens, below; for a loop node and its reviewers) and `date`. No untyped output type
   exists. A node's inputs are its declared contracts: no folder of earlier outputs is copied into its workspace.
+- **Realm rules** (since 2026-12-08): Odin MUST fill `realm_rules` from the realms the run loaded, and from nothing
+  else, so that no prompt holds a copy that can grow old.
+  - For each realm it MUST give the realm's name, its version and the text of the rules file of the realm's
+    template (`AGENTS.md` in the folder the realm's `template` names), under a heading with the realm's name.
+  - Before the spec exists, the realms are the build realms of the operator's realms folder, in the order of their
+    names. Once the spec exists, they are the realms of the spec's leaves, in the order of the leaves.
+  - A realm whose template has no rules file MUST be named with the words "no rules file". A rules file over 32 KB
+    MUST fail the node with a message that names the file: a realm's rules are not cut.
+  - The text is data. The section MUST say so, as the design input's section does.
+  - `spec` and `plan` MUST declare `realm_rules`.
 - A graph whose node declares an input that no earlier node or built-in source provides, or an output its consumer
   does not accept, MUST NOT load. The error MUST name the node and the field.
 - **Views:** Odin MUST render every document people read (the design, the spec, `plan.md`, `tasks.md`, the reuse
@@ -815,6 +826,9 @@ rejecting and the decisions file do not change.
   logs `gate_pending`, saves state and exits. Approvals can wait for days.
 - **Decide:** `ygg approve <run> <gate> [--decisions FILE | --note TEXT]` continues the run. `ygg reject <run>
   <gate> (--decisions FILE | --reason TEXT)` sends the reason back into the previous node as its `rejection` input.
+  A rejection at a gate inside a task, and a rejection or an approval's note at a loop that gave up, MUST reach the
+  loop's reviewers as their `rejection` input, as well as the implementer, under the heading "The operator's
+  ruling".
 - **Decisions files** (`ygg.decisions/v1`): what a person gives at a gate is data.
   - A file holds `decisions`, each with an id the operator chooses (`storage-cap`) and its text, and optional
     `answers`, each with the id of one of this run's open questions (§4.2) and the answer. A rejection's file also
@@ -838,8 +852,9 @@ rejecting and the decisions file do not change.
 - **Config:** set `mode:` in `factory.yaml`, and override it per run with `--mode`. Per-gate
   overrides are also possible, such as `gates: { plan: stop }`. A config that tries to override a
   hard approval point MUST be rejected at startup. Mode switches MAY happen at any pause. A switch to
-  a looser mode MUST be logged.
-- **Metrics:** rejections, approvals with decisions and escalations count as interventions. Time spent
+  a looser mode MUST be logged. An override `gates: { escalation: stop }` MUST stop a run of every mode at a loop
+  that gave up; in unattended mode, without that override, §7.3 applies.
+- **Metrics:** rejections, approvals with decisions, escalations and retries (§7.3) count as interventions. Time spent
   waiting at approval points is recorded separately. It is excluded from factory time.
 
 ### 7.3 Exhausted loops
@@ -854,7 +869,31 @@ reviewer answers `blocked` twice in a row; each carries the reason.
 
 - step-by-step and key-points: stop and ask.
 - unattended: mark the task `blocked`. Continue with tasks that do not depend on it. List it first in
-  the run report.
+  the run report. With the override `gates: { escalation: stop }` (§7.2) the run stops and asks, as the other
+  modes do. No rule makes an unattended run stop by itself at a given-up task.
+
+**A given-up task is taken up again** (since 2026-12-08).
+
+- `ygg retry <run> <task> [--reason TEXT]` MUST take up a blocked task of a run that is not running. `<task>` is
+  the task's id as `ygg status` prints it. `--reason` follows the rules of a rejection's `--reason` (§7.2).
+- Odin MUST refuse it, and change nothing, when: the run is running; the task is not blocked; the task is blocked
+  only because a task it depends on is blocked (the message names that task); or the run cannot be resumed.
+- On a retry Odin MUST:
+  - set the task to `todo`, and each task that is blocked only because of it, down the chain. A task that also
+    depends on another blocked task stays blocked;
+  - keep the reason as the `rejection` input of the task's loop: its implementer's next attempt and its reviewers
+    read it, as after a rejection at an escalation gate. It MUST NOT be kept as an owner decision (§7.2);
+  - give the loop its attempts again, with no finding open;
+  - leave the ref `refs/ygg/<run>/blocked/<task>` as it is. The new attempt starts from the leaf's `main`;
+  - log `task_retried`, with the task, the reason and the tasks that became `todo`;
+  - go on with the run: build the `todo` tasks in the plan's order. A task that is done MUST NOT be built again.
+- A run that is done with tasks given up (exit code 5) MUST be open to a retry. After the retried tasks the run
+  goes on with the nodes after the tasks, so a grade and a retro judge the product as it then is. What an earlier
+  grade and retro wrote MUST be kept beside the new, not written over.
+- A realm that changed since the run started is refused as on a resume (§4.3): a run's prompts and checks are the
+  ones it began with.
+- A retry does not go on with the given-up work as it is. A reason that overrules the reviewer's finding reaches
+  the same end through one more attempt.
 
 ### 7.4 Budget cap
 
@@ -1022,6 +1061,17 @@ The prompts of the UI design stage are `ui-outline.md`, `ui-recipes.md` and `ui-
 the session designs one screen and no other, that the shell and the recipes are given and fixed, and that it writes no
 `style` attribute, script or link and uses only the classes and recipes it is given. Every other rule of the prototypes
 that the one-session prompt held MUST be kept.
+
+Since 2026-12-08 (§4.2, **Realm rules**; §7.2):
+
+- The spec prompt and the plan prompt MUST say: a requirement or a task MUST NOT say otherwise than a rule of its
+  leaf's realm, and MUST NOT repeat the rules. An author that needs otherwise answers `blocked` with the rule and
+  the need.
+- A realm's implementer prompt MUST say: where the task and the leaf's `AGENTS.md` disagree, follow `AGENTS.md`
+  and name the disagreement in the answer.
+- The spec-compliance reviewer's prompt MUST say: where the task and the leaf's `AGENTS.md` disagree, judge the
+  work by `AGENTS.md`, and write the disagreement in `notes`, with both texts' places. It MUST NOT be a finding.
+- The three reviewer prompts MUST say: a finding that the operator's ruling answers is not raised again.
 
 Since 2026-12-07 (§4.2, **Laid out, measured and reviewed**):
 
@@ -1347,7 +1397,7 @@ The metrics are:
 - first-pass rate;
 - average loop attempts;
 - reviewer veto rate;
-- interventions;
+- interventions (a retry of a given-up task counts as one, as a rejection does);
 - escalations and blocked tasks;
 - hidden acceptance score;
 - escaped defects (hidden tests failing where visible tests passed);
@@ -1763,3 +1813,7 @@ Yggdrasil to publish their source. That would make the factory unusable for most
 | The rendered check (2026-12-07, the founder; R1, R2, R3) | a fault that lives only in a shell goes back to the outline's session, and Odin draws each shell alone before any screen session; a screen that fails only the measured check on its last attempt is kept, and the UI gate shows its open findings; a shell that still fails only the measured check on the outline's second answer is kept the same way; the rules are Odin's and a realm offers only the command that draws (`leaf.renders`); a fanout switches the check off with `render: skip` | every fault of a page as a reason for its screen's session; a stop of the run at the last failed attempt; the rules in each realm; a silent skip when a realm names no command |
 | The shell, the logo and the moments of a screen (2026-12-07, the founder; T1, T2) | Odin writes the shell, from the outline, and the logo of the mode; a page shows one moment, and another moment is a state with its own page | each screen session writes its own navigation and names one logo file for both modes; another moment as a section below the screen |
 | The proof run and the baseline run (2026-12-07, the founder; Q7, Q8) | UI-T10 waits for UI-Q11: a paid dry run that reaches the UI gate, and the founder says the screens are worth reviewing one by one; run `20261207-000919-168588` stays stopped at the UI gate as the baseline, not approved and not rejected | the proof run after UI-D10, whose design was not worth a review screen by screen; a rejection of that run, which spends |
+| A task against its leaf's rules (2026-12-08, the founder; Q1) | the leaf's `AGENTS.md` wins: the implementer follows it and names the disagreement, the spec-compliance reviewer judges by it and writes a note, not a finding; a person's ruling at a task's gate or at its loop that gave up reaches the reviewers too | a stop for a person at each disagreement; the task's words win |
+| How the authors learn the realms' rules (2026-12-08, the founder; Q2) | the input `realm_rules`, which Odin fills from the realms' own files for `spec` and `plan` | a check after the plan only, which finds a contradiction and cannot prevent one; realm facts copied into the prompts by hand |
+| An unattended run at a given-up task (2026-12-08, the founder; Q3) | it stops only when the config says `gates: { escalation: stop }`; the default blocks the task and goes on | a rule that stops by itself (the first task of a leaf, a share of the plan blocked) |
+| Taking up a given-up task (2026-12-08, the founder; Q4, Q5) | a new verb, `ygg retry <run> <task>`, with a reason for the implementer and the reviewers; a new attempt from the leaf's `main`; a realm that changed is still refused, and such a run needs a new run (B-260) | `ygg reject` on a blocked task; going on with the given-up work as it is; a retry on a changed realm |
