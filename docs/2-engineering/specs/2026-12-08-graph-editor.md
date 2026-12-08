@@ -72,6 +72,13 @@ without `id`, `kind`, `nodes` and `reviewers`; `value` is the YAML value as JSON
 for what Gungnir sets when the file does not: `attempts` of a loop, `returns` of a node with `back_to`, `reruns`
 of a gate, `reviews` of a fanout whose body holds a review node.
 
+**A line is exact, or there is no view.** `line` is the line of the node's dash, and `end_line` is the last line
+of the node's last value. The blank lines and comments between two nodes belong to neither; where a block scalar
+keeps its last line breaks (`|+`, `>+`), those blank lines are part of the value, so a change keeps them. Slice
+2 writes the file at these lines, so the model never guesses: for a layout the contract accepts and the model
+does not map, it gives an error that names the file, the line and the construct, and no view. §5 lists these
+layouts.
+
 A **ref** has `from`, `to`, `kind` and `implied` (bool). `from` and `to` are node ids; a reviewer is named by its
 session key, `<loop>-<reviewer>`. `kind` is one of `back_to`, `reruns`, `reviews`, `from`, `deviation_from`,
 `over`, `input`. A value that names no node gives no ref: a built-in source in `input`, `over: tasks`, the `from`
@@ -125,12 +132,29 @@ All under `/g/<key>/`, where the key is 16 random bytes in hex, new for every se
 | `/g/<key>/api/store` | GET | `ygg.graph-store/v1` |
 | `/g/<key>/api/view?pack=<name>&realm=<name>` | GET | `ygg.graph-view/v1`. `pack` is a name of the store, or `@open` for the pack the command named by folder. `realm` is optional |
 
-- Every answer of the two `api` routes validates against its schema; a test checks it.
+- Every answer of the two `api` routes validates against its schema; a test checks it. The server checks it too
+  before it answers: a document that does not validate is `500` with `{"error": text}`.
 - The server reads the pack again for every `view`, so a file changed on disk shows on the next load.
+- `pack` and `realm` are names, never paths. The server only compares them with the names the store lists, and
+  takes the folder from the store's own entry. A name no entry has, a missing or repeated parameter, and `@open`
+  when the command named no folder are `404` with `{"error": text}`.
+- A pack opens by name with or without an `error` in the store. So a pack with a change that is not committed,
+  which the store lists with `realm.Load`'s refusal, shows its map with the machine part refused.
+- By name, an entry of `graphs.dir` that is a symbolic link is `422` with the store's words, and nothing behind
+  the link is read. The folder the command named (`@open`) may be a link: the operator chose it, and the machine
+  part says a run refuses it.
+- A view lists only what it needs: `@open` lists no packs, and the realms are listed only when `realm` is given.
+  `api/store` is `500` with `{"error": text}` when `graphs.dir` or `realms.dir` cannot be listed.
 - A pack that cannot be read at all (no such folder, no `pack.yaml`) is `404` with `{"error": text}`. A pack the
-  contract refuses is `200`: the refusal is in the verdict, and `text` holds the file.
+  contract refuses is `200`: the refusal is in the verdict, and `text` holds the file. A pack with no graph file
+  is `200` too: the refusal is the read error, `text` is empty and there are no nodes.
+- A pack that is there and gives no view is `422` with `{"error": text}`: a `pack.yaml` or a graph file that is
+  not a regular file of the pack, a file over the limit, or a layout the model does not map (§5). The page shows
+  the text.
 - The server listens on `127.0.0.1` only and answers only its own two host names, as `ygg review`. It sets
-  `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer` and `Cache-Control: no-store`.
+  `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `Cache-Control: no-store` and
+  `Cross-Origin-Resource-Policy: same-origin` on every answer. Every method but `GET` is `405` with `Allow: GET`,
+  `HEAD` and `OPTIONS` too, as `ygg review`.
 - The page's content security policy: `default-src 'none'`; `script-src`, `style-src`, `font-src` and `img-src`
   the `a/` route; `connect-src` the `api/` route; `base-uri 'none'`; `form-action 'none'`; `frame-ancestors
   'none'`.
@@ -143,7 +167,10 @@ Files in `page/`: `page.html`, `page.css`, `tokens.css`, `page.js`, `layout.js`,
 - **`layout.js`** holds the layout and nothing of the browser: `layout(view)` takes a `ygg.graph-view/v1`
   document and returns `{width, height, boxes, arrows}`. A box is `{id, kind, x, y, w, h, parent}`. An arrow is
   `{from, to, kind, implied, points}`. It is a plain script that sets `globalThis.YggLayout`, so a test runs it in
-  Node where Node is installed, as `uireview`'s tests do.
+  Node where Node is installed, as `uireview`'s tests do. Coordinates are whole numbers from the map's top left
+  corner. A top-level box has the `parent` `""`. A loop has three more boxes, `<loop>#implementer`,
+  `<loop>#checks` and `<loop>#reviewers`, of the kinds `implementer`, `checks` and `reviewers`; a reviewer's
+  `parent` is `<loop>#reviewers`. A box is 176 by 48 and a gate 28 by 28, so the page cuts a long id to fit.
 - **The map** (design §5.2) is drawn as SVG from that result. Top-level nodes go left to right in order. A node
   with `reviews` sits under the node it reviews. A `foreach` or `fanout` is a dashed frame around its body. A loop
   is a frame that holds, left to right, the implementer, the checks and the reviewers, with an arrow from the
@@ -206,7 +233,16 @@ Files in `page/`: `page.html`, `page.css`, `tokens.css`, `page.js`, `layout.js`,
 - The key is in the address. The command says to give it to nobody.
 - The server reads the folders `factory.yaml` names and the pack it was given. It writes nothing in slice 1.
 - Pack text is untrusted: a prompt path or a command may hold markup. §3.6 and the policy of §3.5 keep it text.
-- A `graph.yaml` over 1 MiB is refused before it is parsed; `realm.Load` bounds the rest of the pack.
+- A `graph.yaml` or a `pack.yaml` over 1 MiB is refused before it is parsed; `realm.Load` bounds the rest of the
+  pack. A run sets no limit of its own on `pack.yaml`, so a pack with one over 1 MiB runs and has no view.
+- The model reads `pack.yaml` and the graph file only when each is a regular file of the pack. A symbolic link, a
+  folder or a pipe in that place is an error, and nothing is read. A run refuses a pack that holds a link.
+- The model gives an error and no view (§3.2) for these layouts of a graph file, each of which the contract
+  accepts: a file that is not UTF-8, or that has a line break other than LF or CRLF; a list of nodes or of
+  reviewers in flow style, so a graph written as JSON; a list of nodes or of reviewers, or an entry of one, that
+  is an alias; a merge key or an explicit key (`?`) in the file's mapping, in a node or in a reviewer; and, as the
+  last value of a node or of a reviewer, a block scalar with an indentation indicator, an anchor or a tag, or a
+  quoted value with an anchor or a tag. The graph packs of Voluspa use none of them.
 
 ## 6. Testing approach
 
@@ -230,6 +266,14 @@ drawing itself is checked by hand (criterion 9).
 - **Decided 2026-12-08:** a preview realm is held to its leaf recipe, not to a node's check names. The contract
   allows no `checks` key on a node with `realm: leaf`, so that check could refuse nothing. A run refuses a realm
   with no leaf recipe when the plan expands, and the preview says the same before a run.
+- **Decided 2026-12-08:** a line of a view is exact, or there is no view. The model gives an error for a layout
+  it does not map (§5), not a line that may be wrong, because slice 2 writes the file at these lines. The cost is
+  that such a file has no map until its layout changes.
+- **Decided 2026-12-08:** a pack with a `pack.yaml` and no graph file gives a view with a refusal, not an error:
+  the pack is there, and the page says why it has no map.
+- **Decided 2026-12-08:** the layout keeps two arrows apart. No two arrows of one result have the same points,
+  and a reference from a node to itself gives no arrow. So an implied `reruns` and a `deviation_from` between
+  the same two nodes both show.
 
 ## 8. Spike: writing the file back
 
