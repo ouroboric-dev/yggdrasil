@@ -103,11 +103,11 @@ empty. `refusal` is the text of the check that refused, unchanged. `machine` is 
 
 1. `realm.Load(dir)`: the pack's limits, and in a git work tree its commit state.
 2. `run.GraphChecks`: for every agent, loop and reviewer, that its prompt file is in the pack (a node with
-   `realm: leaf` takes its prompt from the realm and is skipped here) and that `factory.yaml` defines its role; a
-   `grade` node's need of the `sandbox` section; `checkEarlierUI`; `checkPublish`; that the skills library holds
-   every skill the graph names.
-3. With a preview realm, `run.RealmChecks`: `CheckRealmPrompts` for that realm, and that the realm defines every
-   check a `realm: leaf` node names.
+   `realm: leaf` takes its prompt from the realm and is skipped here) and that `factory.yaml` defines its role;
+   that a node that does work names a repo; a `grade` node's need of the `sandbox` section; `checkEarlierUI`;
+   `checkPublish`; that the skills library holds every skill the graph names.
+3. With a preview realm, `run.RealmChecks`: `CheckRealmPrompts` for that realm, and that the realm offers a leaf
+   recipe when a node takes its realm from the leaf.
 
 `Prepare` MUST call the same functions, so the words are the same. These checks of `Prepare` are **not** in the
 verdict, because they need a project or a run: the project's repos and leaves, the graph pin, the design input,
@@ -223,7 +223,13 @@ drawing itself is checked by hand (criterion 9).
 - **Decided 2026-12-08:** the mark is the 48 px icon in a 72 px top bar. The simplified favicon mark switches by
   the system's mode alone, so it cannot follow a mode set by hand.
 - **Decided 2026-12-08:** the new contracts join `Contracts()`, as `ygg.decisions/v1` and `ygg.run-record/v1`
-  do, though no session returns them.
+  do, though no session returns them. So the session tool of Gleipnir lists them too: Odin's guard holds that
+  tool's table to `Contracts()`.
+- **Decided 2026-12-08:** the machine part holds every check of `Prepare` that needs no project. The first list
+  of §3.4 left out the node that names no repo, which `Prepare` refuses whatever the project; it is in now.
+- **Decided 2026-12-08:** a preview realm is held to its leaf recipe, not to a node's check names. The contract
+  allows no `checks` key on a node with `realm: leaf`, so that check could refuse nothing. A run refuses a realm
+  with no leaf recipe when the plan expands, and the preview says the same before a run.
 
 ## 8. Spike: writing the file back
 
@@ -234,12 +240,29 @@ changed, a list item added to a flow list, a reviewer added, a reviewer removed,
 1. A round trip through the YAML library's node tree.
 2. Edits made on the text, at the lines and columns the node tree gives.
 
-Its note names the way slice 2 uses, and this spec gains §9 from it.
+Result ([the note](../../5-research/2026-12-08-graph-write-back-spike.md)): on the real file both ways changed only
+the intended lines on all five edits (0 unintended lines) and wrote the same bytes. On nine hand-style variants of
+the file (blank lines, a flush-left list, a two-line flow list, trailing spaces, CRLF and others) way 1 changed
+1 to 508 lines the operator had not touched, with the encoder's indent at 2, and way 2 changed none.
+
+**Slice 2 uses way 2**, edits made on the text at the lines and columns the node tree gives. Design §7.4 and §3.3
+require that comments, blank lines, key order and quotes of untouched lines stay, and only way 2 meets that on
+hand-written files. Slice 2 checks every result before it writes: `ParseGraph` accepts it, its data is the old data
+plus the intended change, and the diff holds only the lines of the edit. When a check fails, or a block's start or
+end cannot be found, the tool writes nothing and says why.
+
+**Open decision, for a person:** when a node is moved or removed and a blank line sets a comment apart from it,
+what does the tool do? (a) The comment stays where it is: it may end up above another node, or describe a node
+that is gone. (b) The tool refuses the move or removal: the operator makes that edit by hand, a format rule of the
+tool's own. (c) The comment moves or goes with the node: a comment that heads a group may be carried off or
+deleted. The note measures (a) and (c) and does not choose.
 
 ## 9. Changing a graph
 
-Not written yet: it follows the spike of §8.
+Not written yet: it follows the note of §8.
 
 ## 10. Deviations from the design doc
 
-None.
+None found: way 2 keeps what design §7.4 lists on the files tried. Two limits, not proven deviations: the tool
+refuses an edit, and writes nothing, when it cannot find a block's start or end on the text (no shape that does
+this was measured), which sits beside design goal §3.1(2); and the open decision of §8 may end in a refusal (b).

@@ -158,12 +158,37 @@ Ref kinds are the seven of spec §3.2, as an enum in the schema. Both schemas se
 
 ---
 
+### Task GE-T03b: the session tool knows the two new contracts
+
+Added during execution. Odin's guard `TestTheSessionToolOfThePinnedGleipnirKnowsTheContractsOfThePinnedGungnir`
+holds the `CONTRACTS` table of Gleipnir's `sandbox/assets/ygg-submit.mjs` to `schema.Contracts()`, so Odin cannot
+move its pin of Gungnir to GE-T03 until a Gleipnir on `main` lists the two contracts.
+
+**Files (in `gleipnir`):** Modify `go.mod` and `go.sum` (the pin of `gungnir` moves to GE-T03's commit),
+`sandbox/assets/ygg-submit.mjs` (the `CONTRACTS` table), and what Gleipnir's own tests then ask for.
+
+**Acceptance criteria:**
+
+- [ ] The `CONTRACTS` table equals `schema.Contracts()` with each contract's schema file: it gains
+      `'ygg.graph-view/v1': 'graph-view.schema.json'` and `'ygg.graph-store/v1': 'graph-store.schema.json'`.
+- [ ] The tool treats the two as it treats `ygg.decisions/v1` and `ygg.run-record/v1`, which no session returns
+      either. No rule for them is written in the tool.
+- [ ] `go test ./... && go vet ./...` pass. No guard, policy or sandbox setting changes.
+
+**Named test:** `sandbox/submit_test.go`, the test that holds the table to Gungnir's contracts. **Layer:**
+`gleipnir`. **Size:** S. **Depends on:** GE-T03.
+
+- [ ] **Step 1:** move the pin. Run `go test ./sandbox/...`. Expected: FAIL for the two ids.
+- [ ] **Step 2:** add the two entries, in the order of `Contracts()`. Run the tests. Expected: PASS.
+
+---
+
 ### Task GE-T04: the model
 
 **Files (in `odin`):** Create `internal/graphmap/graphmap.go`, `internal/graphmap/graphmap_test.go`,
 `internal/graphmap/imports_test.go`, `internal/graphmap/testdata/all-kinds/` (`pack.yaml`, `graph.yaml`,
 `prompts/*.md`), `internal/graphmap/testdata/broken-yaml/`, `internal/graphmap/testdata/unknown-key/`. Modify
-`go.mod` (bump `gungnir`).
+`go.mod` (bump `gungnir`, and `gleipnir` to GE-T03b's commit).
 
 **Interfaces.** Consumes GE-T03's types. Produces:
 
@@ -200,9 +225,9 @@ const MaxGraph = 1 << 20
 - [ ] Every view `Build` gives validates against `ContractGraphView`.
 
 **Named test:** `internal/graphmap/graphmap_test.go`, `TestBuildEveryNode`. **Layer:** `odin`. **Size:** M.
-**Depends on:** GE-T03.
+**Depends on:** GE-T03, GE-T03b.
 
-- [ ] **Step 1:** bump `gungnir`, write the fixtures and the tests. Run `go test ./internal/graphmap`.
+- [ ] **Step 1:** bump `gungnir` and `gleipnir`, write the fixtures and the tests. Run `go test ./internal/graphmap`.
       Expected: FAIL, `Build` is not defined.
 - [ ] **Step 2:** implement `Build`. The contract part is `schema.LoadPack`, then `schema.ParseGraph`, then
       `Graph.CheckPrompts`, stopping at the first refusal. Lines, key order and values come from a second decode
@@ -225,19 +250,22 @@ const MaxGraph = 1 << 20
 func GraphChecks(cfg *schema.Factory, cfgPath string, pack *realm.Realm, g *schema.Graph) error
 
 // RealmChecks holds a graph to one realm, as a run holds it to the realms of its leaves: CheckRealmPrompts, and
-// that the realm defines every check a node with realm: leaf names.
+// that the realm offers a leaf recipe when a node takes its realm from the leaf.
 func RealmChecks(g *schema.Graph, rl *realm.Realm) error
 ```
 
-**Acceptance criteria:**
+**Acceptance criteria** (amended during execution, spec §7: the node that names no repo joined, and the leaf
+recipe took the place of a node's check names):
 
-- [ ] `TestGraphChecksSameWords`: for each of five packs broken in one way (a role `factory.yaml` lacks, a
+- [ ] `TestGraphChecksSameWords`: for each of seven packs broken in one way (a role `factory.yaml` lacks, a
       missing prompt file, a skill the library lacks, a publish whose source takes no `rejection`, a `grade`
-      node with a grader and no `sandbox` section), `GraphChecks` returns an error whose text equals the one
-      `Prepare` returns for a project on that pack.
+      node with a grader and no `sandbox` section, a reviewer of a loop in a `foreach` body with no prompt file,
+      a node that names no repo), `GraphChecks` returns an error whose text equals the one `Prepare` returns for
+      a project on that pack.
 - [ ] `TestGraphChecksLeafRealmPrompt`: a loop with `realm: leaf` and no prompt of its own passes `GraphChecks`.
-- [ ] `TestRealmChecksUndefinedCheck`: a `realm: leaf` merge node that names a check the realm lacks is refused
-      with the words `checkNode` uses.
+- [ ] `TestRealmChecksNoLeafRecipe`: a realm with no leaf recipe is refused for a graph with a `realm: leaf`
+      node, and passes for a graph with none. The rule is `plan.Recipe.CanProvide`, which `plan.Expand` calls
+      too; `TestExpandSaysWhichTaskTheRealmCannotProvideFor` holds `Expand`'s words.
 - [ ] `go test ./...` passes with no change to an existing test.
 
 **Named test:** `internal/run/graphchecks_test.go`, `TestGraphChecksSameWords`. **Layer:** `odin`. **Size:** M.
@@ -247,9 +275,9 @@ func RealmChecks(g *schema.Graph, rl *realm.Realm) error
       tests with the helpers the package's tests already use to make a project. Run
       `go test ./internal/run -run 'Test(GraphChecks|RealmChecks)'`. Expected: FAIL, not defined.
 - [ ] **Step 2:** move the part of `checkSession` that needs no agent (the prompt file, the role in
-      `factory.yaml`) into a function both call; the same for the list of skill names of `prepareSkills` and the
-      check of a node's check names. `checkEarlierUI` and `checkPublish` are called as they are. Write
-      `GraphChecks` and `RealmChecks` from those. Change no message.
+      `factory.yaml`) into a function both call; the same for the list of skill names of `prepareSkills`, the
+      decision of which node works in a repo, and the rule of a leaf recipe. `checkEarlierUI` and `checkPublish`
+      are called as they are. Write `GraphChecks` and `RealmChecks` from those. Change no message.
 - [ ] **Step 3:** run `go test ./... && go vet ./...`. Expected: PASS.
 
 ---

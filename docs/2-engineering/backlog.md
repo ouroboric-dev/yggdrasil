@@ -2027,7 +2027,23 @@ Source of items B-237 to B-240: the change
 - **Order:** after slice 1 (see) of the graph editor. It does not wait for slices 2 and 3.
 - **Status:** reasoned (the run of 2026-12-07; no probe).
 
-Source of items B-241, B-243 and B-244: the paid dry run of UI-Q08 (2026-12-08, run `20261207-233144-8fdffa`) of
+### B-243: a refusal of a node with two unknown keys does not say the same words twice
+
+- **Where:** `gungnir` `schema/contract.go` (`pointers`: the sentences of a validation are sorted, the words inside
+  one sentence are the validator's); `schema/graph.go` (`ParseGraph`).
+- **Problem:** the JSON Schema validator lists a node's unknown keys in the order of a Go map: `additional
+  properties 'colour', 'shape' not allowed` in one call and `'shape', 'colour'` in the next. A graph node is tried
+  against each kind's branch, and each branch draws its own order, so one refusal holds many such sentences. The
+  same `graph.yaml` gave 20 different refusals in 20 calls of `ParseGraph` in one process. One unknown key is
+  stable. So a refusal of `ygg run` is not the same text twice, a test cannot compare it whole, and the graph
+  editor's verdict, which shows the refusal unchanged, changes when the page asks again.
+- **Fix:** in `pointers`, sort the names inside an "additional properties" sentence before the sentences are
+  sorted (or build that sentence from the validator's own list of names, sorted). Test first: a node with two
+  unknown keys gives the same refusal in 50 calls.
+- **Status:** proved (a `grade` node with `colour: red` and `shape: round`: 20 refusals in 20 calls, task GE-T04
+  of the graph editor's plan).
+
+Source of items B-241, B-244 and B-253: the paid dry run of UI-Q08 (2026-12-08, run `20261207-233144-8fdffa`) of
 the change [the UI design laid out, measured and reviewed](changes/2026-12-07-ui-design-quality/proposal.md).
 
 ### B-241: doctor warns that a scripted role reads no images when its script says it does
@@ -2041,23 +2057,6 @@ the change [the UI design laid out, measured and reviewed](changes/2026-12-07-ui
 - **Fix:** for a scripted role, doctor reads the `images` of the script the role names, or says that it cannot tell
   when the script is not readable. Test first.
 - **Status:** proved (the doctor output and the run of 2026-12-08).
-
-### B-243: only the graph says how many sessions of a fanout run together
-
-- **Where:** `gungnir` `schema/graph.go` (`parallel` of a `fanout` node, 1 when unset); `voluspa`
-  `software/graph.yaml` (`ui-design`: `parallel: 1`, "until a run shows that more is safe"); `factory.yaml`, which
-  has no say.
-- **Problem:** the run of UI-Q08 drew 9 screens one after another. Their first answers took 18 minutes and the
-  paid part 59. Nothing in the run depended on the order: a screen's checks read the outline, the recipes and its
-  own answer. How many sessions a provider takes at once differs for each operator (a rate limit, a budget, a local
-  model server with one slot), and the graph's author cannot know it.
-- **Fix:** the founder's direction (2026-12-08): a setting, for graphs and users differ. A proposal to decide in a
-  change proposal, for it changes what the spec says of `factory.yaml`: the graph's `parallel` is the most its
-  structure allows; a role in `factory.yaml` sets the most its provider takes (`parallel`, beside `inactivity`);
-  Odin runs the lower of the two. Open: what applies when `factory.yaml` says nothing (the graph's number, or 1).
-  Two facts for the proposal: the render sandbox draws one page at a time, so the measured check stays serial; the
-  cap is checked before each session, so the overshoot grows from about one session to about one for each slot.
-- **Status:** reasoned (the run's times; no run with `parallel` above 1 yet).
 
 ### B-244: a link that stands alone is lower than the measured check asks
 
@@ -2174,6 +2173,23 @@ and $0.04.
   engine, to the UI gate; then the export, the measuring script on it, and the kept pictures counted. Run it
   before a paid run whenever the engine, an image or the rules changed.
 - **Status:** proved (the smoke of 2026-12-07 and what it missed).
+
+### B-253: only the graph says how many sessions of a fanout run together
+
+- **Where:** `gungnir` `schema/graph.go` (`parallel` of a `fanout` node, 1 when unset); `voluspa`
+  `software/graph.yaml` (`ui-design`: `parallel: 1`, "until a run shows that more is safe"); `factory.yaml`, which
+  has no say.
+- **Problem:** the run of UI-Q08 drew 9 screens one after another. Their first answers took 18 minutes and the
+  paid part 59. Nothing in the run depended on the order: a screen's checks read the outline, the recipes and its
+  own answer. How many sessions a provider takes at once differs for each operator (a rate limit, a budget, a local
+  model server with one slot), and the graph's author cannot know it.
+- **Fix:** the founder's direction (2026-12-08): a setting, for graphs and users differ. A proposal to decide in a
+  change proposal, for it changes what the spec says of `factory.yaml`: the graph's `parallel` is the most its
+  structure allows; a role in `factory.yaml` sets the most its provider takes (`parallel`, beside `inactivity`);
+  Odin runs the lower of the two. Open: what applies when `factory.yaml` says nothing (the graph's number, or 1).
+  Two facts for the proposal: the render sandbox draws one page at a time, so the measured check stays serial; the
+  cap is checked before each session, so the overshoot grows from about one session to about one for each slot.
+- **Status:** reasoned (the run's times; no run with `parallel` above 1 yet).
 
 ## Done
 
