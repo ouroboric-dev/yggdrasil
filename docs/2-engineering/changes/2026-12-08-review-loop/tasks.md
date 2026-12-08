@@ -93,7 +93,7 @@ same input.
     folder.
   - Test: the script's own test on the fake engine.
   - Done: [ouroboric#103](https://github.com/ouroboric-dev/ouroboric/pull/103) (the script and its test) and
-    [yggdrasil#NNN](https://github.com/ouroboric-dev/yggdrasil/pull/NNN) (the answer:
+    [yggdrasil#190](https://github.com/ouroboric-dev/yggdrasil/pull/190) (the answer:
     [probe-services.md](probe-services.md)). The session reaches both services.
 - [ ] **RL-T10 The Go implementer proves its data tests.** Layer `helheim-go`. Size S. Depends on: RL-T09.
   - Accept: the implementer prompt holds the case that RL-T09 found (the command that runs the tests behind the
@@ -106,7 +106,7 @@ same input.
     engine looks the service's name up in a loop for ten minutes; the cause, or what was ruled out, is a backlog
     item.
   - Test: the repository's pre-commit (documents only).
-  - Done: [yggdrasil#NNN](https://github.com/ouroboric-dev/yggdrasil/pull/NNN) (the note
+  - Done: [yggdrasil#190](https://github.com/ouroboric-dev/yggdrasil/pull/190) (the note
     [probe-resolver.md](probe-resolver.md) and backlog B-292), with the loop of
     [ouroboric#103](https://github.com/ouroboric-dev/ouroboric/pull/103). The cause is in the firewall's `dnsmasq`.
 - [ ] **RL-T12 The proof on the real engine.** Layer `ouroboric` (script). Size S. Depends on: RL-T04, RL-T06,
