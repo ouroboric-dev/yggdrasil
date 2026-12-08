@@ -8,7 +8,7 @@ style: spec
 
 # Delta: v0 spec §3.4, §4.6, §7.1, §7.2, §7.3, §9.4 and §9.5
 
-Every requirement here follows the recommendation of its question in the proposal (Q1 to Q7). An answer that
+Every requirement here follows the recommendation of its question in the proposal (Q1 to Q8). An answer that
 differs changes the part marked with that question. The delta of the
 [given-up tasks](../2026-12-08-given-up-tasks/delta.md) is taken as folded.
 
@@ -48,6 +48,19 @@ differs changes the part marked with that question. The delta of the
 - Any other such finding MUST be kept with the severity `minor`. Its `finding_raised` ledger event MUST carry the
   severity the reviewer gave, in its note.
 - A finding raised on a first look, and a finding that was open before, are not changed by this rule.
+
+**Added**, **a person overrules a finding** (Q8):
+
+- `ygg reject <run> <gate> --reason TEXT --overrule ID[,ID]` MUST close each named finding of the loop as
+  `overruled`, with the reason as its proof, before the loop goes on. It applies to a rejection at a gate inside a
+  task and at a loop that gave up. `--overrule` MUST NOT be taken without `--reason`.
+- Odin MUST refuse the command, and change nothing, when an id is not an open finding of that loop, or is a
+  finding of a check.
+- Each such finding MUST get a `finding_overruled` ledger event whose note says that a person overruled it. The
+  finding MUST NOT reach the implementer's `open_findings`.
+- A reviewer's repeat of the claim MUST NOT reopen it unless the report gives another location, as for a dispute
+  that held. The rule on a check that failed since does not apply: no check overruled it.
+- The run's report and `ygg status` MUST list the findings a person overruled, apart from those a check overruled.
 
 ## §3.4 Pointer moves, and §7.1 The approval points
 

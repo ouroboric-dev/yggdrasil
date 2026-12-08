@@ -21,16 +21,18 @@ RL-T00 ─┬─ RL-T01 ── RL-T02 ─┬─ RL-T05 ── RL-T06 ───�
         ├─ RL-T09 (probe) ── RL-T10 ───────────────────┼─ RL-T12 (free proof) ── RL-T13 (paid build)
         ├─ RL-T14a ── RL-T14b ── RL-T14c ── RL-T14d ───┤
         ├─ RL-T15a, RL-T15b ───────────────────────────┤
+        ├─ RL-T16a ── RL-T16b ─────────────────────────┤
         └─ RL-T11 (probe) ─────────────────────────────┘
 ```
 
-Can start at once after RL-T00: RL-T01, RL-T03, RL-T04, RL-T08, RL-T09, RL-T11, RL-T14a, RL-T15a and RL-T15b.
+Can start at once after RL-T00: RL-T01, RL-T03, RL-T04, RL-T08, RL-T09, RL-T11, RL-T14a, RL-T15a, RL-T15b and
+RL-T16a.
 RL-T04 also waits for GU-T09 of the [given-up tasks](../2026-12-08-given-up-tasks/tasks.md), which changes the
 same input.
 
 - [ ] **RL-T00 Fold the delta.** Layer `yggdrasil`. Size S. Depends on: the founder's acceptance.
   - Accept: the v0 spec holds the delta (§3.4, §4.6, §7.1, §7.2, §7.3, §9.4, §9.5 and the decisions table), with
-    the founder's answers to Q1 to Q7; the proposal, the delta and these tasks say `accepted`; B-262 to B-270 name
+    the founder's answers to Q1 to Q8; the proposal, the delta and these tasks say `accepted`; B-262 to B-270 name
     this change and their tasks.
   - Test: the repository's pre-commit passes on the changed files (documents only).
 - [ ] **RL-T01 Every reviewer looks.** Layer `jormungandr`. Size S. Depends on: RL-T00.
@@ -101,7 +103,7 @@ same input.
     item.
   - Test: the repository's pre-commit (documents only).
 - [ ] **RL-T12 The proof on the real engine.** Layer `ouroboric` (script). Size S. Depends on: RL-T04, RL-T06,
-  RL-T07, RL-T08, RL-T10, RL-T14d, RL-T15a and RL-T15b merged.
+  RL-T07, RL-T08, RL-T10, RL-T14d, RL-T15a, RL-T15b and RL-T16b merged.
   - Accept: a free scripted run on the real engine, on the "Example Studio" fixture: a task whose three reviewers
     each raise a finding in the first attempt passes in the second; a task that adds the operations of its
     contract text passes its contract gate by itself; a check whose service is stopped is run twice and the loop
@@ -138,3 +140,14 @@ same input.
   - Test: the realm's prompt test for that sentence.
 - [ ] **RL-T15b The web implementer and a task's texts.** Layer `midgard-react`. Size S. Depends on: RL-T00.
   - Accept and test: as RL-T15a, for the web realm.
+- [ ] **RL-T16a The book takes a person's overruling.** Layer `jormungandr`. Size S. Depends on: RL-T00.
+  - Accept: the book closes an open finding of a reviewer as `overruled` with a person's reason as proof; it
+    refuses a finding of a check and a finding that is not open; the reviewer's repeat of the claim at the same
+    location does not reopen it, and at another location does; the change says that a person overruled it.
+  - Test: the book's tests for those five cases.
+- [ ] **RL-T16b `ygg reject --overrule`.** Layer `odin`. Size M. Depends on: RL-T16a merged, and GU-T09 merged.
+  - Accept: the flag of the delta (§4.6), at a gate inside a task and at a loop that gave up; the two refusals,
+    each changing nothing; the `finding_overruled` ledger event with its note; the finding is not in the
+    implementer's `open_findings`; the run's report and `ygg status` list it apart from a check's overruling.
+  - Test: an engine test with a scripted loop: a reviewer holds one finding for three attempts, the rejection
+    overrules it, the reviewer repeats it and the loop passes; a CLI test for each refusal.

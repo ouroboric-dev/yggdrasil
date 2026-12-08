@@ -12,7 +12,7 @@ style: direction
 
 On 2026-12-08 the build of an approved design landed 10 of 27 tasks in 7 hours 20 minutes and then reached its cap
 of turns. It stopped for a person 17 times in those ten tasks. The product's code was not the reason for most of the
-stops: the loop that reviews a task was. This proposal recommends nine steps for the backlog items B-262 to B-270.
+stops: the loop that reviews a task was. This proposal recommends ten steps for the backlog items B-262 to B-270.
 They are in the order of what they save:
 
 1. **Every reviewer looks at every attempt that passes its checks.** Today the round ends at the first reviewer
@@ -28,8 +28,9 @@ They are in the order of what they save:
 7. **The gate file of a loop that gave up says what each reviewer has seen.**
 8. **A task's contract text wins over its words.** A task that contradicts itself is a note, not a finding.
 9. **The implementer can prove its tests on the database before the reviewers ask for them.**
+10. **A person's ruling can close the finding it answers.** Today only its reviewer can, and only as "fixed".
 
-Seven questions for the founder are at the end, each with a recommendation. Steps 2 and 4 change how strict the
+Eight questions for the founder are at the end, each with a recommendation. Steps 2 and 4 change how strict the
 factory is, so each is its own question. No hard approval point, cap or sandbox rule changes.
 
 ## Why
@@ -69,6 +70,11 @@ the implementer on a subscription and the reviewers billed) and from the code of
 - **A task contradicted itself.** Its contract text gave two routes two different lists of fields; its words said
   "the same body". The implementer made one body with every field. The spec reviewer held for three attempts that
   it matched neither, as a finding the implementer could not close (B-269).
+- **A ruling cannot close a finding.** The change of the same day brings a person's ruling to the reviewers
+  (GU-T09). The book still holds the finding open: a reviewer must name each of its open findings in its report,
+  may not lower one, and may close one only as "fixed", with a place in the code and a check that passed
+  (`jormungandr` `review.go`). A reviewer that agrees with the ruling has no true answer to give. In the run the
+  first task took seven implementer sessions and seven reviews over one such finding.
 - **The reviewers asked four times for tests on the real database** that the plan names. The implementer's prompt
   says "You do not need a database for these" and gives no way to run such a test, so it wrote tests on fakes, and
   the ones it then wrote unseen failed later: one did not compile, one failed at the merge gate (B-267).
@@ -179,6 +185,19 @@ the implementer on a subscription and the reviewers billed) and from the code of
 - In both cases the sentence "You do not need a database for these" goes: a task about data comes with a test
   behind the tag.
 
+### 10. A person's ruling can close the finding it answers
+
+- `ygg reject <run> <gate> --reason TEXT --overrule ID[,ID]` names the open findings of the loop that the reason
+  overrules. It works at a gate inside a task and at a loop that gave up.
+- Each named finding closes as `overruled`, the status that a dispute that holds gives today, with the reason as
+  its proof and a `finding_overruled` line in the ledger that says a person did it.
+- The rule for an overruled finding is the one that exists: the reviewer's repeat of the claim does not open it
+  again, unless the report gives another location (§4.6).
+- A finding of a check cannot be named: a check is not overruled by words. An id that is not an open finding of
+  that loop refuses the command, and nothing changes.
+- It counts in the metrics as a rejection does, and the run's report lists each finding a person overruled, with
+  both sides.
+
 ## What does not change
 
 - The bound of three attempts, the three reviewers, their order and their prompts' subjects.
@@ -223,8 +242,11 @@ The "wanted" numbers are guesses. The run settles them, and what it shows goes t
   The other way is one attempt only, which loses a ruling that must hold.
 - **Q7. Which wins when a task's contract text and its words disagree?** Recommended: the contract text, with a
   note. The other way is a stop for a person each time, as happened, at the price of three attempts.
+- **Q8. May a person's rejection overrule a reviewer's finding by its id?** Recommended: yes, for a reviewer's
+  finding and never for a check's. The other way leaves it to the reviewer to close the finding as "fixed" after
+  it read the ruling, which is not what happened to the code, and which a reviewer may not do.
 
 ## Size
 
-Twenty pull requests in eight repositories (`tasks.md`): fifteen small and five medium. Two of them are free
-probes. Nine tasks can start at once after the fold. One paid run at the end, with its own yes and cap.
+Twenty-two pull requests in eight repositories (`tasks.md`): sixteen small and six medium. Two of them are free
+probes. Ten tasks can start at once after the fold. One paid run at the end, with its own yes and cap.
