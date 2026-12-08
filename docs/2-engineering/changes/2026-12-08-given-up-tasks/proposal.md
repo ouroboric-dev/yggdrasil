@@ -1,6 +1,6 @@
 ---
 title: A plan agrees with its realms, and a given-up task is not the end of a run
-status: proposed
+status: accepted
 date: 2026-12-08
 related: [delta.md, tasks.md, ../../backlog.md, ../../specs/2026-10-11-yggdrasil-v0-spec.md, ../2026-12-07-ui-design-quality/tasks.md]
 style: direction
@@ -24,6 +24,9 @@ This proposal recommends three steps for the backlog items B-256, B-257 and B-25
 
 Five questions for the founder are at the end, each with a recommendation. Nothing here changes a guardrail: the
 refusal of a realm that changed under a run stays as it is (Q5).
+
+**The founder accepted every recommendation of Q1 to Q5 on 2026-12-08**, with the approval of the pull request
+that held this proposal. The delta is folded into the v0 spec (GU-T00).
 
 ## Why
 
@@ -123,6 +126,8 @@ the Go realm.
   command) are their own changes. B-260 is what serves a run whose realm had to be repaired.
 
 ## Questions for the founder
+
+The founder accepted the recommendation of each question on 2026-12-08.
 
 - **Q1. When a task and the leaf's rules disagree, which wins?** Recommended: the leaf's rules, reported as a
   note. The other way is to stop for a person each time, which is what happened, at the price of a task.
