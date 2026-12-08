@@ -107,7 +107,7 @@ Can start at once: UI-Q01, UI-Q02, UI-Q05 and UI-Q09. UI-Q10 also waits for the 
     the export's 26 pages, once its own fault was repaired
     ([ouroboric#100](https://github.com/ouroboric-dev/ouroboric/pull/100)). The founder looked at the export and
     approved the design as it is: "All the pages are looking great this time". The backlog holds what the run and
-    its retro showed (B-241, B-244 to B-253).
+    its retro showed (B-241, B-246 to B-255).
   - The founder's decision after it (2026-12-08): this run goes on from its UI gate to the build, with the approved
     design, before UI-Q10 and UI-Q11. The review stage is built after that build; UI-Q10 no longer waits for a view
     of UI-Q08.
