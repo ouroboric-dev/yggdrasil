@@ -2217,13 +2217,14 @@ and $0.04.
   cap is checked before each session, so the overshoot grows from about one session to about one for each slot.
 - **Status:** reasoned (the run's times; no run with `parallel` above 1 yet).
 
-Source of items B-256 to B-267: the build that followed the dry run of UI-Q08 (2026-12-08), three runs on the same
+Source of items B-256 to B-270: the build that followed the dry run of UI-Q08 (2026-12-08), three runs on the same
 approved design: `20261207-233144-8fdffa`, `20261208-070124-7f8dff` and `20261208-072415-eecfb4`. The first two each
 gave up their first API task and, with it, the eleven tasks that depend on it: the whole API leaf. The third, in
 key-points mode with an operator who decided each stop, landed six of 27 tasks in four and a half hours for about
 $6 billed (the reviews; the implementer ran on a subscription): 37 implementer sessions and 70 reviews, six
-escalations and four contract gates. B-262 to B-267 are what made it slow. Three reviewer sessions reached their
-cap of 20 turns and were asked again, which is more evidence for B-223.
+escalations and four contract gates. B-262 to B-267 are what made it slow, and B-268 to B-270 are from its next
+three tasks. Three reviewer sessions reached their cap of 20 turns and were asked again, which is more evidence
+for B-223.
 
 ### B-256: the spec and the plan are written without the realms' rules
 
@@ -2394,6 +2395,47 @@ cap of 20 turns and were asked again, which is more evidence for B-223.
   realm's rules say that a change to SQL or to the store comes with a test under the `integration` tag, compiled
   with `go vet -tags integration`, and the loop's `integration` check is the first to run it.
 - **Status:** proved (the ledger of that run: the four findings, and the two failures).
+
+### B-268: a check that fails for the sandbox's own reason costs the implementer an attempt
+
+- **Where:** `odin` `internal/engine/loop.go` (`Check`); `helheim-go` `pack.yaml` (`needs: [postgres, s3]`) and
+  `devcontainer/checks/` (the `integration` check); the services of a check's sandbox.
+- **Problem:** in the fifth attempt of T008 the `integration` check could not find its database: "lookup postgres
+  on 10.89.1.1:53 ... i/o timeout", in five tests. The five failures went to the implementer as blocking findings
+  to fix. It could not: "all five fail with `lookup postgres`". The sixth attempt was lost, the loop ran out and
+  stopped for a person. The check passed on the next run with no change to the code.
+- **Fix:** the check waits for the services it needs before it runs a test, and says with its own exit status
+  that a service did not answer. Odin runs such a check again and counts no attempt; when it fails the same way
+  twice the run stops with that as its reason, which no implementer can repair.
+- **Status:** proved (`logs/client-gallery-lite-t008-implement-5-integration.log` of run
+  `20261208-072415-eecfb4`, and the implementer's answer of attempt 6).
+
+### B-269: a task's contract text and its own words can disagree
+
+- **Where:** `voluspa` `software/prompts/plan.md` and `prompts/reuse-review.md`; `prompts/reviewer-spec.md`.
+- **Problem:** T009's contract text gave the photo items of one route `favourite` and no `size_bytes`, and those
+  of the next route `size_bytes` and no `favourite`. The task's text said the second route answers "the same body"
+  as the first. The implementer made one body with both fields. The spec reviewer held for three attempts that it
+  matched neither list, and wrote that the difference "needs to be resolved deliberately": a person's work, raised
+  as a finding against the implementer, who could not close it. Kin of B-256: there the plan disagreed with a
+  realm, here with itself.
+- **Fix:** to decide. The plan prompt: a body that two routes share is written once in the contract text and
+  referenced. The reuse review compares each task's text with its contract text. The spec reviewer reports a task
+  that contradicts itself as a question for a person and not as a finding, and the person's ruling reaches it
+  ([change proposal](changes/2026-12-08-given-up-tasks/proposal.md)).
+- **Status:** proved (the plan's task, and the gate file `gates/client-gallery-lite-t009-implement-3.md`).
+
+### B-270: an approval at an escalation skips the reviewers that had not looked
+
+- **Where:** `odin` `internal/engine/escalation.go` (`decideText`: "The work goes on as it is"); `jormungandr`
+  `loop.go`.
+- **Problem:** the reviewers look in sequence, so a loop that stops on the first reviewer's finding has never
+  shown the work to the others. When the operator approves, the work lands without them. T009 (the client's
+  password step, the limit of attempts, the authorisation) landed with no simplicity and no quality review; the
+  operator read the code to make up for it. The gate file does not say which reviewers have not looked.
+- **Fix:** the gate file names the reviewers that have not seen the last attempt. To decide: after an approval
+  those reviewers look once, with the ruling, and only then the work goes on.
+- **Status:** proved (the ledger of that run: three spec reviews of T009, no other).
 
 ## Done
 
