@@ -89,6 +89,8 @@ The order is the table's order, with these gates between runs:
 | `--implementer AGENT:MODEL` | the implementer; `AGENT` is `claude-code` or `opencode`, and an OpenCode `MODEL` is `openrouter/<model>` | `r2` |
 | `--baseline RUN_ID` | also prints `ygg metrics --compare RUN_ID <this run>`; the baseline may be in any earlier proof folder under `--folder` (exactly one must hold it, or the script refuses before it starts anything) | `r1b`, `r2`, `r3` |
 | `--continue RUN_ID` with `--approve GATE` (and `--note TEXT` or `--decisions FILE`), `--reject GATE` (with `--reason TEXT` or `--decisions FILE`) or `--resume` | continues a stopped or paused run (see "Continue a stopped run") | after any stop |
+| `--continue RUN_ID` with `--retry TASK` (and `--reason TEXT`) | takes up again a task that the run gave up (see "Take up a given-up task") | after exit 5 |
+| `--escalation-stop` | writes `gates: { escalation: stop }` into the config: the run stops at a loop that gave up and gives no task up there. `--continue` refuses it | none; for an unattended run that you watch |
 | `--reviewer-reasoning LEVEL` | the reasoning effort of the reviewer role: `low`, `medium` (the default), `high` or `off`; a `claude-code` reviewer ignores it. `--continue` refuses it | none; the default holds |
 | `--retro-agent AGENT`, `--retro-model MODEL` | the retrospective role, the agent that writes the run's retrospective; the defaults are `claude-code` and `opus`. `--continue` refuses them | none; the defaults hold |
 | `--build` | builds the sandbox images first | rehearsal, `r1` |
@@ -204,13 +206,17 @@ when the run has stopped, and use `ygg status --watch` meanwhile.
   owner's decisions").
 - If the spec gate stops in `key-points`, it is for a deviation from the design or a decision id the spec does not
   cite, and Odin names which. Read the gate file and rule on it.
-- An `escalation` gate stops in every mode (exit 3). Read it and rule on it.
+- An `escalation` gate stops the run (exit 3). Read it and rule on it. An unattended run does not stop at a task's
+  loop that gave up: see the last item.
 - In `key-points`, the plan, feature, merge and pointer gates pass by themselves, except the contract case below.
 - In `key-points`, a contract change stops the run at a `pointer-contract` gate. Read it, then approve with
   `--continue RUN --approve GATE --note "..."`. A note makes it an intervention, which is the point of the mode. To
   reject, use `--continue RUN --reject GATE --reason "..."` (see "Continue a stopped run").
 - In `unattended`, a gate that would stop for a deviation blocks the task and the run goes on. A disputed finding
-  blocks the task too.
+  blocks the task too, and so does a loop that gave up. The run then ends with exit 5.
+- An unattended run that was set up with `--escalation-stop` stops at a loop that gave up, as the other modes do.
+  Use the flag for an unattended run that you watch, and leave it out for a run that must never wait for you. The
+  operations guide says more: [A run gives up a task](README.md#a-run-gives-up-a-task).
 
 ## What stops a run
 
@@ -222,7 +228,7 @@ when the run has stopped, and use `ygg status --watch` meanwhile.
 | The wall clock (`--wall`) | exit 124 (the script's `timeout` interrupted the run) | see "After a wall clock stop" below; the script ran `ygg doctor` |
 | Ctrl-C, TERM, a closed terminal | exit 130, 143, 129 | the script stopped the run, ran `ygg doctor` and kept the report (`hangup.txt` for 129). Continue with `--continue RUN --resume` only if the run is unfinished |
 | A node failed | exit 1 | read `run.txt` and the status; this is a finding, not a retry. The script runs `ygg doctor` to stop what the run left |
-| Done with tasks given up | exit 5 | the run finished; the report lists the given-up tasks first |
+| Done with tasks given up | exit 5 | the run finished; the report lists the given-up tasks first. To take one up again, `--continue RUN --retry TASK --reason "..."` (see "Take up a given-up task") |
 
 ### Continue a stopped run
 
@@ -248,14 +254,15 @@ continue it:` and the `--resume` command. The forms are:
 scripts/ygg-proof-run.sh --continue RUN --approve GATE [--note "..." | --decisions FILE]
 scripts/ygg-proof-run.sh --continue RUN --reject GATE (--reason "..." | --decisions FILE)
 scripts/ygg-proof-run.sh --continue RUN --resume
+scripts/ygg-proof-run.sh --continue RUN --retry TASK [--reason "..."]
 ```
 
 Add `--clip` to copy the report, `--wall TIME` for another wall clock, and `--folder` and `--env` only if the first
 command used them. `--continue` refuses the setup flags (`--name`, `--mode`, the roles, `--reviewer-reasoning`, the
-caps, `--build`, `--tasks`, `--suites` and `--yggdrasil`): the run keeps its config and its mode. Add `--dry-run` to
-see what it would do. A note on `--approve` makes an intervention. A rejection takes `--reason` or `--decisions` and no `--note`; it
-advances the run at once, so it starts sessions as an approval does. A proof folder made before `--reviewer-reasoning`
-continues, and the plan shows "reasoning unset".
+caps, `--escalation-stop`, `--build`, `--tasks`, `--suites` and `--yggdrasil`): the run keeps its config and its
+mode. Add `--dry-run` to see what it would do. A note on `--approve` makes an intervention. A rejection takes
+`--reason` or `--decisions` and no `--note`; it advances the run at once, so it starts sessions as an approval does.
+A proof folder made before `--reviewer-reasoning` continues, and the plan shows "reasoning unset".
 
 Never edit `factory.yaml` while a process holds the run; a stop at `budget-cap` is the one time you edit it, before you
 approve.
@@ -276,13 +283,40 @@ not `--note`), then read the run, or continue it with
 scripts/ygg-engine.sh run --folder ~/ygg-it -- ygg reject RUN GATE --reason "..." --project PROJECT
 ```
 
-Never pass `--mode` to a raw `ygg approve`, `ygg reject` or `ygg resume` on a scored run: the run keeps the mode it began
-with. Never `cat` or `echo` the file or a variable. A run continued by raw commands is not graded by the script and has no new
-`report.txt`. Grade it yourself once it is done, and read it with the commands of "Reading the results":
+Never pass `--mode` to a raw `ygg approve`, `ygg reject`, `ygg resume` or `ygg retry` on a scored run: the run keeps
+the mode it began with. Never `cat` or `echo` the file or a variable. A run continued by raw commands is not graded by
+the script and has no new `report.txt`. Grade it yourself once it is done, and read it with the commands of "Reading
+the results":
 
 ```zsh
 ygg grade RUN --project PROJECT
 ```
+
+### Take up a given-up task
+
+A run that ended 5 is done, and some of its tasks were given up. After such a run the script's last line is the
+command that takes one up again, with `TASK` for you to fill:
+
+```zsh
+scripts/ygg-proof-run.sh --continue RUN --retry TASK --reason "..."
+```
+
+- `TASK` is the id of a given-up task. The run's last lines list them, and so do the `blocked:` lines of
+  `ygg status RUN --project PROJECT`. Name the task that was given up itself, not a task that only depends on it.
+- The script runs `ygg retry RUN TASK --reason "..." --project PROJECT`, in place of a resume, as it runs an
+  approval: the wall clock, the credentials in its own subshell, the filter, `run.txt` and the report.
+- The task, and each task blocked only because of it, is built again. No done task is built again. So the
+  retry starts sessions and costs money: raise a cap first if the run is near it (see "Caps").
+- `--reason` is one line for the task's implementer and reviewers: why the task is taken up again, and what to do
+  this time. You may leave it out, and then they get none. The script refuses a blank one.
+- The run grades itself again when the tasks are built, and its retrospective follows. The earlier grade and
+  retrospective are kept in `earlier/<n>/` of the run folder. Score the run after the last retry.
+- A retry is an intervention. `ygg metrics` counts it among the rejections, with the kind `retry`.
+- `ygg retry` refuses a task that is not blocked, a run that is running and a run whose realm changed since it
+  started. The script then ends with exit 2, and the run is as it was.
+
+What the command does to the run, and each refusal, is in
+[Take up a given-up task](README.md#take-up-a-given-up-task) of the operations guide.
 
 ### After a wall clock stop
 
@@ -338,7 +372,8 @@ a project with a total line.
 - Average loop attempts: the attempt each ended loop ended in, averaged.
 - Reviewer veto rate: the attempts in which a reviewer raised or reopened a `blocker` or `major` finding, out of the
   attempts in which a reviewer ran. A failing check is not a veto.
-- Interventions: rejections, approvals with a note, and escalations, each listed with where and what was said.
+- Interventions: rejections, approvals with a note, and escalations, each listed with where and what was said. A
+  retry of a given-up task is one of the rejections, with the kind `retry`.
 - Blocked tasks: the tasks the run recorded as blocked, each with why.
 - Hidden acceptance score: the reward and the tallies of `score.json`.
 - Escaped defects: the fail-to-pass scenarios that failed. With tasks given up, some failures are work that was never
