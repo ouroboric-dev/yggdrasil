@@ -86,23 +86,29 @@ same input.
     stop as today.
   - Test: the gate's tests for each of those cases, and an engine test on a scripted task of "Example Studio" that
     adds its two operations and passes, beside one that adds a third and stops.
-- [ ] **RL-T09 Does the implementer's session reach the services?** Layer `ouroboric` (a script). Size S.
+- [x] **RL-T09 Does the implementer's session reach the services?** Layer `ouroboric` (a script). Size S.
   Depends on: RL-T00.
   - Accept: a free scripted session on the real engine, in a leaf of the Go realm, tries the database's address
     and the store's from the implementer's session; the answer, with the transcript, is written into this change's
     folder.
   - Test: the script's own test on the fake engine.
+  - Done: [ouroboric#103](https://github.com/ouroboric-dev/ouroboric/pull/103) (the script and its test) and
+    [yggdrasil#190](https://github.com/ouroboric-dev/yggdrasil/pull/190) (the answer:
+    [probe-services.md](probe-services.md)). The session reaches both services.
 - [ ] **RL-T10 The Go implementer proves its data tests.** Layer `helheim-go`. Size S. Depends on: RL-T09.
   - Accept: the implementer prompt holds the case that RL-T09 found (the command that runs the tests behind the
     tag, or the command that compiles them), says that a task about data comes with such a test, and no longer
     says that no database is needed.
   - Test: the realm's prompt test for the sentences.
-- [ ] **RL-T11 Why the sandbox's resolver timed out.** Layer `yggdrasil` (a note in this change's folder). Size S.
+- [x] **RL-T11 Why the sandbox's resolver timed out.** Layer `yggdrasil` (a note in this change's folder). Size S.
   Depends on: RL-T00.
   - Accept: the log of the failed check and the sandbox's network settings are read; a free run on the real
     engine looks the service's name up in a loop for ten minutes; the cause, or what was ruled out, is a backlog
     item.
   - Test: the repository's pre-commit (documents only).
+  - Done: [yggdrasil#190](https://github.com/ouroboric-dev/yggdrasil/pull/190) (the note
+    [probe-resolver.md](probe-resolver.md) and backlog B-292), with the loop of
+    [ouroboric#103](https://github.com/ouroboric-dev/ouroboric/pull/103). The cause is in the firewall's `dnsmasq`.
 - [ ] **RL-T12 The proof on the real engine.** Layer `ouroboric` (script). Size S. Depends on: RL-T04, RL-T06,
   RL-T07, RL-T08, RL-T10, RL-T14d, RL-T15a, RL-T15b and RL-T16b merged.
   - Accept: a free scripted run on the real engine, on the "Example Studio" fixture: a task whose three reviewers

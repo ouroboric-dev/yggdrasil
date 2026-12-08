@@ -2410,6 +2410,7 @@ for B-223.
 - **Fix:** accepted 2026-12-08 ([review loop](changes/2026-12-08-review-loop/proposal.md), step 5, tasks RL-T14a to
   RL-T14d, and the probe RL-T11). A check says with a failure of the kind `service` that a service did not answer;
   Odin runs it once more, then the loop stops with `check-unavailable` and no attempt is used.
+  The probe found the cause of this lookup failure: B-292.
 - **Status:** proved (`logs/client-gallery-lite-t008-implement-5-integration.log` of run
   `20261208-072415-eecfb4`, and the implementer's answer of attempt 6).
 
@@ -2724,6 +2725,36 @@ down. Line numbers are not recorded: search by name.
   instead of by `realm.Load`, with the machine part still saying a run would refuse the pack; and add a test of a
   `|+` block that is edited and keeps its blank lines.
 - **Status:** reasoned (the reviews of tasks GE-T04 and GE-T09, and the plan of slice 2).
+
+Source of item B-292: the probe RL-T11 of the [review loop](changes/2026-12-08-review-loop/tasks.md), 2026-12-08, read
+at `gleipnir` `72e5d04`. The measurements are in
+[probe-resolver.md](changes/2026-12-08-review-loop/probe-resolver.md).
+
+### B-292: the firewall's `dnsmasq` gets its own question back, and a service's name is not answered for 40 seconds
+
+- **Where:** `gleipnir` `sandbox/assets/egress.sh` (`base`: the redirect of port 53 with its two `--uid-owner`
+  exceptions; `dns_conf`: `cache-size=0` and a `server=/<service>/<resolver>` line for each service).
+- **Problem:** `dnsmasq` forwards each question about a service to the engine's resolver from a random port. A
+  lookup of a program in the work container leaves a tracked flow "from its port to the resolver: redirected to
+  `dnsmasq`" for 30 to 120 seconds. When `dnsmasq`'s random port is the port of such a flow, its own question is
+  redirected back to it: the exception for its user is a NAT rule, and NAT rules are asked for a new flow only. The
+  question never reaches the resolver. For about 40 seconds `dnsmasq` then answers nobody who asks the same question
+  from a new port. Go's resolver asks from a new port at each try and fails after 10 seconds with `lookup postgres
+  on <resolver>:53: read udp ...: i/o timeout`; a program that uses the C library asks again from the same port and
+  is answered. It is the failure of B-268. In a sandbox that did nothing else, a loop of one lookup of `postgres`
+  and `s3` a second lost 110 of 1,200 lookups, the first after 17 seconds; the engine's resolver, asked directly,
+  answered 1,200 of 1,200. The same match the other way (a program's question on a flow of `dnsmasq`, which is not
+  redirected) would reach the engine's resolver past the list of names, as in B-216; that was reasoned, not seen.
+- **Fix:** it changes a guardrail, so it needs the founder's approval, through a
+  [change proposal](changes/README.md) if the spec's text of §6.2 changes. `dnsmasq` answers the services' names
+  itself: `egress.sh` already resolves each service at the start and at every refresh, so it writes those addresses
+  beside the allowed hosts' and drops the `server=` lines. `dnsmasq` then asks nobody. If forwarding must stay,
+  give it one fixed port for its questions (`query-port`), which no other program can then use. Test first:
+  gleipnir's integration test of the services looks a service's name up with Go's resolver once a second for two
+  minutes, and no lookup takes a second. Until then the kind `service` of B-268 covers the check, and the Go
+  implementer's prompt (RL-T10) says that such a failure in its own session is the sandbox's.
+- **Status:** proved (three free runs of `ouroboric/scripts/ygg-probe-services.sh` on the real engine; the sockets
+  and tracked flows of the firewall container; the steps inside `dnsmasq` are reasoned from the measurements).
 
 ## Done
 
