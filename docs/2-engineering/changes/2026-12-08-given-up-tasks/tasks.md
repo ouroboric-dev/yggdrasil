@@ -1,0 +1,80 @@
+---
+title: Tasks for a plan that agrees with its realms and a given-up task that can be taken up again
+status: proposed
+date: 2026-12-08
+related: [proposal.md, delta.md]
+style: spec
+---
+
+# Tasks: a plan that agrees with its realms, and a given-up task that can be taken up again
+
+No task starts before the founder accepts the proposal. Each task starts from its repository's `origin/main`,
+writes its named test first and sees it fail, and ends with one pull request opened with
+`ouroboric/scripts/pr-open.sh`. A repository bumps its `go.mod` only after its dependency merged. Test fixtures
+name only "Example Studio". Sizes: S is under 100 changed lines, M is 100 to 400. No task needs a paid run.
+
+```text
+GU-T00 ─┬─ GU-T01 ── GU-T02 ── GU-T03 ─┐
+        ├─ GU-T04a, GU-T04b ───────────┤
+        ├─ GU-T05 ── GU-T07 ───────────┼─ GU-T08 (free proof on the real engine)
+        └─ GU-T06 ─────────────────────┘
+```
+
+Can start at once after GU-T00: GU-T01, GU-T04a, GU-T04b, GU-T05 and GU-T06.
+
+- [ ] **GU-T00 Fold the delta.** Layer `yggdrasil`. Size S. Depends on: the founder's acceptance.
+  - Accept: the v0 spec holds the delta (§4.2, §7.2, §7.3, §9.4, §10.2 and the decisions table), with the
+    founder's answers to Q1 to Q5; the proposal, the delta and these tasks say `accepted`; B-256, B-257 and B-258
+    name this change.
+  - Test: the repository's pre-commit passes on the changed files (documents only).
+- [ ] **GU-T01 The source `realm_rules`.** Layer `gungnir`. Size S. Depends on: GU-T00.
+  - Accept: `realm_rules` is a built-in source of input; only a scratch agent may declare it; a graph in which
+    another node declares it is refused with a message that names the node.
+  - Test: the graph type check's tests, with a scratch agent that declares it (accepted) and a loop that declares
+    it (refused).
+- [ ] **GU-T02 Odin fills `realm_rules`.** Layer `odin`. Size M. Depends on: GU-T01 merged.
+  - Accept: a session that declares `realm_rules` gets, for each realm of the delta's rule (the realms folder
+    before the spec, the spec's leaves after it), the realm's name, version and rules file under one heading, and
+    the sentence that the text is data; a template with no rules file is named so; a rules file over 32 KB fails
+    the node with the file's name.
+  - Test: an engine test with two realms of "Example Studio" whose rules differ: the prompt of `spec` holds both,
+    the prompt of `plan` holds only the realm of the one leaf the scripted spec names; the two refusals.
+- [ ] **GU-T03 The graph and the prompts.** Layer `voluspa`. Size M. Depends on: GU-T02 merged.
+  - Accept: `spec` and `plan` declare `realm_rules`; their prompts hold the rule of the delta (never otherwise,
+    never repeated, `blocked` when the product needs otherwise); the spec-compliance reviewer's prompt holds the
+    rule of the disagreement (judge by `AGENTS.md`, a note, not a finding). The realm facts copied into the two
+    prompts by hand stay where the rules files do not hold them, and go where they do.
+  - Test: the graph's test that both nodes declare the source; the prompt tests for the three rules.
+- [ ] **GU-T04a The Go implementer's rule.** Layer `helheim-go`. Size S. Depends on: GU-T00.
+  - Accept: the implementer prompt says: where the task and `AGENTS.md` disagree, follow `AGENTS.md` and name the
+    disagreement in the answer.
+  - Test: the realm's prompt test for that sentence.
+- [ ] **GU-T04b The web implementer's rule.** Layer `midgard-react`. Size S. Depends on: GU-T00.
+  - Accept and test: as GU-T04a, for the web realm.
+- [ ] **GU-T05 `escalation: stop` in an unattended run.** Layer `odin`. Size S. Depends on: GU-T00.
+  - Accept: with `gates: { escalation: stop }` an unattended run stops at a loop that gave up, with the gate file
+    and the exit code of the other modes, and an approval or a rejection goes on as there; without the line the
+    task is blocked and the run goes on, as today.
+  - Test: an engine test with a scripted loop that runs out of attempts in a foreach, once with the override
+    (stopped, exit 3, then approved) and once without (blocked, the next task runs).
+- [ ] **GU-T06 `ygg retry`.** Layer `odin`. Size M. Depends on: GU-T00.
+  - Accept: the command of the delta: the task and the tasks blocked only because of it become `todo`; the
+    reason reaches the implementer and the reviewers as `rejection`; the loop has its attempts again; the run
+    builds the `todo` tasks in the plan's order and no done task again; `task_retried` is in the ledger and counts
+    as an intervention; the four refusals; a run that ended with exit code 5 can be retried, and its earlier grade
+    and retro are kept.
+  - Test: an engine test on a scripted plan of four tasks in two leaves (the first task of one leaf given up, its
+    two dependents blocked, the other leaf's task done): after the retry the three are built in order, the done
+    task has no new session, and the implementer's prompt holds the reason; a CLI test for each refusal.
+- [ ] **GU-T07 The operator's side.** Layer `yggdrasil` (the operations guide) and `ouroboric` (script). Size S.
+  Depends on: GU-T05 and GU-T06 merged.
+  - Accept: the operations guide says when to set `escalation: stop` (a paid run that a person watches), and how to
+    take up a given-up task; `ygg-proof-run.sh` takes a flag that writes the line and its `--continue` takes
+    `--retry TASK --reason TEXT`.
+  - Test: the proof-run script's test for the flag and for the continue form (dry run).
+- [ ] **GU-T08 The proof on the real engine.** Layer `ouroboric` (script). Size S. Depends on: GU-T03, GU-T04a,
+  GU-T04b and GU-T07 merged.
+  - Accept: a free scripted run on the real engine, on the "Example Studio" fixture: a task whose loop gives up
+    is given up, the run ends with exit code 5, `ygg retry` with a reason builds it and its dependents, and the run
+    ends with exit code 0. The transcript of the `spec` and `plan` sessions shows the two realms' rules.
+  - Test: the smoke script's own test on the fake engine.
