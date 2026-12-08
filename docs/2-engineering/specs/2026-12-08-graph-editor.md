@@ -132,8 +132,19 @@ All under `/g/<key>/`, where the key is 16 random bytes in hex, new for every se
 | `/g/<key>/api/store` | GET | `ygg.graph-store/v1` |
 | `/g/<key>/api/view?pack=<name>&realm=<name>` | GET | `ygg.graph-view/v1`. `pack` is a name of the store, or `@open` for the pack the command named by folder. `realm` is optional |
 
-- Every answer of the two `api` routes validates against its schema; a test checks it.
+- Every answer of the two `api` routes validates against its schema; a test checks it. The server checks it too
+  before it answers: a document that does not validate is `500` with `{"error": text}`.
 - The server reads the pack again for every `view`, so a file changed on disk shows on the next load.
+- `pack` and `realm` are names, never paths. The server only compares them with the names the store lists, and
+  takes the folder from the store's own entry. A name no entry has, a missing or repeated parameter, and `@open`
+  when the command named no folder are `404` with `{"error": text}`.
+- A pack opens by name with or without an `error` in the store. So a pack with a change that is not committed,
+  which the store lists with `realm.Load`'s refusal, shows its map with the machine part refused.
+- By name, an entry of `graphs.dir` that is a symbolic link is `422` with the store's words, and nothing behind
+  the link is read. The folder the command named (`@open`) may be a link: the operator chose it, and the machine
+  part says a run refuses it.
+- A view lists only what it needs: `@open` lists no packs, and the realms are listed only when `realm` is given.
+  `api/store` is `500` with `{"error": text}` when `graphs.dir` or `realms.dir` cannot be listed.
 - A pack that cannot be read at all (no such folder, no `pack.yaml`) is `404` with `{"error": text}`. A pack the
   contract refuses is `200`: the refusal is in the verdict, and `text` holds the file. A pack with no graph file
   is `200` too: the refusal is the read error, `text` is empty and there are no nodes.
@@ -141,7 +152,9 @@ All under `/g/<key>/`, where the key is 16 random bytes in hex, new for every se
   not a regular file of the pack, a file over the limit, or a layout the model does not map (§5). The page shows
   the text.
 - The server listens on `127.0.0.1` only and answers only its own two host names, as `ygg review`. It sets
-  `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer` and `Cache-Control: no-store`.
+  `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `Cache-Control: no-store` and
+  `Cross-Origin-Resource-Policy: same-origin` on every answer. Every method but `GET` is `405` with `Allow: GET`,
+  `HEAD` and `OPTIONS` too, as `ygg review`.
 - The page's content security policy: `default-src 'none'`; `script-src`, `style-src`, `font-src` and `img-src`
   the `a/` route; `connect-src` the `api/` route; `base-uri 'none'`; `form-action 'none'`; `frame-ancestors
   'none'`.
