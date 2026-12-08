@@ -1951,6 +1951,8 @@ Source of items B-237 to B-240: the change
 - **Fix:** give a session that is asked again the pictures of its last answer, or let it draw its page in its
   sandbox, and require a `designer` model that reads images. It changes behavior the spec states, so it goes through
   a change proposal. Decide after the runs of UI-Q08 and UI-Q11 show what words alone do.
+  The run of UI-Q08 (2026-12-08): words alone repaired all 4 screens that the measured check sent back, 3 with one
+  more session and 1 with two.
 - **Status:** reasoned (the founder's decision of 2026-12-07: words, not pictures, in that change).
 
 ### B-239: the check tool of a screen session cannot read the outline and the recipes
@@ -1965,6 +1967,7 @@ Source of items B-237 to B-240: the change
   of a node whose output is `ygg.ui-screen/v1`, in a folder that `inputFiles` does not empty; the tool reads them,
   each a regular file of at most 4 MiB, and applies the same rules, with parity fixtures. Test first. Decide after
   the run of UI-Q08 shows how often these refusals happen.
+  The run of UI-Q08 (2026-12-08) had none of them in 9 screens and 15 sessions.
 - **Status:** reasoned ([gleipnir#49](https://github.com/ouroboric-dev/gleipnir/pull/49) closed the rules that need
   only the design input, and lists these as the ones left).
 
@@ -2023,6 +2026,52 @@ Source of items B-237 to B-240: the change
   decision this item does not take.
 - **Order:** after slice 1 (see) of the graph editor. It does not wait for slices 2 and 3.
 - **Status:** reasoned (the run of 2026-12-07; no probe).
+
+Source of items B-241, B-243 and B-244: the paid dry run of UI-Q08 (2026-12-08, run `20261207-233144-8fdffa`) of
+the change [the UI design laid out, measured and reviewed](changes/2026-12-07-ui-design-quality/proposal.md).
+
+### B-241: doctor warns that a scripted role reads no images when its script says it does
+
+- **Where:** `odin` `internal/cli/doctor.go` (the warning of a role that declares the input screens);
+  `internal/engine/screens.go` (`ReadsImages`, what doctor asks, and `readsImages`, what a run asks).
+- **Problem:** a run asks the adapter itself, and a scripted adapter whose script says `images: true` reads images.
+  Doctor asks `ReadsImages`, which reads `factory.yaml` only and answers no for every scripted role. So doctor warns
+  that "a run with a user interface is refused" for a config that the run accepts. On 2026-12-08 the dry run's
+  config had that warning, and the run was not refused.
+- **Fix:** for a scripted role, doctor reads the `images` of the script the role names, or says that it cannot tell
+  when the script is not readable. Test first.
+- **Status:** proved (the doctor output and the run of 2026-12-08).
+
+### B-243: only the graph says how many sessions of a fanout run together
+
+- **Where:** `gungnir` `schema/graph.go` (`parallel` of a `fanout` node, 1 when unset); `voluspa`
+  `software/graph.yaml` (`ui-design`: `parallel: 1`, "until a run shows that more is safe"); `factory.yaml`, which
+  has no say.
+- **Problem:** the run of UI-Q08 drew 9 screens one after another. Their first answers took 18 minutes and the
+  paid part 59. Nothing in the run depended on the order: a screen's checks read the outline, the recipes and its
+  own answer. How many sessions a provider takes at once differs for each operator (a rate limit, a budget, a local
+  model server with one slot), and the graph's author cannot know it.
+- **Fix:** the founder's direction (2026-12-08): a setting, for graphs and users differ. A proposal to decide in a
+  change proposal, for it changes what the spec says of `factory.yaml`: the graph's `parallel` is the most its
+  structure allows; a role in `factory.yaml` sets the most its provider takes (`parallel`, beside `inactivity`);
+  Odin runs the lower of the two. Open: what applies when `factory.yaml` says nothing (the graph's number, or 1).
+  Two facts for the proposal: the render sandbox draws one page at a time, so the measured check stays serial; the
+  cap is checked before each session, so the overshoot grows from about one session to about one for each slot.
+- **Status:** reasoned (the run's times; no run with `parallel` above 1 yet).
+
+### B-244: a link that stands alone is lower than the measured check asks
+
+- **Where:** `asgard` `scripts/brand/recipes.css` (`.ds-link`: it sets no height); `odin`
+  `internal/uimeasure/rules.js` (`low-link`: a link that stands alone, not in a line of text, under 24 pixels);
+  `voluspa` `software/prompts/ui-screen.md`.
+- **Problem:** a `ds-link` alone in a `ds-row` or a `ds-stack` is as high as its line of text, 21 pixels with the
+  reference stylesheet. In the run of UI-Q08, 3 of the 4 screens that were asked again had this fault in their first
+  answer (`forgot`, `reset`, `gallery`), and `gallery` still had it in its second. Each was one more session: 2.5 to
+  10 minutes and about $0.12. The session cannot see the height; it finds a fix by trial.
+- **Fix:** the recipe gives a link that stands alone the height the rule asks (a `ds-link` that is a child of a
+  `ds-row` or a `ds-stack`), so the fault cannot be written. A sentence in the prompt is the weaker fix. It changes
+  the brand reference, so every design input is made again after it.
+- **Status:** proved (the manifests of the run's kept pictures).
 
 ## Done
 
