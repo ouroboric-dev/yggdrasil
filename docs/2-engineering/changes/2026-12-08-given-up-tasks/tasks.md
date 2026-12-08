@@ -86,12 +86,16 @@ Can start at once after GU-T00: GU-T01, GU-T04a, GU-T04b, GU-T05, GU-T06 and GU-
   - Done: [odin#103](https://github.com/ouroboric-dev/odin/pull/103): `ygg retry`. It also needed
     [gungnir#56](https://github.com/ouroboric-dev/gungnir/pull/56), the ledger event `task_retried`. A retry is
     counted among the rejections, with the kind `retry`, because the run record's schema takes no new counter.
-- [ ] **GU-T07 The operator's side.** Layer `yggdrasil` (the operations guide) and `ouroboric` (script). Size S.
+- [x] **GU-T07 The operator's side.** Layer `yggdrasil` (the operations guide) and `ouroboric` (script). Size S.
   Depends on: GU-T05 and GU-T06 merged.
   - Accept: the operations guide says when to set `escalation: stop` (a paid run that a person watches), and how to
     take up a given-up task; `ygg-proof-run.sh` takes a flag that writes the line and its `--continue` takes
     `--retry TASK --reason TEXT`.
   - Test: the proof-run script's test for the flag and for the continue form (dry run).
+  - Done: [yggdrasil#189](https://github.com/ouroboric-dev/yggdrasil/pull/189), the operations guide, and
+    [ouroboric#102](https://github.com/ouroboric-dev/ouroboric/pull/102), the script: the flag is
+    `--escalation-stop`. `--retry` may have no `--reason`, as `ygg retry` allows, and after exit code 5 the
+    script's last line is the `--retry` command.
 - [ ] **GU-T08 The proof on the real engine.** Layer `ouroboric` (script). Size S. Depends on: GU-T03, GU-T04a,
   GU-T04b, GU-T07 and GU-T09 merged.
   - Accept: a free scripted run on the real engine, on the "Example Studio" fixture: a task whose loop gives up
