@@ -36,19 +36,23 @@ Can start at once after GU-T00: GU-T01, GU-T04a, GU-T04b, GU-T05, GU-T06 and GU-
     it (refused).
   - Done: [gungnir#55](https://github.com/ouroboric-dev/gungnir/pull/55): gungnir refuses the source on a loop, a reviewer and an agent
     that is not a scratch agent, when the graph loads.
-- [ ] **GU-T02 Odin fills `realm_rules`.** Layer `odin`. Size M. Depends on: GU-T01 merged.
+- [x] **GU-T02 Odin fills `realm_rules`.** Layer `odin`. Size M. Depends on: GU-T01 merged.
   - Accept: a session that declares `realm_rules` gets, for each realm of the delta's rule (the realms folder
     before the spec, the spec's leaves after it), the realm's name, version and rules file under one heading, and
     the sentence that the text is data; a template with no rules file is named so; a rules file over 32 KB fails
     the node with the file's name.
   - Test: an engine test with two realms of "Example Studio" whose rules differ: the prompt of `spec` holds both,
     the prompt of `plan` holds only the realm of the one leaf the scripted spec names; the two refusals.
-- [ ] **GU-T03 The graph and the prompts.** Layer `voluspa`. Size M. Depends on: GU-T02 merged.
+  - Done: [odin#104](https://github.com/ouroboric-dev/odin/pull/104): one section, with a heading for each realm
+    and its rules file whole. The run keeps each file's hash, and a file that changes in a run fails the node.
+- [x] **GU-T03 The graph and the prompts.** Layer `voluspa`. Size M. Depends on: GU-T02 merged.
   - Accept: `spec` and `plan` declare `realm_rules`; their prompts hold the rule of the delta (never otherwise,
     never repeated, `blocked` when the product needs otherwise); the spec-compliance reviewer's prompt holds the
     rule of the disagreement (judge by `AGENTS.md`, a note, not a finding). The realm facts copied into the two
     prompts by hand stay where the rules files do not hold them, and go where they do.
   - Test: the graph's test that both nodes declare the source; the prompt tests for the three rules.
+  - Done: [voluspa#22](https://github.com/ouroboric-dev/voluspa/pull/22): the facts that a rules file holds
+    left the two prompts (the web leaf's port and forwarding, the API's variables, the photo rule).
 - [x] **GU-T04a The Go implementer's rule.** Layer `helheim-go`. Size S. Depends on: GU-T00.
   - Accept: the implementer prompt says: where the task and `AGENTS.md` disagree, follow `AGENTS.md` and name the
     disagreement in the answer.
@@ -96,9 +100,16 @@ Can start at once after GU-T00: GU-T01, GU-T04a, GU-T04b, GU-T05, GU-T06 and GU-
     [ouroboric#102](https://github.com/ouroboric-dev/ouroboric/pull/102), the script: the flag is
     `--escalation-stop`. `--retry` may have no `--reason`, as `ygg retry` allows, and after exit code 5 the
     script's last line is the `--retry` command.
-- [ ] **GU-T08 The proof on the real engine.** Layer `ouroboric` (script). Size S. Depends on: GU-T03, GU-T04a,
+- [x] **GU-T08 The proof on the real engine.** Layer `ouroboric` (script). Size S. Depends on: GU-T03, GU-T04a,
   GU-T04b, GU-T07 and GU-T09 merged.
   - Accept: a free scripted run on the real engine, on the "Example Studio" fixture: a task whose loop gives up
     is given up, the run ends with exit code 5, `ygg retry` with a reason builds it and its dependents, and the run
     ends with exit code 0. The transcript of the `spec` and `plan` sessions shows the two realms' rules.
   - Test: the smoke script's own test on the fake engine.
+  - Done: [ouroboric#105](https://github.com/ouroboric-dev/ouroboric/pull/105), `ygg-smoke-giveup.sh`. Run
+    `20261208-220814-0bb24a`, with a `ygg` built from each component's `main`: the task whose implementer wrote
+    a test and no code three times was given up with the web task that depends on it (exit code 5); the `spec`
+    and `plan` sessions were given both realms' rules files; `ygg retry` with a reason built both tasks (exit
+    code 0), and the implementer's fourth session read the reason. The retrospective ran a second time after
+    the retry. The given-up task adds no route, because a fresh project's first contract change stops at its
+    contract gate (B-177). The proof found B-293 (an outline with no flow) and B-294 (two older smokes).
