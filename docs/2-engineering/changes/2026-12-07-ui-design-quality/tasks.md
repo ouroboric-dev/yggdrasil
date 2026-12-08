@@ -97,10 +97,20 @@ Can start at once: UI-Q01, UI-Q02, UI-Q05 and UI-Q09. UI-Q10 also waits for the 
     below; both within the prompt limit; the test that the prompt's vocabulary is Gungnir's still passes.
   - Test: `internal/engine/fanout_render_test.go`, `TestAScreenThatTouchesTheWindowIsAskedAgain`; the template's
     fidelity check; `prompts_test.go`.
-- [ ] **UI-Q08 Paid dry run: layout, shell and measured checks, no review.** Depends on: UI-Q07; the founder's yes
+- [x] **UI-Q08 Paid dry run: layout, shell and measured checks, no review.** Depends on: UI-Q07; the founder's yes
   and cap.
   - Accept: the run reaches the UI gate; the script of UI-Q01 is run on its export; the founder looks at the
     export.
+  - Done: run `20261207-233144-8fdffa` on 2026-12-08, with the founder's yes and a cap of $3.00. It reached the UI
+    gate for $2.17 in 59 minutes: the two shells and all 9 screens passed the measured check, 5 screens on their
+    first answer and 4 after being asked again, none kept with open findings. The script of UI-Q01 found nothing in
+    the export's 26 pages, once its own fault was repaired
+    ([ouroboric#100](https://github.com/ouroboric-dev/ouroboric/pull/100)). The founder looked at the export and
+    approved the design as it is: "All the pages are looking great this time". The backlog holds what the run and
+    its retro showed (B-241, B-244 to B-253).
+  - The founder's decision after it (2026-12-08): this run goes on from its UI gate to the build, with the approved
+    design, before UI-Q10 and UI-Q11. The review stage is built after that build; UI-Q10 no longer waits for a view
+    of UI-Q08.
 - [x] **UI-Q09 The review contract.** Layer `gungnir`. Size M. Depends on: UI-Q00.
   - Accept: `ygg.ui-review/v1` has a type, a JSON Schema and a `Check` (a hold has a finding, a pass has none, at
     most 6 findings, known widths and mode); the fanout takes `reviews` and a review node in its body; the role
