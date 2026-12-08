@@ -138,5 +138,5 @@ the Go realm.
 
 ## Size
 
-Ten tasks in six repositories (`tasks.md`): five small and five medium. Six can start at once after the fold.
+Eleven tasks in six repositories (`tasks.md`): seven small and four medium. Six can start at once after the fold.
 No paid run is needed: every task proves itself with scripted sessions.
