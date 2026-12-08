@@ -2217,7 +2217,7 @@ and $0.04.
   cap is checked before each session, so the overshoot grows from about one session to about one for each slot.
 - **Status:** reasoned (the run's times; no run with `parallel` above 1 yet).
 
-Source of items B-256 to B-260: the build that followed the dry run of UI-Q08 (2026-12-08), three runs on the same
+Source of items B-256 to B-261: the build that followed the dry run of UI-Q08 (2026-12-08), three runs on the same
 approved design: `20261207-233144-8fdffa`, `20261208-070124-7f8dff` and `20261208-072415-eecfb4`. The first two each
 gave up their first API task and, with it, the eleven tasks that depend on it: the whole API leaf.
 
@@ -2293,6 +2293,20 @@ gave up their first API task and, with it, the eleven tasks that depend on it: t
   accepted outputs up to that node and starts the real roles there. It is the base of changing an approved
   product in steps: the founder asked (2026-12-08) whether the factory suits that.
 - **Status:** proved (the replay of 2026-12-08, by hand).
+
+### B-261: the refusal of a pointer move names a log the implementer cannot read
+
+- **Where:** `odin` `internal/engine/engine.go` (`check %s failed: %v (output: %s)`, a path of the run's `logs/`
+  on the host); the `refusal` input of the implementer.
+- **Problem:** the acceptance check of the first API task failed: the product's start waited 60 seconds for the
+  API, whose last line was "checking the bucket ygg-store: status 404" (the consequence of B-256). The task went
+  back to its loop with the refusal "check accept failed: exit status 1", followed by the path of the log on the
+  host. The implementer's sandbox does not hold that path. Its answer: "I made no code changes this attempt, because I
+  couldn't read the acceptance log the refusal points to." The attempt and the reviews after it were paid for
+  nothing (run `20261208-072415-eecfb4`).
+- **Fix:** the refusal carries the end of the check's output (the last lines, cut to a size, as data), as a loop's
+  check results do, and not only the path.
+- **Status:** proved (the ledger and the log of that run).
 
 ## Done
 
