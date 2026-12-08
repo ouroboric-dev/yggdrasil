@@ -1,6 +1,6 @@
 ---
 title: Tasks for a task's review loop that ends by itself
-status: proposed
+status: accepted
 date: 2026-12-08
 related: [proposal.md, delta.md]
 style: spec
@@ -8,7 +8,7 @@ style: spec
 
 # Tasks: a task's review loop that ends by itself
 
-No task starts before the founder accepts the proposal. Each task starts from its repository's `origin/main`,
+The founder accepted the proposal on 2026-12-08. Each task starts from its repository's `origin/main`,
 writes its named test first and sees it fail, and ends with one pull request opened with
 `ouroboric/scripts/pr-open.sh`. A repository bumps its `go.mod` only after its dependency merged. Test fixtures
 name only "Example Studio". Sizes: S is under 100 changed lines, M is 100 to 400. Only RL-T13 needs a paid run.
@@ -30,11 +30,12 @@ RL-T16a.
 RL-T04 also waits for GU-T09 of the [given-up tasks](../2026-12-08-given-up-tasks/tasks.md), which changes the
 same input.
 
-- [ ] **RL-T00 Fold the delta.** Layer `yggdrasil`. Size S. Depends on: the founder's acceptance.
+- [x] **RL-T00 Fold the delta.** Layer `yggdrasil`. Size S. Depends on: the founder's acceptance.
   - Accept: the v0 spec holds the delta (§3.4, §4.6, §7.1, §7.2, §7.3, §9.4, §9.5 and the decisions table), with
     the founder's answers to Q1 to Q8; the proposal, the delta and these tasks say `accepted`; B-262 to B-270 name
     this change and their tasks.
   - Test: the repository's pre-commit passes on the changed files (documents only).
+  - Done: [yggdrasil#188](https://github.com/ouroboric-dev/yggdrasil/pull/188).
 - [ ] **RL-T01 Every reviewer looks.** Layer `jormungandr`. Size S. Depends on: RL-T00.
   - Accept: in an attempt whose checks all pass, the loop asks every reviewer in order, also after one of them
     raised a blocking finding; the loop passes only when none is open after the last; the state records, for each

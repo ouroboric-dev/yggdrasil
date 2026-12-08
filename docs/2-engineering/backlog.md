@@ -2326,10 +2326,9 @@ for B-223.
   findings (run `20261208-072415-eecfb4`, attempt 6 of T002). The attempt and its reviews were paid for nothing.
   An operator who knows this writes a reason that stays true in every attempt ("fix every finding that is open"),
   which tells the implementer nothing.
-- **Fix:** the first attempt after the decision gets the reason as now. Later attempts get it under words that say
-  it is an earlier ruling, after the open findings, or do not get it once an attempt has answered it. To decide
-  with the rule that a person's ruling reaches the reviewers
-  ([change proposal](changes/2026-12-08-given-up-tasks/proposal.md)).
+- **Fix:** accepted 2026-12-08 ([review loop](changes/2026-12-08-review-loop/proposal.md), step 6, task RL-T04). The
+  reason names the attempt before which it was given; a later attempt reads it as an earlier ruling and is told that
+  the open findings are its work. It stays until the loop passes.
 - **Status:** proved (the code, and the implementer's answer of that attempt in the ledger).
 
 ### B-263: three reviewers in sequence use up the three attempts
@@ -2341,9 +2340,9 @@ for B-223.
   simplicity or the quality reviewer sees, and no attempt is left for what it finds. Four of the first seven tasks
   ended their three attempts that way and stopped for a person (T002, T004 twice, T007). In unattended mode each
   would have been given up, and its dependents with it (B-257).
-- **Fix:** to decide in a change proposal. Candidates: on the first attempt whose checks pass, all the reviewers
-  look, so the implementer gets every first finding at once (more reviews on that attempt, fewer attempts); or the
-  attempts are counted for each reviewer and not for the loop.
+- **Fix:** accepted 2026-12-08 ([review loop](changes/2026-12-08-review-loop/proposal.md), step 1, tasks RL-T01 and
+  RL-T02). Every reviewer looks at each attempt that passes its checks, so the implementer gets every finding at
+  once.
 - **Status:** proved (the ledger of run `20261208-072415-eecfb4`: the attempts of T002, T004 and T007).
 
 ### B-264: the simplicity review does not end by itself
@@ -2355,9 +2354,9 @@ for B-223.
   left written and not read: three lines, no change of behaviour, severity major, so it blocked the task at its
   seventh attempt and a person approved the work as it was. Each round is an implementer session and up to three
   reviews. Nothing says when a change is simple enough.
-- **Fix:** to decide in a change proposal. Candidates: the reviewer's first look is the whole list and a later
-  look only confirms repairs and what a repair broke; a finding that removes dead code with no change of
-  behaviour is minor, and minor findings do not block.
+- **Fix:** accepted 2026-12-08 ([review loop](changes/2026-12-08-review-loop/proposal.md), steps 2 and 3, tasks RL-T03,
+  RL-T05 and RL-T06). A finding first raised on a later look blocks only as a blocker or within three lines of a
+  line that changed since; dead code whose removal changes no behaviour is minor.
 - **Status:** proved (the ledger and the gate file `gates/client-gallery-lite-t004-implement-7.md` of that run).
 
 ### B-265: an escalation's gate file lists as open the findings the last attempt repaired
@@ -2367,8 +2366,9 @@ for B-223.
   reviewer's finding, the later reviewers do not look, so their findings stay in the book as open although the
   last attempt repaired them. At the second stop of T002 the file listed nine findings; six were repaired. The
   person who decides reads the code to learn which are real.
-- **Fix:** the gate file says for each finding whether its reviewer has looked since the last attempt, and puts
-  the ones not looked at again under their own heading.
+- **Fix:** accepted 2026-12-08 ([review loop](changes/2026-12-08-review-loop/proposal.md), step 7, task RL-T07). The gate
+  file lists each finding with the attempt its source last looked at, and those not looked at since under their
+  own heading.
 - **Status:** observed (the gate file `gates/client-gallery-lite-t002-implement-6.md` of that run against the
   code of attempt 5; no test).
 
@@ -2381,8 +2381,9 @@ for B-223.
   the first six tasks. Each time the operator compared the operations added with the task's contract text; they
   were the same, nothing was removed, and the answer was yes. The stop is for a contract that changes outside the
   spec; here the change is the plan's own.
-- **Fix:** the verdict compares the change with the task's contract text. Operations added that the text holds,
-  with none removed or changed, pass with that evidence; anything else stops as now.
+- **Fix:** accepted 2026-12-08 ([review loop](changes/2026-12-08-review-loop/proposal.md), step 4, task RL-T08). The gate
+  passes by itself when the operations added are those of the task's contract text, none is removed and `oasdiff`
+  reports no breaking change; anything else stops as now.
 - **Status:** proved (the four gate files of that run and the comparisons in the run's journal).
 
 ### B-267: the implementer cannot run the tests on Postgres that the plan asks for
@@ -2393,9 +2394,9 @@ for B-223.
   in its session, writes tests on fakes in memory, and says so. A reviewer then asks for the real tests: on T002,
   T003, T004 and T007, an attempt each time. The tests it then writes without running them fail later: one did
   not compile (T002), one failed on a database that was not empty, at the merge gate (T004).
-- **Fix:** to decide. Candidates: the implementer's session gets the services of the `integration` check; or the
-  realm's rules say that a change to SQL or to the store comes with a test under the `integration` tag, compiled
-  with `go vet -tags integration`, and the loop's `integration` check is the first to run it.
+- **Fix:** accepted 2026-12-08 ([review loop](changes/2026-12-08-review-loop/proposal.md), step 9, tasks RL-T09 and
+  RL-T10). A probe finds out whether the implementer's session reaches the services; the prompt then gives the
+  command that runs, or that compiles, the tests behind the `integration` tag.
 - **Status:** proved (the ledger of that run: the four findings, and the two failures).
 
 ### B-268: a check that fails for the sandbox's own reason costs the implementer an attempt
@@ -2406,9 +2407,9 @@ for B-223.
   on 10.89.1.1:53 ... i/o timeout", in five tests. The five failures went to the implementer as blocking findings
   to fix. It could not: "all five fail with `lookup postgres`". The sixth attempt was lost, the loop ran out and
   stopped for a person. The check passed on the next run with no change to the code.
-- **Fix:** the check waits for the services it needs before it runs a test, and says with its own exit status
-  that a service did not answer. Odin runs such a check again and counts no attempt; when it fails the same way
-  twice the run stops with that as its reason, which no implementer can repair.
+- **Fix:** accepted 2026-12-08 ([review loop](changes/2026-12-08-review-loop/proposal.md), step 5, tasks RL-T14a to
+  RL-T14d, and the probe RL-T11). A check says with a failure of the kind `service` that a service did not answer;
+  Odin runs it once more, then the loop stops with `check-unavailable` and no attempt is used.
 - **Status:** proved (`logs/client-gallery-lite-t008-implement-5-integration.log` of run
   `20261208-072415-eecfb4`, and the implementer's answer of attempt 6).
 
@@ -2421,10 +2422,9 @@ for B-223.
   matched neither list, and wrote that the difference "needs to be resolved deliberately": a person's work, raised
   as a finding against the implementer, who could not close it. Kin of B-256: there the plan disagreed with a
   realm, here with itself.
-- **Fix:** to decide. The plan prompt: a body that two routes share is written once in the contract text and
-  referenced. The reuse review compares each task's text with its contract text. The spec reviewer reports a task
-  that contradicts itself as a question for a person and not as a finding, and the person's ruling reaches it
-  ([change proposal](changes/2026-12-08-given-up-tasks/proposal.md)).
+- **Fix:** accepted 2026-12-08 ([review loop](changes/2026-12-08-review-loop/proposal.md), step 8, tasks RL-T03, RL-T15a
+  and RL-T15b). The task's contract text wins over its words, as a note and not a finding; the plan writes a shared
+  body once, and the reuse review compares each task's words with its contract text.
 - **Status:** proved (the plan's task, and the gate file `gates/client-gallery-lite-t009-implement-3.md`).
 
 ### B-270: an approval at an escalation skips the reviewers that had not looked
@@ -2435,8 +2435,9 @@ for B-223.
   shown the work to the others. When the operator approves, the work lands without them. T009 (the client's
   password step, the limit of attempts, the authorisation) landed with no simplicity and no quality review; the
   operator read the code to make up for it. The gate file does not say which reviewers have not looked.
-- **Fix:** the gate file names the reviewers that have not seen the last attempt. To decide: after an approval
-  those reviewers look once, with the ruling, and only then the work goes on.
+- **Fix:** accepted 2026-12-08 ([review loop](changes/2026-12-08-review-loop/proposal.md), steps 1 and 7, tasks RL-T01
+  and RL-T07). With every reviewer looking at each attempt that passes its checks the case is left only after a
+  failed check; the gate file then names the reviewers that have not seen the last attempt.
 - **Status:** proved (the ledger of that run: three spec reviews of T009, no other).
 
 Source of items B-271 to B-291: the build of slice 1 (see) of the graph editor

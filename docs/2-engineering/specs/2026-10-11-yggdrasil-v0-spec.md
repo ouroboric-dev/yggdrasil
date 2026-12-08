@@ -195,6 +195,17 @@ A pointer move in an umbrella means "this child, at this SHA, passed this level'
   mode is `120000` (a symlink), whatever its name, MUST escalate. The escalation uses the evidence `inferred`, stops
   the gate in every mode, and an approved spec that holds the change MUST NOT open it. The gate's reason MUST name
   the file and the rule that selected it. A file named like a contract (`openapi.y*ml`) keeps the verdicts it has.
+- **"The change was in the approved spec"** (§7.1; since 2026-12-08). A move's contract change is in the approved
+  spec when all of these hold:
+  - the move lands the work of one task, and that task has contract text (§4.2);
+  - every operation, a path with a method, that the move adds to a contract file is an operation of that text;
+  - the move removes no operation from a contract file;
+  - `oasdiff` reports no breaking change (§9.5).
+
+  Odin MUST decide it from the files, with no session. A contract file or a contract text that it cannot read as
+  OpenAPI means the change is not in the approved spec. The gate file of a `pointer-contract` gate that passed by
+  itself for this reason MUST list the operations added and the task whose text holds them, and the
+  `pointer_contract_checked` ledger event MUST say so. The folder rule above is not changed by it.
 - A move MUST NOT propagate automatically more than one level in a single step. The operator MAY
   raise that limit explicitly.
 - A sync job MUST NOT auto-merge pointers.
@@ -611,6 +622,28 @@ Checks and reviewers report **findings**, a Gungnir type, not free text:
   unless the report gives another location, or the check that overruled it failed in a later attempt. A
   dispute that does not hold leaves the finding open, and the next attempt MUST be told why. A check's own
   finding MUST NOT be disputed.
+- **A reviewer's later look** (since 2026-12-08). A reviewer's look at a task after its first is a later look.
+  Odin MUST keep, for each reviewer of a loop, the commit it last looked at.
+  - On a later look the reviewer's `change` input MUST also hold, under its own heading, the change between the
+    commit it last looked at and the attempt's commit.
+  - A finding that a reviewer raises for the first time on a later look keeps its severity only when its severity
+    is `blocker`, or when its location is in a line that changed between the commit the reviewer last looked at and
+    the attempt's commit, or within three lines of one.
+  - Any other such finding MUST be kept with the severity `minor`. Its `finding_raised` ledger event MUST carry the
+    severity the reviewer gave, in its note.
+  - A finding raised on a first look, and a finding that was open before, are not changed by this rule.
+- **A person overrules a finding** (since 2026-12-08). `ygg reject <run> <gate> --reason TEXT --overrule ID[,ID]`
+  MUST close each named finding of the loop as `overruled`, with the reason as its proof, before the loop goes on.
+  It applies to a rejection at a gate inside a task and at a loop that gave up. `--overrule` MUST NOT be taken
+  without `--reason`.
+  - Odin MUST refuse the command, and change nothing, when an id is not an open finding of that loop, or is a
+    finding of a check.
+  - Each such finding MUST get a `finding_overruled` ledger event whose note says that a person overruled it. The
+    finding MUST NOT reach the implementer's `open_findings`.
+  - A reviewer's repeat of the claim MUST NOT reopen it unless the report gives another location, as for a dispute
+    that held. The rule on a check that failed since does not apply: no check overruled it.
+  - The run's report and `ygg status` MUST list the findings a person overruled, apart from those a check
+    overruled.
 - **Missing or malformed data MUST NOT be defaulted.** If a reviewer output does not validate against its
   contract, or a finding has no location, it MUST be retried once as an agent failure. If it is still
   malformed, the loop MUST stop and escalate. Malformed output MUST NOT count as a pass.
@@ -829,6 +862,11 @@ rejecting and the decisions file do not change.
   A rejection at a gate inside a task, and a rejection or an approval's note at a loop that gave up, MUST reach the
   loop's reviewers as their `rejection` input, as well as the implementer, under the heading "The operator's
   ruling".
+  The `rejection` input of a loop's implementer and reviewers MUST name the attempt before which the person gave
+  the reason. In the first attempt after it, the input MUST read as a rejection of the last attempt. In a later
+  attempt it MUST be headed as an earlier ruling, and MUST say that the open findings are what the attempt has to
+  repair. The reason MUST stay in the input until the loop passes. A rejection MAY overrule findings by their ids
+  (`--overrule`, §4.6).
 - **Decisions files** (`ygg.decisions/v1`): what a person gives at a gate is data.
   - A file holds `decisions`, each with an id the operator chooses (`storage-cap`) and its text, and optional
     `answers`, each with the id of one of this run's open questions (§4.2) and the answer. A rejection's file also
@@ -866,11 +904,24 @@ implementer disputed and no check settled. Its record MUST carry the reviewer's 
 implementer's evidence. The operator's `ygg approve` is the ruling for the implementer.
 `implementer-blocked` is raised when the implementer's answer says `blocked` (§4.2), and `reviewer-blocked` when a
 reviewer answers `blocked` twice in a row; each carries the reason.
+`check-unavailable` (since 2026-12-08) is raised when a check failed twice in one attempt with only failures of the
+kind `service` (§9.5). Its record MUST name the check and the service. A rejection MUST run the checks and the
+reviewers again on the same work, and MUST NOT run the implementer. An approval MUST NOT be offered: a check that
+did not run has passed nothing. The escalation counts as one, and MUST NOT count as an attempt in the metrics
+(§10.2).
 
 - step-by-step and key-points: stop and ask.
 - unattended: mark the task `blocked`. Continue with tasks that do not depend on it. List it first in
   the run report. With the override `gates: { escalation: stop }` (§7.2) the run stops and asks, as the other
   modes do. No rule makes an unattended run stop by itself at a given-up task.
+
+**The gate file of a loop that gave up** (since 2026-12-08).
+
+- Each open finding MUST be listed with the attempt in which its source last looked.
+- The findings whose source has not looked at the last attempt MUST be under their own heading, which says that
+  the last attempt may have repaired them.
+- The file MUST name each reviewer that has not looked at the last attempt. Where an approval is offered, it MUST
+  say that the work then goes on without that reviewer.
 
 **A given-up task is taken up again** (since 2026-12-08).
 
@@ -1073,6 +1124,25 @@ Since 2026-12-08 (§4.2, **Realm rules**; §7.2):
   work by `AGENTS.md`, and write the disagreement in `notes`, with both texts' places. It MUST NOT be a finding.
 - The three reviewer prompts MUST say: a finding that the operator's ruling answers is not raised again.
 
+Since 2026-12-08 (§4.6, **A reviewer's later look**; §9.5):
+
+- The three reviewer prompts MUST say: on a later look, decide your open findings first, then read what changed
+  since your last look; a new finding outside it is reported only when it is a blocker.
+- The simplicity reviewer's prompt MUST say: code that is never run or never read, whose removal changes no
+  behaviour, is `minor`.
+- **The order of a task's texts:** the leaf's `AGENTS.md`, then the task's contract text, then the task's words.
+  - A realm's implementer prompt MUST say: where the task's contract text and its words disagree, follow the
+    contract text and name the disagreement in the answer.
+  - The spec-compliance reviewer's prompt MUST say: where they disagree, judge the work by the contract text, and
+    write the disagreement in `notes`. It MUST NOT be a finding.
+  - The plan prompt MUST say: a body that two operations share is written once in the contract text and
+    referenced, and a task's words MUST NOT repeat the fields that its contract text gives.
+  - The reuse review's prompt MUST say: compare each task's words with its contract text; a contradiction is a
+    finding of the plan.
+- The Go realm's implementer prompt MUST say that a task about data comes with a test behind the `integration`
+  tag, and how to prove it before the session ends: by running it, when the session reaches the services, and
+  otherwise by compiling it with `go vet -tags integration ./...`. It MUST NOT say that no database is needed.
+
 Since 2026-12-07 (§4.2, **Laid out, measured and reviewed**):
 
 - `ui-screen.md` MUST hold the design rules (step 4 of the
@@ -1224,6 +1294,14 @@ people.
   the log's tail.
 - Each realm's own tests MUST prove that every check script writes a valid result on a passing and on a failing
   fixture.
+- **A service that does not answer** (since 2026-12-08). A failure MAY have the kind `service`: a service that the
+  sandbox gives the check did not answer. A check of a realm that declares `needs` MUST ask each service it uses
+  before it runs a test, and again when a test failed. When a service does not answer at either time, the check
+  MUST fail with one failure of the kind `service`, which names the service, and MUST NOT report the tests'
+  failures of that run.
+- A failed check whose failures are all of the kind `service` MUST NOT raise a finding and MUST NOT use an attempt.
+  Odin MUST run it once more in the same attempt. When it fails that way again, the loop MUST escalate with the
+  reason `check-unavailable` (§7.3).
 
 1. **Static:** gofmt, golangci-lint, go vet; eslint, tsc; **docs** (front matter, naming, required
    sections per node type, broken links, Vale prose rules per writing style). The strict site build
@@ -1250,7 +1328,10 @@ people.
 6. **Reviewers** (read-only agents, typed findings) run in this order: spec compliance, then
    simplicity, then code quality. The spec-compliance reviewer uses doc↔code and `tasks.md`, and flags
    behaviour changes without a spec delta. The simplicity reviewer is Ponytail `ponytail-review`,
-   vendored and invoked explicitly.
+   vendored and invoked explicitly. In an attempt whose checks all pass, every reviewer of the loop MUST look,
+   whatever a reviewer before it found (since 2026-12-08), and the loop passes when no blocking finding is open
+   after the last. A reviewer whose answer cannot be used, or that answers `blocked`, twice in a row, ends the
+   round (§4.6, §7.3).
 7. **Final acceptance at L1:** when `factory.yaml` has a `grader` section, Odin MUST run the hidden benchmark suite
    (§11) in a **separate grader container started after the agent containers stop**. Without one, Odin MUST skip the
    grade node with a ledger line, and the run goes on. A grade node needs `sandbox:` only when a grader is configured,
@@ -1817,3 +1898,9 @@ Yggdrasil to publish their source. That would make the factory unusable for most
 | How the authors learn the realms' rules (2026-12-08, the founder; Q2) | the input `realm_rules`, which Odin fills from the realms' own files for `spec` and `plan` | a check after the plan only, which finds a contradiction and cannot prevent one; realm facts copied into the prompts by hand |
 | An unattended run at a given-up task (2026-12-08, the founder; Q3) | it stops only when the config says `gates: { escalation: stop }`; the default blocks the task and goes on | a rule that stops by itself (the first task of a leaf, a share of the plan blocked) |
 | Taking up a given-up task (2026-12-08, the founder; Q4, Q5) | a new verb, `ygg retry <run> <task>`, with a reason for the implementer and the reviewers; a new attempt from the leaf's `main`; a realm that changed is still refused, and such a run needs a new run (B-260) | `ygg reject` on a blocked task; going on with the given-up work as it is; a retry on a changed realm |
+| The reviewers of an attempt (2026-12-08, the founder; review loop Q1) | every reviewer looks at each attempt that passes its checks, one after another | the round ends at the first reviewer that blocks; all three only at the first such attempt; attempts counted for each reviewer |
+| A reviewer's later look (2026-12-08, the founder; review loop Q2, Q3) | Odin bounds it: a finding first raised on a later look blocks only as a blocker or within three lines of a line that changed since; dead code whose removal changes no behaviour is minor | only words in the prompts; no bound; every "should fix" of the simplicity review as major |
+| A contract change in the approved spec (2026-12-08, the founder; review loop Q4) | the operations a move adds are those of the landed task's contract text, none is removed and oasdiff reports no breaking change: the `pointer-contract` gate then passes by itself, and its file lists them | a stop at each task that adds its own contract; a comparison with the spec, whose interfaces are prose |
+| A check with no service (2026-12-08, the founder; review loop Q5) | a failure kind `service`; Odin runs the check once more, then the loop stops with `check-unavailable`, no attempt used, no approval offered | the failures as findings for the implementer |
+| A person's reason in a loop (2026-12-08, the founder; review loop Q6, Q8) | it stays until the loop passes and says before which attempt it was given; a rejection may overrule a reviewer's finding by its id, never a check's | one attempt only; the reviewer closes the finding as fixed after it read the ruling |
+| A task's texts (2026-12-08, the founder; review loop Q7) | the leaf's `AGENTS.md`, then the task's contract text, then its words; a disagreement is a note, not a finding | a stop for a person at each disagreement |
