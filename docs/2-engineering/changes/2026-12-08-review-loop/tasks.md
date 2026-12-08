@@ -1,0 +1,140 @@
+---
+title: Tasks for a task's review loop that ends by itself
+status: proposed
+date: 2026-12-08
+related: [proposal.md, delta.md]
+style: spec
+---
+
+# Tasks: a task's review loop that ends by itself
+
+No task starts before the founder accepts the proposal. Each task starts from its repository's `origin/main`,
+writes its named test first and sees it fail, and ends with one pull request opened with
+`ouroboric/scripts/pr-open.sh`. A repository bumps its `go.mod` only after its dependency merged. Test fixtures
+name only "Example Studio". Sizes: S is under 100 changed lines, M is 100 to 400. Only RL-T13 needs a paid run.
+
+```text
+RL-T00 ─┬─ RL-T01 ── RL-T02 ─┬─ RL-T05 ── RL-T06 ──────┐
+        │                    └─ RL-T07 ────────────────┤
+        ├─ RL-T03, RL-T04 ─────────────────────────────┤
+        ├─ RL-T08 ─────────────────────────────────────┤
+        ├─ RL-T09 (probe) ── RL-T10 ───────────────────┼─ RL-T12 (free proof) ── RL-T13 (paid build)
+        ├─ RL-T14a ── RL-T14b ── RL-T14c ── RL-T14d ───┤
+        ├─ RL-T15a, RL-T15b ───────────────────────────┤
+        └─ RL-T11 (probe) ─────────────────────────────┘
+```
+
+Can start at once after RL-T00: RL-T01, RL-T03, RL-T04, RL-T08, RL-T09, RL-T11, RL-T14a, RL-T15a and RL-T15b.
+RL-T04 also waits for GU-T09 of the [given-up tasks](../2026-12-08-given-up-tasks/tasks.md), which changes the
+same input.
+
+- [ ] **RL-T00 Fold the delta.** Layer `yggdrasil`. Size S. Depends on: the founder's acceptance.
+  - Accept: the v0 spec holds the delta (§3.4, §4.6, §7.1, §7.2, §7.3, §9.4, §9.5 and the decisions table), with
+    the founder's answers to Q1 to Q7; the proposal, the delta and these tasks say `accepted`; B-262 to B-270 name
+    this change and their tasks.
+  - Test: the repository's pre-commit passes on the changed files (documents only).
+- [ ] **RL-T01 Every reviewer looks.** Layer `jormungandr`. Size S. Depends on: RL-T00.
+  - Accept: in an attempt whose checks all pass, the loop asks every reviewer in order, also after one of them
+    raised a blocking finding; the loop passes only when none is open after the last; the state records, for each
+    reviewer, the attempt it last looked at; a reviewer that is blocked or unreadable twice ends the round as today.
+  - Test: the loop's tests with scripted steps: the first reviewer blocks, and the second and third are asked in
+    the same attempt; the next implementer input holds the findings of all three.
+- [ ] **RL-T02 Odin on the new loop.** Layer `odin`. Size S. Depends on: RL-T01 merged.
+  - Accept: `go.mod` names the merged `jormungandr`; the engine's loop tests hold with three reviews in an attempt
+    that the first reviewer blocks; a resume in the middle of such a round asks only the reviewers that have not
+    answered in it.
+  - Test: an engine test with a scripted loop of three reviewers, stopped after the second review and resumed.
+- [ ] **RL-T03 The reviewer, plan and reuse-review prompts.** Layer `voluspa`. Size S. Depends on: RL-T00.
+  - Accept: the three reviewer prompts hold the rule of the later look; the simplicity prompt holds the rule on
+    dead code; the spec-compliance prompt holds the order of a task's texts (a note, not a finding); the plan
+    prompt holds the two rules on contract text; the reuse review's prompt compares each task's words with its
+    contract text.
+  - Test: the prompt tests for each sentence; the test of a prompt's size, where the stage has one.
+- [ ] **RL-T04 A reason says when it was given.** Layer `odin`. Size S. Depends on: RL-T00, and GU-T09 merged.
+  - Accept: the state keeps, with a loop's reason, the attempt before which it was given; the `rejection` input of
+    the implementer and of each reviewer reads as the delta says in the first attempt after it and in a later
+    one; a run saved before this change, whose reason has no attempt, reads as the first attempt after it.
+  - Test: an engine test with a scripted loop: a rejection at an escalation, then two attempts; the prompt of each
+    session in each attempt holds the words of its case.
+- [ ] **RL-T05 What changed since a reviewer's last look.** Layer `odin`. Size M. Depends on: RL-T02 merged.
+  - Accept: Odin keeps the commit each reviewer last looked at; on a later look the reviewer's `change` input
+    holds the change since that commit under its own heading, within the input's cap; a first look has no such
+    part.
+  - Test: an engine test with a scripted loop of two attempts: the reviewer's second prompt holds the lines of the
+    second attempt under the heading, and its first prompt has no such heading.
+- [ ] **RL-T06 A later look is bounded.** Layer `jormungandr`, then `odin` (two pull requests). Size M. Depends
+  on: RL-T05 merged.
+  - Accept: the rule of the delta (§4.6): a finding first raised on a later look keeps its severity when it is a
+    blocker or lies within three lines of a changed line, and is kept as minor otherwise, with the given severity
+    in the ledger event's note; findings of a first look and findings open before are untouched.
+  - Test: the book's tests for the four cases (a blocker anywhere; a major on a changed line; a major three lines
+    from one; a major elsewhere); an engine test in which the fourth case does not hold the task.
+- [ ] **RL-T07 The gate file of a loop that gave up.** Layer `odin`. Size S. Depends on: RL-T02 merged.
+  - Accept: the file of the delta (§7.3): each finding with the attempt its source last looked at; the findings
+    not looked at since under their own heading; the reviewers that have not seen the last attempt, and the
+    sentence on an approval where one is offered.
+  - Test: an engine test with a scripted loop whose last attempt fails a check: the file holds the heading, the
+    reviewers' names and the sentence; one whose last attempt passed its checks has none of the three.
+- [ ] **RL-T08 A contract change in the task's contract text.** Layer `odin`. Size M. Depends on: RL-T00.
+  - Accept: the fact of the delta (§3.4): the gate passes by itself in key-points and unattended mode when the
+    operations added are in the task's contract text, none is removed and `oasdiff` reports no breaking change;
+    the gate file and the ledger event list the operations and the task; a task with no contract text, an
+    operation outside it, a removed operation, a breaking change, an unreadable file and the folder rule each
+    stop as today.
+  - Test: the gate's tests for each of those cases, and an engine test on a scripted task of "Example Studio" that
+    adds its two operations and passes, beside one that adds a third and stops.
+- [ ] **RL-T09 Does the implementer's session reach the services?** Layer `ouroboric` (a script). Size S.
+  Depends on: RL-T00.
+  - Accept: a free scripted session on the real engine, in a leaf of the Go realm, tries the database's address
+    and the store's from the implementer's session; the answer, with the transcript, is written into this change's
+    folder.
+  - Test: the script's own test on the fake engine.
+- [ ] **RL-T10 The Go implementer proves its data tests.** Layer `helheim-go`. Size S. Depends on: RL-T09.
+  - Accept: the implementer prompt holds the case that RL-T09 found (the command that runs the tests behind the
+    tag, or the command that compiles them), says that a task about data comes with such a test, and no longer
+    says that no database is needed.
+  - Test: the realm's prompt test for the sentences.
+- [ ] **RL-T11 Why the sandbox's resolver timed out.** Layer `yggdrasil` (a note in this change's folder). Size S.
+  Depends on: RL-T00.
+  - Accept: the log of the failed check and the sandbox's network settings are read; a free run on the real
+    engine looks the service's name up in a loop for ten minutes; the cause, or what was ruled out, is a backlog
+    item.
+  - Test: the repository's pre-commit (documents only).
+- [ ] **RL-T12 The proof on the real engine.** Layer `ouroboric` (script). Size S. Depends on: RL-T04, RL-T06,
+  RL-T07, RL-T08, RL-T10, RL-T14d, RL-T15a and RL-T15b merged.
+  - Accept: a free scripted run on the real engine, on the "Example Studio" fixture: a task whose three reviewers
+    each raise a finding in the first attempt passes in the second; a task that adds the operations of its
+    contract text passes its contract gate by itself; a check whose service is stopped is run twice and the loop
+    stops with `check-unavailable`.
+  - Test: the smoke script's own test on the fake engine.
+- [ ] **RL-T13 The build, again.** Layer: none (a run). Depends on: RL-T12, and the founder's yes with a cap.
+  - Accept: the approved design, spec and plan of run `20261208-072415-eecfb4` are replayed for free, and the build
+    runs with the roles of that run; the measures of the proposal's table are written beside that run's, for the
+    tasks both built; what the run shows goes to the backlog.
+  - Test: none. It is a paid run.
+- [ ] **RL-T14a The failure kind `service`.** Layer `gungnir`. Size S. Depends on: RL-T00.
+  - Accept: `ygg.check/v1` takes the kind `service`; the reason `check-unavailable` is a known escalation reason
+    where `gungnir` lists them.
+  - Test: the schema's tests for a result with that kind.
+- [ ] **RL-T14b The loop and a check with no service.** Layer `jormungandr`. Size S. Depends on: RL-T14a merged.
+  - Accept: a check outcome says that its service did not answer; the loop asks for that check once more in the
+    same attempt, raises no finding, uses no attempt, and escalates with `check-unavailable` on the second.
+  - Test: the loop's tests with scripted steps: unavailable then passed (the round goes on); unavailable twice
+    (escalated, the attempt's number unchanged).
+- [ ] **RL-T14c Odin and a check with no service.** Layer `odin`. Size M. Depends on: RL-T14b merged.
+  - Accept: a failed check whose failures are all of the kind `service` is the loop's unavailable outcome; the
+    gate file and the two decisions of the delta (§7.3): a rejection runs the checks and the reviewers again and
+    not the implementer, an approval is refused; an unattended run blocks the task; the metrics count no attempt.
+  - Test: an engine test with a scripted check: once unavailable (no stop); twice (stopped, exit 3, an approval
+    refused, a rejection that runs the check again and passes).
+- [ ] **RL-T14d The Go realm's checks ask their services.** Layer `helheim-go`. Size S. Depends on: RL-T14a merged.
+  - Accept: the `integration` check asks the database and the store before its tests and again after a failed
+    test; a service that does not answer gives one failure of the kind `service` that names it, and no test
+    failure.
+  - Test: the realm's check tests on a fixture with no database: before the tests, and after a failed test.
+- [ ] **RL-T15a The Go implementer and a task's texts.** Layer `helheim-go`. Size S. Depends on: RL-T00.
+  - Accept: the implementer prompt says: where the task's contract text and its words disagree, follow the
+    contract text and name the disagreement in the answer.
+  - Test: the realm's prompt test for that sentence.
+- [ ] **RL-T15b The web implementer and a task's texts.** Layer `midgard-react`. Size S. Depends on: RL-T00.
+  - Accept and test: as RL-T15a, for the web realm.
