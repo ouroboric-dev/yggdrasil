@@ -170,7 +170,7 @@ none, an attempt and a result.
 | A node skipped for its `when` | its `node_finished` with no `ygg.attempt` | the same line: `skipped` |
 | A gate, or a loop that gave up and waits | its `gate_pending` | `gate_approved`: `approved`. `gate_rejected`: `rejected`. No end: `waiting`. A `gate_auto_passed` is a run of no time with the result `passed` |
 | A loop | the first `loop_attempt` line of attempt `a` | the loop's `loop_attempt` with the result `passed`: `passed`. Its `escalation`: `gave-up`. The first line of attempt `a+1`: `sent-back`. A stop line, or no end, as for a session |
-| A fanout | the first line placed on the fanout, its items or its shells after the end of its last run | its `node_finished`: `finished`. A `run_failed` that names it: `failed`. A stop line, or no end, as for a session |
+| A fanout | the first line placed on the fanout or its items after the end of its last run; a shell's line opens no run, since the engine draws the shells inside the outline's node, before the fanout starts | its `node_finished`: `finished`. A `run_failed` that names it: `failed`. A stop line, or no end, as for a session |
 | A foreach | the first `task_started` of a task of the run | the last `task_done` or `task_blocked` of the run's tasks, when no task is `todo` or `doing`: `finished`. Else no end, as for a session |
 
 The note of a run is the `ygg.result` of its end line, or its `ygg.note` for a gate. The model passes a note
