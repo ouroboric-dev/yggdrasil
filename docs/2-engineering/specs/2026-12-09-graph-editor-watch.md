@@ -72,6 +72,7 @@ code of `odin` at `d5dceb9` (`internal/engine`, `internal/run`):
 | `node_started`, `node_finished`, `node_failed` of a node Odin runs (`exec`, `init`, `publish`, `merge`, `pointer`, `grade`, `tasks`) | the node's id; in a task, the id of the task's copy | the task's slug, on `merge` and `pointer` lines |
 | `node_started`, `node_finished`, `node_failed`, `retry`, `output_refused`, `output_repaired`, `budget_warning` of a session (`engine.session`) | the session key: an agent node's id; a loop's id for its implementer; `<loop>-<reviewer>` for a reviewer (`schema.Node.SessionKey`); in a task, `<slug>-<body node>` and `<slug>-<loop>-<reviewer>` (`plan.Expand`); for an item of a `fanout`, `<body node>-<item>` (`engine.sessionKey`) | none |
 | `node_finished` of a node skipped for its `when` (`engine.skip`) | the node's id; the line has no `ygg.attempt`, and its `ygg.result` starts with `skipped:` | none |
+| `docs_published` of a `publish` node, `tasks_ready` of a `tasks` node | the node's id | none |
 | `node_finished` at the end of a `fanout` | the fanout's id; a fanout has no `node_started` line | none |
 | `check_result` | a loop's id (its ladder); a node's id (a measured check); a fanout's id; an item's session key; a shell drawn alone, `<outline>--shell-<name>` (`engine.shellKey`) | none |
 | `loop_attempt`, `escalation`, `finding_raised`, `finding_closed`, `finding_reopened`, `finding_overruled`, `dispute_ignored` | the loop's id | none |
@@ -166,7 +167,7 @@ none, an attempt and a result.
 
 | Name | A run starts at | It ends at, with the result |
 | --- | --- | --- |
-| A session, or a node Odin runs | its `node_started` (attempt `a`) | its `node_finished` with attempt `a`: `finished`. Its `node_failed` with attempt `a`: `failed`. Its next `node_started`: `retried`. A later `run_failed`, `run_paused`, `run_resumed` or `run_started`: `stopped`. No end and the run counts on: `running`. No end and the run does not count on: `interrupted`, at the run's last line |
+| A session, or a node Odin runs | its `node_started` (attempt `a`) | its `node_finished` with attempt `a`: `finished`. For a `publish` node its `docs_published`, and for a `tasks` node its `tasks_ready`, with attempt `a`: `finished`, with their `ygg.result` as the note. Its `node_failed` with attempt `a`: `failed`. Its next `node_started`: `retried`. A later `run_failed`, `run_paused`, `run_resumed` or `run_started`: `stopped`. No end and the run counts on: `running`. No end and the run does not count on: `interrupted`, at the run's last line |
 | A node skipped for its `when` | its `node_finished` with no `ygg.attempt` | the same line: `skipped` |
 | A gate, or a loop that gave up and waits | its `gate_pending` | `gate_approved`: `approved`. `gate_rejected`: `rejected`. No end: `waiting`. A `gate_auto_passed` is a run of no time with the result `passed` |
 | A loop | the first `loop_attempt` line of attempt `a` | the loop's `loop_attempt` with the result `passed`: `passed`. Its `escalation`: `gave-up`. The first line of attempt `a+1`: `sent-back`. A stop line, or no end, as for a session |
