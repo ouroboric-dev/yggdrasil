@@ -208,13 +208,23 @@ browser, tested in Node.
   is a frame that holds, left to right, the implementer, the checks and the reviewers, with an arrow from the
   reviewers back to the implementer labelled with the attempts. `back_to`, `reruns`, `reviews`, `over` and
   `deviation_from` are arrows; `from` and `input` are labels in the fields. An implied arrow is marked. A view
-  opens at 100%, at the start of the map. A control zooms. A change of
-  the realm keeps the pick, the scale and the place.
+  opens at 100%, at the start of the map. A change of the realm keeps the pick, the scale and the place.
+- **The map's controls** are one row over the map. **Legend** is at its left; in the middle are **−**, **+**,
+  **Fit**, the level button and the scale; **File** is at its right. The top bar holds neither **Legend** nor
+  **File**.
+- **The wheel and the drag move the map.** A turn of the wheel up or down zooms around the pointer: one notch of a
+  mouse wheel is one step of **+** or **−**, the smaller steps of a trackpad zoom in proportion, and a pinch zooms.
+  Like the buttons, a turn stops on 100% when it crosses it, keeps the limits of the zoom and turns Fit off. A
+  sideways turn of the wheel, and Shift with the wheel, scroll the map sideways. A press on the map that moves
+  more than a few pixels drags the map; a press that does not move is a click, as before. The map's area shows no
+  scroll bar: the drag, the sideways wheel and the keyboard move the map. Ctrl with the wheel is the map's zoom,
+  not the browser's.
 - **Fit is a toggle.** A press on **Fit** fits the map to its area and turns Fit on. While Fit is on, the map
   stays fitted: after a stage or a frame opens or closes, after **Overview** or **Details**, after the side panel
   or the legend opens or closes, after the window changes its size, and when another pack or realm is shown. A
-  press on **−** or **+** turns Fit off and changes the scale from where it is. A second press on **Fit** turns
-  it off and keeps the scale. The button says its state to a screen reader. The page keeps whether Fit is on, as
+  press on **−** or **+**, or a turn of the wheel, turns Fit off and changes the scale from where it is. A second
+  press on **Fit** turns it off and keeps the scale. The button looks pressed while Fit is on, and says its state
+  to a screen reader. The page keeps whether Fit is on, as
   it keeps the mode, so a pack opens fitted when Fit is on. Fit keeps the limits the zoom has. With Fit off, the
   scale changes only when a person changes it. The layout and the page make a reviewer's session key,
   `<loop>-<id>`, with one function, `YggLayout.sessionKey`.
@@ -222,8 +232,9 @@ browser, tested in Node.
   box with its name, its kind and what it holds, such as `7 nodes: 1 loop, 4 gates`. Open, it shows all of its
   inside, a frame inside it too: there is no third level. A pack opens with every top-level frame closed, so a
   person first sees the whole order of the work. A click on a closed frame, or Enter on it, opens it and picks it.
-  An open frame has a button on its caption that closes it. Two buttons beside the zoom control, **Overview** and
-  **Details**, close and open every frame. A pick that names a node inside a closed frame opens that frame: the
+  An open frame has a button on its caption that closes it. One button beside **Fit**, the level button, closes or
+  opens every frame. It says **Overview** when every frame is open, and closes them all; otherwise it says
+  **Details**, and opens them all. Its word follows what is open, whatever opened or closed it. A pick that names a node inside a closed frame opens that frame: the
   button of an input, and the button of the realm preview's notice. Opening and closing keep the scale, and keep
   the frame's left edge where it is. A change of the realm keeps what is open.
 - **Stages.** The overview also folds the work of each gate into one box, so a person sees one box for each
@@ -253,9 +264,10 @@ browser, tested in Node.
   - A pack opens with every stage closed, and every top-level frame that is in no stage. A click on a closed stage, or
     Enter on it, opens it and gives the focus to its first node. A stage is not picked: it has no lines in the file.
     When a stage closes while a node inside it is picked, nothing is picked.
-  - **Overview** and **Details** close and open every stage and every frame. A pick that names a node inside a closed
+  - The level button closes or opens every stage and every frame: it says **Overview** when every stage and every
+    frame is open, and **Details** otherwise. A pick that names a node inside a closed
     stage opens the stage first. A change of the realm keeps what is open.
-- **The legend.** A toggle in the top bar, beside the one of the side panel, opens a small panel over a corner of the
+- **The legend.** The toggle **Legend**, at the left of the map's controls, opens a small panel over a corner of the
   map, so the legend and the file can be open together. While the legend is open, the map has that much room at the
   legend's side: the map starts clear of the legend, and a box that is picked or takes the focus is brought clear of
   it. It lists every shape and every line the map draws, each drawn as the map draws it, with its name and one
@@ -280,8 +292,8 @@ browser, tested in Node.
 - **The side panel** shows `text` with line numbers, or the text of one prompt under the prompt's path. Two
   buttons at its top choose between the graph file and the prompt opened last. The first says **Graph file**: the
   view does not carry the file's name. The prompt of a loop with `realm: leaf` is under the words
-  `implementer prompt of the realm <name>`, since the view does not carry that path. A toggle in the top bar
-  opens and closes the panel; closed, the map has the full width.
+  `implementer prompt of the realm <name>`, since the view does not carry that path. The toggle **File**, at the
+  right of the map's controls, opens and closes the panel; closed, the map has the full width.
 - **The verdict line** shows each part: accepted, or the refusal. With a contract refusal there is no map: the
   page shows the file and the refusal.
 - **The realm preview** is a picker of the store's realms. A line says what it is for: a loop with
@@ -380,6 +392,12 @@ sentence. The store carries the words as `about` (§3.3), and the page writes th
 18. The founder opens `voluspa/software` and sees one box for each of `design`, `spec`, `ui` and `plan` in the
     overview, opens and closes a stage, and goes from **Overview** to **Details** with Fit on without a second
     press on **Fit**.
+19. The map's controls are one row: **Legend** at its left, **−**, **+**, **Fit**, the level button and the scale
+    in the middle, **File** at its right; the top bar holds neither toggle. **Fit** looks pressed while it is on.
+    The level button says **Overview** exactly when every stage and every frame is open, after any open or close.
+20. A turn of the wheel up or down zooms around the pointer by the steps of **+** and **−** and turns Fit off; a
+    sideways turn scrolls. A press that moves drags the map, and a press that does not move picks as before. The
+    map's area shows no scroll bar.
 
 ## 5. Security considerations
 
@@ -487,6 +505,11 @@ drawing itself is checked by hand (criterion 9).
 - **Decided 2026-12-09, while building the stages:** the layout still closes any frame named in `closed`, and only
   the page keeps a frame of a stage open. The tests of the two levels stay as they are. The cost is that another
   client could show a third level the page does not.
+- **Decided 2026-12-09, during the third check of §11:** the wheel zooms and the drag moves the map, as on a map
+  site, and the map's area shows no scroll bar. A mouse with a second, sideways wheel still scrolls sideways. The
+  cost is that a person who used the wheel to scroll up and down now drags.
+- **Decided 2026-12-09, during the third check of §11:** **Overview** and **Details** are one button whose word
+  follows what is open, so the page shows only the move that changes something.
 
 ## 8. Spike: writing the file back
 
@@ -563,3 +586,15 @@ wide (backlog B-279 and B-282). What the reviews of the build left open is backl
 B-298 to B-308 for tasks GE-T15 to GE-T20.
 
 Criterion 18 is a third check by the founder, after GE-T23. Slice 1 is done when it passes.
+
+During the third check, on 2026-12-09, the founder used the page of the watch slice on a live run and asked for
+four things about the map's controls. All are in §3.6, with criteria 19 and 20:
+
+| What the founder asked for | Why | Task |
+| --- | --- | --- |
+| **Fit** that looks pressed while it is on | The toggle worked, but nothing showed whether it was on | GE-T25 |
+| **Overview** and **Details** as one button beside **Fit**, whose word follows whether every box is open | One button that does the move that changes something | GE-T25 |
+| **Legend** and **File** on the map's row, at its left and right, and out of the top bar | The controls of the map belong with the map | GE-T25 |
+| The wheel zooms, the drag moves the map, and no scroll bars | The wheel scrolled the map but did not zoom it; a second, sideways wheel already scrolls sideways | GE-T26 |
+
+Criteria 19 and 20 are a fourth check by the founder, GE-T27, after GE-T26.
