@@ -229,24 +229,31 @@ browser, tested in Node.
 - **Stages.** The overview also folds the work of each gate into one box, so a person sees one box for each
   point where a person decides. A stage is the page's drawing, not a part of the graph contract: the file does
   not write it, and no verdict reads it.
-  - A stage belongs to one top-level gate. It starts at the top-level node the gate sends the work back to: the
-    gate's `reruns`, written or implied. It ends before the start of the next stage, so a step that follows a
-    gate, such as the `publish` of what was approved, is in that gate's stage. The last stage ends at its gate.
-    In `voluspa/software` the stages are `design` (3 nodes), `spec` (4), `ui` (5) and `plan` (7), and `tasks`,
+  - The stages are worked out once, in `layout.js`. The page and `pick.js` take them from the layout's result.
+  - A stage belongs to one top-level gate. It starts at the top-level node the gate sends the work back to: the gate's
+    `reruns`, written or implied. When that node reviews a top-level node before it, the stage starts at the node it
+    reviews, since the map draws the two in one column. It ends before the start of the next stage, so a step that
+    follows a gate, such as the `publish` of what was approved, is in that gate's stage. The last stage ends at its
+    gate. In `voluspa/software` the stages are `design` (3 nodes), `spec` (4), `ui` (5) and `plan` (7), and `tasks`,
     `grade` and `retro` are in no stage.
-  - A gate that sends the work back into an earlier stage, or to before it, is in that stage: the stage then ends
-    as it would for its last gate. A gate with no top-level node before it to send the work back to has no stage.
-    A top-level node in no stage is drawn as it is without stages.
+  - A gate that sends the work back into an earlier stage, or to before it, is in that stage: the stage then ends as
+    it would for its last gate. A gate with no top-level node before it to send the work back to has no stage. A
+    top-level node in no stage is drawn as it is without stages.
+  - A node that reviews another node is in the stage of the node it reviews, and in no stage when that node is in
+    none: the map draws it in that node's column. So the nodes of a stage are not always next to each other in the
+    file's order.
   - A stage's name is its first gate's id without a `-gate` at its end, or the whole id when it does not end so.
-  - A stage is open or closed, as a frame is. Closed, it is one box with its name, the word `stage` and what it
-    holds, such as `3 nodes: 1 gate`. Open, it shows all of its nodes, and a frame among them is open too: there
-    is still no third level. An open stage is marked as one group, with its name and a button that closes it, and
-    is told apart from a loop's frame and from a dashed frame without colour alone.
-  - A pack opens with every stage closed, and every top-level frame that is in no stage. A click on a closed
-    stage, or Enter on it, opens it and gives the focus to its first node. A stage is not picked: it has no lines
-    in the file. When a stage closes while a node inside it is picked, nothing is picked.
-  - **Overview** and **Details** close and open every stage and every frame. A pick that names a node inside a
-    closed stage opens the stage first. A change of the realm keeps what is open.
+  - A stage is open or closed, as a frame is. Closed, it is one box with its name, the word `stage` and what it holds,
+    such as `3 nodes: 1 gate`. Open, it shows all of its nodes, and a frame among them is open too: there is still no
+    third level. The page never closes a frame that is in a stage, and draws no close button on it. `layout(view,
+    closed)` still closes any top-level frame that `closed` names, as before stages; a closed stage hides a frame
+    inside it whatever `closed` says. An open stage is marked as one group, with its name and a button that closes it,
+    and is told apart from a loop's frame and from a dashed frame without colour alone.
+  - A pack opens with every stage closed, and every top-level frame that is in no stage. A click on a closed stage, or
+    Enter on it, opens it and gives the focus to its first node. A stage is not picked: it has no lines in the file.
+    When a stage closes while a node inside it is picked, nothing is picked.
+  - **Overview** and **Details** close and open every stage and every frame. A pick that names a node inside a closed
+    stage opens the stage first. A change of the realm keeps what is open.
 - **The legend.** A toggle in the top bar, beside the one of the side panel, opens a small panel over a corner of the
   map, so the legend and the file can be open together. While the legend is open, the map has that much room at the
   legend's side: the map starts clear of the legend, and a box that is picked or takes the focus is brought clear of
@@ -472,6 +479,13 @@ drawing itself is checked by hand (criterion 9).
   fields. A click opens it.
 - **Decided 2026-12-09, after the second check of §11:** Fit is a state the page keeps, not one press. A person
   who asked for the whole map wants it after each change of what the map holds.
+- **Decided 2026-12-09, while building the stages:** a stage starts at the node a reviewer reviews when its gate
+  sends the work back to that reviewer, and a reviewer is in the stage of the node it reviews. A stage drawn as a
+  rectangle must hold the boxes of its column, and a reviewer is drawn under the node it reviews. Without this,
+  the fixture `gate-after-reviewer` gave a stage whose outline covered a box of no stage.
+- **Decided 2026-12-09, while building the stages:** the layout still closes any frame named in `closed`, and only
+  the page keeps a frame of a stage open. The tests of the two levels stay as they are. The cost is that another
+  client could show a third level the page does not.
 
 ## 8. Spike: writing the file back
 
