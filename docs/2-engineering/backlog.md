@@ -4139,3 +4139,27 @@ Small, and worth doing soon: one word in each script, and one test per rung.
   decoy case; one set of rules for `run.js` and `watch.js`; a browser test or a measured test of the placement; the
   run folder relative to the project in `waiting.error`. They share no fix, so they may go in separate pull requests.
 - **Status:** proved (the review of the watch slice, 2026-12-09).
+
+### B-314: watching a run needs two folders, though the run knows its pack
+
+- **Where:** `odin` `internal/cli` (`ygg graph`: `--config`, `--project`, `--run`), `internal/graphserve` (the run
+  route and the run list); the operator's folders, such as `~/ygg-it`, and `ouroboric/scripts/ygg-proof-run.sh`.
+- **Problem:** to watch a run, a person names two folders and the run. The page draws the map from the pack that
+  `factory.yaml` points to (`--config`, by default `factory.yaml` in the current folder), and reads the run from
+  `--project`. A run started by hand on 2026-12-09 kept the two apart, `<workspace>/<name>-<time>-run` (the
+  `factory.yaml`) and `<workspace>/<name>-<time>-project`, so the command was a `cd` into one folder and
+  `--project` to the other. Yet the run already records what the page needs: `run.json` has `graph`,
+  `graph_version`, `graph_dir`, `graph_pack_sha256` and `config_path`. Odin also has no idea of a workspace: a
+  person who keeps many projects in one folder names each by its full path, and the folders follow no one layout
+  (`ygg-proof-run.sh` makes `<dir>/proof-<name>-<time>/project` with `factory.yaml` beside it).
+- **Proposal (the founder, 2026-12-09):** a workspace with a default value that a flag can change, as
+  `kubectl --namespace` does. The project's name is then the only thing to name; the run id is optional, since a
+  person can pick the run on the page.
+- **Fix, to settle in a design:** (1) for a run, the page takes the pack from the run itself (`graph_dir`, checked
+  against `graph_pack_sha256`, or the run's own snapshot when the folder changed), so watching needs no
+  `factory.yaml`; (2) a workspace: one layout for a project and its config, a default folder (for example an
+  environment variable or a line of the operator's config) and a flag, so `ygg graph <project>` finds the project,
+  and the page lists the workspace's projects beside their runs; (3) `ygg-proof-run.sh` and the hand-made folders
+  move to that layout. (1) is small and stands alone; (2) and (3) change how every command finds a project, so they
+  need the design first.
+- **Status:** reasoned (the founder's use of the watch page, 2026-12-09).
