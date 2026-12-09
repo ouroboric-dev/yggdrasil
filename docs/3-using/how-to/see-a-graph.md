@@ -294,8 +294,9 @@ If lines of the ledger do not parse, a notice gives their count. It says that th
 
 ### A gate that waits
 
-If the run waits at a gate, pick the gate. The side panel shows the text that a person reads there, with the
-name of its file. The page shows the text and does not act on it: a person decides with the commands of Odin, as before.
+If the run waits at a gate, pick the gate. The side panel shows the text that a person reads there, with the name of
+its file. The page shows the text and does not act on it: decide the gate with `ygg approve` or `ygg reject`, as
+before.
 
 ### How often the page asks again
 
