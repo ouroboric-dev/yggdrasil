@@ -28,13 +28,13 @@ SR-T00 and SR-T01 can start at once.
 - [ ] **SR-T01 Odin reads run.json by intent.** Layer `odin`. Size M. Depends on: nothing.
   - Accept: `run.LoadStateToRead` and `run.ParseStateToRead` read a field they do not know and name it in
     `State.Unknown`; `run.LoadState` and `run.ParseState` refuse it with `run.ErrNewerRun`, in words that name every
-    such field and say to update ygg; each caller in the proposal's table uses the load of its kind; `ygg doctor`
-    warns of such a run; the schema stays `ygg.run/v3`.
+    such field and say to update ygg; `State.Save` refuses a state with such fields; each caller in the proposal's
+    table uses the load of its kind; `ygg doctor` warns of such a run; the schema stays `ygg.run/v3`.
   - Test: a `run.json` with an unknown field in a loop's state and one at the top is read by the read-only load and
-    refused by the writer's load with the words; `run.Open` refuses it and leaves `run.json` as it was; the run view
-    and `PackDir` read it; `ygg status`, `report` and `doctor` read it and `doctor` warns; `ygg approve`, `reject`,
-    `resume` and `retry` refuse it and leave `run.json` as it was; the board, the bridge's last state and the UI
-    review page read it.
+    refused by the writer's load with the words; a state read with it is not saved; `run.Open` refuses it and leaves
+    `run.json` as it was; the run view and `PackDir` read it; `ygg status`, `report` and `doctor` read it and
+    `doctor` warns; `ygg approve`, `reject`, `resume` and `retry` refuse it and leave `run.json` as it was; the
+    board, the bridge's last state and the UI review page read it.
 - [ ] **SR-T02 The page says when a run was written by a newer ygg.** Layers `gungnir`, then `odin`. Size S each.
   Depends on: SR-T01 merged, and the founder's yes to a contract change.
   - Why it waits: `ygg.run-view/v1` has no place for such a note. `run.error` is the run's own error, from

@@ -46,6 +46,8 @@ rule or contract changes. Only `odin` changes. The page's own note about a newer
 - Both MUST still refuse what they refuse today: a `run.json` that does not parse, another schema, and a run of
   `ygg.run/v2`.
 - `ygg doctor` reports a run of a newer ygg as a WARN with the same words, in place of its advice to resume.
+- A state that a reader read with such fields MUST NOT be saved: Odin's `Save` refuses it with the same words, so a
+  caller sorted as a reader by mistake still drops nothing.
 
 ## The callers
 
@@ -82,6 +84,7 @@ Odin's tests, for free (SR-T01):
 - A `run.json` with an unknown field in a loop's state and one at the top: the read-only load reads it and names both
   fields; the writer's load refuses it with the words above.
 - `run.Open` of such a run refuses it and leaves `run.json` as it was.
+- A state read with such fields is not saved, and `run.json` stays as it was.
 - The run view and its pack folder read such a run.
 - `ygg status`, `ygg report` and `ygg doctor` read it, and `doctor` warns; `ygg approve`, `reject`, `resume` and
   `retry` refuse it with the words above, and `run.json` does not change.

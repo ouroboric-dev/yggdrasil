@@ -23,6 +23,7 @@ The founder chose the split on 2026-12-10. This delta is not folded into the spe
   ygg.
 - Both MUST refuse a `run.json` that does not parse, another schema and a run of `ygg.run/v2`, as before.
 - `ygg doctor` MUST report such a run as a WARN, with the words of the refusal.
+- A state read with such a field MUST NOT be saved.
 
 ## v0 spec §18 Decision log
 
