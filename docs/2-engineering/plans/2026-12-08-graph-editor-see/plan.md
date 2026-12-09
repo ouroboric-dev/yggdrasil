@@ -43,10 +43,13 @@ GE-T17 ─────────► GE-T18 odin: the realm preview says what i
 GE-T18 ─────────► GE-T19 odin: the legend
 GE-T19 ─────────► GE-T20 odin: two levels
 GE-T20 ─────────► GE-T21 founder: the second check by hand
+GE-T21 ─────────► GE-T22 odin: Fit stays on
+GE-T22 ─────────► GE-T23 odin: stages
+GE-T23 ─────────► GE-T24 founder: the third check by hand
 ```
 
 GE-T15 to GE-T21 were added after the check of GE-T14: they answer what the founder found and asked for (spec
-§11).
+§11). GE-T22 to GE-T24 were added after the second check, GE-T21, for the same reason.
 
 GE-T04 bumps `gungnir` and `gleipnir` in Odin as its first step. GE-T03b was added during execution: Odin's
 guard holds the session tool's table of contracts to Gungnir's, so the two pins move together. Odin's tasks each go in their own pull request, in the order

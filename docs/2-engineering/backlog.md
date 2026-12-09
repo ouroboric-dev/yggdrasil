@@ -2846,6 +2846,208 @@ Source of items B-295 to B-297: the proof RL-T12 of the [review loop](changes/20
   without it); the gate's answer without it is reasoned from the code and from the second run of GU-T08, which
   escalated on a fresh project's first contract change (run `20261208-212528-572987`).
 
+Source of items B-298 to B-308: the build of tasks GE-T15 to GE-T20 of the graph editor
+([plan](plans/2026-12-08-graph-editor-see/tasks.md)), the words and the prompts in the page
+([gungnir#58](https://github.com/ouroboric-dev/gungnir/pull/58),
+[odin#118](https://github.com/ouroboric-dev/odin/pull/118)): the task reviews, the whole-branch review of GE-T16 to
+GE-T20, the review of its last fix wave, and the screenshots of the build, read at `odin` `d5dceb9`. Each
+item is one the reviews saw and chose not to fix in that build. Line numbers are not recorded: search by name.
+
+### B-298: the reader of a pack's files checks a file and then opens it, in two steps
+
+- **Where:** `odin` `internal/graphmap/graphmap.go` (`ReadFile`, `checkFile`; `GraphText` reads the graph file through
+  them); `internal/graphserve/prompt.go` (the route `api/prompt`).
+- **Problem:** `ReadFile` looks at each part of a path with `Lstat`, through an `os.Root`, and only then opens the
+  file by its name. A file swapped between the two steps for a link to another file of the same folder is followed
+  inside the root; one swapped for a pipe blocks the request, which waits for a writer. A link that leaves the folder
+  is still refused, so the read cannot leave the pack or the realm. The graph editor is a local tool and the pack is the
+  operator's own, so only the operator can make the swap. The whole-branch review kept it for the backlog.
+- **Fix:** open once, with `O_NOFOLLOW` and `O_NONBLOCK`, and `Stat` the open file: it must be a regular file (and the
+  same one that `Lstat` saw, with `os.SameFile`). The limit of 1 MiB on the bytes read stays. Test first: a pipe put
+  in place of the file after the check does not block the request.
+- **Status:** reasoned (the review of task GE-T16 and the whole-branch review read the two steps; no one made the
+  swap).
+
+### B-299: the tests of the prompt route share one pack, and the second client does not hold a `200`
+
+- **Where:** `odin` `internal/graphserve/server_test.go` (`TestPromptNeverReadsBehindALink` and its subtests;
+  `TestPromptOfANode`) and `internal/graphserve/client_test.go` (the second client).
+- **Problem:** two gaps of test shape.
+  - The subtests of `TestPromptNeverReadsBehindALink` change one shared pack in order: the `prompts` folder is
+    removed, then built again with one file. Each subtest depends on the ones before it, so none can run alone.
+  - The second client (a test through the listening server) calls `api/prompt` only for two `404` answers. No `200`
+    goes through the real server, so nothing holds the content type `text/plain; charset=utf-8` on that path.
+    `TestPromptOfANode` holds it through the handler.
+- **Fix:** a fresh `promptServer` for each subtest, and one `200` of a node's prompt in the second client, with its
+  content type. Test first: each subtest runs alone with `-run`.
+- **Status:** reasoned (the review of task GE-T16; the whole-branch review kept both for the backlog).
+
+### B-300: the rule of which prompt a session gets is written twice, and one prompt path is read in two ways
+
+- **Where:** `odin` `internal/graphserve/prompt.go` (the choice of a node's, a reviewer's and a leaf loop's prompt),
+  `internal/plan/expand.go` and `internal/engine/prompt.go` (the same choice in a run); `internal/run` (the pre-run
+  check of a prompt).
+- **Problem:** two faults.
+  - The route repeats the rule that a run applies: a node's and a reviewer's prompt come from the pack, a leaf loop's
+    from `Leaf.Implementer` of the realm. No test ties the copies. The page shows "the prompt a run gives" (spec
+    criterion 11) because the code was read, and a change to one copy would not fail a test. The literal `"leaf"` that
+    stood in the route was replaced by `schema.RealmLeaf` in the last fix wave.
+  - A prompt written `prompt: ./x.md` passes the pre-run check of a run and is refused when the run reads it, while
+    the route serves it. The two rules of a run differ, and the difference is older than these tasks. The page can show
+    a prompt that the run then refuses.
+- **Fix:** none now for the second fault: decide first which of the two rules of a run is the right one, and then
+  make the route follow it. For the first, a test that takes a table of sessions (a node, a reviewer, a leaf loop with
+  and without a realm) and asks the route and the run's own function the same question. The test is the smallest
+  change; one function that both call is the larger one.
+- **Status:** reasoned (the whole-branch review read the three copies and the `./x.md` case; it did not run the run
+  that refuses it).
+
+### B-301: the page says some things to nobody who uses a screen reader
+
+- **Where:** `odin` `internal/graphserve/page/page.js` (`showPrompt`, the legend's toggle in `setLegend`, the close
+  button of a frame), `page.html` (`#prompt-note`, the realm notice with `role="status"`) and `page.css`
+  (`main[data-map="none"]`).
+- **Problem:** four gaps, all in the part that GE-T17 to GE-T20 added to the page. B-282 holds the same kind of gap
+  for the first slice and the check with a real screen reader.
+  - A prompt that opens, or is refused, says nothing: no live region holds it. The area is hidden when its text is
+    set, so the fix is not one attribute.
+  - The realm notice holds buttons inside `role="status"`, a region that is read out whole when it changes.
+  - The legend's toggle says `aria-expanded="true"` while `main[data-map="none"]` hides the legend: it is wrong for a
+    screen reader until a map comes back.
+  - The close button of a frame is named "Close ..." and carries `aria-expanded="true"`, and the closed box says
+    "closed" and carries `aria-expanded="false"`: the state is said twice.
+- **Fix:** do it with B-282, in one pass with a screen reader. A live region for the prompt's state that is not the
+  hidden area; the buttons of the notice outside the status region; `aria-expanded` set from whether the legend is
+  seen; one wording of the state of a frame. Test first, as checks of the script's text and of the stylesheet, as in
+  B-282.
+- **Status:** reasoned (the reviews of tasks GE-T17, GE-T19 and GE-T20 and the whole-branch review; no screen reader
+  was tried).
+
+### B-302: some guards and tests of the page hold less than they say
+
+- **Where:** `odin` `internal/graphserve/page_test.go` (the guards of the page: `TestPageHoldsTheLegend`, the
+  legend-room guard `TestPageLegendLeavesTheMapRoom`, the checks of the functions of `page.js`);
+  `internal/graphserve/testdata/pick/realm.js`.
+- **Problem:** four gaps.
+  - No test holds `forgetPrompt` in `openPack`, the `asked` guard (an answer for an old request is dropped), or the
+    `#graph-text` check in `reveal`. The behaviour holds in the probes of the reviews, so a change that removes any of
+    the three passes the tests.
+  - `TestPageHoldsTheLegend` searches `page.js` for literal source strings such as `draw('g', 'node ' + look)`, so it
+    fails on a harmless change of the text and passes on a change of the behaviour.
+  - The legend-room guard does not hold the compensation of the close (the scroll that keeps the map where it was),
+    `zoomBy` and `roomFor`.
+  - `testdata/pick/realm.js` still says "the line beside the picker", which is no longer where the line is: since the
+    last fix wave the realm line is a row under the bar.
+- **Fix:** three checks with `jsFunc` for the first, a check of the legend's markup and its arrow looks by what
+  `pick.js` gives (as `arrowLook` now does) for the second, a case of the guard for each of the third, and the
+  message corrected for the fourth. Test first, each with a mutant that removes the thing.
+- **Status:** reasoned (the reviews of tasks GE-T17 and GE-T19 and the review of the last fix wave).
+
+### B-303: the legend moves the map and takes room in a small window
+
+- **Where:** `odin` `internal/graphserve/page/page.js` (the legend's toggle, `mapView`, the scroll that the close
+  compensates) and `page.css` (`main[data-legend="open"]`, the side panel).
+- **Problem:** three things, found in the review of the last fix wave.
+  - Opening the legend and then closing it leaves the map 328 px aside: the close compensates by scroll, the open
+    does not. A person who looks at a map, opens the legend and closes it again meets the map moved.
+  - With the legend and the side panel both open in a window about 1024 px wide, the part of the map that is seen is
+    about 286 px wide. The review of the fix wave measured 286 px at 1024 with static loads.
+  - The realm line is right-aligned and starts left of the picker (the review's own words, for the hand check).
+- **Fix:** none now. Decide first what the legend does in a small window: a legend that closes the side panel, a
+  panel that can be left out, or a legend that does not take room from the map. For the first thing, make the open
+  compensate as the close does. Test first on the compensation.
+- **Status:** proved (the review of the last fix wave, measured in headless Chrome at 1280 and 1024 px); the realm line
+  only seen, not decided.
+
+### B-304: the zoom and the scroll of the two levels have four edges
+
+- **Where:** `odin` `internal/graphserve/page/page.js` (`setScale`, `roomFor`, the caption of an open frame, the close
+  button of a frame in `drawMap`).
+- **Problem:** four edges of the open and closed frames of the map's second level, none of which a normal map meets.
+  - Closing a frame when the map has shrunk below 25% changes the scale, since `setScale` raises it to the new fit.
+    The review worked it out by arithmetic with the file panel open and did not run it.
+  - After a close near the end of the map `roomFor` leaves scroll room that the map no longer has. A change of realm
+    or the loading of a font removes it, and the map then jumps.
+  - The caption of a narrow open frame is cut by the close sign ("fanout over ..."). The name is whole in the fields.
+  - The close button of a frame is 24 px at 100% and about 7 px at a 30% fit, too small to press.
+- **Fix:** keep the scale when a close makes the map smaller than the fit; give `roomFor` the room of the drawn map
+  only; end the caption with an ellipsis before the sign; give the button a floor of size, or draw it at the same
+  size at any zoom. Do the last with the keyboard and screen reader gaps of B-282 and B-301. Test first for the
+  first two, in the layout's and the pick's checkers or in a browser (B-284).
+- **Status:** reasoned (the review of task GE-T20, which gave the sizes of the last item; the first was not run).
+
+### B-305: small duplication and long lines in the layout, the pick and the page
+
+- **Where:** `odin` `internal/graphserve/page/layout.js` (the list of the frame kinds; `heldBy`, its list `known`),
+  `page/pick.js` (the same list), `page/page.js` (the same list in the drawing of a frame; the choice between the
+  realm line and the empty sentence), `page/pick.js` (`realmWords`); and the long lines of `page.js`, `pick.js` and
+  `internal/graphserve/store.go`.
+- **Problem:** four small things.
+  - The kinds of frame are listed three times (`layout.js`, `pick.js`, `page.js`). A new kind added to one is left
+    out of the others.
+  - `heldBy` in `layout.js` has its own `known`, which repeats the kinds that `cell()` decides. The checker catches a
+    drift on a fixture that has the kind, and on no other.
+  - `page.js` chooses between the realm line and the empty sentence (`words.empty ? '' : words.line`), a choice that
+    `realmWords` could make and return as the one text to show. The last fix wave moved the realm line to a row under
+    the bar, and its report does not say whether this choice moved too.
+  - A few lines of `page.js`, `pick.js` and `store.go` are longer than 120 columns.
+- **Fix:** one list of the kinds, given out by `layout.js` or `pick.js` and read by the others; `known` taken from
+  `cell()`'s own table; `realmWords` returning the text to show; the long lines wrapped. Do it with the next change to
+  one of the three scripts (B-285 splits `page.js`; B-286 gives the layout's sizes out the same way). Test first: a
+  kind added to the one list shows in the other two.
+- **Status:** reasoned (the reviews of tasks GE-T18 and GE-T20 and the whole-branch review).
+
+### B-306: the fields area takes 40% of the window, and `input` shows its names twice
+
+- **Where:** `odin` `internal/graphserve/page/page.css` (`#fields`, `height: 40vh`) and
+  `internal/graphserve/page/pick.js` (`rows`, the rows of an `input` node).
+- **Problem:** two things in the fields of a pick.
+  - `#fields` was made 40vh high, from 30vh, in GE-T17 and was not asked for. It takes height from the map in a short
+    window. The whole-branch review left the judgement to the hand check.
+  - For an `input` node the fields show the list as the file writes it, and then one row for each entry, so each name
+    shows twice. The screenshots of task GE-T17 show it.
+- **Fix:** none now for the first: the founder decides the height at the hand check. For the second, show the rows
+  and drop the raw list, or show the list as the file writes it and drop the rows; decide which one the person needs.
+  Test first on the rows of an `input` node.
+- **Status:** proved for the second (the screenshots of task GE-T17); reasoned for the first (the review of task
+  GE-T17).
+
+### B-307: the view route reads every prompt of the pack, follows links and has no size limit
+
+- **Where:** `odin` `internal/graphmap/graphmap.go` (`Build`, which runs the check) and the handler of `api/view` in
+  `internal/graphserve` (`store.go`, the view); `gungnir` `schema/graph_types.go` (`CheckPrompts`).
+- **Problem:** `api/view` builds the view with `graphmap.Build`, which runs Gungnir's `CheckPrompts`. The check reads
+  every prompt file of the pack with `os.ReadFile`. It follows a symbolic link and has no limit of size. A prompt that
+  is a link to a very large file, or to a device, stalls the view of that pack. No byte of the file is served. It is
+  older than the tasks GE-T15 to GE-T20 (slice 1). The new route `api/prompt` does not do it: it never calls `Build`,
+  and `TestPromptOpensNoOtherPrompt` proves it with a pipe. `graphmap.ReadFile`, which refuses a link at any part of
+  a path and reads at most 1 MiB, now makes the fix cheap.
+- **Fix:** two ways, and neither is chosen. In `gungnir`: make `CheckPrompts` read each prompt as `graphmap.ReadFile`
+  does (a link refused, 1 MiB at most), which changes the contract's check for every caller. Or in `odin`: change how
+  the model calls the check, so that the prompts are read by `graphmap.ReadFile` and the check does not open them.
+  Decide first which repo owns the rule (a run's pre-run check reads the same files). Test first: a prompt that is a
+  link to a pipe gives a refusal of the view, and does not block it.
+- **Status:** proved (the review of task GE-T16 made the probe on the code before its fix: with a prompt that was a
+  link to a file outside the pack, `graphmap.Build` refused with words that came from that file); the route's own part
+  is held by `TestPromptOpensNoOtherPrompt`.
+
+### B-308: three sentences of Gungnir's words about the graph are a little off
+
+- **Where:** `gungnir` `schema/about.go` (the sentences of `max_turns` and `decisions`) and `schema/about_test.go`
+  (the comment above `TestAboutHoldsEveryNameAndNoOther`); `schema/agent.go` and `schema/graph_types.go` (the words
+  the sentences should agree with).
+- **Problem:** three small items of the review of task GE-T15, never closed.
+  - The sentence of `max_turns` says the session "ends as failed", where `agent.go` says a turn-limit failure and that
+    Odin asks once more with the session's notes.
+  - The sentence of `decisions` says "and the answers ... so far", where `graph_types.go` says "the operator's gate
+    decisions".
+  - The comment above `TestAboutHoldsEveryNameAndNoOther` does not start with the test's name.
+  The page shows these sentences to a person who reads them to learn what a key does.
+- **Fix:** write the two sentences with the words of `agent.go` and `graph_types.go` (keep the 200-character limit the
+  test holds) and start the comment with the name of the test. It changes a sentence of a contract, so a version of
+  Gungnir goes with it. Test first: the sentence test holds the words that were wrong.
+- **Status:** reasoned (the review of task GE-T15 read the sentences beside the code).
+
 ## Done
 
 ### B-207: a reviewer at its turn cap is logged as an invalid answer

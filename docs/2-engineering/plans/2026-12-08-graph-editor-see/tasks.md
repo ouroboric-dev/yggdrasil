@@ -803,3 +803,96 @@ top-level frames, and `YggPick.holds(node)`: the words of what a closed frame ho
 
 - [ ] **Step 1:** build `ygg` with `scripts/ygg-build.sh`. **Step 2 (founder):** the check.
 - [ ] **Step 3:** update the how-to, move the pointers, record the findings, set the spec's status.
+
+### Task GE-T22: Fit stays on
+
+**Files (in `odin`):** Modify `internal/graphserve/page/page.js`, `page/page.html`, `page/page.css`,
+`page/pick.js`, `internal/graphserve/page_test.go`, `README.md`, `docs/architecture.md`.
+
+**Interfaces.** Consumes the page of GE-T20. Produces the state Fit of spec §3.6 ("Fit is a toggle"), which
+GE-T23 keeps true for a stage that opens or closes. The words of the button for a screen reader come from
+`pick.js`.
+
+**Acceptance criteria:**
+
+- [ ] Spec criterion 16. **Fit** says its state with `aria-pressed`.
+- [ ] With Fit on, the map is fitted again after each of these: a frame opens or closes, **Overview**,
+      **Details**, the side panel opens or closes, the legend opens or closes, the window changes its size,
+      another realm, another pack.
+- [ ] A press on **−** or **+** turns Fit off and changes the scale from where it is. A second press on **Fit**
+      turns it off and keeps the scale.
+- [ ] The page keeps whether Fit is on, as it keeps the mode. A pack opens fitted when Fit is on, and at 100%
+      when it is off.
+- [ ] With Fit off, the page does what it did: opening and closing keep the scale and the frame's left edge.
+- [ ] A pick that brings a box into view changes no scale, with Fit on or off.
+
+**Named test:** `internal/graphserve/page_test.go`, `TestPageFitStaysOn` (a guard of the source: each place
+that changes the map's size or its area's size goes through one function that fits again when Fit is on, and
+the zoom buttons turn Fit off). **Layer:** `odin`. **Size:** S. **Depends on:** GE-T21.
+
+- [ ] **Step 1:** write `TestPageFitStaysOn`. Run it. Expected: FAIL.
+- [ ] **Step 2:** write the state, the one function and the button. **Step 3:** run `go test
+      ./internal/graphserve/`. Expected: PASS.
+- [ ] **Step 4:** in a browser, in both modes: Fit on, then **Details**, **Overview**, a frame, the side panel,
+      the legend, a smaller window, another realm. Then **+**, and the same moves with Fit off.
+
+### Task GE-T23: stages
+
+**Files (in `odin`):** Modify `internal/graphserve/page/layout.js`, `page/pick.js`, `page/page.js`,
+`page/page.css`, `internal/graphserve/layout_test.go`, `internal/graphserve/page_test.go`, `README.md`,
+`docs/architecture.md`. Create `internal/graphserve/testdata/layout/stages.js`.
+
+**Interfaces.** Consumes `YggLayout.layout(view, closed)` and `YggPick.holds` of GE-T20, and Fit of GE-T22.
+Produces `stages` in the layout's result and the closed stage's box, as spec §3.6 gives them; `YggPick.holds`
+for a stage; the legend's entries of a stage, closed and open.
+
+**Acceptance criteria:**
+
+- [ ] Spec criterion 17. The rule of a stage is in `layout.js` once, and the page takes the stages from the
+      layout's result.
+- [ ] For `voluspa/software`: `design` holds `design`, `design-gate`, `design-docs`; `spec` holds `spec`,
+      `conformance`, `spec-gate`, `spec-docs`; `ui` holds `ui-outline`, `ui-recipes`, `ui-design`, `ui-gate`,
+      `ui-docs`; `plan` holds the seven nodes from `plan` to `plan-gate`. `tasks`, `grade` and `retro` are in no
+      stage.
+- [ ] A gate that sends the work back into an earlier stage is in that stage. A gate with no top-level node to
+      send the work back to has no stage. A view with no top-level gate has no stage, and its layout is as before.
+- [ ] A pack opens with every stage closed and every top-level frame that is in no stage. A click on a closed
+      stage, or Enter on it, opens it and gives the focus to its first node. A button on an open stage closes it.
+      **Overview** and **Details** close and open every stage and frame.
+- [ ] A pick that names a node inside a closed stage opens the stage first: an input's button and the button of
+      the realm preview's notice. A stage that closes with a picked node inside leaves nothing picked.
+- [ ] An open stage moves no box. Its mark overlaps no box that is not its own, and it is told apart from a
+      loop's frame and a dashed frame without colour alone. A frame inside an open stage is open.
+- [ ] A closed stage says to a screen reader that it is a stage, that it is closed, and what it holds.
+- [ ] With Fit on, the map is fitted again after a stage opens or closes. With Fit off, the scale and the stage's
+      left edge stay.
+
+**Named test:** `internal/graphserve/layout_test.go`, `TestStagesOfAView`, `TestClosedStageIsOneBox`,
+`TestOpenStagesMoveNoBox`, `TestHoldsWordsOfAStage`; `TestLegendHoldsEveryLook` gains the stage's looks.
+**Layer:** `odin`. **Size:** M. **Depends on:** GE-T22.
+
+- [ ] **Step 1:** write the four tests, on every fixture view and on views made in the test for a gate that
+      sends the work back into an earlier stage and for a gate with nothing before it. Run them. Expected: FAIL,
+      the result has no `stages`.
+- [ ] **Step 2:** write the stages in `layout.js`, and the words in `pick.js`. **Step 3:** run the tests.
+      Expected: PASS, and the tests of GE-T20 pass as they are.
+- [ ] **Step 4:** write the page's part: the start, the click, the close button, the mark of an open stage, the
+      picks that open a stage, the legend's entries.
+- [ ] **Step 5:** open `voluspa/software` in a browser in both modes: the overview of seven boxes, each stage
+      open, **Details**, an input's button into a closed stage, Fit on and off.
+
+### Task GE-T24: the third check by hand
+
+**Files (in `yggdrasil`):** Modify `docs/3-using/how-to/see-a-graph.md`, the submodule pointer of `odin`,
+`docs/2-engineering/specs/2026-12-08-graph-editor.md` (status, and what the check found).
+
+**Acceptance criteria:**
+
+- [ ] **Founder:** spec criterion 18, on `voluspa/software`.
+- [ ] What the founder finds is a task of this plan or a line of the backlog before the slice is called done.
+- [ ] The how-to says what a stage is, how to open and close one, and how Fit stays on.
+
+**Named test:** none (a check by a person). **Layer:** `yggdrasil`. **Size:** S. **Depends on:** GE-T23.
+
+- [ ] **Step 1:** build `ygg` with `scripts/ygg-build.sh`. **Step 2 (founder):** the check.
+- [ ] **Step 3:** update the how-to, move the pointer, record the findings, set the spec's status.
