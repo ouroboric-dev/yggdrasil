@@ -197,13 +197,26 @@ browser, tested in Node.
   frame is one box of its own kind with `closed: true`, 176 by 64, and nothing inside it has a box. An arrow with
   one end inside a closed frame ends at the frame's box. An arrow with both ends inside it is not in the result.
   Two arrows that become the same arrow are one. With no second value every frame is open.
+  The result also has `stages`: the stages of "Two levels" below, in order, each
+  `{id, name, gate, nodes, x, y, w, h, closed}`. `id` is `<gate>#stage`, `nodes` are the ids of its top-level
+  nodes, and the rectangle holds their boxes. An id of a stage in `closed` closes it: the stage is then one box
+  in `boxes`, `{id, kind: "stage", x, y, w: 176, h: 64, parent: "", closed: true}`, nothing inside it has a box,
+  and its arrows end at that box as a closed frame's do. With no stage and no frame closed, `boxes` and `arrows`
+  are what they are without stages: an open stage moves no box.
 - **The map** (design §5.2) is drawn as SVG from that result. Top-level nodes go left to right in order. A node
   with `reviews` sits under the node it reviews. A `foreach` or `fanout` is a dashed frame around its body. A loop
   is a frame that holds, left to right, the implementer, the checks and the reviewers, with an arrow from the
   reviewers back to the implementer labelled with the attempts. `back_to`, `reruns`, `reviews`, `over` and
   `deviation_from` are arrows; `from` and `input` are labels in the fields. An implied arrow is marked. A view
-  opens at 100%, at the start of the map. A control zooms, and one press fits the map to its area. A change of
-  the realm keeps the pick, the scale and the place. The layout and the page make a reviewer's session key,
+  opens at 100%, at the start of the map. A control zooms. A change of
+  the realm keeps the pick, the scale and the place.
+- **Fit is a toggle.** A press on **Fit** fits the map to its area and turns Fit on. While Fit is on, the map
+  stays fitted: after a stage or a frame opens or closes, after **Overview** or **Details**, after the side panel
+  or the legend opens or closes, after the window changes its size, and when another pack or realm is shown. A
+  press on **−** or **+** turns Fit off and changes the scale from where it is. A second press on **Fit** turns
+  it off and keeps the scale. The button says its state to a screen reader. The page keeps whether Fit is on, as
+  it keeps the mode, so a pack opens fitted when Fit is on. Fit keeps the limits the zoom has. With Fit off, the
+  scale changes only when a person changes it. The layout and the page make a reviewer's session key,
   `<loop>-<id>`, with one function, `YggLayout.sessionKey`.
 - **Two levels.** A top-level `foreach`, `fanout` or loop is a frame that is open or closed. Closed, it is one
   box with its name, its kind and what it holds, such as `7 nodes: 1 loop, 4 gates`. Open, it shows all of its
@@ -213,17 +226,37 @@ browser, tested in Node.
   **Details**, close and open every frame. A pick that names a node inside a closed frame opens that frame: the
   button of an input, and the button of the realm preview's notice. Opening and closing keep the scale, and keep
   the frame's left edge where it is. A change of the realm keeps what is open.
-- **The legend.** A toggle in the top bar, beside the one of the side panel, opens a small panel over a corner of
-  the map, so the legend and the file can be open together. While the legend is open, the map has that much room
-  at the legend's side: the map starts clear of the legend, and a box that is picked or takes the focus is brought
-  clear of it. It lists every shape and every line the map draws,
-  each drawn as the map draws it, with its name and one sentence: an agent's box, the box of a step Odin does, a
-  gate, a loop's frame, the dashed frame of a `foreach` or a `fanout`, a closed frame, a reference, a way back, an
-  implied line, and the mark of what is picked. The sentence of a node kind is Gungnir's (§3.8). The sentence of a
-  line or a mark is the page's own, since those are the page's drawing. An entry whose look several kinds share,
-  as the box of a step Odin does, names those kinds. Its sentence is the page's own and says only how the map
-  draws them: what a kind does is under a picked box. The legend starts closed, and the page keeps whether it is
-  open, as it keeps the mode.
+- **Stages.** The overview also folds the work of each gate into one box, so a person sees one box for each
+  point where a person decides. A stage is the page's drawing, not a part of the graph contract: the file does
+  not write it, and no verdict reads it.
+  - A stage belongs to one top-level gate. It starts at the top-level node the gate sends the work back to: the
+    gate's `reruns`, written or implied. It ends before the start of the next stage, so a step that follows a
+    gate, such as the `publish` of what was approved, is in that gate's stage. The last stage ends at its gate.
+    In `voluspa/software` the stages are `design` (3 nodes), `spec` (4), `ui` (5) and `plan` (7), and `tasks`,
+    `grade` and `retro` are in no stage.
+  - A gate that sends the work back into an earlier stage, or to before it, is in that stage: the stage then ends
+    as it would for its last gate. A gate with no top-level node before it to send the work back to has no stage.
+    A top-level node in no stage is drawn as it is without stages.
+  - A stage's name is its first gate's id without a `-gate` at its end, or the whole id when it does not end so.
+  - A stage is open or closed, as a frame is. Closed, it is one box with its name, the word `stage` and what it
+    holds, such as `3 nodes: 1 gate`. Open, it shows all of its nodes, and a frame among them is open too: there
+    is still no third level. An open stage is marked as one group, with its name and a button that closes it, and
+    is told apart from a loop's frame and from a dashed frame without colour alone.
+  - A pack opens with every stage closed, and every top-level frame that is in no stage. A click on a closed
+    stage, or Enter on it, opens it and gives the focus to its first node. A stage is not picked: it has no lines
+    in the file. When a stage closes while a node inside it is picked, nothing is picked.
+  - **Overview** and **Details** close and open every stage and every frame. A pick that names a node inside a
+    closed stage opens the stage first. A change of the realm keeps what is open.
+- **The legend.** A toggle in the top bar, beside the one of the side panel, opens a small panel over a corner of the
+  map, so the legend and the file can be open together. While the legend is open, the map has that much room at the
+  legend's side: the map starts clear of the legend, and a box that is picked or takes the focus is brought clear of
+  it. It lists every shape and every line the map draws, each drawn as the map draws it, with its name and one
+  sentence: an agent's box, the box of a step Odin does, a gate, a loop's frame, the dashed frame of a `foreach` or a
+  `fanout`, a closed frame, a stage, a reference, a way back, an implied line, and the mark of what is picked. The
+  sentence of a node kind is Gungnir's (§3.8). The sentence of a line or a mark is the page's own, since those are the
+  page's drawing. An entry whose look several kinds share, as the box of a step Odin does, names those kinds. Its
+  sentence is the page's own and says only how the map draws them: what a kind does is under a picked box. The legend
+  starts closed, and the page keeps whether it is open, as it keeps the mode.
 - **Picking** a node or a reviewer shows it under the map, read-only in slice 1, and scrolls the open side panel
   to its lines. A closed side panel stays closed.
 - **The fields explain themselves.** Under the node's id, its kind has the kind's sentence of §3.8. Each key the
@@ -329,6 +362,16 @@ sentence. The store carries the words as `about` (§3.3), and the page writes th
     before this change, for every fixture view.
 15. The legend has an entry for every look a box of the map can have and for every kind of line. A test fails
     when the map gains a look or a line that the legend lacks.
+16. With Fit on, the map is fitted again after each change of the map's size or of its area's size that §3.6
+    names, with no second press. A press on **−** or **+** turns Fit off. With Fit off, no such change moves the
+    scale.
+17. `layout(view, closed)` gives the stages of §3.6 for every fixture view: for `voluspa/software` the four
+    stages `design`, `spec`, `ui` and `plan` with their nodes. A closed stage is one box, nothing inside it has a
+    box, and its arrows end at it. With nothing closed, `boxes` and `arrows` are what the layout gave before this
+    change. The legend has the stage's entries.
+18. The founder opens `voluspa/software` and sees one box for each of `design`, `spec`, `ui` and `plan` in the
+    overview, opens and closes a stage, and goes from **Overview** to **Details** with Fit on without a second
+    press on **Fit**.
 
 ## 5. Security considerations
 
@@ -415,6 +458,20 @@ drawing itself is checked by hand (criterion 9).
 - **Decided 2026-12-08, after the check of §11:** the legend is a panel over a corner of the map with a toggle of
   its own, and it starts closed. In the side panel it would take the file's place, and a person reads the legend
   while the file is open.
+- **Decided 2026-12-09, after the second check of §11:** a stage is worked out by the page from the gates of the
+  view, and the graph file does not write it. The contract of `graph.yaml` stays as it is, which the design asks
+  for, and every pack gets stages with no change. The cost is a rule of the page's own: a pack whose gates do not
+  follow the order of the work gets stages that a person did not choose. If that shows, the answer is a key in
+  the pack, which is a change of the contract and a decision of its own.
+- **Decided 2026-12-09, after the second check of §11:** a stage runs from the node its gate sends the work back
+  to, to the start of the next stage. So the step that follows a gate is in the stage, and the overview of
+  `voluspa/software` is seven boxes. The other reading ends a stage at its gate and leaves each `publish` step
+  as a box of its own between the stages: ten boxes, and a truer picture of what a rejection redoes. The fewer
+  boxes won, since the overview is for the order of the work.
+- **Decided 2026-12-09, after the second check of §11:** a stage is not a node, so it is not picked and has no
+  fields. A click opens it.
+- **Decided 2026-12-09, after the second check of §11:** Fit is a state the page keeps, not one press. A person
+  who asked for the whole map wants it after each change of what the map holds.
 
 ## 8. Spike: writing the file back
 
@@ -476,7 +533,18 @@ After the check the founder asked for two more things, and both are in §3.6:
 | A legend, opened by a button as the file is | The map is much easier to read once a person knows that a diamond is a gate | GE-T19 |
 | Two levels, as in C4 diagrams: a frame such as `tasks` is one box, and a click opens what is inside | The whole graph is wide. A person goes from the overview to the detail and back | GE-T20 |
 
-Not checked by a person yet: a screen reader, a browser other than the one used, and a window under about 790 px
-wide (backlog B-279 and B-282). What the reviews of the build left open is backlog B-271 to B-291.
+The founder made the second check on 2026-12-09, at `odin` `d5dceb9`, with the how-to
+[See a graph](../../3-using/how-to/see-a-graph.md): `ygg graph software` on `voluspa/software`. The two levels
+were judged to work as expected. The founder reported nothing on the fields, the prompt, the realm preview's
+notice or the legend, and asked for two things. Both are in §3.6:
 
-Criterion 13 is a second check by the founder, after GE-T20. Slice 1 is done when it passes.
+| What the founder asked for | Why | Task |
+| --- | --- | --- |
+| More boxes that open and close in the overview, one for each gate: `design`, `spec`, the UI and `plan` | Two closed frames leave the overview of `voluspa/software` at 22 boxes. One box for each point where a person decides is a good rule | GE-T23 |
+| **Fit** that stays on | The overview fits at 85% and the details at 64%, so each move between them needed a second press on **Fit** | GE-T22 |
+
+Not checked by a person yet: a screen reader, a browser other than the one used, and a window under about 790 px
+wide (backlog B-279 and B-282). What the reviews of the build left open is backlog B-271 to B-291, and
+B-298 to B-308 for tasks GE-T15 to GE-T20.
+
+Criterion 18 is a third check by the founder, after GE-T23. Slice 1 is done when it passes.
