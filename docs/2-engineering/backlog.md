@@ -4119,6 +4119,12 @@ Small, and worth doing soon: one word in each script, and one test per rung.
     short) is checked by hand only.
   - **A path in an error.** `waiting.error` holds the absolute path of the run folder. The page serves this machine
     only, so the harm is small.
+  - **A wait asked twice.** When a run stopped at a gate is resumed with no decision and asks again, the first
+    wait ends `stopped` and drops out of the stage's and the mark's wait (the stage's time and the run's
+    `waiting_for_person` still hold it).
+  - **The map asked again.** When the pack's state changes, the page asks for the run's map again; nothing checks
+    that a picked node and the closed stages survive that redraw.
+  - **Any 404.** The words for a changed key show for any plain 404 of an `api` route; today only a wrong key gives one.
 - **Fix:** write a slot only when its text changed and batch the reads before the writes (as `fitMap` does); a CI
   step with Node for `internal/graphserve`; one link check that both callers use; a client with a timeout; the
   decoy case; one set of rules for `run.js` and `watch.js`; a browser test or a measured test of the placement; the
