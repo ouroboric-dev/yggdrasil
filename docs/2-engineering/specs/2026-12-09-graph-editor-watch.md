@@ -190,9 +190,10 @@ is the node. A reviewer has the range of its loop. The first rule that matches g
    `skipped`. It ended `failed` or `gave-up`: `failed`. The node has no run: `skipped`. Else `done`.
 6. The node's range is after `position`: `todo`. Its earlier runs stay in `runs`.
 
-A frame (a loop, a `fanout`, a `foreach`) is `waiting`, `paused`, `failed`, `interrupted` or `running` when a node,
-a reviewer, an item or a task inside it has that state, in that order. Else it takes its own state by the rules
-above. A body node of a `fanout` takes its fanout's state. The states of the copies of a task are in that task
+A frame (a loop, a `fanout`, a `foreach`) is `waiting`, `paused`, `failed`, `interrupted` or `running` when it, or a
+node, a reviewer, an item or a task inside it, has that state, in that order. Else it takes its own state by the
+rules above. A run of a frame with no end is `running` while the run counts on, and `interrupted` when it does not;
+the rule of a session's run with no end (§3.4) is for sessions and nodes Odin runs only. A body node of a `fanout` takes its fanout's state. The states of the copies of a task are in that task
 (§3.5, `tasks`). An item of a fanout is `waiting` when `fanouts.<id>.blocked` names it. Else it is `running`,
 `interrupted`, `failed` or `done` by its last run, and `todo` with no run.
 
