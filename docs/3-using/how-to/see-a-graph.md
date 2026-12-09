@@ -48,8 +48,6 @@ The top bar has these parts, from left to right:
 - **Packs** opens the list of the packs.
 - The name and the version of the open pack.
 - **Realm preview** picks a realm (section 7). A line under the bar says what the preview is for.
-- **File** opens the side panel with the text of the graph file.
-- **Legend** opens the legend (section 4).
 - **Light**, **Dark** and **System** set the colours. The page follows the mode of your system until you choose.
 
 The map goes from left to right, in the order of the file. A pack opens as an overview, at the start of the
@@ -71,12 +69,25 @@ A closed frame has a plus sign, its name, its kind, and what it holds:
   `7 nodes: 1 loop, 4 gates`.
 - A loop says how many reviewers it has, such as `3 reviewers`.
 
-The controls of the map are above it, on the right:
+The controls of the map are in one row above it:
 
-- **Overview** closes every stage and every frame. **Details** opens all of them.
+- **Legend**, on the left, opens the legend (section 4).
+- **−** and **+**, in the middle, change the scale. They also turn Fit off.
 - **Fit** fits the whole map into its area and stays on: the map fits again after each change, such as a stage
-  that opens or a panel that closes. Press **Fit** again to stop. The page remembers if Fit is on.
-- **−** and **+** change the scale. They also turn Fit off.
+  that opens or a panel that closes. A small map becomes larger, up to 200%. The button looks pressed while Fit
+  is on. Press **Fit** again to stop. The page remembers if Fit is on.
+- The level button is next to **Fit**. It says **Details** when a stage or a frame is closed: press it to open all
+  of them. It says **Overview** when all of them are open: press it to close all of them.
+- The scale, such as `100%`, comes after the level button.
+- **File**, on the right, opens the side panel with the text of the graph file.
+
+To move around the map:
+
+- Turn the mouse wheel up or down to zoom in or out at the pointer. Each notch is one step of **+** or **−**. A
+  trackpad zooms in smaller steps, and a pinch also zooms. The wheel turns Fit off.
+- To scroll to the side, use a sideways wheel or hold Shift while you turn the wheel.
+- To move the map in any direction, drag it with the mouse. A click without a move still picks a box.
+- The map shows no scroll bars.
 
 ## 3. Open and close a stage or a frame
 
@@ -86,7 +97,7 @@ The controls of the map are above it, on the right:
    line of dashes and dots around the nodes of the stage.
 3. To open a closed frame, click it, or press Enter when it has the focus. The frame opens and the page picks it.
 4. To close an open frame, press the button with the minus sign on the caption of the frame.
-5. To open or close all stages and frames, press **Details** or **Overview**.
+5. To open or close all stages and frames, press the level button. It says **Details** or **Overview**.
 
 What stays the same:
 
@@ -157,7 +168,7 @@ writes its own words only about what it draws.
    under the path of the prompt.
 3. To go back to the graph file, press **Graph file** at the top of the side panel. The second button there has
    the path of the prompt that you opened last. Press it to show that prompt again.
-4. To close the side panel, press **File** in the top bar.
+4. To close the side panel, press **File** on the right of the map's row.
 
 Notes:
 

@@ -225,7 +225,8 @@ browser, tested in Node.
   press on **−** or **+**, or a turn of the wheel, turns Fit off and changes the scale from where it is. A second
   press on **Fit** turns it off and keeps the scale. The button looks pressed while Fit is on, and says its state
   to a screen reader. The page keeps whether Fit is on, as
-  it keeps the mode, so a pack opens fitted when Fit is on. Fit keeps the limits the zoom has. With Fit off, the
+  it keeps the mode, so a pack opens fitted when Fit is on. Fit keeps the limits the zoom has: it makes a small
+  map larger, up to 200%, as it makes a large one smaller. With Fit off, the
   scale changes only when a person changes it. The layout and the page make a reviewer's session key,
   `<loop>-<id>`, with one function, `YggLayout.sessionKey`.
 - **Two levels.** A top-level `foreach`, `fanout` or loop is a frame that is open or closed. Closed, it is one
@@ -598,3 +599,7 @@ four things about the map's controls. All are in §3.6, with criteria 19 and 20:
 | The wheel zooms, the drag moves the map, and no scroll bars | The wheel scrolled the map but did not zoom it; a second, sideways wheel already scrolls sideways | GE-T26 |
 
 Criteria 19 and 20 are a fourth check by the founder, GE-T27, after GE-T26.
+
+The founder made the fourth check on 2026-12-09, on odin#132 with a live run. The founder reported one thing: in a
+window larger than the map, **Fit** stopped at 100% and left room unused. Fit now makes a small map larger, up to
+the most the zoom has, 200% (odin#132). Nothing else was reported on criteria 19 and 20.
