@@ -434,7 +434,10 @@ says: a plain script with nothing of the browser, which sets `globalThis.YggWatc
   `pack.error`.
 - **The marks.** Each box shows its state as a mark and a word, never by colour alone. A closed frame and a closed
   stage show the state of what they hold, with the order of §3.4. A stage's time is worked out from `first` and
-  `last` (§3.4). The legend has an entry for each state.
+  `last` (§3.4). The legend has an entry for each state. A mark's words go in this order: the state, `sent back N×`
+  when a gate rejected, the time, the wait. When the room is short, the wait goes first, then the time; the state and
+  the rejections are never cut. A stage or frame with done and to-do nodes and nothing under way says `to do` and adds
+  `N of M done`.
 - **A task.** The tasks table lists each task with its status, step, attempt and time. A picked task shows its own
   states on the body of the `foreach` frame. With no task picked, the body shows the task that is `doing`, or no
   states when none is.
