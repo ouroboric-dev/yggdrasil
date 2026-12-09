@@ -2,7 +2,8 @@
 title: Graph editor spec, a run on the map
 status: draft
 date: 2026-12-09
-related: [../../1-product/design/2026-12-09-graph-editor-watch-design.md, 2026-12-08-graph-editor.md, ../plans/2026-12-09-graph-editor-watch/plan.md, ../../3-using/how-to/see-a-graph.md]
+related: [../../1-product/design/2026-12-09-graph-editor-watch-design.md, 2026-12-08-graph-editor.md,
+../plans/2026-12-09-graph-editor-watch/plan.md, ../../3-using/how-to/see-a-graph.md]
 style: spec
 ---
 
@@ -72,6 +73,7 @@ code of `odin` at `d5dceb9` (`internal/engine`, `internal/run`):
 | `node_started`, `node_finished`, `node_failed` of a node Odin runs (`exec`, `init`, `publish`, `merge`, `pointer`, `grade`, `tasks`) | the node's id; in a task, the id of the task's copy | the task's slug, on `merge` and `pointer` lines |
 | `node_started`, `node_finished`, `node_failed`, `retry`, `output_refused`, `output_repaired`, `budget_warning` of a session (`engine.session`) | the session key: an agent node's id; a loop's id for its implementer; `<loop>-<reviewer>` for a reviewer (`schema.Node.SessionKey`); in a task, `<slug>-<body node>` and `<slug>-<loop>-<reviewer>` (`plan.Expand`); for an item of a `fanout`, `<body node>-<item>` (`engine.sessionKey`) | none |
 | `node_finished` of a node skipped for its `when` (`engine.skip`) | the node's id; the line has no `ygg.attempt`, and its `ygg.result` starts with `skipped:` | none |
+| `docs_published` of a `publish` node, `tasks_ready` of a `tasks` node | the node's id | none |
 | `node_finished` at the end of a `fanout` | the fanout's id; a fanout has no `node_started` line | none |
 | `check_result` | a loop's id (its ladder); a node's id (a measured check); a fanout's id; an item's session key; a shell drawn alone, `<outline>--shell-<name>` (`engine.shellKey`) | none |
 | `loop_attempt`, `escalation`, `finding_raised`, `finding_closed`, `finding_reopened`, `finding_overruled`, `dispute_ignored` | the loop's id | none |
@@ -139,7 +141,7 @@ type Step struct {
    foreach. So a line of an earlier expansion with the same tasks keeps its place.
 4. The name is a key of `st.Attempts`, `st.Outputs` or `st.Summaries`, or an item of `st.Fanouts`, that is
    `<b>-<x>` with `b` the first body node of a `fanout` node `n` and `x` not empty. The place is `KindItem`, on `n`,
-   with the item `x`.
+   with the item `x`. When two fanouts match, the one with the longer `b` wins.
 5. The name is `<o>--shell-<x>` with `o` the `over` of a `fanout` node `n` and `x` not empty. The place is
    `KindShell`, on `n`, with the shell `x`.
 6. Else the place is `KindNone`.
@@ -166,14 +168,15 @@ none, an attempt and a result.
 
 | Name | A run starts at | It ends at, with the result |
 | --- | --- | --- |
-| A session, or a node Odin runs | its `node_started` (attempt `a`) | its `node_finished` with attempt `a`: `finished`. Its `node_failed` with attempt `a`: `failed`. Its next `node_started`: `retried`. A later `run_failed`, `run_paused`, `run_resumed` or `run_started`: `stopped`. No end and the run counts on: `running`. No end and the run does not count on: `interrupted`, at the run's last line |
-| A node skipped for its `when` | its `node_finished` with no `ygg.attempt` | the same line: `skipped` |
+| A session, or a node Odin runs | its `node_started` (attempt `a`) | its `node_finished` with attempt `a`: `finished`. For a `publish` node its `docs_published`, and for a `tasks` node its `tasks_ready`, with attempt `a`: `finished`, with their `ygg.result` as the note. Its `node_failed` with attempt `a`: `failed`. Its next `node_started`: `retried`. A later `run_failed`, `run_paused`, `run_resumed` or `run_started`: `stopped`. No end and the run's state is `running` or `unknown`: `running`. No end and any other state: `interrupted`, at the run's last line (a stopped run can hold a session with no end, for example after the spend journal could not be written) |
+| A node skipped for its `when` | its `node_finished` with no `ygg.attempt`, whose `ygg.result` starts with `skipped:` | the same line: `skipped` |
 | A gate, or a loop that gave up and waits | its `gate_pending` | `gate_approved`: `approved`. `gate_rejected`: `rejected`. No end: `waiting`. A `gate_auto_passed` is a run of no time with the result `passed` |
-| A loop | the first `loop_attempt` line of attempt `a` | the loop's `loop_attempt` with the result `passed`: `passed`. Its `escalation`: `gave-up`. The first line of attempt `a+1`: `sent-back`. A stop line, or no end, as for a session |
-| A fanout | the first line placed on the fanout, its items or its shells after the end of its last run | its `node_finished`: `finished`. A `run_failed` that names it: `failed`. A stop line, or no end, as for a session |
+| A loop | the first `loop_attempt` line of attempt `a`; with no open run, a line of the loop or of its sessions, with the attempt of the last `loop_attempt` line before it (a resume in the ladder writes no `loop_attempt`) | the loop's `loop_attempt` with the result `passed`: `passed`. Its `escalation`: `gave-up`. The first line of attempt `a+1`: `sent-back`. A stop line, or no end, as for a session |
+| A fanout | the first line placed on the fanout or its items after the end of its last run; a shell's line opens no run, since the engine draws the shells inside the outline's node, before the fanout starts | its `node_finished`: `finished`. A `run_failed` that names it: `failed`. A stop line, or no end, as for a session |
 | A foreach | the first `task_started` of a task of the run | the last `task_done` or `task_blocked` of the run's tasks, when no task is `todo` or `doing`: `finished`. Else no end, as for a session |
 
-The note of a run is the `ygg.result` of its end line, or its `ygg.note` for a gate. The model passes a note
+The note of a run is the `ygg.result` of its end line, or its `ygg.note` for a gate; when that note is a
+`ygg.decisions/v1` document, the note is the decision's own words. The model passes a note
 through `metrics.Clean` and cuts it at 2,000 bytes.
 
 **A node's state.** Each node has one state. The model gives it from `run.json`'s `position`, the walk of
@@ -189,9 +192,11 @@ is the node. A reviewer has the range of its loop. The first rule that matches g
    `skipped`. It ended `failed` or `gave-up`: `failed`. The node has no run: `skipped`. Else `done`.
 6. The node's range is after `position`: `todo`. Its earlier runs stay in `runs`.
 
-A frame (a loop, a `fanout`, a `foreach`) is `waiting`, `paused`, `failed`, `interrupted` or `running` when a node,
-a reviewer, an item or a task inside it has that state, in that order. Else it takes its own state by the rules
-above. A body node of a `fanout` takes its fanout's state. The states of the copies of a task are in that task
+A frame (a loop, a `fanout`, a `foreach`) is `waiting`, `paused`, `failed`, `interrupted` or `running` when it, or a
+node, a reviewer, an item or a task inside it, has that state, in that order. Else it takes its own state by the
+rules above. A run of a frame with no end is `running` while the run counts on, and `interrupted` when it does not;
+the rule of a session's run with no end (§3.4) is for sessions and nodes Odin runs only. A body node of a `fanout`
+takes its fanout's state. The states of the copies of a task are in that task
 (§3.5, `tasks`). An item of a fanout is `waiting` when `fanouts.<id>.blocked` names it. Else it is `running`,
 `interrupted`, `failed` or `done` by its last run, and `todo` with no run.
 
@@ -210,7 +215,11 @@ that still runs has `since`, and its total is `ms` plus the time from `since` to
   `run_paused` to the last line, and it still runs from there.
 - Each node gives `first`, the start of its first run, and `last`, the end of its last run when it has ended. The
   page takes a stage's time from them: from the earliest `first` of the stage's nodes to the latest `last`, or to
-  now while a node of the stage runs. The part of it that was a wait is the sum of the times of the stage's gates.
+  now while a node of the stage runs. The part of it that was a wait is the sum of the wait runs (`approved`,
+  `rejected`, `waiting`) of the stage's nodes, the copies in its tasks included, whatever level the gate is at (a gate
+  in a task of `tasks` counts for the stage of `tasks`); its rejections count the same nodes. When no stage holds
+  `current`, its node stands for the stage and the top
+  line says `Stage: <node id>`.
 
 `metrics.Clock(events []gungnir.Event) metrics.Time` is the code of today's unexported `(*metrics.Run).clock`,
 exported. `ygg metrics` calls it, and gives what it gives today. The run view calls it only with one line or more;
@@ -402,8 +411,9 @@ headers.
 ### 3.9 The live refresh
 
 - The page asks `api/run` again every 3 s while `run.state` is `running`.
-- It asks every 15 s while the state is `stopped`, `paused`, `interrupted` or `unknown`.
-- It stops asking when the state is `done` or `failed`, and says so in the top line.
+- It asks every 15 s while the state is `stopped`, `paused`, `interrupted`, `failed` or `unknown` (`ygg resume` can
+start a failed run again).
+- It stops asking when the state is `done`, and says so in the top line.
 - It asks `api/runs` again every 15 s while the list of runs is shown.
 - An answer that fails does not stop the asking. The page shows the error and keeps the last view.
 - Between two answers, the page counts each time that has a `since` once a second, from its own clock.
@@ -419,8 +429,8 @@ says: a plain script with nothing of the browser, which sets `globalThis.YggWatc
 | `YggWatch.total(time, now)` | the milliseconds of a time at `now` |
 | `YggWatch.every(view)` | the milliseconds to the next request, or 0 to stop (§3.9) |
 | `YggWatch.top(view, layout, now)` | the top line: the run, its graph, its state, its time with the wait, the spend, the time since the last event, the stage of `current`, the task counts |
-| `YggWatch.marks(view, layout, task, now)` | for each box of the layout: its state, its time, and its words, such as `attempt 2 of 3`, `sent back 1×` or `5 of 11` |
-| `YggWatch.rows(view, what, now)` | the rows of a table: `tasks`, `items` of a fanout, `runs` of a picked node, `sessions`, `unplaced` |
+| `YggWatch.marks(view, layout, task, now, open)` (`open`: the layout with nothing closed, for the kinds) | for each box of the layout: its state, its time, and its words, such as `attempt 2 of 3`, `sent back 1×` or `5 of 11` |
+| `YggWatch.rows(view, what, now, id, task)` (`id`: the picked node or fanout; `task`: the picked task) | the rows of a table: `tasks`, `items` of a fanout, `runs` of a picked node, `sessions`, `unplaced` |
 
 - **The list of runs.** With a project, the page lists its runs beside the list of packs, in the order of §3.6. An
   entry with an `error` shows it. A pick opens the run. A button leaves the run mode.
@@ -429,7 +439,10 @@ says: a plain script with nothing of the browser, which sets `globalThis.YggWatc
   `pack.error`.
 - **The marks.** Each box shows its state as a mark and a word, never by colour alone. A closed frame and a closed
   stage show the state of what they hold, with the order of §3.4. A stage's time is worked out from `first` and
-  `last` (§3.4). The legend has an entry for each state.
+  `last` (§3.4). The legend has an entry for each state. A mark's words go in this order: the state, `sent back N×`
+  when a gate rejected, the time, the wait. When the room is short, the wait goes first, then the time; the state and
+  the rejections are never cut. A stage or frame with done and to-do nodes and nothing under way says `to do` and adds
+  `N of M done`.
 - **A task.** The tasks table lists each task with its status, step, attempt and time. A picked task shows its own
   states on the body of the `foreach` frame. With no task picked, the body shows the task that is `doing`, or no
   states when none is.
