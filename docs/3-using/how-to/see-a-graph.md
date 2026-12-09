@@ -204,3 +204,115 @@ not refused.
    loads.
 3. If you changed `factory.yaml`, stop the command and start it again. The graph editor reads `factory.yaml` one
    time, when it starts.
+
+## 10. Watch a run
+
+The page can show a run of Odin on the map of its pack. It only reads the run folder. It cannot approve, reject,
+resume or stop a run. It serves this machine only.
+
+1. Go to the project that holds the runs. Its runs are the folders of `.factory/runs/`.
+2. Run `ygg graph` in one of these ways:
+
+   ```zsh
+   ygg graph                        # the project is the current folder
+   ygg graph --project ~/my-app     # another project
+   ygg graph --run <run id>         # open on one run
+   ```
+
+3. Open the address that the command prints. With `--run`, the address ends with `#run=<id>`, and the page opens
+   on that run.
+
+Notes on the command:
+
+- With no argument, the command needs a `graphs` section in `factory.yaml` or a folder `.factory/runs`. Else it
+  refuses.
+- `--run` takes a run id, as `ygg status` does. If the project has no such run, the command refuses.
+- The page shows the pack that the run pinned. If the pack on disk changed since, a notice says so.
+
+### The list of runs
+
+When the project has runs, the list of the packs has a second list: the runs of the project. A run that runs is
+first, then the runs that wait. Each entry has the run id, its graph and version, its state, and `live` when a
+process holds the run. Press an entry to open the run. A folder that the page cannot read shows its error, and it
+opens as the others do. A press on a pack leaves the run view.
+
+### The top line
+
+The top line gives these parts:
+
+- The run id, its graph, and the state of the run: running, waiting for a person, paused, interrupted, unknown,
+  failed or done. A line says why, such as the gate where the run waits.
+- The time of the run. In brackets, the time that the run waited for a person, and the time it was stopped.
+- The spend, with `about` before it when the figure is an estimate, and the time since the last event.
+- `Stage: <name>, for <time>`, with the wait of that stage in brackets. If no stage holds the node that the run is
+  at, the line says `Stage: <node id>`. A wait at a gate inside the tasks shows in the stage line of the tasks.
+- The count of tasks: done, running, blocked and to do, of the total.
+- When the page asks again (see below).
+
+### Read the marks
+
+Each box shows its state with a glyph and a word. The page never tells a state by colour alone. A closed frame and
+a closed stage show the most urgent state of what they hold. The order is waiting, paused, failed, interrupted,
+running.
+
+| Glyph | State | What it means |
+| --- | --- | --- |
+| An open circle | `to do` | The run has not come to this yet. |
+| A solid triangle | `running` | This runs now, and its time goes on. |
+| A tick | `done` | This ended. |
+| A cross | `failed` | This failed, and the run stopped. |
+| Two bars | `paused` | The run is paused here. It goes on when it is resumed. |
+| An hourglass | `waiting` | The run waits here for a person to decide. |
+| Two arrows | `skipped` | The run passed over this: its `when` was false, or a task was given up. |
+| A broken line | `interrupted` | The process that ran this stopped before it ended. |
+
+After the state, a mark can say more, in this order:
+
+1. `sent back N×`: a person sent the work back at a gate, or a node returned it, N times.
+2. The time of the box.
+3. The time that it waited for a person.
+4. Other words, such as `attempt 2 of 3` for a loop, or `5 of 11` for a `foreach`.
+
+When room is short, the page drops the wait first, then the time. A stage or a frame that is to do, with some of its
+nodes done, adds `N of M done`. Then you can tell it from one that has not started. The legend has an entry for each
+state (section 4).
+
+### The tables in the side panel
+
+- **Tasks.** One row for each task: its status (to do, running, done or blocked), its step, its attempt, its time,
+  and why it is blocked. Press the task to show its states on the body of the `foreach`. With no task picked, the
+  body shows the task that runs.
+- **Items.** Pick a `fanout`. One row for each item: its state, attempt, time and note.
+- **Runs of a node.** Pick a node. The panel lists its runs: attempt, start, time, result and note.
+- **Running now.** One row for each session that runs: the task or item, the node, the role, the attempt, the time
+  of the attempt, and the time of the task.
+- **No place.** A name in the ledger that the page cannot put on the map is listed under the map, with its lines.
+  The page drops no name.
+
+If lines of the ledger do not parse, a notice gives their count. It says that the page leaves them out. Run
+`ygg metrics` to verify the ledger.
+
+### A gate that waits
+
+If the run waits at a gate, pick the gate. The side panel shows the text that a person reads there, with the
+name of its file. The page shows the text and does not act on it: a person decides with the commands of Odin, as before.
+
+### How often the page asks again
+
+- While the run runs, the page asks every 3 seconds.
+- While the run waits for a person, is paused or interrupted, or the page cannot tell, it asks every 15 seconds.
+- While the run has failed, it also asks every 15 seconds, since `ygg resume` can start it again.
+- When the run is done, the page stops asking. The top line says so.
+- The list of runs is asked again every 15 seconds while it shows.
+
+Between two answers, the page counts each running time on, once a second, from its own clock. If an answer fails,
+the page shows the error and keeps the last view.
+
+### What the page does not show
+
+- A transcript of a session.
+- A log, such as the output of a check.
+- The caps of the budget. The page shows the spend only.
+- A file that a run keeps private: a `grade` folder, `grade.log`, the scenarios of a score, and `factory.env`.
+- The pictures that a measured check keeps, and a judgement of a quiet stretch against the `inactivity` of a role.
+  Backlog item B-311 holds these.

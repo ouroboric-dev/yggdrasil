@@ -2028,6 +2028,8 @@ Source of items B-237 to B-240: the change
 - **Status:** reasoned (the run of 2026-12-07; no probe). Taken over on 2026-12-09 by the design
   [a run on the map](../1-product/design/2026-12-09-graph-editor-watch-design.md), which settles the open question
   for its first version: this machine only.
+  Slice 4 (watch) took it over: spec
+  [a run on the map](specs/2026-12-09-graph-editor-watch.md). What it leaves out is B-311.
 
 ### B-243: a refusal of a node with two unknown keys does not say the same words twice
 
@@ -4070,3 +4072,55 @@ Small, and worth doing soon: one word in each script, and one test per rung.
   radio button in a field keeps its own size, beside its label.
 - **Status:** done (proved: the brand tools' test of a checkbox in a field).
 - **Fixed:** 2026-12-07.
+
+### B-311: the run on the map leaves out three pieces of the design
+
+- **Where:** the graph editor's watch slice (`ygg graph`); design
+  [§3.2 and §6.3](../1-product/design/2026-12-09-graph-editor-watch-design.md); `odin` `internal/runmap`,
+  `internal/cli` (`ygg metrics`, `ygg board`).
+- **Problem:** the first version of the watch slice does not show or do three things that the design names:
+  - the kept pictures of a measured check, as they arrive;
+  - a quiet stretch judged against the `inactivity` of the role, so that a long silence that is a session at work
+    reads differently from a hang;
+  - `ygg metrics` and `ygg board` still guess the node of a ledger name. `runmap` is the one place that maps a name
+    to its node, and the two commands do not use it.
+- **Fix:** three separate changes, in this order of value: the pictures; the quiet stretch (the page has the time
+  since the last event and the role of each session, and needs the role's `inactivity` from `factory.yaml`); the two
+  commands taking their names from `runmap`.
+- **Status:** reasoned (the design's later work; no probe).
+
+### B-312: the engine gives two different things the same node id
+
+- **Where:** `odin` `internal/plan` (`Expand`), the fanout's item ids; the watch slice's `runmap`.
+- **Problem:** two name clashes older than the watch slice. The engine's own state collides in the same way, so the
+  view cannot tell them apart:
+  - a task's copy of a body node of a `foreach` takes the id of a node of the graph;
+  - the key of a `fanout` item equals the id of a node.
+- **Effect:** a pack with such ids shows a wrong place on the map, and the run's own state may be wrong too.
+- **Fix:** a decision of the engine, not of the view. Either refuse such ids when the plan expands, or give the copy
+  and the item a prefix that no graph id has. Test first, with a pack that holds each clash.
+- **Status:** proved (the reading of `plan.Expand` and of the fanout's item ids, in the review of task GW-T05).
+
+### B-313: loose ends of the watch slice's page and tests
+
+- **Where:** `odin` `internal/graphserve` (`page/page.js`, `page/run.js`, `page/watch.js`, the server's tests),
+  `internal/graphmap`, `.github/workflows/ci.yml`.
+- **Problem:** small faults from the final review of the watch slice, which do not stop its use:
+  - **The tick costs much.** Each second the page rewrites the label and the title of every mark and measures the
+    text up to 3 times for each mark, which forces a layout each time. A big map has some 150 forced layouts a
+    second. A screen reader hears a label that changes each second.
+  - **CI has no Node.** The CI image has no Node, so the page checks (`run.js`) skip there and run only by hand.
+  - **A second copy of the link check.** The graph map's link check is copied; a change of one is easy to miss in
+    the other. The stamp function also assumes that the second file is the graph file.
+  - **A test client with no timeout.** The server's tests use `http.DefaultClient`, which never times out.
+  - **The guards have no decoy-comment case.** The text guards of the page tests have no case with the guarded word
+    inside a comment. `run.js` also repeats the rules of `watch.js`, so a change of a rule must reach both.
+  - **A placement with no automated test.** The width-dependent place of a mark (what drops first when room is
+    short) is checked by hand only.
+  - **A path in an error.** `waiting.error` holds the absolute path of the run folder. The page serves this machine
+    only, so the harm is small.
+- **Fix:** write a slot only when its text changed and batch the reads before the writes (as `fitMap` does); a CI
+  step with Node for `internal/graphserve`; one link check that both callers use; a client with a timeout; the
+  decoy case; one set of rules for `run.js` and `watch.js`; a browser test or a measured test of the placement; the
+  run folder relative to the project in `waiting.error`. They share no fix, so they may go in separate pull requests.
+- **Status:** proved (the review of the watch slice, 2026-12-09).
