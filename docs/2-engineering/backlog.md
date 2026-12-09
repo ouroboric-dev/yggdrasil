@@ -3050,6 +3050,49 @@ item is one the reviews saw and chose not to fix in that build. Line numbers are
   Gungnir goes with it. Test first: the sentence test holds the words that were wrong.
 - **Status:** reasoned (the review of task GE-T15 read the sentences beside the code).
 
+Source of items B-309 and B-310: the first stop of the rebuild after the review-loop change (run
+`20261209-014714-8f75c8`, 2026-12-09, task T004 of the client gallery; the task `RL-T13` of
+[the change](changes/2026-12-08-review-loop/tasks.md)). Lines are at `helheim-go` `f37b179` and `jormungandr`
+`d071ce9`.
+
+### B-309: the `authz` check does not say that a cross-tenant test must run without a build tag
+
+- **Where:** `helheim-go` `devcontainer/checks/lib/authz/main.go` (the finding's words, `missing %s: no passing test
+  %s`) and `devcontainer/checks/go-authz.sh`; the rule of the cross-tenant test in `templates/api/AGENTS.md` and in
+  `prompts/implementer.md` ("Cross-tenant test"); the sentence of `prompts/implementer.md` on the tests behind the
+  tag `integration`.
+- **Problem:** the check counts a test `TestCrossTenant<OperationId>` only when it passes in a run with no build tag.
+  Neither rule says so, and the finding says only "no passing test". The implementer prompt now says that a task
+  about data comes with a test behind the tag `integration` (task RL-T10), which pulls the other way. In the run the
+  implementer wrote both cross-tenant tests of the task behind the tag. Attempt 1 failed the check. In attempt 2 the
+  implementer ran the tests with the tag, saw them pass, and changed nothing (50 seconds, 7 turns). Attempt 3 moved
+  them to a file with no tag. Two of the loop's three attempts went to it, and the reviewers first looked at the last
+  attempt (item B-310).
+- **Fix:** say it in the three places. The finding names the cause when the test is there and is behind a tag: the
+  check knows the test's name, so it can look for it in the files that a tag leaves out. The rule in `AGENTS.md` and
+  the prompt's item say that a cross-tenant test carries no build tag, and how such a test runs with no database.
+  Test first: a leaf whose cross-tenant test is behind the tag gives a finding that says so; the prompt test and the
+  template's test hold the sentence.
+- **Status:** proved (the run: `logs/client-gallery-lite-t004-implement-1-authz.log` and `-2-authz.log` hold the two
+  `missing` lines, and the implementer's answers of attempts 2 and 3 say what it did).
+
+### B-310: when checks use up the attempts, the reviewers' first look is at the last one, and any major ends the loop
+
+- **Where:** `jormungandr` `loop.go` (`ladder`, and `ReasonExhausted`); the v0 spec §4.6 (the loop).
+- **Problem:** a reviewer looks at an attempt only when its checks pass. When the first attempts fail a check, the
+  reviewers' first look comes late. In the run, attempts 1 and 2 of the task failed `authz` (item B-309) and the
+  three reviewers first looked at attempt 3, the last. One of them raised a major finding, which was real and small
+  (three helpers copied from another package), and the loop stopped with `attempts-exhausted` for a person. The
+  implementer never had an attempt to answer a reviewer. The change of 2026-12-08 bounds a reviewer's later look; it
+  does nothing for a first look that comes on the last attempt.
+- **Fix:** a rule, so it needs a change proposal. One way: when the last attempt is the first whose checks pass, and
+  its reviewers raise a blocking finding, the loop gets one attempt more, once. Another way: count the attempts that
+  failed a check apart from the attempts that a reviewer sent back. Decide with the numbers of this run (how many
+  loops end this way). Test first: a scripted loop whose first two attempts fail a check and whose third gets one
+  major finding goes on to a fourth attempt and passes.
+- **Status:** proved once (the run: the gate file `client-gallery-lite-t004-implement-3.md` and the ledger's lines
+  of that loop); how often it happens is not counted yet.
+
 ## Done
 
 ### B-207: a reviewer at its turn cap is logged as an invalid answer
