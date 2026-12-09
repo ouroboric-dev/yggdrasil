@@ -52,9 +52,18 @@ The top bar has these parts, from left to right:
 - **Legend** opens the legend (section 4).
 - **Light**, **Dark** and **System** set the colours. The page follows the mode of your system until you choose.
 
-The map goes from left to right, in the order of the file. A pack opens as an overview, at 100%, at the start of
-the map. In the overview, each `foreach`, `fanout` or loop at the top level of the graph is one box: a closed
-frame. The overview shows the whole order of the work before the detail.
+The map goes from left to right, in the order of the file. A pack opens as an overview, at the start of the
+map. The overview shows the whole order of the work before the detail. In the overview, two things are one box:
+
+- **A stage.** The work up to each gate at the top level of the graph is one box: a closed stage. The stage starts
+  at the node that the gate sends the work back to, and ends where the next stage starts. Its name is the gate's
+  name without `-gate`. For `voluspa/software` the stages are `design`, `spec`, `ui` and `plan`, so the overview
+  of that pack has seven boxes.
+- **A frame.** Each `foreach`, `fanout` or loop at the top level that is in no stage is one box: a closed frame,
+  such as `tasks`.
+
+A closed stage has a plus sign, its name, the word `stage`, and how many nodes it holds and how many of them are
+gates, such as `3 nodes: 1 gate`.
 
 A closed frame has a plus sign, its name, its kind, and what it holds:
 
@@ -64,23 +73,30 @@ A closed frame has a plus sign, its name, its kind, and what it holds:
 
 The controls of the map are above it, on the right:
 
-- **Overview** closes every frame. **Details** opens every frame.
-- **−** and **+** change the scale. **Fit** fits the whole map into its area.
+- **Overview** closes every stage and every frame. **Details** opens all of them.
+- **Fit** fits the whole map into its area and stays on: the map fits again after each change, such as a stage
+  that opens or a panel that closes. Press **Fit** again to stop. The page remembers if Fit is on.
+- **−** and **+** change the scale. They also turn Fit off.
 
-## 3. Open and close a frame
+## 3. Open and close a stage or a frame
 
-1. To open a closed frame, click it. With the keyboard, press Tab until the frame has the focus, then press Enter.
-   The frame opens and the page picks it.
-2. To close an open frame, press the button with the minus sign on the caption of the frame.
-3. To open or close all frames, press **Details** or **Overview**.
+1. To open a closed stage, click it. With the keyboard, press Tab until the stage has the focus, then press
+   Enter. The stage opens and the focus goes to its first node. The page picks nothing: a stage has no fields.
+2. To close an open stage, press the button with the minus sign at the top left of its outline. The outline is a
+   line of dashes and dots around the nodes of the stage.
+3. To open a closed frame, click it, or press Enter when it has the focus. The frame opens and the page picks it.
+4. To close an open frame, press the button with the minus sign on the caption of the frame.
+5. To open or close all stages and frames, press **Details** or **Overview**.
 
 What stays the same:
 
-- The scale stays the same when a frame opens or closes. The left edge of the frame stays in its place on the
-  screen.
-- If you close a frame while a node inside it is picked, the page picks the frame.
-- An open frame shows all of its inside, also a frame inside it. There are only two levels.
-- A change of the realm keeps the open frames open. Another pack starts as an overview.
+- If Fit is off, the scale stays the same when a stage or a frame opens or closes. Its left edge stays in its
+  place on the screen. If Fit is on, the whole map fits again.
+- If you close a stage while a node inside it is picked, the page picks nothing. If you close a frame while a node
+  inside it is picked, the page picks the frame.
+- An open stage shows all of its nodes, and a frame inside an open stage is always open. An open frame shows all
+  of its inside. There are only two levels.
+- A change of the realm keeps the open stages and frames open. Another pack starts as an overview.
 
 ## 4. Read the shapes
 
@@ -96,6 +112,8 @@ close the panel. If the focus is in the panel, Escape closes it too. The page re
 | A solid frame called `<name> loop` | An open loop. Inside, from left to right: the implementer, the checks, and the reviewers. |
 | A dashed frame called `<name> foreach over X` or `fanout over X` | An open `foreach` or `fanout`: it runs its body one time for each item of X. The body is inside. |
 | One box with a plus sign and a second edge behind it | A closed frame (section 2). A dashed edge is a `foreach` or a `fanout`. A solid edge is a loop. |
+| One box with a plus sign, a second edge behind it, a line of dashes and dots, and the word `stage` | A closed stage (section 2): the work up to a gate. |
+| An outline of dashes and dots around a group of nodes, with a name and the word `stage` at its top left | An open stage. |
 | A solid arrow, with `reviews`, `over` or `deviation from` | A reference from one node to another. |
 | A solid arrow from the reviewers back to the implementer, with `up to 3 attempts` | The findings of the reviewers go back to the implementer. The number is the attempts of the loop. The arrow says `findings` when the graph gives no number. |
 | A dashed arrow, `back to` or `reruns` | A way back: the work goes back to an earlier node. |

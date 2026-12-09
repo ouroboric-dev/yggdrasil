@@ -46,10 +46,16 @@ GE-T20 ─────────► GE-T21 founder: the second check by hand
 GE-T21 ─────────► GE-T22 odin: Fit stays on
 GE-T22 ─────────► GE-T23 odin: stages
 GE-T23 ─────────► GE-T24 founder: the third check by hand
+GE-T24 ─────────► GE-T25 odin: the map's controls
+GE-T25 ─────────► GE-T26 odin: the wheel and the drag
+GE-T26 ─────────► GE-T27 founder: the fourth check by hand
 ```
 
 GE-T15 to GE-T21 were added after the check of GE-T14: they answer what the founder found and asked for (spec
-§11). GE-T22 to GE-T24 were added after the second check, GE-T21, for the same reason.
+§11). GE-T22 to GE-T24 were added after the second check, GE-T21, for the same reason. GE-T25 to GE-T27 were added during the third check,
+GE-T24, for the same reason. The founder made that check on the page of the watch slice, so GE-T25 and GE-T26
+start from the top of the watch slice's stack (`gw-final-fixes`, odin#129), not from `origin/main`, and their
+pull requests stack on it.
 
 GE-T04 bumps `gungnir` and `gleipnir` in Odin as its first step. GE-T03b was added during execution: Odin's
 guard holds the session tool's table of contracts to Gungnir's, so the two pins move together. Odin's tasks each go in their own pull request, in the order
