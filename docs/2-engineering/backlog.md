@@ -2975,6 +2975,9 @@ item is one the reviews saw and chose not to fix in that build. Line numbers are
     or the loading of a font removes it, and the map then jumps.
   - The caption of a narrow open frame is cut by the close sign ("fanout over ..."). The name is whole in the fields.
   - The close button of a frame is 24 px at 100% and about 7 px at a 30% fit, too small to press.
+  - With Fit off, a box of the top row, such as `tasks`, moves 16 px down when a stage opens, since a row is as tall
+    as its tallest box and an open stage's column is taller (the whole-branch review of GE-T22 and GE-T23; the map
+    itself no longer moves).
 - **Fix:** keep the scale when a close makes the map smaller than the fit; give `roomFor` the room of the drawn map
   only; end the caption with an ellipsis before the sign; give the button a floor of size, or draw it at the same
   size at any zoom. Do the last with the keyboard and screen reader gaps of B-282 and B-301. Test first for the
