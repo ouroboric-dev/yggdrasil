@@ -113,9 +113,10 @@ the server's log when the container exits while starting.
 ### 3.4 The model server
 
 - The image is built by `ygg models build`. Its Containerfile builds `llama-server` from `ggml-org/llama.cpp` at
-  commit `4c3c581` with `GGML_CUDA=ON` and `CMAKE_CUDA_ARCHITECTURES=89` (a build argument). The tag is a hash
-  of the Containerfile, the entrypoint and the gate's source, and of the CUDA architecture when it is not the
-  default `89`. `ygg models image --cuda-arch N` prints the tag that `ygg models build --cuda-arch N` builds.
+  tag `b12973` (commit `59b7165`) with `GGML_CUDA=ON` and `CMAKE_CUDA_ARCHITECTURES=89` (a build argument). The
+  tag is a hash of the Containerfile, the entrypoint and the gate's source, and of the CUDA architecture when it
+  is not the default `89`. `ygg models image --cuda-arch N` prints the tag that `ygg models build --cuda-arch N`
+  builds. The build argument `BUILD_JOBS` limits the compile jobs (empty: every core); it is not in the tag.
 - The container runs `llama-server --models-preset /etc/ygg-models/preset.ini --models-max 1 --host 0.0.0.0
   --port 8080`, and `ygg-modelgate -listen :<port> -upstream http://127.0.0.1:8080 -allow
   /etc/ygg-models/allowed`. When either process exits, the container exits.
@@ -308,6 +309,9 @@ does not rebuild the image.
 
 **Decided 2026-10-25:** `ygg` is the only reader of the model list. The scripts ask it for the server's settings and
 the preset.
+
+**Decided 2026-12-09:** The llama.cpp pin moved from `4c3c581` to `b12973` (`59b7165`), the first build that runs
+Qwen4-35B-A3B. The Qwen 3.8 preset's keys are unchanged in it (gleipnir#53).
 
 ## 9. Spike: facts confirmed before the build
 
