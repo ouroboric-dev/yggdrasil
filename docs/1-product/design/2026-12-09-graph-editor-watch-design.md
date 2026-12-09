@@ -2,7 +2,7 @@
 title: Graph editor, a run on the map, design doc
 status: draft
 date: 2026-12-09
-related: [2026-12-08-graph-editor-design.md, ../../2-engineering/specs/2026-12-08-graph-editor.md, ../../2-engineering/backlog.md, ../../3-using/how-to/see-a-graph.md]
+related: [2026-12-08-graph-editor-design.md, ../../2-engineering/specs/2026-12-08-graph-editor.md, ../../2-engineering/specs/2026-12-09-graph-editor-watch.md, ../../2-engineering/plans/2026-12-09-graph-editor-watch/plan.md, ../../2-engineering/backlog.md, ../../3-using/how-to/see-a-graph.md]
 style: direction
 ---
 
