@@ -166,8 +166,11 @@ All under `/g/<key>/`, where the key is 16 random bytes in hex, new for every se
   a node with `realm: leaf` and a `realm` in the request, the implementer prompt of that realm's leaf recipe. The
   server finds the path in the graph it parses. The request names a node, never a path. The file is read only
   when it is a regular file inside the pack or the realm, and at most 1 MiB; else `422` with `{"error": text}`. A
-  node the graph does not hold, a node with no prompt, and a node with `realm: leaf` when the request names no
-  realm are `404` with `{"error": text}`.
+  symbolic link at any part of the path is `422`, and the file behind it is not opened. A node the graph does not
+  hold, a node with no prompt, and a node with `realm: leaf` when the request names no realm are `404` with
+  `{"error": text}`. So is a realm the store does not hold: a realm that does not load, such as one whose
+  implementer prompt is a symbolic link or a folder, is not in the store. The route does not build the view and
+  does not run the contract's check of the prompts, so it opens `pack.yaml`, the graph file and the one prompt.
 - The server listens on `127.0.0.1` only and answers only its own two host names, as `ygg review`. It sets
   `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `Cache-Control: no-store` and
   `Cross-Origin-Resource-Policy: same-origin` on every answer. Every method but `GET` is `405` with `Allow: GET`,
@@ -211,12 +214,16 @@ browser, tested in Node.
   button of an input, and the button of the realm preview's notice. Opening and closing keep the scale, and keep
   the frame's left edge where it is. A change of the realm keeps what is open.
 - **The legend.** A toggle in the top bar, beside the one of the side panel, opens a small panel over a corner of
-  the map, so the legend and the file can be open together. It lists every shape and every line the map draws,
+  the map, so the legend and the file can be open together. While the legend is open, the map has that much room
+  at the legend's side: the map starts clear of the legend, and a box that is picked or takes the focus is brought
+  clear of it. It lists every shape and every line the map draws,
   each drawn as the map draws it, with its name and one sentence: an agent's box, the box of a step Odin does, a
   gate, a loop's frame, the dashed frame of a `foreach` or a `fanout`, a closed frame, a reference, a way back, an
   implied line, and the mark of what is picked. The sentence of a node kind is Gungnir's (§3.8). The sentence of a
-  line or a mark is the page's own, since those are the page's drawing. The legend starts closed, and the page
-  keeps whether it is open, as it keeps the mode.
+  line or a mark is the page's own, since those are the page's drawing. An entry whose look several kinds share,
+  as the box of a step Odin does, names those kinds. Its sentence is the page's own and says only how the map
+  draws them: what a kind does is under a picked box. The legend starts closed, and the page keeps whether it is
+  open, as it keeps the mode.
 - **Picking** a node or a reviewer shows it under the map, read-only in slice 1, and scrolls the open side panel
   to its lines. A closed side panel stays closed.
 - **The fields explain themselves.** Under the node's id, its kind has the kind's sentence of §3.8. Each key the
@@ -230,13 +237,16 @@ browser, tested in Node.
     the node's `output` and that contract's sentence. An entry that is a built-in source has the source's sentence.
   - `output` has the contract's sentence.
 - **The side panel** shows `text` with line numbers, or the text of one prompt under the prompt's path. Two
-  buttons at its top choose between the graph file and the prompt opened last. A toggle in the top bar opens and
-  closes the panel; closed, the map has the full width.
+  buttons at its top choose between the graph file and the prompt opened last. The first says **Graph file**: the
+  view does not carry the file's name. The prompt of a loop with `realm: leaf` is under the words
+  `implementer prompt of the realm <name>`, since the view does not carry that path. A toggle in the top bar
+  opens and closes the panel; closed, the map has the full width.
 - **The verdict line** shows each part: accepted, or the refusal. With a contract refusal there is no map: the
   page shows the file and the refusal.
-- **The realm preview** is a picker of the store's realms. A line beside it says what it is for: a loop with
+- **The realm preview** is a picker of the store's realms. A line says what it is for: a loop with
   `realm: leaf` takes its checks and its implementer prompt from the realm of each task's leaf, and the preview
-  shows the graph with one realm. With a realm picked, a loop with `realm: leaf` shows that realm's checks; with
+  shows the graph with one realm. The line is in a row of its own under the top bar, so the bar keeps room for
+  the open pack's name, and the picker names the line as its description. With a realm picked, a loop with `realm: leaf` shows that realm's checks; with
   none, it says the checks come from the leaf's realm.
 - **A picked realm shows where it lands.** A notice under the top bar names the realm and, for each loop with
   `realm: leaf`, the number and the names of its checks. A button in the notice brings that loop into view and
@@ -314,7 +324,8 @@ sentence. The store carries the words as `about` (§3.3), and the page writes th
     opens a prompt from its node, and sees what a picked realm changed without a search of the map. The founder
     reads the map's shapes from the legend, and goes from the overview into `tasks` and back.
 14. `layout(view, closed)` gives a closed frame one box and no box for anything inside it, ends at that box every
-    arrow that crosses its edge, and gives no arrow twice. With no `closed` it gives what `layout(view)` gave
+    arrow that crosses its edge, and makes one arrow of two that closing made the same. A reference that the view
+    itself holds twice stays two arrows, closed as open. With no `closed` it gives what `layout(view)` gave
     before this change, for every fixture view.
 15. The legend has an entry for every look a box of the map can have and for every kind of line. A test fails
     when the map gains a look or a line that the legend lacks.

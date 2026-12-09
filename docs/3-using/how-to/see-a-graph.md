@@ -1,7 +1,7 @@
 ---
 title: See a graph
 status: draft
-date: 2026-12-08
+date: 2026-12-09
 style: procedure
 related: [../../2-engineering/specs/2026-12-08-graph-editor.md, ../operations/README.md, create-a-realm.md]
 ---
@@ -9,100 +9,198 @@ related: [../../2-engineering/specs/2026-12-08-graph-editor.md, ../operations/RE
 # See a graph
 
 A graph pack tells a run which stages to go through, where a person approves, and which loops check the work. Its
-`graph.yaml` is plain text, and a long one is hard to follow. The graph editor shows it as a map, and says whether a run
-on this machine would accept it.
+`graph.yaml` is plain text, and a long file is hard to follow. The graph editor shows the file as a map. The page
+says what each part of the graph does, and whether a run on this machine accepts the graph.
 
-The graph editor only shows. It reads the pack, changes no file and does not touch git. Changing a graph in the page
-is not built yet: edit `graph.yaml` as before.
+The graph editor only shows. It reads the pack, changes no file and does not touch git. You cannot change a graph
+in the page yet: edit `graph.yaml` as before.
 
-## 1. Start it
+## 1. Start the graph editor
 
-Run `ygg graph` from the folder that holds your `factory.yaml`. There are three ways:
+1. Go to the folder that holds your `factory.yaml`.
+2. Run `ygg graph` in one of these three ways:
 
-```zsh
-ygg graph software          # a pack by name, from the graphs folder of factory.yaml
-ygg graph ./my-pack         # a pack in a folder
-ygg graph                   # the list of the packs in the graphs folder
-```
+   ```zsh
+   ygg graph software          # a pack by name, from the graphs folder of factory.yaml
+   ygg graph ./my-pack         # a pack in a folder
+   ygg graph                   # the list of the packs in the graphs folder
+   ```
 
-- A name needs a `graphs` section in `factory.yaml`. So does no argument. With no `graphs` section and no argument,
-  the command is refused and says so.
+3. Open the address that the command prints, in a browser on the same machine. The address looks like
+   `http://127.0.0.1:<port>/g/<key>/`.
+4. To stop the graph editor, press Ctrl-C in the terminal.
+
+Options and limits:
+
+- A name needs a `graphs` section in `factory.yaml`. So does no argument. If there is no `graphs` section and no
+  argument, the command refuses and says so.
 - `--config <file>` names another `factory.yaml`.
-- `--port <port>` picks the port. By default it takes a free one.
-- A pack that holds no graph is refused, as `ygg run --graph` refuses it.
+- `--port <port>` picks the port. If you give no port, the command takes a free one.
+- The command refuses a pack that holds no graph, as `ygg run --graph` does.
 
-The command prints an address and keeps running. Open the address in a browser on the same machine. It looks like
-`http://127.0.0.1:<port>/g/<key>/`.
+> **Caution:** The address holds a key. The key is for this machine and this run of the command only. Do not
+> share the address. A later run makes a new key.
 
-The address holds a key. It is for this machine and this run of the command only. Do not share it. Stop the command
-with Ctrl-C; a later run makes a new key.
+## 2. Read the overview
 
-## 2. Read the map
+The top bar has these parts, from left to right:
 
-The top bar has the pack's name and version, a list of packs (**Packs**), a choice of realm (**Realm preview**), a button that opens the
-graph file (**File**), and **Light**, **Dark** and **System** for the colours. The map follows the mode of your system
-until you choose one.
+- **Packs** opens the list of the packs.
+- The name and the version of the open pack.
+- **Realm preview** picks a realm (section 7). A line under the bar says what the preview is for.
+- **File** opens the side panel with the text of the graph file.
+- **Legend** opens the legend (section 4).
+- **Light**, **Dark** and **System** set the colours. The page follows the mode of your system until you choose.
 
-The map goes from left to right, in the order of the file. A pack opens at 100%, at the start of the map. **Zoom out**
-and **Zoom in** change the scale, and **Fit** fits the whole map into its area.
+The map goes from left to right, in the order of the file. A pack opens as an overview, at 100%, at the start of
+the map. In the overview, each `foreach`, `fanout` or loop at the top level of the graph is one box: a closed
+frame. The overview shows the whole order of the work before the detail.
+
+A closed frame has a plus sign, its name, its kind, and what it holds:
+
+- A `foreach` or a `fanout` says how many nodes it holds, and how many of them are loops and gates, such as
+  `7 nodes: 1 loop, 4 gates`.
+- A loop says how many reviewers it has, such as `3 reviewers`.
+
+The controls of the map are above it, on the right:
+
+- **Overview** closes every frame. **Details** opens every frame.
+- **−** and **+** change the scale. **Fit** fits the whole map into its area.
+
+## 3. Open and close a frame
+
+1. To open a closed frame, click it. With the keyboard, press Tab until the frame has the focus, then press Enter.
+   The frame opens and the page picks it.
+2. To close an open frame, press the button with the minus sign on the caption of the frame.
+3. To open or close all frames, press **Details** or **Overview**.
+
+What stays the same:
+
+- The scale stays the same when a frame opens or closes. The left edge of the frame stays in its place on the
+  screen.
+- If you close a frame while a node inside it is picked, the page picks the frame.
+- An open frame shows all of its inside, also a frame inside it. There are only two levels.
+- A change of the realm keeps the open frames open. Another pack starts as an overview.
+
+## 4. Read the shapes
+
+Press **Legend**. A panel opens at the top left of the map. It shows each shape and each line that the map draws,
+with its name and one sentence. The map moves to the side, so the legend hides no box. Press **Legend** again to
+close the panel. If the focus is in the panel, Escape closes it too. The page remembers if the legend is open.
 
 | What you see | What it is |
 | --- | --- |
-| A box with a bold name in a typewriter-style font and `role X` under it | An agent, with the role it works in. |
-| A box with a thinner edge, a lighter name and its kind under the name | A step Odin does itself, such as `exec`, `publish`, `tasks`, `merge` or `grade`. |
-| A filled diamond with its name under it | A gate: a point where a person approves. |
-| A solid frame called `<name> loop` | A loop. Inside, from left to right: the implementer, the checks, and the reviewers. |
-| A dashed frame called `<name> foreach over X` or `fanout over X` | A node that runs its body once for each item of X. The body is inside. |
+| A box with a bold name and `role X` under it | An agent, or a reviewer, with the role it works in. |
+| A box with a thinner edge, a lighter name and its kind under the name | A step that Odin does: `exec`, `grade`, `init`, `merge`, `pointer`, `publish` or `tasks`. The checks of a loop look the same. |
+| A filled diamond with its name under it | A gate: a point where a person approves or rejects the work. |
+| A solid frame called `<name> loop` | An open loop. Inside, from left to right: the implementer, the checks, and the reviewers. |
+| A dashed frame called `<name> foreach over X` or `fanout over X` | An open `foreach` or `fanout`: it runs its body one time for each item of X. The body is inside. |
+| One box with a plus sign and a second edge behind it | A closed frame (section 2). A dashed edge is a `foreach` or a `fanout`. A solid edge is a loop. |
 | A solid arrow, with `reviews`, `over` or `deviation from` | A reference from one node to another. |
-| A solid arrow from the reviewers back to the implementer, with `up to 3 attempts` | The findings of the reviewers sent back to the implementer. The number is the loop's attempts: `up to 1 attempt` for one, and `findings` when the graph gives no number. |
-| A dashed arrow, `back to` or `reruns` | A way back: the graph goes back to an earlier node. |
-| A dotted arrow, with `(implied)` in its words | A way back or a link that the file does not write and the graph contract sets. |
+| A solid arrow from the reviewers back to the implementer, with `up to 3 attempts` | The findings of the reviewers go back to the implementer. The number is the attempts of the loop. The arrow says `findings` when the graph gives no number. |
+| A dashed arrow, `back to` or `reruns` | A way back: the work goes back to an earlier node. |
+| A dotted arrow, with `(implied)` in its words | A link that the file does not write and the graph contract gives. |
+| A box with a thick edge | The node that is picked. |
 
-A node that reviews an earlier node is not in the row. It is drawn under the node it reviews.
+A node that reviews an earlier node is not in the row. The map draws it under the node that it reviews.
 
-A reviewer's box shows the id the file gives it. A name too long for its box is cut with an ellipsis; the whole name
-is in the box's title and in the fields.
+If a name is too long for its box, the box cuts it with an ellipsis. The whole name is in the fields.
 
-## 3. Pick a node
+## 5. Pick a node
 
-Click a box, or Tab to it and press Enter or Space. The box gets a thick edge, and the fields appear under the map:
+1. Click a box. With the keyboard, press Tab until the box has the focus, then press Enter or Space.
+2. Read the fields under the map.
+3. To pick nothing, press Escape, or click empty space on the map.
 
-- the id, the kind, and the lines of the file the node spans;
-- each key the file writes for it, with its value, in the file's order;
-- under **Given by the contract, not written in the file**, what the contract implies, such as the `attempts` of a loop;
-- for a role, the agent and the model that `factory.yaml` gives it, or that it defines no such role;
-- for a loop, its checks.
+The fields say what the node is and what each of its keys does.
 
-Open **File** to see the text of `graph.yaml` with line numbers. When the file is open, the lines of the picked node
-are marked and scrolled into view. Picking a node does not open a closed file. Escape, or a click on empty space of the map,
-picks nothing.
+- **The first line** has the id, the kind, and the lines of the file that the node spans. Under it, one sentence
+  says what a node of this kind does.
+- **Each key** that the file writes is a row: the key, its value, and one sentence that says what the key does.
+  The rows are in the order of the file.
+- **`role`** has rows of its own for what `factory.yaml` gives the role: `agent` and `model`, and `reasoning`,
+  `images` and `inactivity` where they are set. If `factory.yaml` does not define the role, the row says so.
+- **`input`** has one row for each entry. If an entry is an earlier node, the entry is a button: press it to pick
+  that node. The row names the output of that node and says what that contract holds. If an entry is a built-in
+  source, such as `brief` or `decisions`, the row says what the source gives.
+- **`output`** says what the contract holds.
+- **`prompt`** is a button (section 6).
+- **Given by the contract, not written in the file** lists what the contract implies, such as the `attempts` of a
+  loop.
+- **A loop** also has a line with its checks.
 
-The loop's checks come from the leaf's realm. Pick a realm in **Realm preview** to see its checks; with none, the
-loop says the checks come from the leaf's realm. Changing the realm keeps your pick, your scale and your place on the
-map.
+The sentences about kinds, keys, sources and contracts come from Gungnir, which owns the graph contract. The page
+writes its own words only about what it draws.
 
-## 4. Read the verdict
+## 6. Read a prompt
 
-The verdict is under the map. It has two parts. Each says `accepted`, or `refused` with the text of the check that
-refused, unchanged.
+1. Pick a node that has a `prompt` row: an agent, a reviewer or a loop.
+2. Press the button in the `prompt` row. The side panel opens and shows the text of the prompt with line numbers,
+   under the path of the prompt.
+3. To go back to the graph file, press **Graph file** at the top of the side panel. The second button there has
+   the path of the prompt that you opened last. Press it to show that prompt again.
+4. To close the side panel, press **File** in the top bar.
 
-- **Contract.** What the checks of Gungnir say of the pack: the pack's files, the graph's schema, and the stage
-  prompts it names. If the contract refuses the graph, there is no map. The page shows the file and the refusal, and
-  the machine part says it was not checked.
-- **This machine.** What the checks a run makes before it starts say here: the pack's limits and, in a git work tree,
-  its commit state; that each prompt is in the pack and that `factory.yaml` defines each role; that a node that does
-  work names a repo; the `sandbox` section a `grade` node needs; the checks on the UI and `publish` nodes; and that
-  the skills library has every skill the graph names. With a realm picked in **Realm preview**, the part is called
-  `This machine, with the realm <name>` and also checks that realm's prompts, and that it offers a recipe for a leaf
-  when a node takes its realm from the leaf.
+Notes:
 
-Two accepted parts do not mean a project accepts the graph. A run also checks what only a project or a run has: its
-repos and leaves, the graph pin, the design input, acceptance, needs, the budget, the sandbox, the local model and the
-agent of each role. The page says so under the verdict.
+- When the side panel shows the graph file, the lines of the picked node are marked and scrolled into view.
+- If you pick another node while a prompt shows, the prompt stays. A pick does not open a closed side panel.
+- If the graph editor cannot read a prompt, the side panel shows the reason. A prompt behind a symbolic link is
+  not read.
+- If you open another pack, the page forgets the prompt.
+- A loop with `realm: leaf` has no prompt in the pack. Section 7 shows how to read its prompt.
 
-A pack with a changed file that is tracked by git but not committed is listed with a refusal in the pack list, and it
-still opens: you see its map with the machine part refused. A new file that git does not track is not refused.
+## 7. Preview a realm
 
-## 5. After you edit the file
+A loop with `realm: leaf` takes its checks and its implementer prompt from the realm of the leaf of each task. The
+pack does not know which realm that is. The realm preview shows the graph with one realm.
 
-The editor reads the pack again each time the page loads it. Edit `graph.yaml`, then reload the page.
+1. Pick a realm in **Realm preview**. A notice appears under the top bar.
+2. Read the notice. It names the realm. For each loop with `realm: leaf`, it gives the number and the names of the
+   checks, such as `8 checks: static, unit, tdd, contract, deps, security, authz, integration`.
+3. Press the button with the name of a loop in the notice. The page opens the frame that holds the loop, picks the
+   loop, and moves the map to it.
+4. Read the fields of the loop. The line with the checks names the checks of the realm.
+5. Press the button in the `prompt` row to read the implementer prompt of that realm in the side panel.
+6. To stop the preview, pick **None**.
+
+What a realm changes and what it does not:
+
+- With no realm picked, a loop with `realm: leaf` says that its checks and its prompt come from the realm of the
+  leaf.
+- If no loop of the graph has `realm: leaf`, the notice says that the preview changes only the machine part of the
+  verdict (section 8).
+- A change of the realm keeps your pick, your open frames, your scale and your place on the map.
+- If the picker has no realm, a line says why: `factory.yaml` has no `realms` section, or the realms folder holds
+  no realm.
+
+## 8. Read the verdict
+
+The verdict is under the fields. It has two parts. Each part says `accepted`, or `refused` with the text of the
+check that refused, unchanged.
+
+- **Contract.** What the checks of Gungnir say of the pack: the files of the pack, the schema of the graph, and
+  the stage prompts that the graph names. If the contract refuses the graph, there is no map. The page shows the
+  file and the refusal, and the machine part says that it was not checked.
+- **This machine.** What the checks say that a run makes here before it starts: the limits of the pack and, in a
+  git work tree, its commit state; that each prompt is in the pack and that `factory.yaml` defines each role; that
+  a node that does work names a repo; the `sandbox` section that a `grade` node needs; the checks on the UI and
+  `publish` nodes; and that the skills library has every skill that the graph names. With a realm picked, the
+  part is called `This machine, with the realm <name>`. It then also checks the prompts of that realm, and that
+  the realm offers a recipe for a leaf when a node takes its realm from the leaf.
+
+Two accepted parts do not mean that a project accepts the graph. A run also checks what only a project or a run
+has: its repos and leaves, the graph pin, the design input, acceptance, needs, the budget, the sandbox, the local
+model and the agent of each role. The page says so under the verdict.
+
+If a pack has a changed file that git tracks and that is not committed, the pack list shows the pack with a
+refusal. The pack opens: you see its map, and the machine part is refused. A new file that git does not track is
+not refused.
+
+## 9. Edit the file and look again
+
+1. Edit `graph.yaml`, a prompt or a realm in your editor.
+2. Reload the page. The graph editor reads the pack, the list of packs and the realms again each time the page
+   loads.
+3. If you changed `factory.yaml`, stop the command and start it again. The graph editor reads `factory.yaml` one
+   time, when it starts.
