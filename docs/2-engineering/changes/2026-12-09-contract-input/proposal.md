@@ -80,7 +80,8 @@ from the code of `odin`, `midgard-react` and `helheim-go`.
   there. A break fails the rung with the acceptance run's words, adapted to the leaf: "the API's contract breaks
   what the web app's copy of it promises. Change the web app to the API's contract: copy
   .ygg-inputs/api_contract/openapi.yaml to contracts/api.openapi.yaml, run npm run gen:api, and fix what it
-  breaks." The failure carries oasdiff's report under those words (Q7).
+  breaks." The failure carries the last 3000 bytes of oasdiff's report under those words, the bound Odin gives a
+  check's log in a finding (Q7); the log holds the whole report.
 - With no file, the rung prints that it has no API contract to compare with and goes on as before.
 
 ### The realms
@@ -116,7 +117,8 @@ from the code of `odin`, `midgard-react` and `helheim-go`.
 ## Questions for the founder
 
 The founder chose the change on 2026-12-09. These came up while it was built; each holds the recommendation that
-was built.
+was built. **The founder accepted every recommendation in the review of this pull request.** Q4 and Q5 each get a
+follow-up (`tasks.md`), and Q7 a cap: the finding carries the last 3000 bytes of oasdiff's report.
 
 - **Q1. Which version of the API's contract?** Recommended and built: the file at the commit the project's umbrella
   records for the API leaf, which is what the acceptance run compares with. Other way: the API leaf's working copy or

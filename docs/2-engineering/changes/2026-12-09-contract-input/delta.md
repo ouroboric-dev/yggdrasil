@@ -64,6 +64,7 @@ the impact index and `pointer-contract`).
   the old contract and the file as the new one, failing on an error.
 - A break MUST fail the check with the acceptance run's message, with the paths of the leaf: the API's contract
   breaks what the web app's copy of it promises; copy the file to the copy, run `npm run gen:api`, and fix what it
-  breaks. The failure MUST carry oasdiff's report.
+  breaks. The failure MUST carry the last 3000 bytes of oasdiff's report, the bound of a check's log in a finding
+  (`checks.TailBytes`); the log MUST hold the whole report.
 - When the file is not there, the check MUST say that it has nothing to compare with, and MUST NOT fail for it. The
   acceptance run of the pointer move compares as before.

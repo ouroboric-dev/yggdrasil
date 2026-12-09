@@ -23,7 +23,7 @@ Merge order: CI-T01, CI-T02, CI-T03, CI-T04, CI-T05. A graph that declares `api_
 it, and Odin refuses a realm prompt that names an input the graph's loop does not declare, so CI-T05 comes after
 CI-T03.
 
-- [ ] **CI-T01 The source and the pack keys.** Layer `gungnir`. Size S. Depends on: the founder's choice.
+- [x] **CI-T01 The source and the pack keys.** Layer `gungnir`. Size S. Depends on: the founder's choice.
   - Accept: `api_contract` is a built-in source that only a loop and its reviewers may declare, with its sentence;
     `leaf.contract` and `leaf.contract_copy` (`path`, `check`) load, each path a regular file of the template inside
     the leaf, the check a rung of `leaf.checks`; anything else is refused with the key's name.
@@ -49,16 +49,18 @@ CI-T03.
   after CI-T03.
   - Accept: `pack.yaml` says `leaf.contract_copy: {path: contracts/api.openapi.yaml, check: contract}`;
     `web-contract.sh` runs the acceptance run's comparison when the file is there, after the lint and before the
-    types, and fails with its words and oasdiff's report; with no file it says so and compares nothing; the
-    implementer prompt says to copy the file whole and never retype it.
-  - Test: `TestContractComparesTheCopyWithTheAPIContractOdinGives`, the case `web-contract/api-breaks` of
+    types, and fails with its words and the last 3000 bytes of oasdiff's report (Q7); with no file it says so and
+    compares nothing; the implementer prompt says to copy the file whole and never retype it.
+  - Test: `TestContractComparesTheCopyWithTheAPIContractOdinGives`,
+    `TestContractCapsTheReportOfALargeBreakInItsFinding`, the case `web-contract/api-breaks` of
     `TestEveryCheckWritesATypedResult`, `TestPromptSaysToCopyTheAPIContractFromItsInput`, and the pack's test.
   - Done: [midgard-react#54](https://github.com/ouroboric-dev/midgard-react/pull/54) (draft until CI-T06).
-- [ ] **CI-T06 The pins move to gungnir's main.** Layers `odin`, `voluspa`, `helheim-go`, `midgard-react`. Size S.
+- [x] **CI-T06 The pins move to gungnir's main.** Layers `odin`, `voluspa`, `helheim-go`, `midgard-react`. Size S.
   Depends on: CI-T01 merged.
   - Accept: each of the four pull requests pins the merged `gungnir` commit, its tests pass on it, and it leaves
     draft.
   - Test: each repository's `go test ./...` on the merged pin.
+  - Done: the four pull requests pin gungnir 79d2817, which holds gungnir#61.
 - [ ] **CI-T07 Fold the delta.** Layer `yggdrasil`. Size S. Depends on: CI-T02 to CI-T05 merged.
   - Accept: the v0 spec holds the delta (§4.2, §9.4, §9.5) and a row of the decisions table for Q1 to Q7; the
     pointers of the four components move.
@@ -71,3 +73,18 @@ CI-T03.
 - [ ] **CI-T09 Paid rebuild.** Layer `yggdrasil` (operator). Depends on: CI-T08, and the founder's yes and cap.
   - Accept: a rebuild on a replay of the plan of run `20261209-014714-8f75c8`; no acceptance refusal for a copy that
     lost a rule; a contract failure, when one comes, at rung 3 of the task's attempt.
+
+## Follow-ups
+
+The founder accepted Q1 to Q7 in the review of yggdrasil#210. Two answers ask for later work, outside this change's
+tasks; each goes to the backlog.
+
+- [ ] **Q4: refuse two contract owners at `ready`.** "No input, with a reason" brings back the original problem: the
+  loop works blind, and only the acceptance run catches the copy, after the money is spent. It cannot happen with
+  `software` today. Later, the readiness check (`ready`) refuses a leaves file in which a leaf that keeps a copy
+  (`leaf.contract_copy`) consumes two leaves that own a contract (`leaf.contract`), before any task runs. The
+  process library already checks `serves` at that point.
+- [ ] **Q5: give the reviewers the contract, compared by runs.** Next to problem 5 of the rebuild (reviewers pull
+  against each other): T016's fight between the simplicity and quality reviewers was about this rule, the
+  client-side check of an 8-character password, and the contract is the natural referee for it. Once the process
+  library lands, compare by runs a loop whose reviewers get `api_contract` with one whose reviewers do not.
