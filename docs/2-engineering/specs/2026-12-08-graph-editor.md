@@ -236,9 +236,10 @@ browser, tested in Node.
     follows a gate, such as the `publish` of what was approved, is in that gate's stage. The last stage ends at its
     gate. In `voluspa/software` the stages are `design` (3 nodes), `spec` (4), `ui` (5) and `plan` (7), and `tasks`,
     `grade` and `retro` are in no stage.
-  - A gate that sends the work back into an earlier stage, or to before it, is in that stage: the stage then ends as
-    it would for its last gate. A gate with no top-level node before it to send the work back to has no stage. A
-    top-level node in no stage is drawn as it is without stages.
+  - A gate that sends the work back into the latest stage, or to before it, joins the latest stage, which then
+    reaches to the gate. A gate with no top-level node before it to send the work back to has no stage. A gate
+    whose node to send back to lies after the gate's own column has no stage: such a gate hangs under an earlier
+    node that it reviews. A top-level node in no stage is drawn as it is without stages.
   - A node that reviews another node is in the stage of the node it reviews, and in no stage when that node is in
     none: the map draws it in that node's column. So the nodes of a stage are not always next to each other in the
     file's order.

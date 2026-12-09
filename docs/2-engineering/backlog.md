@@ -2918,6 +2918,9 @@ item is one the reviews saw and chose not to fix in that build. Line numbers are
     screen reader until a map comes back.
   - The close button of a frame is named "Close ..." and carries `aria-expanded="true"`, and the closed box says
     "closed" and carries `aria-expanded="false"`: the state is said twice.
+  - With a reviewer of an earlier stage written after a later stage's nodes, the Tab key reaches it inside the later
+    stage; order the boxes of an open stage together (the whole-branch review of GE-T22 and GE-T23, the fixture
+    `crossing.json`; no voluspa pack has it).
 - **Fix:** do it with B-282, in one pass with a screen reader. A live region for the prompt's state that is not the
   hidden area; the buttons of the notice outside the status region; `aria-expanded` set from whether the legend is
   seen; one wording of the state of a frame. Test first, as checks of the script's text and of the stylesheet, as in
@@ -3008,6 +3011,8 @@ item is one the reviews saw and chose not to fix in that build. Line numbers are
     window. The whole-branch review left the judgement to the hand check.
   - For an `input` node the fields show the list as the file writes it, and then one row for each entry, so each name
     shows twice. The screenshots of task GE-T17 show it.
+  - With Fit on, a pick that fills the fields shrinks the map's area, and the fitted map can run past it. Decide at
+    the hand check whether a change of the fields refits (the review of task GE-T22).
 - **Fix:** none now for the first: the founder decides the height at the hand check. For the second, show the rows
   and drop the raw list, or show the list as the file writes it and drop the rows; decide which one the person needs.
   Test first on the rows of an `input` node.
