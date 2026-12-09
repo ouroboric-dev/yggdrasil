@@ -402,8 +402,8 @@ headers.
 ### 3.9 The live refresh
 
 - The page asks `api/run` again every 3 s while `run.state` is `running`.
-- It asks every 15 s while the state is `stopped`, `paused`, `interrupted` or `unknown`.
-- It stops asking when the state is `done` or `failed`, and says so in the top line.
+- It asks every 15 s while the state is `stopped`, `paused`, `interrupted`, `failed` or `unknown` (`ygg resume` can start a failed run again).
+- It stops asking when the state is `done`, and says so in the top line.
 - It asks `api/runs` again every 15 s while the list of runs is shown.
 - An answer that fails does not stop the asking. The page shows the error and keeps the last view.
 - Between two answers, the page counts each time that has a `since` once a second, from its own clock.
