@@ -28,7 +28,10 @@ This roadmap sets the order of work, not dates. Each step has its own design doc
    strategy; Ponytail cleanup job.
 4. **Self-hosting stage 1:** Yggdrasil builds one of its own features. It requires the change graph,
    the Go flavor of Helheim (`helheim-go`) and the `guardrail-change` hard approval point, built first: the factory must not
-   change its own code before any change to its guardrails stops for a human.
+   change its own code before any change to its guardrails stops for a human. Before all of these comes the
+   **process library** (decided 2026-12-09): skills, steps, loops and graphs as parts with declared parameters, in
+   pinned libraries, resolved before a run. Its design doc is `design/2026-12-09-process-library-design.md`. The
+   change graph is built from its parts.
 5. **Ginnungagap:** the realm that creates realms through `ygg run`. It needs iteration 2's GitHub
    remote and the `guardrail-change` approval point (Ginnungagap design §8.4).
 6. **Games realm (Jotunheim):** its own design doc and spec.
