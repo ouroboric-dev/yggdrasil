@@ -2025,7 +2025,9 @@ Source of items B-237 to B-240: the change
   not a live view. A live view on another device means a server that other machines reach, which is a security
   decision this item does not take.
 - **Order:** after slice 1 (see) of the graph editor. It does not wait for slices 2 and 3.
-- **Status:** reasoned (the run of 2026-12-07; no probe).
+- **Status:** reasoned (the run of 2026-12-07; no probe). Taken over on 2026-12-09 by the design
+  [a run on the map](../1-product/design/2026-12-09-graph-editor-watch-design.md), which settles the open question
+  for its first version: this machine only.
 
 ### B-243: a refusal of a node with two unknown keys does not say the same words twice
 
