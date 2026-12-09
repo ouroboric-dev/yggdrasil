@@ -212,7 +212,10 @@ that still runs has `since`, and its total is `ms` plus the time from `since` to
   `run_paused` to the last line, and it still runs from there.
 - Each node gives `first`, the start of its first run, and `last`, the end of its last run when it has ended. The
   page takes a stage's time from them: from the earliest `first` of the stage's nodes to the latest `last`, or to
-  now while a node of the stage runs. The part of it that was a wait is the sum of the times of the stage's gates.
+  now while a node of the stage runs. The part of it that was a wait is the sum of the times of the stage's gates,
+  and, while the run waits for a person, the time of that wait whatever level its gate is at (a gate in a task of
+  `tasks` counts for the stage of `tasks`). When no stage holds `current`, its node stands for the stage and the top
+  line says `Stage: <node id>`.
 
 `metrics.Clock(events []gungnir.Event) metrics.Time` is the code of today's unexported `(*metrics.Run).clock`,
 exported. `ygg metrics` calls it, and gives what it gives today. The run view calls it only with one line or more;
