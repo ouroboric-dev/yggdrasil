@@ -1,6 +1,6 @@
 ---
 title: Graph editor spec, a run on the map
-status: draft
+status: implemented
 date: 2026-12-09
 related: [../../1-product/design/2026-12-09-graph-editor-watch-design.md, 2026-12-08-graph-editor.md,
 ../plans/2026-12-09-graph-editor-watch/plan.md, ../../3-using/how-to/see-a-graph.md]
@@ -586,3 +586,10 @@ says: a plain script with nothing of the browser, which sets `globalThis.YggWatc
 - `ygg.task.id` carries a task's slug, not the plan's id of the task. The design's §4 reads as if it carried the id.
   `runmap` matches the slug.
 - A `fanout` writes no `node_started` line. Its run starts at the first line of the fanout or of its items (§3.4).
+
+## 9. The check by hand
+
+On 2026-12-09 the founder used the page of this slice on a live run of `voluspa/software`, from the run list and
+with `--run`, and counted criterion 16 as passed. Slice 4 is done. What the founder asked for while using it was
+about the map's controls, not the run: it is in the slice-1 spec (§3.6, criteria 19 and 20, tasks GE-T25 to
+GE-T27). What this slice leaves out is backlog B-311 to B-313.

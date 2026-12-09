@@ -2030,6 +2030,7 @@ Source of items B-237 to B-240: the change
   for its first version: this machine only.
   Slice 4 (watch) took it over: spec
   [a run on the map](specs/2026-12-09-graph-editor-watch.md). What it leaves out is B-311.
+  Done on 2026-12-09: slice 4 is merged (odin#120 to #129) and the founder's check passed (criterion 16).
 
 ### B-243: a refusal of a node with two unknown keys does not say the same words twice
 

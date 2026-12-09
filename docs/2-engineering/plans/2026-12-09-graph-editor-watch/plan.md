@@ -1,6 +1,6 @@
 ---
 title: Graph editor plan, slice 4 (watch)
-status: draft
+status: implemented
 date: 2026-12-09
 related: [tasks.md, ../../specs/2026-12-09-graph-editor-watch.md, ../../../1-product/design/2026-12-09-graph-editor-watch-design.md, ../2026-12-08-graph-editor-see/plan.md]
 style: spec

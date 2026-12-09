@@ -1,6 +1,6 @@
 ---
 title: Graph editor spec
-status: draft
+status: implemented
 date: 2026-12-08
 related: [../../1-product/design/2026-12-08-graph-editor-design.md, 2026-10-11-yggdrasil-v0-spec.md, ../plans/2026-12-08-graph-editor-see/plan.md, https://github.com/ouroboric-dev/ouroboric/blob/main/docs/7-branding/identity/README.md]
 style: spec
@@ -603,3 +603,7 @@ Criteria 19 and 20 are a fourth check by the founder, GE-T27, after GE-T26.
 The founder made the fourth check on 2026-12-09, on odin#132 with a live run. The founder reported one thing: in a
 window larger than the map, **Fit** stopped at 100% and left room unused. Fit now makes a small map larger, up to
 the most the zoom has, 200% (odin#132). Nothing else was reported on criteria 19 and 20.
+
+The founder counted the checks as passed on 2026-12-09: criterion 18 (the stages and Fit, which the third check used
+and reported nothing against) and criteria 19 and 20 (after odin#132). Slice 1 is done. Slices 2 and 3 (change,
+rearrange) are not specified yet: §9 waits for them.
