@@ -1,6 +1,6 @@
 ---
 title: Graph editor plan, slice 1 (see)
-status: draft
+status: implemented
 date: 2026-12-08
 related: [tasks.md, ../../specs/2026-12-08-graph-editor.md, ../../../1-product/design/2026-12-08-graph-editor-design.md]
 style: spec
