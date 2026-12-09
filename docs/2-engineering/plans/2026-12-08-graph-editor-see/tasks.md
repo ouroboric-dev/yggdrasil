@@ -896,3 +896,115 @@ for a stage; the legend's entries of a stage, closed and open.
 
 - [ ] **Step 1:** build `ygg` with `scripts/ygg-build.sh`. **Step 2 (founder):** the check.
 - [ ] **Step 3:** update the how-to, move the pointer, record the findings, set the spec's status.
+
+### Task GE-T25: the map's controls
+
+**Files (in `odin`):** Modify `internal/graphserve/page/page.html`, `page/page.js`, `page/page.css`,
+`page/pick.js`, `internal/graphserve/page_test.go`, `internal/graphserve/testdata/pick/holds.js`, `README.md`,
+`docs/architecture.md`.
+
+**Interfaces.** Consumes Fit of GE-T22 (`setFit`, `fitAgain`, `aria-pressed` on `#zoom-fit`), `showLevel` and
+`YggPick.folds(view, stages)` of GE-T23, and the toggles `#file-toggle` and `#legend-toggle`. Produces:
+
+- `YggPick.level(folds, closed)` in `pick.js`: `"overview"` when `folds` is not empty and no id of `folds` is in
+  `closed` (a Set), else `"details"`. It is the word the level button shows and the move it makes.
+- One button `#level-toggle` in place of `#level-overview` and `#level-details`. Its text is `Overview` or
+  `Details` from `YggPick.level`, its `aria-label` is `YggPick.levelWords()[word]`, and a press calls
+  `showLevel(word === "overview")`. The page sets its word after every change of `state.closed`, by one function,
+  `showLevelWord()`.
+- `#map-tools` holds three groups, in this order: `#legend-toggle` (left); `−`, `+`, **Fit**, `#level-toggle` and
+  `#zoom-scale` (middle); `#file-toggle` (right). The ids of the two toggles stay. The top bar loses both.
+
+**Acceptance criteria:**
+
+- [ ] Spec criterion 19.
+- [ ] **Fit** looks pressed while it is on: the map's row gets the look `.bar button[aria-pressed="true"]` has, in
+      both modes, and a pressed button is told from one that is not without colour alone (the look the bar's
+      pressed buttons already have passes this).
+- [ ] The level button says **Overview** exactly when every stage and every top-level frame in no stage is open:
+      after its own press, after a click that opens the last closed one, after a close button, after a pick that
+      opens a fold, and when a pack or a realm is shown. A view with nothing to open or close hides the button, as
+      `#levels` is hidden today.
+- [ ] With no map (a contract refusal, or no pack yet) the row still shows **File**, so the file stays reachable;
+      **Legend**, the zoom and the level button are hidden.
+- [ ] The row wraps, and hides nothing, in a window 790 px wide.
+- [ ] The README and `docs/architecture.md` name the row and the one level button.
+
+**Named test:** `internal/graphserve/page_test.go`, `TestPageMapControls` (a guard of the source: the row's
+three groups in order, the two toggles out of the bar, one `#level-toggle`, every write of `state.closed`
+followed by `showLevelWord()`, the pressed look of the row); `testdata/pick/holds.js` gains the rules of
+`YggPick.level` (empty folds, all open, one closed, an id in `closed` that is no fold). `TestPageFitStaysOn` and
+`TestPageHasItsAreas` change for the new ids. **Layer:** `odin`. **Size:** S. **Depends on:** GE-T24 (the
+check that asked for it).
+
+- [ ] **Step 1:** write `TestPageMapControls` and the rules of `YggPick.level`. Run `go test ./internal/graphserve/`.
+      Expected: FAIL, no `#level-toggle` and no `YggPick.level`.
+- [ ] **Step 2:** write `YggPick.level`, the row, the button and `showLevelWord()`, and the pressed look.
+      **Step 3:** run `go test ./internal/graphserve/`. Expected: PASS.
+- [ ] **Step 4:** in a browser, in both modes, on `voluspa/software`: Fit on and off, the level button from the
+      overview to the details and back, a stage opened by hand to the last one, a contract refusal, a window
+      790 px wide.
+
+### Task GE-T26: the wheel and the drag
+
+**Files (in `odin`):** Modify `internal/graphserve/page/page.js`, `page/page.css`, `page/pick.js`,
+`internal/graphserve/page_test.go`, `internal/graphserve/testdata/pick/holds.js`, `README.md`,
+`docs/architecture.md`.
+
+**Interfaces.** Consumes `zoomBy(factor)`, `setScale`, `setFit` and `ZOOM_STEP = 1.25`, `ZOOM_MOST = 2`,
+`ZOOM_LEAST = 0.25` of `page.js`. Produces:
+
+- `YggPick.wheelScale(scale, deltaY, deltaMode)` in `pick.js`: the scale after a turn of the wheel. A turn is
+  `px` pixels: `deltaY`, times 100/3 when `deltaMode` is 1 (lines), times 100 when it is 2 (pages). The factor is
+  `1.25 ** (-px / 100)`, so one notch of 100 px up is one step of **+**. The result stops on 1 when it crosses 1
+  and stays between 0.25 and 2. The constants move from `page.js` to `pick.js` and `page.js` takes them from there.
+- `zoomBy(factor, at)`: `at` is an optional point of the client; without it the zoom is around the middle of what
+  is seen, as now, and with it the point of the map under `at` stays under `at`.
+- On `#map`: a `wheel` listener, not passive. A turn with `|deltaY| > |deltaX|` and no Shift calls
+  `preventDefault()` and zooms by `wheelScale` around the pointer, Ctrl with it too (a pinch); any other turn is
+  left to the browser, which scrolls sideways. A pointer press of the main button that moves more than 4 px
+  drags: the map's scroll follows the pointer, with the pointer captured, and the click that ends a drag is
+  stopped before it picks. A press that moves 4 px or less is a click as before. The cursor is `grab`, and
+  `grabbing` during a drag.
+- `#map` shows no scroll bar (`scrollbar-width: none`, and `::-webkit-scrollbar { display: none }`) and still
+  scrolls.
+
+**Acceptance criteria:**
+
+- [ ] Spec criterion 20.
+- [ ] A turn of the wheel turns Fit off, as **+** and **−** do; one notch crosses 100% only by stopping on it.
+- [ ] The point under the pointer stays under it after a turn, at the limits too (a turn at 200% does not move
+      the map).
+- [ ] A drag that starts on a box moves the map and picks nothing; a click on a box picks it; a click on a close
+      button closes; a drag never selects text.
+- [ ] A drag and a turn do the same with the side panel or the legend open, and in a run's page.
+- [ ] Shift with the wheel, and a sideways wheel, scroll sideways; nothing scrolls up or down by the wheel.
+
+**Named test:** `internal/graphserve/page_test.go`, `TestPageWheelAndDrag` (a guard of the source: the wheel
+listener with `passive: false`, `preventDefault` only on the vertical turn without Shift, `zoomBy` with a point,
+the 4 px threshold, the stopped click after a drag, the hidden scroll bars); `testdata/pick/holds.js` gains the
+rules of `YggPick.wheelScale` (100 px up is ×1.25, 100 px down is ÷1.25, 3 lines equal 100 px, 50 px is
+`1.25 ** 0.5`, a crossing stops on 1, the limits hold). **Layer:** `odin`. **Size:** S. **Depends on:** GE-T25.
+
+- [ ] **Step 1:** write `TestPageWheelAndDrag` and the rules of `YggPick.wheelScale`. Run `go test
+      ./internal/graphserve/`. Expected: FAIL, no `YggPick.wheelScale`.
+- [ ] **Step 2:** write `wheelScale`, `zoomBy` with a point, the wheel, the drag and the hidden scroll bars.
+      **Step 3:** run `go test ./internal/graphserve/`. Expected: PASS.
+- [ ] **Step 4:** in a browser: the wheel up and down over a box and over an edge of the map, at 25% and at 200%,
+      a drag from a box and from the empty map, a click after a drag, Shift with the wheel, in both modes.
+
+### Task GE-T27: the fourth check by hand
+
+**Files (in `yggdrasil`):** Modify `docs/3-using/how-to/see-a-graph.md`, the submodule pointer of `odin`,
+`docs/2-engineering/specs/2026-12-08-graph-editor.md` (what the check found).
+
+**Acceptance criteria:**
+
+- [ ] **Founder:** spec criteria 19 and 20, on `voluspa/software` and on a run's page.
+- [ ] What the founder finds is a task of this plan or a line of the backlog.
+- [ ] The how-to names the map's row, the level button, the wheel and the drag.
+
+**Named test:** none (a check by a person). **Layer:** `yggdrasil`. **Size:** S. **Depends on:** GE-T26.
+
+- [ ] **Step 1:** build `ygg` from the top of the stack. **Step 2 (founder):** the check.
+- [ ] **Step 3:** update the how-to, move the pointer once the stack is merged, record the findings.
