@@ -2788,6 +2788,64 @@ at `gleipnir` `72e5d04`. The measurements are in
   are given.
 - **Status:** reasoned (the files and the graph were read; neither smoke was run).
 
+Source of items B-295 to B-297: the proof RL-T12 of the [review loop](changes/2026-12-08-review-loop/tasks.md),
+2026-12-08, a free scripted run of `ouroboric/scripts/ygg-smoke-review-loop.sh` on the real engine (run
+`20261208-223932-3aeccd`), read at `odin` `78ca614` and `jormungandr` `b8e74bf`.
+
+### B-295: a check of a merge or of a pointer move has no kind, so a service that is down is the work's failure
+
+- **Where:** `odin` `internal/engine/engine.go` (`runChecksWith`: the leaf's checks that a merge node and a pointer
+  move run again, and the move's acceptance checks, all from `internal/engine/land.go`, go through it, and it reads
+  the command's exit code only); `internal/engine/loop.go` (`Check` and `unanswered`: the typed path, which a
+  loop's ladder alone has).
+- **Problem:** a check that failed only because a service did not answer judged nothing (spec §9.5). That rule
+  holds in a loop's ladder alone. In the proof's run each task of the Go leaf ran `integration` three times: in its
+  loop, at its merge and at its move. The last two do not read the check's `ygg.check/v1`. With the database
+  stopped there, or with the lookup fault of B-292, the check is `check integration failed`: the work goes back to
+  the task's loop with that failure as its reason, and an implementer is asked to repair work that nothing judged.
+  The acceptance check of a move is run the same way.
+- **Fix:** run these checks typed, as the ladder does. A result whose failures are all of the kind `service` is
+  asked once more; a second one stops the run with `check-unavailable`, and nothing goes back to the loop. Test
+  first: an engine test with a scripted check of a merge node that reports the kind `service` twice.
+- **Status:** reasoned (the code was read; the proof stopped the database during a loop's ladder only).
+
+### B-296: a finding kept as minor by the rule of the later look is shown without the severity its reviewer gave
+
+- **Where:** `odin` `internal/engine/escalation.go` (`listFindings`: the gate file of a loop that gave up),
+  `internal/cli/cli.go` (`ygg status`) and `internal/report/report.go` (the run's report), which print a finding's
+  `Severity` where they list one; `jormungandr` `book.go` (`Record.Given`); `odin` `internal/engine/loop.go`
+  (`givenNote`, the one place that writes it).
+- **Problem:** a finding first raised on a later look, outside what changed since the reviewer's last look, is kept
+  as `minor` (spec §4.6). The severity the reviewer gave is in the book's record and in the note of the ledger's
+  `finding_raised` line (`given major, kept as minor ...`), and nowhere a person reads: the gate file, `ygg status`
+  and the report print `minor`. A person who decides at a stop cannot see that a reviewer called it a major.
+- **Fix:** print the given severity beside the kept one in the three places, as `minor, given major`. Test first:
+  the engine test of the fourth case of RL-T06 reads the gate file and the report.
+- **Status:** reasoned (the code was read; the proof's run had no later look that raised a finding).
+
+### B-297: on a host without `oasdiff` no contract change passes its gate by itself, and nothing says so
+
+- **Where:** `odin` `internal/engine/contract.go` (`contractDiffer = routing.HostOasdiff()`: the `oasdiff` on the
+  PATH of the host that runs `ygg`, or none); `internal/routing/inspec.go` (`InApprovedSpec`: with none the answer
+  is `no oasdiff on the host to report whether the change breaks a client`); `internal/routing/contract.go`
+  (`judgeOne`: with none, a contract the index does not list escalates); `ygg doctor` and
+  `docs/3-using/operations/README.md`, which do not name `oasdiff`.
+- **Problem:** the rule of RL-T08 (spec §3.4: a contract change that the task's contract text gives passes its
+  gate by itself) asks `oasdiff` last, and takes a host without it as a doubt. The realms' images hold `oasdiff`
+  1.33.0; the host is not asked to. The machine of the proof runs had none on its PATH: there every contract
+  change of a task stops for a person or, unattended, gives the task up, as before RL-T08, and the reason is one
+  line of a gate file. The escalation of B-177 is the same gap: with `oasdiff` on the host, a fresh project's
+  first contract change is a `fail` with the evidence `oasdiff`, which the task's contract text can open; without
+  it, it is an escalation, which nothing opens. The proof ran with the release 1.33.0 that the Go realm's
+  `devcontainer/Containerfile` pins, checked against the hash pinned there, first on its PATH.
+- **Fix:** `ygg doctor` and the start of a run say when the host has no `oasdiff`, with the version the realms pin,
+  and the operations page lists it among what the host needs; or Odin runs the comparison in the realm's image,
+  where the version is pinned (B-081), and the host needs none. Test first: a doctor test on a PATH with no
+  `oasdiff`.
+- **Status:** proved for the missing program (the machine's PATH, and `ygg-smoke-review-loop.sh` refuses to start
+  without it); the gate's answer without it is reasoned from the code and from the second run of GU-T08, which
+  escalated on a fresh project's first contract change (run `20261208-212528-572987`).
+
 ## Done
 
 ### B-207: a reviewer at its turn cap is logged as an invalid answer
