@@ -1084,9 +1084,14 @@ Design rules:
 - The web leaf MUST forward a request whose path starts with `/<S3_BUCKET>/` to `S3_ENDPOINT` with its method, path,
   query and body unchanged and its `Host` header kept. That forward MUST NOT carry an `X-Forwarded-*` or `Forwarded`
   header, the client's included: SeaweedFS 4.45 checks `X-Forwarded-Host` before `Host`. It MUST forward a request
-  whose path starts with `/api/` to `API_URL` without the `/api` prefix, with `X-Forwarded-Host` and
+  whose path starts with `/api/` to `API_URL` with its path unchanged, `/api` included, with `X-Forwarded-Host` and
   `X-Forwarded-Proto` set from the request. It MUST answer any other path from the built bundle, with `index.html` for
   a path that names no file. The API MUST NOT serve the web app.
+- Every path of the API's contract MUST start with `/api/`, and the API MUST serve each operation at that path, its
+  health route at `/api/healthz` included: the path of the contract, the path the browser asks for and the API's
+  route are one string (change [2026-12-10-api-seam](../changes/2026-12-10-api-seam/proposal.md)). The API MUST answer
+  404 to a path it has no route for. The acceptance run calls every operation of the contract through the web leaf
+  and fails one that gets an answer the contract does not declare, or the answer of a path with no route.
 - The API MUST build a public address (a presigned URL, a client link) from `X-Forwarded-Host` and
   `X-Forwarded-Proto` when the web leaf sets them.
 - The API MUST make its bucket at start when it is missing, with object versioning on when the store supports it. In
