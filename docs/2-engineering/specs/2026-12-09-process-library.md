@@ -169,7 +169,8 @@ nodes:
 - The including graph reads an include's output by its resolved id (`X--ID` when the use has the id X, or `ID` when
   it has none, §3.6).
 - A gate without `reruns` re-runs the nearest earlier agent or loop of its own part. A gate in an included graph with
-  no such node before it in its part is refused; so is one in the top graph, by `ParseGraph`.
+  no such node before it in its part is refused; so is one in the top graph:
+  by the resolver when a node of an include comes before it, and by `ParseGraph` when no node does.
 - **An included graph's boundary.** A name in its `inputs` binds, at the use, as a step's input does. A node inside it
   may read only its own scope, its `inputs` and the built-in sources. An including graph may read only the nodes its
   `outputs` names: each is visible in the including scope under its own id, as if it were a node there. Every other
