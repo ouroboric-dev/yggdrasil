@@ -135,11 +135,28 @@ same input.
     `check-unavailable` (exit code 3) with no attempt used, the approval was refused (exit code 2), and the
     rejection ran the checks and the reviewers and no implementer (exit code 0). The contract gate needs `oasdiff`
     on the host, which the machine did not have: backlog B-297, with B-295 and B-296.
-- [ ] **RL-T13 The build, again.** Layer: none (a run). Depends on: RL-T12, and the founder's yes with a cap.
+- [x] **RL-T13 The build, again.** Layer: none (a run). Depends on: RL-T12, and the founder's yes with a cap.
   - Accept: the approved design, spec and plan of run `20261208-072415-eecfb4` are replayed for free, and the build
     runs with the roles of that run; the measures of the proposal's table are written beside that run's, for the
     tasks both built; what the run shows goes to the backlog.
   - Test: none. It is a paid run.
+  - Done: run `20261209-014714-8f75c8` (2026-12-09 01:47 to 2026-12-10 13:04 UTC) finished all 27 tasks, none
+    given up, for $20.44 billed (the founder raised the cap from $20 to $30 during the run). The tasks both runs
+    built are T001 to T010, all reviewed by the same model as the run of 2026-12-08:
+
+    | Measure, for a task | Run of 2026-12-08 | Wanted | This run, T001 to T010 | This run, all 27 |
+    | --- | --- | --- | --- | --- |
+    | Stops for a person | 1.7 | under 0.3 | 0.40 | 0.74 |
+    | Implementer attempts | 5.1 | under 3 | 2.8 | 3.6 |
+    | Reviews | 9 | under 7 | 5.1 | 7.3 |
+    | Billed | $0.90 | under $0.70 | $0.47 | $0.64 |
+    | Minutes | 42 | under 25 | 25 | 45 |
+
+    Stops count the approval points that waited for a person; the run also stopped 5 times outside them (a lost mount, a
+    model with no price, a bug of Odin, a pause of mine, the provider key's limit), 25 stops in all. Minutes are the task's working time, with waits for a person cut to 15 minutes. The
+    later tasks are the web app's, where most stops came from a web leaf that could not see the API's contract
+    (fixed since by the contract-input change) and from the reviewers' provider. What the run showed is in the
+    backlog, B-319 to B-335.
 - [x] **RL-T14a The failure kind `service`.** Layer `gungnir`. Size S. Depends on: RL-T00.
   - Accept: `ygg.check/v1` takes the kind `service`; the reason `check-unavailable` is a known escalation reason
     where `gungnir` lists them.
