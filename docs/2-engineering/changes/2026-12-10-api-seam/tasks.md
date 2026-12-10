@@ -51,5 +51,7 @@ so it merges last.
   - Done: [ouroboric#109](https://github.com/ouroboric-dev/ouroboric/pull/109).
 - [ ] **AS-T05 The Go realm's contract rung refuses a path outside `/api/`.** Layer `helheim-go`. Size S. Depends on:
   AS-T02. Not built: a follow-up, so a wrong path fails in the API's own loop, one task before the probe would see it.
-- [ ] **AS-T06 The planner writes contract paths under `/api/`.** Layer `voluspa` and `jormungandr` (the plan step's
-  prompt and its mirror). Size S. Not built: the process library session owns those files and hears of it first.
+- [x] **AS-T06 The planner writes contract paths under `/api/`.** Layer `voluspa` and `jormungandr` (the plan step's
+  prompt and its mirror). Size S. Done: [voluspa#29](https://github.com/ouroboric-dev/voluspa/pull/29) and
+  [jormungandr#25](https://github.com/ouroboric-dev/jormungandr/pull/25), byte-identical, with the library session's
+  clearance.
