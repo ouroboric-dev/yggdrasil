@@ -3411,6 +3411,240 @@ loop, and the `(<nil>)` tail of the pin refusal) went in the fix wave; these are
 - **Fix:** decide whether the path uses the node's own name or its flat id, and test an include with an id.
 - **Status:** reasoned (final review of process library slice 1, triage of PL-T10 M2).
 
+Source of items B-319 to B-335: the rebuild after the review-loop change (run `20261209-014714-8f75c8`,
+2026-12-09 to 2026-12-10, the 27 tasks of the client gallery; the task `RL-T13` of
+[the change](changes/2026-12-08-review-loop/tasks.md)). The run finished all 27 tasks with 25 stops; each stop is
+journaled with a verdict outside the repos. Lines are at `odin` `24f7967`, `gleipnir` `378d137`, `midgard-react`
+`1155da9`, `helheim-go` `2d4f58a` and `jormungandr` `10d78d7`.
+
+Seen again in the run, with no new item: B-119 (an unpriced model ran a whole session before the refusal), B-240 (the
+real-realms test broke on `odin` `main` after odin#140 and CI skipped it), B-292 and B-295 (the sandbox's name lookups
+failed `integration` in T006, T010, T011 and T012, at the loop, the merge and the move), and B-020 (a session stopped
+by hand left no usage in the ledger). Fixed during the run: B-261 by odin#135 (a refusal carries the end of the
+check's output), B-310 by the first-look-attempt change (odin#137, jormungandr#19), and the reviewers' turn cap by
+the configurable-turns change (yggdrasil#220; in the run, 17 of 213 reviewer sessions were refused at 20 turns).
+
+### B-319: the web realm's checks name their result after the script, so every failing web check reads as a fault of the realm
+
+- **Where:** `midgard-react` `devcontainer/checks/lib/result.sh:101` (`--check "$(basename "$0" .sh)"`, which gives
+  `web-e2e` for the check the pack calls `e2e`, `pack.yaml`); `gleipnir` `checks/checks.go:255` (the refusal "the
+  check's result contradicts its name") and `checks/checks.go:314` (the finding of a check with no valid result).
+  `helheim-go`'s `lib/result.sh:59` takes `--check "$YGG_CHECK_NAME"` and is right.
+- **Problem:** every web check's typed result is refused: 650 check results of the run carry the note "its typed
+  result: the check's result contradicts its name (check e2e, the result says web-e2e)", from T013 (the first web
+  task) to the end. A check that passes still passes. A check that fails gives the one finding "the check wrote no
+  valid result (a fault of the realm, not of the task)" with the end of its output, in place of its typed failures
+  with a file and a line. It happened 18 times: the task's own Playwright test (T022), the TDD rule (T023), 8 axe
+  findings (T025), three operations with no `operationId` (T027) and the contract's YAML (T016). The label tells
+  the implementer the failure is not its own; at T016 the contract finding took 3 attempts.
+- **Fix:** take the name from `YGG_CHECK_NAME`, as the Go realm does, and keep `basename` only when the variable is
+  empty (a person who runs a script by hand). Test first: `checks_result_test.go` runs a check with
+  `YGG_CHECK_NAME=e2e` and reads `e2e` in the result. One more guard is worth a thought: a refused typed result is a
+  realm fault whatever the exit code, so Odin could stop with it (as a check that could not run) and not hand it to
+  the implementer.
+- **Status:** proved (the run's ledger: the notes on 650 `check_result` lines, and the 18 findings).
+
+### B-320: a contract that `oasdiff` cannot load reaches the implementer as "the script exited before it reached a tool"
+
+- **Where:** `helheim-go` `devcontainer/checks/go-contract.sh` (`set -e`; the two `oasdiff` calls after the lint
+  stage) and `devcontainer/checks/lib/result.sh:65-67` (the message for a script that staged nothing).
+- **Problem:** in T007 the implementer wrote `description: 900` (a number where a string goes) in `openapi.yaml`.
+  `vacuum` passed it; `oasdiff` could not load the file, the script printed "BREAKING" by mistake and died with
+  `oasdiff`'s code 102. The finding said only "the script exited 102 before it reached a tool", which is wrong: two
+  tools had run. Attempts 2 and 3 changed nothing and called it a fault of the harness. The task took 5 attempts and
+  a person's ruling that named the line.
+- **Fix:** stage `oasdiff` as the script stages `vacuum` and `sqlc`, so its error is the finding; and before
+  `oasdiff`, check that the file loads as OpenAPI and name the line when it does not. Test first: a leaf whose
+  contract has `description: 900` gives a finding that names that line.
+- **Status:** proved (the run: `logs/client-gallery-lite-t007-implement-1-contract.log`).
+
+### B-321: a made-up test secret that looks random stops the run, and approving it costs the attempt
+
+- **Where:** the secret scan before a commit (`odin` `internal/engine/engine.go`, the hard stop
+  `real-secrets-or-user-data`); the rule on test values in `helheim-go` and `midgard-react` (`prompts/implementer.md`
+  and the template's `AGENTS.md`).
+- **Problem:** the scan stopped the run twice on values that the tests made up: a gallery secret of 43 characters in
+  a Go test's fake database (T009), and the contract's own example gallery secret in a web unit test and an e2e test
+  (T026). The prompts say that a test uses made-up values; a value made up to look like the product's secret looks
+  random, and random is what the scan stops. Approving the stop puts the leaf back to its last checkpoint: the work is
+  lost and the attempt is used.
+- **Fix:** say in both realms' rules that a test secret is made up so that it looks made up, with an example
+  (`strings.Repeat("s", 43)`, `"s".repeat(43)`), and that the contract's examples are not copied into tests. A
+  change of the scan itself (an allow-list for such patterns, or for values that the committed contract already
+  holds) weakens a guardrail and needs the founder.
+- **Status:** proved (stops 4 and 25 of the run; the values were read with their characters hidden).
+
+### B-322: a test inside a loop's check that fails on a name lookup is the work's failure
+
+- **Where:** the Go realm's `integration` check and the typed results of its tests; `odin` `internal/engine/loop.go`
+  (the ladder's reading of a result). B-295 is the same fault at a merge and a move, and B-292 is its cause.
+- **Problem:** the kind `service` (RL-T14) covers a check that cannot reach its service itself. When the check
+  reaches the database and a test inside it then fails with `lookup postgres on 10.89.1.1:53: i/o timeout`, the
+  failure is the test's, so the work's. In the run it cost T011 two attempts and T012 two more (3 and 16 tests
+  failed, with no code change between), and each lost attempt is a new round of review.
+- **Fix:** have the check classify a test failure whose error is a lookup or connection failure of a named service
+  as the kind `service`, so the loop asks once more and uses no attempt. Fixing B-292 removes the cause. Test first:
+  a typed result with one test failed on `lookup postgres ... i/o timeout` is read as `service`.
+- **Status:** proved (the run's logs of T011 and T012, attempts 3 to 5).
+
+### B-323: `ygg doctor` passes when a sandbox mount is gone, and the sandbox then times out twice
+
+- **Where:** `odin` `internal/cli` (the doctor's sandbox checks; `cfg.Sandbox.Mounts` is read in `deps.go:108` and
+  `models.go:135` but not checked); `ouroboric/scripts/ygg-engine.sh check`, which does check it.
+- **Problem:** after a restart of the PC the bind mount that `sandbox.mounts` names was gone. `ygg doctor` said all
+  was well; the web sandbox's compose waited for `postgres` and the start failed after 2 minutes, twice, and the run
+  failed (stop 8).
+- **Fix:** the doctor, and the start of a sandbox, check that each mount's host folder is mounted where the engine
+  sees it, and say which one is missing. Test first: a config whose mount's engine path is an empty folder fails the
+  doctor with that path.
+- **Status:** proved (stop 8 of the run).
+
+### B-324: a review request carries more pictures than the provider takes
+
+- **Where:** `odin` (what a reviewer of a task with screens is given) and `gleipnir` `opencode` (the request); the
+  provider routing of the reviewer's model.
+- **Problem:** T016's screens check kept 24 pictures, and each review of the task sent all 24. OpenRouter sent the
+  spec review to a provider that takes at most 8 images a request; it refused three times and the loop stopped twice
+  (stops 13 and 14). Earlier reviews with 24 pictures had gone to other providers. The founder then blocked that
+  provider by hand.
+- **Fix:** keep a request inside the provider's limit: send the pictures over several turns, or fewer (one width and
+  mode a state, the rest on request), or require a provider that takes them (a provider order in the role). Test
+  first: a reviewer given 24 pictures with a limit of 8 sends no request with more than 8.
+- **Status:** proved (the run's ledger at T016, 21:40 to 22:00 on 2026-12-09).
+
+### B-325: a pointer move refused with no returns left fails the run instead of giving the task up
+
+- **Where:** `odin` `internal/engine/land.go` (the move's returns to the loop) and `engine.go` (`blockTask`).
+- **Problem:** when a move's acceptance refuses the task after both returns are used, the node fails and the run
+  stops with exit 1. `ygg resume` starts the move again, but neither resume nor `retry` can send the task back to
+  its implementer with a reason. At T016 that was the only way left to give the implementer the fix, so I stopped the
+  run by hand and added a feature gate (stops 15 to 17).
+- **Fix:** give the task up (`blockTask`, as a loop that gave up does), so the rest of the run goes on and `retry`
+  can reach the task with a reason. It changes behavior the spec states, so it goes through a change proposal. Test
+  first: an engine test whose move is refused three times ends with the task blocked and the run going on.
+- **Status:** reasoned (the code was read; the run came within one refusal of it at T016 and T023).
+
+### B-326: a person's ruling at a `reviewer-unreadable` stop cannot reach the implementer
+
+- **Where:** `odin` `internal/engine/gates.go:556` (a rejection there asks the reviewers again on the same attempt)
+  and `escalation.go:212`.
+- **Problem:** a reviewer that could not answer stops the loop for a person. Rejecting asks the reviewers again, and
+  the reason goes to the reviewers only. At T016 the person also had the fix of a failed move for the implementer
+  (stop 14), and there was no way to send it: the ruling had to ask a reviewer to raise it as a finding.
+- **Fix:** let a ruling at that stop carry a note for the implementer, which goes to the next attempt as a person's
+  reason does. Test first: a ruling with a note at a `reviewer-unreadable` stop reaches the next implementer prompt.
+- **Status:** proved (stops 14 and 15 of the run).
+
+### B-327: a reviewer session that stalls or is refused by the provider stops the run for a person
+
+- **Where:** `odin` `internal/engine/loop.go` (a reviewer session that ends with no answer) and the escalation
+  `reviewer-unreadable`.
+- **Problem:** 6 of the run's stops were a reviewer that gave no answer (stalls, a provider's refusal, the engine),
+  with nothing wrong with the work. Each waited for a person, and the person's only answer was "ask again". Stop 20
+  waited three hours. 14 reviewer sessions in all were ended as stalled.
+- **Fix:** ask a reviewer that gave no answer once more in a fresh session, on its own, before the stop; count it in
+  the ledger. Test first: a scripted reviewer that stalls twice and answers the third time ends with no stop.
+- **Status:** proved (stops 7, 10, 13, 14, 18 and 20 of the run).
+
+### B-328: the inactivity guard sees only the events between steps, so a slow step looks like a stall
+
+- **Where:** `gleipnir` `opencode/opencode.go:80` (`Inactivity`, default 5 minutes), which reads opencode's events,
+  and opencode prints one event a step.
+- **Problem:** a step's silence is its tokens over the provider's speed. In the run, review steps had p50 182,
+  p90 3,760 and p99 9,117 tokens; a provider at 4 tokens a second makes a third of the steps pass 3 minutes, and the
+  first step of a review is a big one. Most "stalls" with 0 or 1 events were slow work, not hangs. A guard of 5
+  minutes covers about 14,000 tokens a step at 47 tokens a second, and nothing at 4.
+- **Fix:** read opencode's streamed part updates as output, so a step that streams is not silent. Test first: a
+  scripted session that streams parts for 6 minutes inside one step is not ended.
+- **Status:** proved (the run's 1,440 review steps, measured on 2026-12-10 at 00:25 UTC).
+
+### B-329: the ledger does not say which provider served a session, at what quantization and speed
+
+- **Where:** `gleipnir` `opencode` (the session's usage) and the ledger's `node_finished` line; `gungnir` (the
+  usage's fields).
+- **Problem:** OpenRouter picks a provider for each request. In the run the providers that the founder blocked or
+  allowed (one that takes 8 images, one at 4 tokens a second) changed the reviews' cost, speed and failures, and the
+  ledger cannot show which session went where. Benchmarks of a model are then a mix of providers.
+- **Fix:** record the provider, its quantization when the response gives it, and the tokens a second of each session.
+  It changes a contract, so a version of Gungnir goes with it.
+- **Status:** reasoned.
+
+### B-330: a reviewer session ran 24 minutes past its limits
+
+- **Where:** `odin` `internal/engine/loop.go:441` (the reviewer's `timeout`), `gleipnir` `opencode` (the inactivity
+  guard).
+- **Problem:** at T013 the spec reviewer's session ended after 24.5 minutes with "context canceled" (ledger seq
+  1456), though the reviewer's limit is 10 minutes and its inactivity guard 5. Why neither ended it is not known; the
+  engine was failing that morning (stop 7), so a `podman exec` before opencode is a likely place. Separately, the
+  fixed 10-minute limit ended two healthy reviews (T014, T017); with turns now set per step (yggdrasil#220), the
+  time limit should follow.
+- **Fix:** find which call held the session (bound every engine call before the agent starts by the same deadline);
+  and make the reviewer's time limit a step parameter beside its turns. Test first for the first part: a scripted
+  engine call that hangs is ended by the session's deadline.
+- **Status:** proved once (seq 1456); the cause is open.
+
+### B-331: the acceptance run keeps no output of the app it starts, and a server that dies uses the task's returns
+
+- **Where:** `midgard-react` `devcontainer/checks/accept-e2e.sh` (the web app and the API it starts for Playwright);
+  `odin` `internal/engine/land.go` (a refusal sends the task back).
+- **Problem:** three moves were refused because the web app's server died under the tests (T017 once, T023 twice):
+  13 to 23 tests passed, then every page load was refused. The log held only connection errors; the server's own
+  output was not kept, so the cause took a reproduction by hand (`serve.mjs` died when a page was closed mid-load,
+  fixed in midgard-react#55). Each refusal used one of the task's two returns and a round of review, and the third
+  would have failed the run (B-325).
+- **Fix:** keep the app's and the API's output in the check's log, and say "the app exited (code or signal)" when it
+  did; a server that exits under the tests is a fault of the realm, reported as one, and does not send the task
+  back. Test first: an acceptance run whose app exits mid-suite reports the exit and is not a refusal of the task.
+- **Status:** proved (the run's acceptance logs of T017 and T023; the reproduction of midgard-react#55).
+
+### B-332: the screens check takes pictures of error states and calls them the success state
+
+- **Where:** `midgard-react` `devcontainer/checks/web-screens.sh` and `web-screens-build.sh` (the build against Prism
+  on the leaf's copy of the contract). Next to B-234.
+- **Problem:** the gallery's pictures showed "Gallery not found" from T020 or earlier, and the client gallery's
+  showed its not-found page (T023, T026; the run's retrospective names seven tasks): the page got a 404 from the mock.
+  The mock's log is not kept, so the cause is open (a path that Prism does not match, or Prism choosing the 404).
+  The reviewers judged the run's main screens from code alone, and spent turns finding out why each picture showed
+  an error.
+- **Fix:** keep the mock's log; a picture of a screen asked with no state that shows an error or not-found state is
+  a finding of the check, not a picture; and seed the mock, or route the app's calls, so the success state renders.
+  Test first: a screen whose call gets a 404 from the mock gives a finding.
+- **Status:** proved (the run's pictures `gallery._.light.1280.built.png` of T022 and T023, and T026's).
+
+### B-333: the run's cap is not checked against the key's own limit at the provider
+
+- **Where:** `odin` `internal/cli` (`ygg doctor`, and the run's start); the factory's budget (`budget.usd`).
+- **Problem:** the OpenRouter key had its own monthly limit of $15, apart from the account's balance and from the
+  run's cap of $30. At $15.01 a reviewer's request was refused and the run paused for 3 hours 14 minutes (stop 23).
+  Nothing before the run could have said so.
+- **Fix:** where the provider tells it (OpenRouter's key endpoint gives the limit and what is left, without the
+  key's value), the doctor and the run's start compare what is left with the run's cap still free, and warn when it
+  is lower. The key itself is never printed. Test first: a fake key endpoint with $1 left warns for a run whose cap
+  has $10 free.
+- **Status:** proved (stop 23 of the run).
+
+### B-334: `api/run` answers 500 for a run.json that has no status
+
+- **Where:** `odin` `internal/graphserve/server.go:126` (`api/run`) and the run view built for it.
+- **Problem:** a `run.json` of schema `ygg.run/v3` that parses and has no `status` gives a 500, not a 422: the view
+  fails its own schema check. The test of the run-state readers got its 422 from an unknown key only. It is on
+  `main`.
+- **Fix:** read a run.json with no status as unreadable (422 with the reason). Test first: `api/run` on
+  `{"schema":"ygg.run/v3"}` answers 422.
+- **Status:** proved (a probe in the build of the run-state readers, odin#138).
+
+### B-335: models for the reviewer role are chosen on a benchmark that is too short
+
+- **Where:** the reviewer benchmark (`ouroboric/scripts`); the role's settings in `factory.yaml` (`reasoning`).
+- **Problem:** a model that passed the benchmark (20 of 20 planted faults, 3 to 4 steps a session) was switched in
+  at T014 and thought 2.5 times more a step than the model before, and took twice the steps, on the run's real
+  reviews: its first two reviews passed the 10-minute limit or stalled (stop 10), and the founder switched back. The
+  effort setting made no measurable difference to it.
+- **Fix:** benchmark reviewers on replays of real reviews (this run's T011 to T014 are recorded), and give the role
+  a thinking budget in tokens (`reasoning.max_tokens`) beside the effort. Test first, for the budget: the adapter
+  passes the budget to the provider's request.
+- **Status:** proved (stop 10 of the run; the effort probe of 2026-12-09).
+
 ## Done
 
 ### B-207: a reviewer at its turn cap is logged as an invalid answer
