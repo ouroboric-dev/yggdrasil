@@ -157,6 +157,45 @@ it. If a run's list of reviewers leaves out a reviewer whose cap you set with `-
 refused before any session: "--set quality-turns: the loop tasks.implement has no reviewer quality in this run (its
 reviewers: simplicity, spec-compliance)".
 
+### The time limits of `voluspa/software`
+
+`voluspa/software` also declares one parameter for the time limit of each step. The time limit is the longest a
+session of that step may run before Odin stops it. Separately, an inactivity guard stops a session that goes
+silent, whatever its time limit is.
+
+| Parameter | Default | Step |
+| --- | --- | --- |
+| `design-timeout` | 20m | design |
+| `spec-timeout` | 30m | spec |
+| `conformance-timeout` | 20m | conformance |
+| `plan-timeout` | 30m | plan |
+| `reuse-review-timeout` | 10m | reuse review |
+| `ui-outline-timeout` | 15m | UI outline |
+| `ui-recipes-timeout` | 15m | UI recipes |
+| `ui-screen-timeout` | 15m | UI screen, one session for each screen |
+| `retro-timeout` | 30m | retro |
+| `implementer-timeout` | 30m | the implementer of each task |
+| `spec-compliance-timeout` | 15m | the spec-compliance reviewer of each task |
+| `simplicity-timeout` | 15m | the simplicity reviewer of each task |
+| `quality-timeout` | 15m | the quality reviewer of each task |
+
+Each takes a whole number above zero and one unit, `s`, `m` or `h`: `45s`, `20m` or `2h`. Write 90 minutes as `90m`, not `1h30m`. To give the quality reviewer more time for one run, together
+with more turns:
+
+```zsh
+ygg run --project ~/my-app --graph voluspa/software --set quality-timeout=20m --set quality-turns=50 --brief brief.md --design ~/my-design
+```
+
+In `factory.yaml`, the time limits go in the same entry as the turn caps:
+
+```yaml
+params:
+  voluspa/software: { quality-turns: 50, quality-timeout: 20m }
+```
+
+The record lists the limit under `tasks.implement.quality.timeout`. A time limit you set for a reviewer that the run
+leaves out is refused, as for a turn cap.
+
 ### A parameter of your own graph
 
 A graph of your own can expose other parameters. To make `mine/software-fast`, a graph that includes `voluspa/software` and exposes the attempts of
@@ -197,7 +236,7 @@ layer, and come before any session:
 ygg: parameter attempts of graph mine/software-fast, its value from the run: 99 is outside 1 to 10
 ygg: parameter attempts of graph mine/software-fast, its value from the run: x is not a whole number
 ygg: --set tries: graph mine/software-fast declares no parameter tries (its parameters: attempts)
-ygg: factory.yaml params attempts: graph voluspa/software declares no parameter attempts (its parameters: conformance-turns, design-turns, implementer-turns, plan-turns, quality-turns, retro-turns, reuse-review-turns, simplicity-turns, spec-compliance-turns, spec-turns, ui-outline-turns, ui-recipes-turns, ui-screen-turns)
+ygg: factory.yaml params attempts: graph voluspa/software declares no parameter attempts (its parameters: conformance-timeout, conformance-turns, design-timeout, design-turns, implementer-timeout, implementer-turns, plan-timeout, plan-turns, quality-timeout, quality-turns, retro-timeout, retro-turns, reuse-review-timeout, reuse-review-turns, simplicity-timeout, simplicity-turns, spec-compliance-timeout, spec-compliance-turns, spec-timeout, spec-turns, ui-outline-timeout, ui-outline-turns, ui-recipes-timeout, ui-recipes-turns, ui-screen-timeout, ui-screen-turns)
 ```
 
 `--set` applies to a library graph only. With a graph pack it is refused:
