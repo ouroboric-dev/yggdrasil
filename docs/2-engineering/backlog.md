@@ -3581,7 +3581,9 @@ the configurable-turns change (yggdrasil#220; in the run, 17 of 213 reviewer ses
 - **Fix:** find which call held the session (bound every engine call before the agent starts by the same deadline);
   and make the reviewer's time limit a step parameter beside its turns. Test first for the first part: a scripted
   engine call that hangs is ended by the session's deadline.
-- **Status:** proved once (seq 1456); the cause is open.
+- **Status:** proved once (seq 1456); the cause is open. The second part is done: each step's time limit is a
+  parameter, and the reviewers' default is 15m (jormungandr#24, voluspa#28, odin#151; change
+  `2026-12-10-configurable-timeouts`).
 
 ### B-331: the acceptance run keeps no output of the app it starts, and a server that dies uses the task's returns
 

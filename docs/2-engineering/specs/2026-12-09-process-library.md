@@ -23,6 +23,8 @@ section named:
 
 - [2026-12-10-configurable-turns](../changes/2026-12-10-configurable-turns/proposal.md) (§3.2, §3.3, §3.5, §3.12): a
   step's turn cap is its parameter `turns`; a graph parameter's path may reach a parameter of a loop's reviewer.
+- [2026-12-10-configurable-timeouts](../changes/2026-12-10-configurable-timeouts/proposal.md) (§3.2, §3.3, §3.12): a
+  step's time limit is its parameter `timeout`; the reviewers' default is 15m.
 
 Slice 1 is implemented, by the plan [2026-12-09-process-library-run](../plans/2026-12-09-process-library-run/plan.md); slices 2 and 3 are not.
 
@@ -100,13 +102,13 @@ input: [spec, design, decisions, ui-design, realm_rules, rejection, refusal, dat
 output: ygg.plan/v1
 skills: [ponytail-review]  # optional
 max_tokens: 0              # optional
-timeout: 30m               # optional
 params:                    # §3.5
   turns: { kind: count, default: 40, min: 1, max: 200, sets: max_turns }
+  timeout: { kind: duration, default: 30m, sets: timeout }
 ```
 
-`max_turns` MAY be written instead, but Jormungandr's steps set it through `turns` (§3.12), so an operator can change
-it per run.
+`max_turns` and `timeout` MAY be written instead, but Jormungandr's steps set them through `turns` and `timeout`
+(§3.12), so an operator can change them per run.
 
 `input` holds **names**: a built-in source, or a name the use site binds to a node (§3.4). A step used as a loop's
 reviewer must have output `ygg.review/v1` and no `scratch`, `read_only` or `when`.
@@ -122,15 +124,16 @@ implementer: leaf          # "leaf" (the task leaf's realm gives the prompt and 
 role: implementer
 input: [task, ui-design, open_findings, check_results, rejection, refusal]
 output: ygg.implement/v1
-timeout: 30m
 params:
   turns: { kind: count, default: 60, min: 1, max: 200, sets: max_turns }
+  timeout: { kind: duration, default: 30m, sets: timeout }
   attempts: { kind: count, default: 3, min: 1, max: 10, sets: attempts }
   reviewers: { kind: steps, default: [jormungandr/spec-compliance, jormungandr/simplicity, jormungandr/quality], sets: reviewers }
 ```
 
-- `max_turns`, `attempts` and `reviewers` are not written above: each is set by the parameter of the same name (§3.5), so it
-  lives only as that parameter's default; a field is written or set by a parameter, never both.
+- `max_turns`, `timeout`, `attempts` and `reviewers` are not written above: each is set by a parameter (§3.5), `turns`
+  for `max_turns` and the parameter of the same name for the others, so it lives only as that parameter's default; a
+  field is written or set by a parameter, never both.
 - A loop's check ladder is never a field: with `implementer: leaf` it is the realm's, as today.
 - When `reviewers` is set by a parameter of kind `steps`, each reviewer's id is the step's part name.
 - **Switches.** A loop MAY hold `switches: {<name>: true|false}`, rules of Jormungandr's engine that it lets a run turn
@@ -449,6 +452,14 @@ the new commit.
   `ui-screen-turns`, `retro-turns`, `implementer-turns` (the loop's own), `spec-compliance-turns`,
   `simplicity-turns` and `quality-turns` (through `tasks.implement.<reviewer>.turns`). The legacy pack writes the
   same caps.
+- **Time limits.** Each step of Jormungandr and its loop `implement` set `timeout` through a parameter `timeout` and
+  write no `timeout`. The defaults are the limits of the legacy pack: design 20m, spec 30m, conformance 20m, plan
+  30m, reuse-review 10m, ui-outline 15m, ui-recipes 15m, ui-screen 15m, retro 30m, the loop 30m, and 15m for
+  `spec-compliance`, `simplicity` and `quality`. `voluspa/software` declares 13 graph parameters of kind `duration`,
+  each defaulting to its step's limit and on the path of its `<step>-turns` with `.timeout` in place of `.turns`:
+  `design-timeout`, `spec-timeout`, `conformance-timeout`, `plan-timeout`, `reuse-review-timeout`,
+  `ui-outline-timeout`, `ui-recipes-timeout`, `ui-screen-timeout`, `retro-timeout`, `implementer-timeout`,
+  `spec-compliance-timeout`, `simplicity-timeout` and `quality-timeout`. The legacy pack writes the same limits.
 
 ## 4. Acceptance criteria
 
