@@ -79,12 +79,12 @@ CI-T03.
 The founder accepted Q1 to Q7 in the review of yggdrasil#210. Two answers ask for later work, outside this change's
 tasks; each goes to the backlog.
 
-- [ ] **Q4: refuse two contract owners at `ready`.** "No input, with a reason" brings back the original problem: the
-  loop works blind, and only the acceptance run catches the copy, after the money is spent. It cannot happen with
-  `software` today. Later, the readiness check (`ready`) refuses a leaves file in which a leaf that keeps a copy
-  (`leaf.contract_copy`) consumes two leaves that own a contract (`leaf.contract`), before any task runs. The
+- [x] **Q4: refuse two contract owners at `ready`** (backlog B-317). "No input, with a reason" brings back the original
+  problem: the loop works blind, and only the acceptance run catches the copy, after the money is spent. It cannot
+  happen with `software` today. Later, the readiness check (`ready`) refuses a leaves file in which a leaf that keeps
+  a copy (`leaf.contract_copy`) consumes two leaves that own a contract (`leaf.contract`), before any task runs. The
   process library already checks `serves` at that point.
-- [ ] **Q5: give the reviewers the contract, compared by runs.** Next to problem 5 of the rebuild (reviewers pull
-  against each other): T016's fight between the simplicity and quality reviewers was about this rule, the
-  client-side check of an 8-character password, and the contract is the natural referee for it. Once the process
+- [x] **Q5: give the reviewers the contract, compared by runs** (backlog B-318). Next to problem 5 of the rebuild
+  (reviewers pull against each other): T016's fight between the simplicity and quality reviewers was about this rule,
+  the client-side check of an 8-character password, and the contract is the natural referee for it. Once the process
   library lands, compare by runs a loop whose reviewers get `api_contract` with one whose reviewers do not.
