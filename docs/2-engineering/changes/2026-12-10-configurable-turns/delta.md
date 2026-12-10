@@ -1,6 +1,6 @@
 ---
 title: Delta for a step's turn cap as a parameter
-status: accepted
+status: implemented
 date: 2026-12-10
 related: [proposal.md, tasks.md, ../../specs/2026-12-09-process-library.md]
 style: spec
@@ -8,7 +8,7 @@ style: spec
 
 # Delta: process library spec §3.2, §3.3, §3.5 and §3.12
 
-The founder chose the change on 2026-12-10. The process library spec holds this delta once CT-T05 folds it.
+The founder chose the change on 2026-12-10. The process library spec holds this delta since CT-T05 folded it.
 
 ## §3.2 A step, and §3.3 A loop
 

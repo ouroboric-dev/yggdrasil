@@ -1,6 +1,6 @@
 ---
 title: A step's turn cap is a parameter
-status: accepted
+status: implemented
 date: 2026-12-10
 related: [delta.md, tasks.md, ../../specs/2026-12-09-process-library.md]
 style: direction

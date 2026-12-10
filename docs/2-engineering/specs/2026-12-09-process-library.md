@@ -19,6 +19,11 @@ section named:
 - P17 (§3.5): a `sets` path passes through an include with no id; two parameters at one record path are refused.
 - P18 (§3.9): a library's `dir` is the top of its git repository.
 
+**Changes after slice 1.** Each is a change folder in `../changes/`, folded here:
+
+- [2026-12-10-configurable-turns](../changes/2026-12-10-configurable-turns/proposal.md) (§3.2, §3.3, §3.5, §3.12): a
+  step's turn cap is its parameter `turns`; a graph parameter's path may reach a parameter of a loop's reviewer.
+
 Slice 1 is implemented, by the plan [2026-12-09-process-library-run](../plans/2026-12-09-process-library-run/plan.md); slices 2 and 3 are not.
 
 The engineering spec of the [process library design doc](../../1-product/design/2026-12-09-process-library-design.md)
@@ -94,11 +99,14 @@ when: ui-realm             # optional, as an agent node's
 input: [spec, design, decisions, ui-design, realm_rules, rejection, refusal, date]
 output: ygg.plan/v1
 skills: [ponytail-review]  # optional
-max_turns: 40              # optional
 max_tokens: 0              # optional
 timeout: 30m               # optional
-params: {}                 # §3.5
+params:                    # §3.5
+  turns: { kind: count, default: 40, min: 1, max: 200, sets: max_turns }
 ```
+
+`max_turns` MAY be written instead, but Jormungandr's steps set it through `turns` (§3.12), so an operator can change
+it per run.
 
 `input` holds **names**: a built-in source, or a name the use site binds to a node (§3.4). A step used as a loop's
 reviewer must have output `ygg.review/v1` and no `scratch`, `read_only` or `when`.
@@ -114,14 +122,14 @@ implementer: leaf          # "leaf" (the task leaf's realm gives the prompt and 
 role: implementer
 input: [task, ui-design, open_findings, check_results, rejection, refusal]
 output: ygg.implement/v1
-max_turns: 60
 timeout: 30m
 params:
+  turns: { kind: count, default: 60, min: 1, max: 200, sets: max_turns }
   attempts: { kind: count, default: 3, min: 1, max: 10, sets: attempts }
   reviewers: { kind: steps, default: [jormungandr/spec-compliance, jormungandr/simplicity, jormungandr/quality], sets: reviewers }
 ```
 
-- `attempts` and `reviewers` are not written above: each is set by the parameter of the same name (§3.5), so it
+- `max_turns`, `attempts` and `reviewers` are not written above: each is set by the parameter of the same name (§3.5), so it
   lives only as that parameter's default; a field is written or set by a parameter, never both.
 - A loop's check ladder is never a field: with `implementer: leaf` it is the realm's, as today.
 - When `reviewers` is set by a parameter of kind `steps`, each reviewer's id is the step's part name.
@@ -198,6 +206,8 @@ attempts: { kind: count, default: 3, min: 1, max: 10, sets: attempts }
     node from the list `attempts`, `max_turns`, `max_tokens`, `timeout`, `role`, `returns`, `parallel`, `reviews`
     (a fanout's count), or a parameter of the part a use names (`tasks.implement.attempts`). A use's own reference
     is set with the path of the use and the key `step`, `loop` or `graph` (`tasks.implement.loop`), of the same kind.
+    After the path of a use of a loop, it may also name the id of one of the loop's reviewers and a parameter of
+    that reviewer's step (`tasks.implement.quality.turns`).
 - **Never a parameter (design §7.4):** `kind`, `gate`, `reruns`, `deviation_from`, `back_to`, `checks`,
   `acceptance`, `generated`, `realm`, `repo`, `run`, `scratch`, `read_only`, `when`, `input`, `output`, `from`,
   `to`, `leaves`, `over`, `assemble`, `render`, `prompt`, `nodes`, a loop's `implementer: leaf`, and any field the
@@ -210,6 +220,14 @@ attempts: { kind: count, default: 3, min: 1, max: 10, sets: attempts }
 - **Part references keep the gates.** A parameter of kind `graph` may take only a graph whose resolved gates, counted
   by approval point, include every gate of its default's. Checked on the resolved graphs: "`VALUE` holds fewer
   approval points than `DEFAULT`: it lacks `GATE`".
+- **A path to a reviewer.** A path whose reviewer id names none of the loop's own reviewers (its written
+  `reviewers`, or its `reviewers` parameter's default) is refused, whatever gave the value: "parameter P of graph G
+  sets S: the loop L has no reviewer ID (its reviewers: IDS)". A path to one of the loop's own reviewers that the
+  run's `reviewers` value removed is skipped when its value did not come from the operator, and refused when it came
+  from `--set` or `factory.yaml`: "--set NAME: the loop L has no reviewer ID in this run (its reviewers: IDS)", or
+  "factory.yaml params NAME: …" for that layer. A skipped reach records nothing under the reviewer's path; the graph
+  parameter's own value is recorded as for any other. A `with` of a use names only a parameter of the used part. L
+  is the loop use's path in the process record.
 
 **Where a value comes from (design §7.3, decided).** For a parameter of the graph `ygg run` runs:
 
@@ -422,6 +440,15 @@ the new commit.
   `software` includes it with no id, so every resolved id is today's.
 - The rewrite starts from `voluspa/software` at the commit that holds the `contract-input` change and B-310, named in
   the task. `voluspa/software/` stays until slice 3.
+- **Turn caps.** Each step of Jormungandr and its loop `implement` set `max_turns` through a parameter `turns` and
+  write no `max_turns`. The defaults are the caps of the legacy pack: design 30, spec 40, conformance 15, plan 40,
+  reuse-review 15, ui-outline 25, ui-recipes 25, ui-screen 30, retro 40, the loop 60, and 30 for `spec-compliance`,
+  `simplicity` and `quality`. `voluspa/software` declares 13 graph parameters of kind `count` (`min: 1`,
+  `max: 200`), each defaulting to its step's cap and setting its `turns`: `design-turns`, `spec-turns`,
+  `conformance-turns`, `plan-turns`, `reuse-review-turns`, `ui-outline-turns`, `ui-recipes-turns`,
+  `ui-screen-turns`, `retro-turns`, `implementer-turns` (the loop's own), `spec-compliance-turns`,
+  `simplicity-turns` and `quality-turns` (through `tasks.implement.<reviewer>.turns`). The legacy pack writes the
+  same caps.
 
 ## 4. Acceptance criteria
 
