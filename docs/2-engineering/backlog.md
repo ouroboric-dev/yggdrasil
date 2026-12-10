@@ -3666,7 +3666,15 @@ the design and UI graphs. The founder's full text is kept with the run's journal
   implementers read the scenarios but may not edit them; the plan check refuses a scenario that no task unblocks; the
   step that writes them belongs to the process library (tell the library session first). It replaces the
   implementer-written "journeys" (a second option of the same discussion) and B-194's gate before the grade.
-- **Status:** reasoned (the founder chose the direction and the binding contract; design not written).
+- **Decided 2026-12-11 (the founder):** one contract only: the OpenAPI file the step writes is the contract, Odin
+  puts it in the API leaf as its `openapi.yaml`, and the web leaf's types come from it, never retyped. Tasks name the
+  operations they build, so the contract probe (B-193's fix) and the scenarios cover only the operations of done tasks.
+  The scenarios use an existing, standard tool, not one of our own, and one that is independent of the product's
+  language (they drive the running product through the browser and HTTP); the candidates are Karate, Gherkin through
+  playwright-bdd, and Robot Framework, to settle with a short spike. They run in the loop beside the leaf's checks,
+  in their own sandbox; a product that does not start gives one finding, not one a scenario.
+- **Status:** reasoned (the founder chose the direction, one contract, the kind of tool and the timing; design not
+  written).
 
 ### B-337: a grade for each step of a graph
 
@@ -3712,7 +3720,8 @@ the design and UI graphs. The founder's full text is kept with the run's journal
   [impeccable](https://github.com/pbakaus/impeccable) and the design agents of
   [agency-agents](https://github.com/msitarzewski/agency-agents)), then a change proposal for the design graphs.
   The founder is not a designer and expects the research to bring the expertise.
-- **Status:** reasoned (the founder's grade, 2026-12-11).
+- **Status:** reasoned (the founder's grade, 2026-12-11). The research is done; its proposals are B-388 to B-393,
+  and the founder's reference for the gallery list is in B-390.
 
 ### B-340: the runtime realm has no mail service, so a product's emails go nowhere a person reads
 
@@ -3760,6 +3769,203 @@ the design and UI graphs. The founder's full text is kept with the run's journal
      publish.
 - **Fix:** a second version of the brief, after B-339's research, so the design graphs get these with the rest.
 - **Status:** reasoned (the founder's grade, 2026-12-11).
+
+Source of items B-380 to B-387: the deep dive on the tasks graph's efficiency (B-338), 2026-12-11, over the ledger,
+the check logs and the transcripts of run `20261209-014714-8f75c8`. The report is kept with the run's journal, outside
+the repos. Its summary: 41 working minutes and $0.77 billed a task; the reviewers are 98% of the money and 58% of the
+working time. Its top levers: the reviewers side by side (accepted, `2026-12-10-reviewers-side-by-side`, −11 minutes a
+task); retrying a stalled reviewer (B-327, B-328, B-330); B-380; B-381; a thinking budget (B-335). With the top ones and
+the contract-input change, an estimate of half the time and half the money a task. The savings overlap.
+
+### B-380: land and the pointer move run every check again on the commit the loop just passed
+
+- **Where:** the `software` graph's `-land` and `-move` nodes (`voluspa`, and its parts in `jormungandr`); Odin's
+  merge and move (`odin` `internal/engine`).
+- **Problem:** land merged the loop's last checked commit 33 times out of 33, and the move moved the pointer to that
+  same commit 27 times out of 27. Both ran every per-leaf check again: 64.7 and 54 minutes, about 4.4 minutes a task.
+  The repeats found no fault of the work, only 4 name-lookup failures, each of which sent a task back for an attempt
+  (T006, T011, T012 twice: 51 minutes, $2.09).
+- **Fix:** Odin records the checks that passed on a commit in the loop. Land skips them when it merges that commit
+  unchanged (a fast-forward) and runs them only when `main` moved. The move runs only what is new there: `accept` and
+  the contract gate. Test first: a task whose land is a fast-forward runs no per-leaf check, and one whose `main` moved
+  runs them all. The merge gate of the v0 spec (§4.5, "re-run the checks on the result") is kept: a fast-forward's
+  result is the checked commit.
+- **Status:** proved (the run's ledger: each `-land`'s commit against the loop's, and each `pointer_moved`).
+
+### B-381: a reviewer whose last look was clean reads the whole work again on every later attempt
+
+- **Where:** the task loop's round (`jormungandr` `loop.go`, `review.go`); the reviewer's `change` input.
+- **Problem:** every reviewer looks at every attempt that passes its checks, as a full session (11.8 reads a session;
+  63% of all reads repeat a file an earlier session of the same task read). The deep dive counts 71 looks by a
+  reviewer whose previous look raised nothing: 185 minutes and $6.41, 31% of the reviewer bill.
+- **But the looks catch regressions.** With the stricter count (the previous look raised or reopened nothing), 53
+  looks came after a clean one, and 18 of them (34%) found something: 24 findings, 7 major, 15 of them reopens of a
+  finding an earlier attempt had fixed, all but one fixed again. After a look that had findings, 52 looks found
+  something new only 4 times. Skipping the clean reviewer would have let these through.
+- **Fix (the founder asked to discuss it in detail, 2026-12-11; recommended, not decided):** do not skip. A reviewer
+  whose last look was clean reviews only the change since that look, with its own earlier findings and notes and a
+  smaller turn cap; a regression is inside that change. Before switching, replay the 18 recorded cases (B-335's replay
+  bench) and check the change-only review still catches them. The saving is less than $0.24 a task, perhaps half.
+- **Status:** proved (the run's ledger and transcripts; the 53/18 count from `finding_raised` and `finding_reopened`
+  against each reviewer's sessions).
+
+### B-382: each web check makes its own clean install of the leaf's packages
+
+- **Where:** `midgard-react` `devcontainer/checks/*.sh` (`npm ci` in static, unit, tdd, contract, deps, security, e2e,
+  a11y and accept).
+- **Problem:** 716 clean installs in the run, 6 to 8 seconds each: 77 minutes, 2.8 minutes a task. Each check
+  reinstalls because the agent can write `node_modules`, and a tool it left there must not run (a guardrail).
+- **Fix:** one clean install per check run of an attempt, into a folder the agent cannot write, which the checks share
+  read-only. The guardrail stays: nothing the agent wrote runs. Test first: a planted file in the leaf's
+  `node_modules` is not run by any check, and the install happens once.
+- **Status:** proved (the check logs, `added 293 packages in 6s`).
+
+### B-383: a loop's checks run one after another
+
+- **Where:** Odin's check ladder (`odin` `internal/engine`), the realms' check lists.
+- **Problem:** an attempt's checks took 171 minutes in the run one after another; the longest check of each attempt
+  adds up to 53. Integration (about 54 seconds) and a11y (about 25 seconds) are the long ones.
+- **Fix, a choice:** run the checks of one rung side by side in the leaf's sandbox, and keep the rungs in order.
+  Measure the gain against the machine's CPUs first. B-336's scenarios run beside the checks in the same way (the
+  founder, 2026-12-11). Test first: two checks of one rung overlap in time, and a failed rung still stops the next.
+- **Status:** reasoned (the run's ledger).
+
+### B-384: an implementer that finds a failure is not its own still spends an attempt
+
+- **Where:** the implementer's prompt and its tools (`ygg_submit`); the loop's attempt count.
+- **Problem:** 10 implementer sessions ended with "I changed no code", for name-lookup failures it could not
+  reproduce (T004, T006, T007 twice, T010, T011 twice, T012 and others). Each used an attempt, and the checks ran
+  again on the same commit. B-322 asks the check to tell a lookup failure apart; this is the implementer's side.
+- **Fix:** the implementer may answer "the failure is the sandbox's" with the evidence, as it can answer "blocked".
+  Odin runs the failed checks again once without using an attempt, and stops for a person if they fail the same way.
+  Test first: a no-change answer with that verdict leaves the attempt count unchanged.
+- **Status:** proved (the run's ledger: `-implement` sessions that end on the same commit as before).
+
+### B-385: the web TDD rule fails later attempts, and its message does not say how to pass
+
+- **Where:** `midgard-react` `devcontainer/checks/web-tdd.sh` (the base is the commit the task started from); Odin's
+  reset of a leaf to its checkpoint after a ruling.
+- **Problem:** 8 extra attempts across T016, T017, T021 and T023, none of them a first attempt. Each time the task's
+  diff held app code with no unit test, or a test that already passed at the start commit. It looks as if the task's
+  tests left its diff after the reset that follows a ruling.
+- **Fix:** first find why the tests left the diff; then say in the message what passes the rule on a fix-up attempt.
+  The rule stays.
+- **Status:** reasoned (the check logs `client-gallery-lite-t016-implement-5-tdd.log`, `-6-tdd.log` and others).
+
+### B-386: the implementer makes the mistakes the reviewers then find
+
+- **Where:** the implementer's prompt and the leaf's `AGENTS.md`; the reviewers' prompts.
+- **Problem:** 16 extra attempts came from review findings: 208 minutes of thrown-away attempts and 145 of repeated
+  reviews. Among the 31 major and blocker review findings, three themes recur by a keyword match: screens that differ
+  from the prototype in text or order (5, T016 and T017), failure paths with no test (3, T012 and T014), helpers copied
+  between packages (2, T002 and T004). The evidence is thin; most findings are specific to their task.
+- **Fix, to measure:** give the implementer the reviewers' checklists in its prompt and the leaf's shared helpers as an
+  input; compare first-attempt pass rates on a replay. Test: the replay's review findings a task fall.
+- **Status:** reasoned (a keyword match over the run's 31 major and blocker review findings).
+
+### B-387: the three reviewers of one attempt each send the same prompt with no cache hit (optional)
+
+- **Where:** the reviewer's prompt order (`gleipnir` `opencode` adapter; the reviewer prompts).
+- **Problem:** each reviewer session's first step is a 27,300-token prompt (median) with no cache hit: 6.46 M tokens,
+  about $2.7 in the run, most of it the same change and inputs for all three.
+- **Fix:** put the shared part (the change and the inputs) first and the reviewer's own instructions last, so the
+  provider's cache serves the shared part to the later sessions. It matters less once the reviewers run side by side.
+  Measure before building.
+- **Status:** reasoned (the transcripts' first `step_finish`).
+
+Source of items B-388 to B-393: the research for the design and UI graphs (B-339), 2026-12-11: the factory's design
+steps and the run's pictures, [impeccable](https://github.com/pbakaus/impeccable) (Apache-2.0),
+[agency-agents](https://github.com/msitarzewski/agency-agents) (MIT), Anthropic's frontend-design skill, and papers on
+critique loops and heuristic reviews. The report is kept outside the repos. Its finding: the screens are clean but
+generic because the design stages cannot do better, not because of the model (the run's designer was Opus). The
+founder's 11 complaints trace to five causes: no judge of the design before the founder (UI-Q10 is not built), too few
+components, no knowledge of the product's category or each screen's audience, prompts that reward a literal and
+minimal page, and screens designed one at a time. The founder's open questions from it (languages, publish state,
+theme choices, frame shape, tabs or addresses, references, the reviewer's power, rules from rejections, the icon set,
+the budget) are for a later conversation. Items that change the design prompts touch the legacy pack's mirror: tell
+the library session first.
+
+### B-388: the design system has no tabs, switch, icons, photo frame, password reveal or inline edit
+
+- **Where:** the company design system's reference generator, `midgard-react` `templates/web` (8 base components;
+  `src/components/ui/icon.tsx` is an empty frame), the screen-model allow list, Gungnir's prototype check, the
+  implementer's `AGENTS.md`.
+- **Problem:** the founder's complaints ask for parts the vocabulary lacks: tabs (one long gallery page), a theme
+  switch in the header, a password field with a reveal button, an icon set (a check mark for a finished upload, status
+  icons), a media frame with a fixed ratio and the photo fitted inside (uneven grid), a status badge, an inline edit
+  beside a value, an upload row with a thumbnail that leaves when done.
+- **Fix:** add them, with one licensed icon set (Lucide, ISC licence, to confirm) and Radix Tabs (already allowed under
+  `@radix-ui/*`); the frame's ratio is a token. The largest of the design items, across four repos.
+- **Status:** reasoned (the research, §5.3).
+
+### B-389: build the design review (UI-Q10) with a wider rubric, and a review of all screens together
+
+- **Where:** the `ui-design` graph part (`voluspa`), the design-review step of the product UI change (UI-Q10, not
+  built), a `design-reviewer` role in `factory.yaml`.
+- **Problem:** the only judge of a screen before the founder is the measured check of spacing; the later reviewers
+  check the build against the prototype, so a weak prototype is built faithfully. Nobody looks at the screens and the
+  header together, which is how the duplicated log-in and sign-up links passed.
+- **Fix:** `ui-review` per screen on a model that reads images and is not the designer's, with a rubric in order:
+  company rules, the category pack, Nielsen's heuristics, the craft floor; pass or hold, at most 2 holds. Then
+  `ui-set-review` once per product on a contact sheet of every screen and shell: the same action in different forms
+  or orders, one component for two audiences, a missing standard affordance. Both advise; deterministic rules gate
+  (B-392): studies measure many false positives in model heuristic reviews. A paid dry run with the founder's yes.
+  Guess: $1-3 more a product.
+- **Status:** reasoned (the research, §3.4, §3.7, §5.5).
+
+### B-390: a screen does not say who it is for, and the design knows nothing of the product's category
+
+- **Where:** `ui-outline`'s prompt and output; a new input, the category pack.
+- **Problem:** the photographer's admin grid and the client's gallery use one component and look alike; the gallery
+  list is a list of links because the brief said "a link named with its name", read as the layout. Nothing tells the
+  design what a client photo gallery usually looks like.
+- **Fix:** each screen of the outline names its audience (owner, end client, visitor) and its mode (operate,
+  experience, persuade; impeccable's idea). A category pack per kind of product, a short file of conventions (here: a
+  cover-led gallery list, a full-width cover for the client, a uniform grid of fixed frames, a heart on each photo,
+  sections as tabs) and 3 to 6 reference screens the founder approves, described in words. The founder's reference
+  for the gallery list (2026-12-11): each gallery is a large cover photo in a three-column grid, with under it a lock
+  icon when it is protected, the name, a status dot (published or draft), the photo count and the date; above the grid
+  a search, filters (status, category, event date, expiry, starred) and a "new" button. Pictures of other products
+  stay on the founder's machine.
+- **Status:** reasoned (the research, §3.5, §5.2; the founder's reference screenshot, kept outside the repos).
+
+### B-391: a design the founder rejects teaches the factory nothing
+
+- **Where:** the company design system (beside `tokens.json`); the UI gate.
+- **Problem:** the founder's 11 complaints are taste that the next product will not inherit. One person's taste
+  predicts their verdicts better than general practice (the research's sources).
+- **Fix:** a file of company design rules, each with a reason and a date, read by the design steps and the reviewers;
+  seeded from the 11 complaints ("a password field has a reveal button", "an action appears once a page", "media
+  never shows its file name", "status is an icon with an accessible name", "an edit sits beside what it edits", "pages
+  for the end client let the work lead"). At the UI gate, a rejection's reason may be proposed as a rule, which the
+  founder approves.
+- **Status:** reasoned (the research, §5.2).
+
+### B-392: no measured rule catches what the founder saw
+
+- **Where:** Odin's `uimeasure` (`odin/internal/uimeasure/rules.js`); the design input's placeholders.
+- **Problem:** the measured rules see spacing only, and one placeholder picture of one shape hides an uneven grid.
+- **Fix:** rules with no token cost: tiles of a grid that differ in height or image box, a repeated tile's image with
+  no fixed ratio, the same action in the header and the page, a known pair (log in, sign up) in different orders or
+  forms across pages, a page over about three screens with more than three sections, a visible file name, a password
+  field with no reveal, a browser-default button, and axe on the prototypes. Placeholders of three shapes, and a media
+  grid's sample uses at least two. Each threshold is a guess, settled from runs; a rule that refuses a design the
+  founder likes is loosened.
+- **Status:** reasoned (the research, §5.6).
+
+### B-393: the design prompts reward a literal, minimal page
+
+- **Where:** `voluspa/software/prompts/ui-outline.md`, `ui-recipes.md`, `ui-screen.md` and their mirrors in
+  `jormungandr/steps/`.
+- **Problem:** "do not add a screen or an action the spec has no use for", "work fast" and the word caps make the
+  design treat a standard affordance (a password reveal, a theme switch) as a new feature and the brief's words as a
+  layout.
+- **Fix:** small changes inside the 8 KB limit: the category's standard affordances and the company rules are not new
+  features; a brief's fixed words are labels and behaviour, not layout; a screen holds at most 3 jobs, more go to tabs;
+  the shell's and a screen's actions do not repeat; an edit sits beside what it edits; for media the picture is the
+  label; recipes list lifecycle states (queued, in progress, done, failed, leaving). Adapted excerpts of impeccable's
+  references go in the workspace with their licence notice.
+- **Status:** reasoned (the research, §5.4).
 
 ## Done
 
