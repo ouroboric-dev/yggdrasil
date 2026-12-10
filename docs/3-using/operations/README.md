@@ -21,6 +21,21 @@ those.
 - The graph pin: when `--graph` is a name, the first run of a project writes `graph:` and `graph_version:` at
   the top of its `umbrella.yaml`. A path pins nothing. A later run of another graph, or of another version, is
   refused. A project that still pins a realm at the top is refused, with the way to pin a graph.
+- A library graph: `ygg run --graph <library>/<graph>`, such as `voluspa/software`, where the first half is a
+  library of the `libraries` section of `factory.yaml` (`<name>: { dir: <absolute path> }`). The graph is built from
+  the parts of the libraries. A library's `dir` is the top of its git repository; a sub-folder of a repository is
+  refused. The steps are in [Build a process from parts](../how-to/build-a-process-from-parts.md).
+  - `--set <name>=<value>` (repeatable) gives a value to a parameter of the graph. The `params` section of
+    `factory.yaml` (`<library>/<graph>: {<name>: <value>}`) gives the next value, then the default of the graph.
+    Both apply to a library graph only.
+  - `--library <name>=<dir>` (repeatable) reads that library from the folder as it is: nothing is pinned for it, and
+    the record of the run says `local: true`.
+  - The library pins: the first run that reads a library with no pin commits `umbrella.yaml` with the commit of the
+    library folder's `HEAD`, under `libraries:`. Later runs read the libraries at those commits. A run in flight
+    reads its own copy of the graph, so a new pin touches no run that has started.
+  - `ygg pin <library> [<commit>]` moves the pin (default: the folder's `HEAD`) in a commit of `umbrella.yaml`
+    alone, and prints the old and the new commit.
+  - A project pins a graph pack or libraries, not both: a library run in a project with a `graph:` pin is refused.
 - Every leaf pins its own realm in `umbrella.yaml`, and the realm of a leaf comes from that pin alone. There is no
   lead realm and no `ygg run --realm`.
 - The runtime pin: a project pins one runtime realm, such as `niflheim-local`, with `runtime` and `runtime_version`

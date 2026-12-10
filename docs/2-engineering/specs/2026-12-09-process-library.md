@@ -1,6 +1,6 @@
 ---
 title: Process library spec
-status: draft
+status: accepted
 date: 2026-12-09
 related: [../../1-product/design/2026-12-09-process-library-design.md, 2026-10-11-yggdrasil-v0-spec.md, 2026-12-08-graph-editor.md, 2026-12-09-graph-editor-watch.md, ../plans/2026-12-09-process-library-run/plan.md]
 style: spec
@@ -18,6 +18,8 @@ section named:
   agent or loop of its own part; three bindings are refused.
 - P17 (§3.5): a `sets` path passes through an include with no id; two parameters at one record path are refused.
 - P18 (§3.9): a library's `dir` is the top of its git repository.
+
+Slice 1 is implemented, by the plan [2026-12-09-process-library-run](../plans/2026-12-09-process-library-run/plan.md); slices 2 and 3 are not.
 
 The engineering spec of the [process library design doc](../../1-product/design/2026-12-09-process-library-design.md)
 (the design, below). It specifies the whole work. Its plans come one slice at a time (§9); the first is
