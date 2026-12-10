@@ -3424,27 +3424,6 @@ by hand left no usage in the ledger). Fixed during the run: B-261 by odin#135 (a
 check's output), B-310 by the first-look-attempt change (odin#137, jormungandr#19), and the reviewers' turn cap by
 the configurable-turns change (yggdrasil#220; in the run, 17 of 213 reviewer sessions were refused at 20 turns).
 
-### B-319: the web realm's checks name their result after the script, so every failing web check reads as a fault of the realm
-
-- **Where:** `midgard-react` `devcontainer/checks/lib/result.sh:101` (`--check "$(basename "$0" .sh)"`, which gives
-  `web-e2e` for the check the pack calls `e2e`, `pack.yaml`); `gleipnir` `checks/checks.go:255` (the refusal "the
-  check's result contradicts its name") and `checks/checks.go:314` (the finding of a check with no valid result).
-  `helheim-go`'s `lib/result.sh:59` takes `--check "$YGG_CHECK_NAME"` and is right.
-- **Problem:** every web check's typed result is refused: 650 check results of the run carry the note "its typed
-  result: the check's result contradicts its name (check e2e, the result says web-e2e)", from T013 (the first web
-  task) to the end. A check that passes still passes. A check that fails gives the one finding "the check wrote no
-  valid result (a fault of the realm, not of the task)" with the end of its output, in place of its typed failures
-  with a file and a line. It happened 18 times: the task's own Playwright test (T022), the TDD rule (T023), 8 axe
-  findings (T025), three operations with no `operationId` (T027) and the contract's YAML (T016). The label tells
-  the implementer the failure is not its own; at T016 the contract finding took 3 attempts.
-- **Fix:** take the name from `YGG_CHECK_NAME`, as the Go realm does, and keep `basename` only when the variable is
-  empty (a person who runs a script by hand). Test first: `checks_result_test.go` runs a check with
-  `YGG_CHECK_NAME=e2e` and reads `e2e` in the result. One more guard is worth a thought: a refused typed result is a
-  realm fault whatever the exit code, so Odin could stop with it (as a check that could not run) and not hand it to
-  the implementer.
-- **Status:** proved (the run's ledger: the notes on 650 `check_result` lines, and the 18 findings). The fix is open:
-  [midgard-react#56](https://github.com/ouroboric-dev/midgard-react/pull/56); move this item to Done when it merges.
-
 ### B-320: a contract that `oasdiff` cannot load reaches the implementer as "the script exited before it reached a tool"
 
 - **Where:** `helheim-go` `devcontainer/checks/go-contract.sh` (`set -e`; the two `oasdiff` calls after the lint
@@ -4705,3 +4684,25 @@ Small, and worth doing soon: one word in each script, and one test per rung.
   move to that layout. (1) is small and stands alone; (2) and (3) change how every command finds a project, so they
   need the design first.
 - **Status:** reasoned (the founder's use of the watch page, 2026-12-09).
+
+### B-319: the web realm's checks name their result after the script, so every failing web check reads as a fault of the realm
+
+- **Where:** `midgard-react` `devcontainer/checks/lib/result.sh:101` (`--check "$(basename "$0" .sh)"`, which gives
+  `web-e2e` for the check the pack calls `e2e`, `pack.yaml`); `gleipnir` `checks/checks.go:255` (the refusal "the
+  check's result contradicts its name") and `checks/checks.go:314` (the finding of a check with no valid result).
+  `helheim-go`'s `lib/result.sh:59` takes `--check "$YGG_CHECK_NAME"` and is right.
+- **Problem:** every web check's typed result is refused: 650 check results of the run carry the note "its typed
+  result: the check's result contradicts its name (check e2e, the result says web-e2e)", from T013 (the first web
+  task) to the end. A check that passes still passes. A check that fails gives the one finding "the check wrote no
+  valid result (a fault of the realm, not of the task)" with the end of its output, in place of its typed failures
+  with a file and a line. It happened 18 times: the task's own Playwright test (T022), the TDD rule (T023), 8 axe
+  findings (T025), three operations with no `operationId` (T027) and the contract's YAML (T016). The label tells
+  the implementer the failure is not its own; at T016 the contract finding took 3 attempts.
+- **Fix:** [midgard-react#56](https://github.com/ouroboric-dev/midgard-react/pull/56). `lib/result.sh` names the
+  result `YGG_CHECK_NAME` when it is set, and otherwise the script's name without its `web-` prefix, which is the
+  name in `pack.yaml`; `accept-e2e.sh`, whose name does not follow that rule, sets `YGG_CHECK_NAME=accept`. A new
+  test reads every check of `pack.yaml` and fails when its script would give another name. It reaches a run when
+  the realm's image is built again. Not built: Odin stopping on a refused typed result as a fault of the realm,
+  whatever the exit code; with the names right, a refusal now means a real fault of the realm.
+- **Status:** done.
+- **Fixed:** 2026-12-10.
