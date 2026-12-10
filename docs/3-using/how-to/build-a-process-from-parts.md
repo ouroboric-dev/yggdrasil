@@ -105,8 +105,9 @@ parts and the value of each parameter, with the layer it came from.
 
 ## 3. Set a parameter
 
-A parameter is a value that a graph lets the operator change: a number of attempts, a time limit, a role, or a list
-of reviewers. It is never an approval point, a gate, a check or a sandbox setting: no parameter can change those.
+A parameter is a value that a graph lets the operator change: a number of attempts, a turn cap, a time limit, a role,
+or a list of reviewers. It is never an approval point, a gate, a check or a sandbox setting: no parameter can change
+those.
 
 A value comes from the first of these that gives one:
 
@@ -115,8 +116,50 @@ A value comes from the first of these that gives one:
 2. The `params` section of `factory.yaml`.
 3. The default that the graph declares.
 
-`voluspa/software` declares no parameter in this slice, so `--set` is refused for it. A graph of your own
-can expose one. To make `mine/software-fast`, a graph that includes `voluspa/software` and exposes the attempts of
+### The turn caps of `voluspa/software`
+
+`voluspa/software` declares one parameter for the turn cap of each step: the most turns a session of that step may
+take before Odin stops it. A session that reaches its cap without handing back its output is refused and asked
+again, and the ledger says so: "reached its turn cap (30 turns) before handing back its output".
+
+| Parameter | Default | Step |
+| --- | --- | --- |
+| `design-turns` | 30 | design |
+| `spec-turns` | 40 | spec |
+| `conformance-turns` | 15 | conformance |
+| `plan-turns` | 40 | plan |
+| `reuse-review-turns` | 15 | reuse review |
+| `ui-outline-turns` | 25 | UI outline |
+| `ui-recipes-turns` | 25 | UI recipes |
+| `ui-screen-turns` | 30 | UI screen, one session for each screen |
+| `retro-turns` | 40 | retro |
+| `implementer-turns` | 60 | the implementer of each task |
+| `spec-compliance-turns` | 30 | the spec-compliance reviewer of each task |
+| `simplicity-turns` | 30 | the simplicity reviewer of each task |
+| `quality-turns` | 30 | the quality reviewer of each task |
+
+Each takes a whole number from 1 to 200. A higher cap costs nothing until a session uses the turns. To give the
+quality reviewer more turns for one run:
+
+```zsh
+ygg run --project ~/my-app --graph voluspa/software --set quality-turns=50 --brief brief.md --design ~/my-design
+```
+
+To give it more turns in every run of the project, write it in `factory.yaml`:
+
+```yaml
+params:
+  voluspa/software: { quality-turns: 50, simplicity-turns: 40 }
+```
+
+The run's record lists the cap under the reviewer's path, `tasks.implement.quality.turns`, with the layer that gave
+it. If a run's list of reviewers leaves out a reviewer whose cap you set with `--set` or `factory.yaml`, the run is
+refused before any session: "--set quality-turns: the loop tasks.implement has no reviewer quality in this run (its
+reviewers: simplicity, spec-compliance)".
+
+### A parameter of your own graph
+
+A graph of your own can expose other parameters. To make `mine/software-fast`, a graph that includes `voluspa/software` and exposes the attempts of
 its task loop:
 
 1. Make a folder `/srv/libraries/mine` and run `git init` in it, so that it is the top of a repository.
@@ -154,7 +197,7 @@ layer, and come before any session:
 ygg: parameter attempts of graph mine/software-fast, its value from the run: 99 is outside 1 to 10
 ygg: parameter attempts of graph mine/software-fast, its value from the run: x is not a whole number
 ygg: --set tries: graph mine/software-fast declares no parameter tries (its parameters: attempts)
-ygg: factory.yaml params attempts: graph voluspa/software declares no parameter attempts (its parameters: none)
+ygg: factory.yaml params attempts: graph voluspa/software declares no parameter attempts (its parameters: conformance-turns, design-turns, implementer-turns, plan-turns, quality-turns, retro-turns, reuse-review-turns, simplicity-turns, spec-compliance-turns, spec-turns, ui-outline-turns, ui-recipes-turns, ui-screen-turns)
 ```
 
 `--set` applies to a library graph only. With a graph pack it is refused:
