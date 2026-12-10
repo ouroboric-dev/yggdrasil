@@ -1974,7 +1974,9 @@ Source of items B-237 to B-240: the change
 ### B-240: the test that runs the real graph and realms skips in CI
 
 - **Where:** `odin` `internal/cli/realms_content_test.go`
-  (`TestTheRealRealmsBuildAProductFromABriefWithScriptedAgents`); the CI of `odin`, `voluspa` and `midgard-react`.
+  (`TestTheRealRealmsBuildAProductFromABriefWithScriptedAgents`); the three proofs of the process library in
+  `internal/cli/process_proof_test.go` (criteria 1, 2 and 9), which skip the same way; the CI of `odin`, `voluspa` and
+  `midgard-react`.
 - **Problem:** the test runs only when the other repos lie beside `odin`, so it skips in CI. Nobody saw it break as
   the graph gained the UI stages, the capture rung and the measured check
   ([odin#90](https://github.com/ouroboric-dev/odin/pull/90) repaired it). On 2026-12-07 two pull requests that each
@@ -3120,6 +3122,8 @@ Odin locations are at `odin` `56cc721` (the head of odin#142).
   - `internal/cli` (`deps.go`, `report.go`);
   - `internal/tree/tree.go` (`child`);
   - the realm dirty check, `internal/realm/committed.go` (`git status`).
+  - the library dirty check, `internal/library/library.go` (`Changes`, a `git status` on an unpinned library folder,
+    called by `internal/run/process.go` for each library a run reaches).
 - **Problem:** two ways in, both from the repo's own config:
   - **A lazy fetch.** A repo set up as a partial clone makes `cat-file`, `ls-tree -l`, `show`, `diff`, `switch` and
     `reset --hard` fetch missing objects on demand. The fetch runs `remote.<name>.uploadpack`, `core.sshCommand`
@@ -3193,6 +3197,204 @@ its questions Q4 and Q5).
 - **Fix:** once the process library lands, compare by runs a loop whose reviewers get `api_contract` with one whose
   reviewers do not.
 - **Status:** reasoned (founder accepted it in the review of yggdrasil#210, Q5).
+
+Source of items B-350 to B-368: the final review of process library slice 1 (2026-12-10), the whole-slice review of the
+[process library](plans/2026-12-09-process-library-run/plan.md) at gungnir `b2ffdd2`, odin `e2d4200`, jormungandr
+`388d1ef` and voluspa `25c50c7`. Its fixes (the hash guards, the reviewer order and attempts bounds of the implement
+loop, and the `(<nil>)` tail of the pin refusal) went in the fix wave; these are the items it left open.
+
+### B-350: voluspa's CI could run the proof that `software` from libraries equals the legacy pack (a choice)
+
+- **Where:** `jormungandr` (`library.yaml`, `steps/`, `loops/`), `voluspa` (`graphs/software`, `software/`), the proof
+  of criterion 1 in `odin` `internal/cli/process_proof_test.go`.
+- **Problem:** the proofs of criteria 1, 2 and 9 skip in odin's CI, because the sibling repos are not beside it (item
+  B-240). The fix wave added a hash guard in each repo that keeps the 12 prompts equal, but nothing in CI compares the
+  node fields of `graphs/software` and the step manifests with `software/graph.yaml`. The legacy pack stays until
+  slice 3 retires it.
+- **Decision for the founder:** (a) keep the hash guards and wait for slice 3, which removes the second copy; or (b)
+  have `jormungandr` export its library as an `embed.FS` (`library.yaml`, `steps/`, `loops/`), so that a test in
+  `voluspa` imports it, runs `process.Resolve` of `voluspa/software` against `os.DirFS(".")` and compares the result
+  field by field with `software/graph.yaml` and its prompts. (b) runs criterion 1 in voluspa's CI with no sibling
+  checkout, at the price of an exported Go package in a repo that holds only parts today and a new module edge from
+  `voluspa` to `jormungandr`. (b) is the reviewer's pick if the legacy pack lives for more than one slice.
+- **Status:** reasoned (final review of process library slice 1, finding I1, option 2).
+
+### B-351: may a `step`, `loop` or `steps` parameter swap in a part with other `read_only`, `scratch` or `when`? (a question)
+
+- **Where:** `gungnir` `process/params.go` (`useGiven`, and the gate check that only covers kind `graph`),
+  `process/expand.go` (the copy of `ReadOnly`, `Scratch` and `When` from the step a value names); the process library
+  spec §3.5 and §5.
+- **Problem:** spec §3.5 lists `scratch`, `read_only` and `when` among what no parameter may set, yet a parameter of
+  kind `step` can. Say a graph exposes `review: {kind: step, default: jormungandr/reuse-review, sets: reuse.step}`;
+  `--set review=mine/x`, where `mine/x` has no `scratch`, turns a scratch session into one that works in a leaf. No
+  first-party graph exposes such a parameter and the operator controls every library, so it is not an escalation
+  today. Reviewers are safe: `reviewerStep` forbids all three.
+- **Question for the founder:** should a reference keep its default's `scratch`, `read_only` and `when`, refusing any
+  other value as `keepsGates` does for gates; or may a reference change them, and the spec says so in one sentence?
+  The answer decides the check; a spec ruling comes first.
+- **Status:** reasoned (final review of process library slice 1, finding M1).
+
+### B-352: a refusal after the library pin commit leaves the pin with no run
+
+- **Where:** `odin` `internal/run/run.go` (`pinLibraries` at about line 1147, then `openSandbox`, `openGrader` and
+  `Design.Write`); `pinGraph` has the same order.
+- **Problem:** each refusal after the pin removes the run folder but cannot undo the commit. On the first library run
+  of a project with the container engine down, the run is refused and the project holds a commit "Pin the libraries
+  …". Spec §3.9 says the libraries are pinned "after the run starts". The result is harmless, since the pins are the
+  heads just read, and the legacy graph pin behaves the same.
+- **Fix:** move `pinGraph` and `pinLibraries` to just before `r.begin`. Test first: a run refused by `openSandbox`
+  leaves `umbrella.yaml` and the commit count as they were.
+- **Status:** reasoned (final review of process library slice 1, finding M3).
+
+### B-353: a refusal of the first check of a process pack names a file that the refusal deletes, and no part
+
+- **Where:** `odin` `internal/run/run.go` (`checkNode` messages start with `graphPath`, at about line 331),
+  `internal/run/process.go` (`prepareProcess`, which removes the run folder on a `Prepare` error).
+- **Problem:** the first library run on a `factory.yaml` with no agent for a role that a step names (for example
+  `designer` or `retrospective`) gives `/proj/.factory/runs/<id>/process/graph.yaml: node ui-screen: …`, a file that no
+  longer exists, and not `jormungandr/ui-screen`. The node id and the rule are named; the part is not. The global
+  constraint is "refusals name the part and the rule".
+- **Fix:** in `prepareProcess`, on a `Prepare` error, replace the pack's path with `the resolved graph <ref>`, and
+  append `node X comes from <chain>` from `Record.Sources` for each node id the message names. Test first: a
+  `factory.yaml` with no `designer` agent refuses naming `jormungandr/ui-screen`.
+- **Status:** reasoned (final review of process library slice 1, finding M4; build task PL-T12 M6).
+
+### B-354: limits and formats that two modules share are kept in step by comments, not tests
+
+- **Where:** the limits in `odin` `internal/library/library.go`, `internal/realm/realm.go` and `gungnir`
+  `process/read.go`; the hash format in `gungnir` `schema/hashtree.go` (`schema.HashTree`) and in `odin`
+  `internal/realm` (`hashFolder`); the prompt-input rule in `gungnir` `CheckPrompts` and in `odin`
+  `internal/run/promptinputs.go` (ruling P6).
+- **Problem:** someone raises the realm limit or changes the realm hash format, and the library reader and the record's
+  part hashes silently differ from the format the spec names. Odin never calls `HashTree`. No test pins a realm hash
+  value, and the fixture of `HashTree` has no file `a.txt` beside a folder `a`, and no root `.git`.
+- **Fix:** one `odin` test that asserts `library.MaxFiles == process.MaxLibraryFiles` and the same for each limit, and
+  one golden test that hashes a fixture (an executable file, `a.txt` beside folder `a`, `a/b` against `a.b`, a root
+  `.git`) with both `schema.HashTree(os.DirFS(d), ".")` and `realm.Hash(d)`, and pins the value.
+- **Status:** reasoned (final review of process library slice 1, finding M6; build items PL-T01 M6 and PL-T11b M2).
+
+### B-355: criteria 5 and 6 are proved in layers, not end to end
+
+- **Where:** `gungnir` `process/params_test.go`, `schema/process_test.go`; `odin` `internal/run/process_test.go` (the
+  `libraryPair` fixture).
+- **Problem:** the layers and the fingerprint's invariances are tested apart, on hand-built records. No test resolves
+  the same graph with factory `4` and with `--set 4` and compares fingerprints, and none commits an unrelated file to
+  a library and compares. A later change that records the factory value as another Go type (for example `uint64`) would
+  split the fingerprints with no red test.
+- **Fix:** two short tests in `odin` `internal/run/process_test.go`, one for each criterion, on `libraryPair`.
+- **Status:** reasoned (final review of process library slice 1, finding M7).
+
+### B-356: `processValue` has two canonical forms that no producer uses
+
+- **Where:** `gungnir` `schema/process.go` (`processValue`, at about line 46), `process/params.go` (the duration text
+  of the resolver), `Process.Check`.
+- **Problem:** `processValue` writes a `time.Duration` as `"10m0s"`, but the resolver records `"10m"`, and it writes a
+  non-string element of a `[]any` as `""`. Another producer of `ygg.process/v1` (the slice-3 editor, or a test helper
+  such as the one in `schema/process_test.go`) that records a `time.Duration` gets a different fingerprint from the
+  resolver's for the same value.
+- **Fix:** write `schema.Duration` and `time.Duration` in the resolver's unit form, with one shared `duration`
+  function, and refuse a non-string list element in `Check`. Test first: the two types give the same bytes as the
+  text form.
+- **Status:** reasoned (final review of process library slice 1, finding M8; build item PL-T04 F3).
+
+### B-357: Odin reads and buffers the whole library repo, not only the library
+
+- **Where:** `odin` `internal/library/library.go` (`Tree(ctx, commit, "", …)`), `internal/git/tree.go` (`ls-tree`
+  output held whole before the count check).
+- **Problem:** every path of the repo is read. If `jormungandr` gains a symlink in `testdata/` or a submodule, every
+  library run is refused, though no part touches it. All blobs of the repo, up to 64 MiB, are read on each run. The
+  spec is met as it stands.
+- **Fix:** read only `library.yaml` and the level folders it lists (pathspecs), and stream `ls-tree` with the count
+  check on each record. Test first: a library repo with a symlink outside its levels resolves.
+- **Status:** reasoned (final review of process library slice 1, finding M9; build item PL-T11).
+
+### B-358: `ygg pin` does not check that the folder's `library.yaml` name is the key it pins
+
+- **Where:** `odin` `internal/run/process.go` (`PinLibrary`, at about line 453).
+- **Problem:** `ygg pin mine` where `/abs/mine/library.yaml` says `name: other` commits the pin, and the next run that
+  reaches `mine` refuses. Spec §3.9 says the key MUST equal the manifest's name. A pinned library that no graph
+  reaches, and is misnamed, is not refused either.
+- **Fix:** `library.Open` at the commit, read `library.yaml` and compare its name with the key, before the commit.
+  Test first: the pin of a misnamed folder is refused and commits nothing.
+- **Status:** reasoned (final review of process library slice 1, finding M10; build items PL-T12 M1).
+
+### B-359: `input_names` collisions pass `ParseGraph`
+
+- **Where:** `gungnir` `schema/graph.go` (`checkInputNames`); the resolver's `distinctNames` in `process/`.
+- **Problem:** the resolver refuses two inputs that share a prompt name, but a hand-written schema 2 graph can still
+  write them.
+- **Fix:** move the rule into `checkInputNames`. Test first: such a graph is refused by `ParseGraph`.
+- **Status:** reasoned (final review of process library slice 1, triage of PL-T03 M2).
+
+### B-360: seven copies of the rule "a clean, absolute directory that is not the root"
+
+- **Where:** `gungnir` `schema/factory.go` (six copies) and `schema/models.go` (one).
+- **Problem:** the same check is written inline seven times, so a change of the rule goes in one place and not the
+  others.
+- **Fix:** one helper that the seven call, with its own test.
+- **Status:** reasoned (final review of process library slice 1, triage of PL-T05).
+
+### B-361: the container drift test drops `nodes` and the outer keys of a schema copy
+
+- **Where:** `gungnir` `schema` (the copy of the container schema, and its drift test).
+- **Problem:** the drift test covers only part of the schema copy, so a change of `nodes` or an outer key in one of the
+  two does not turn it red.
+- **Fix:** complete the drift test to cover `nodes` and the outer keys.
+- **Status:** reasoned (final review of process library slice 1, triage of PL-T02 M2).
+
+### B-362: a graph use with no id and a bad reference names an empty node
+
+- **Where:** `gungnir` `process/expand.go` and `schema` (the refusal of a bad `graph` reference in a use).
+- **Problem:** the refusal for a use with no `id` names the node as `""`, which says nothing. Spec §3.7 wants the part
+  and the rule named.
+- **Fix:** name the use by its reference (or its position) when it has no id. Test first.
+- **Status:** reasoned (final review of process library slice 1, triage of PL-T02 M3).
+
+### B-363: a bad input of the top graph loses the detail of `ParseGraph`
+
+- **Where:** `gungnir` `process/read.go` (reading the top graph).
+- **Problem:** when the top graph has a bad input, the resolver's message omits the detail that `ParseGraph` gives.
+- **Fix:** carry `ParseGraph`'s message in the refusal. Test first: the detail shows.
+- **Status:** reasoned (final review of process library slice 1, triage of PL-T07 F2).
+
+### B-364: `--library` reads a local folder twice, with two copies of the walk rule
+
+- **Where:** `gungnir` `process/read.go` and `schema/hashtree.go` (`HashTree`, which has an unbounded `ReadFile`);
+  `odin` `internal/library` (the local read of `--library`).
+- **Problem:** for `--library` only, a file may change between the read and the hash, and `HashTree` reads any size.
+- **Fix:** one bounded walker that reads each file once and hashes what it read.
+- **Status:** reasoned (final review of process library slice 1, triage of PL-T06 M2).
+
+### B-365: the resolver has no limit on the flat graph's node count
+
+- **Where:** `gungnir` `process/expand.go` (includes with ids).
+- **Problem:** the nodes of nested includes with ids grow as 2 to the power of the depth. The resolver has no bound on
+  the flat graph, so a library can make it build a graph too big to use before any check refuses it.
+- **Fix:** refuse a flat graph above a node limit (for example 5000), naming the include chain. Test first.
+- **Status:** reasoned (final review of process library slice 1, triage of PL-T07 F5).
+
+### B-366: the fd test of `hashLimited` cannot stop git if the fix regresses
+
+- **Where:** `odin` `internal/realm/realm.go` (`hashLimited`) and its fd test in `realm_test.go`.
+- **Problem:** the function takes no context, so the test cannot kill a git process that a regression leaves running.
+- **Fix:** give `hashLimited` a context, and let the test cancel it.
+- **Status:** reasoned (final review of process library slice 1, triage of PL-T11b M1).
+
+### B-367: the reviewer branch of `promptFor` is untested
+
+- **Where:** `odin` `internal/engine/prompt.go` (`promptFor`, its reviewer branch).
+- **Problem:** the two lines for a reviewer have no test.
+- **Fix:** add the test with the first loop that includes a graph with an id.
+- **Status:** reasoned (final review of process library slice 1, triage of PL-T10 M1).
+
+### B-368: `uibuild` writes `.ygg-inputs/<node id>/`, so an included `ui-design` gives other paths
+
+- **Where:** `odin` `internal/engine` (the `.ygg-inputs/<node id>/` folders, `prompt.go` and `screens.go`); the prompt of
+  `jormungandr/ui-screen`.
+- **Problem:** a graph that includes `ui-design` with an id gives the implementer paths such as `ui--ui-design`. They
+  are consistent, but they are not the name the prompt says.
+- **Fix:** decide whether the path uses the node's own name or its flat id, and test an include with an id.
+- **Status:** reasoned (final review of process library slice 1, triage of PL-T10 M2).
 
 ## Done
 
