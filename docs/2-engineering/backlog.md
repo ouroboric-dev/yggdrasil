@@ -1563,7 +1563,12 @@ Code locations of B-177 and B-179 to B-187 are at odin `c00e7ae`, gungnir `973a9
   unchanged, or the Go realm's prompt and template say routes are served without `/api` and the plan's contract
   paths are written that way. Test: the runtime smoke (`ygg-smoke-runtime.sh`) makes a request to a template route
   under `/api` through port 3000.
-- **Status:** proved (proof run 1's product, by hand, 2026-10-26).
+- **Status:** proved (proof run 1's product, by hand, 2026-10-26); seen again in the rebuild of 2026-12-09, where
+  it made the product score 0 (the source of B-336 to B-343). The fix is open: the `/api` rule and a contract probe
+  in the acceptance run ([yggdrasil#226](https://github.com/ouroboric-dev/yggdrasil/pull/226),
+  [helheim-go#24](https://github.com/ouroboric-dev/helheim-go/pull/24),
+  [midgard-react#57](https://github.com/ouroboric-dev/midgard-react/pull/57),
+  [ouroboric#109](https://github.com/ouroboric-dev/ouroboric/pull/109); change `2026-12-10-api-seam`).
 
 ### B-194: no gate runs the product as a whole before the grade
 
@@ -1575,7 +1580,9 @@ Code locations of B-177 and B-179 to B-187 are at odin `c00e7ae`, gungnir `973a9
   runtime smoke does) and run the spec's acceptance scenarios against it, after each pointer move or at least before
   the release; record why the grade node fails when it does. Test: a product whose web server and API disagree on a
   path fails the gate before the grade.
-- **Status:** proved (proof run 1, 2026-10-26).
+- **Status:** proved (proof run 1, 2026-10-26). A gate now exists, the acceptance run of a pointer move
+  (`accept-e2e.sh`), and the rebuild of 2026-12-09 passed it 27 times with the product broken: the leaf's specs
+  stub the API. The contract probe (B-193's fix) is its floor; the founder's direction for the rest is B-336.
 
 ### B-195: the factory has no frontend design step, so the UI comes out barebones
 
@@ -3591,7 +3598,10 @@ the configurable-turns change (yggdrasil#220; in the run, 17 of 213 reviewer ses
 - **Fix:** keep the mock's log; a picture of a screen asked with no state that shows an error or not-found state is
   a finding of the check, not a picture; and seed the mock, or route the app's calls, so the success state renders.
   Test first: a screen whose call gets a 404 from the mock gives a finding.
-- **Status:** proved (the run's pictures `gallery._.light.1280.built.png` of T022 and T023, and T026's).
+- **Status:** proved (the run's pictures `gallery._.light.1280.built.png` of T022 and T023, and T026's). One cause
+  found 2026-12-10: the check's stand-in answers carried `/api` paths and never matched; fixed in
+  [midgard-react#57](https://github.com/ouroboric-dev/midgard-react/pull/57). Whether it is the only cause waits for
+  a run.
 
 ### B-333: the run's cap is not checked against the key's own limit at the provider
 
@@ -3626,6 +3636,130 @@ the configurable-turns change (yggdrasil#220; in the run, 17 of 213 reviewer ses
   a thinking budget in tokens (`reasoning.max_tokens`) beside the effort. Test first, for the budget: the adapter
   passes the budget to the provider's request.
 - **Status:** proved (stop 10 of the run; the effort probe of 2026-12-09).
+
+Source of items B-336 to B-343: the founder's grade of the rebuild after the review-loop change (run
+`20261209-014714-8f75c8`), by hand, on 2026-12-10 and 2026-12-11. The run's grade node skipped itself ("graded:
+skipped, no grader in factory.yaml"), so the founder used the product on a copy started by `start.sh` on the host.
+As built it scored 0: every API call from the browser was a 404 (B-193). With a one-line fix to the copy's
+`serve.mjs`, the founder graded the tasks graph 10/10 for its outcome ("everything worked flawlessly and the design
+was respected") and 2/10 for its efficiency ("too much time and cost for this project"). Most of the feedback is on
+the design and UI graphs. The founder's full text is kept with the run's journal, outside the repos.
+
+### B-336: an up-front, binding API contract, and Given/When/Then scenarios that each task unblocks
+
+- **Where:** the spec stage of the `software` graph (a new step), the plan's tasks (`features.json`), the task
+  loop's checks, and the realms that run a product whole (`midgard-react` `accept-e2e.sh`, `niflheim-local`).
+- **Problem:** nothing written by someone other than the implementer checks what the product does. The web leaf's
+  Playwright specs are the implementer's own, and in this run all 8 that touch the API stub it with `page.route`.
+  The API contract grows task by task from fragments in the plan, so it has no full form before the code (no API
+  docs) and drifts (T016).
+- **Proposal (the founder, 2026-12-10 and 2026-12-11):**
+  1. A new step in the spec stage writes the whole OpenAPI contract before any code. **It is binding:** tasks build
+     it as written; a task that finds it wrong stops, and a ruling changes the contract and its scenarios together.
+  2. A step turns the contract, the other specs and the design into behaviour scenarios in Given/When/Then form. The
+     tooling and the step's exact inputs are open.
+  3. Each task names the scenarios it unblocks. A scenario runs from the move of the last task that names it, so no
+     scenario runs while it is expected to fail; from then on the task loop runs it, as a gate for the task that
+     unblocked it and as a regression test for every later one.
+- **To settle in a design:** two levels (API scenarios over HTTP, which an API task can unblock; browser scenarios
+  through port 3000); the loop's sandbox must start the whole product, the other leaf at its current main;
+  implementers read the scenarios but may not edit them; the plan check refuses a scenario that no task unblocks; the
+  step that writes them belongs to the process library (tell the library session first). It replaces the
+  implementer-written "journeys" (a second option of the same discussion) and B-194's gate before the grade.
+- **Status:** reasoned (the founder chose the direction and the binding contract; design not written).
+
+### B-337: a grade for each step of a graph
+
+- **Where:** the process library's step definitions (`jormungandr`), the run record, `ygg metrics`.
+- **Problem:** the run has one grade, at the end, and this time none (no grader). The founder could judge the tasks
+  graph and the design graphs apart, and on two axes (outcome and efficiency), but the factory has no place for
+  either: a step does not say how it is graded.
+- **Proposal (the founder, 2026-12-11):** a step says how it is graded when it is defined. The founder asks for help
+  with what a grade is for each kind of step. A first sketch: the tasks graph's outcome is its scenarios passed
+  (B-336), its efficiency the cost and the time a task; a design step's grade is a rubric and a person's score.
+- **Status:** reasoned (the founder's grade, 2026-12-11).
+
+### B-338: a deep dive on the tasks graph's efficiency
+
+- **Where:** the `software` graph's task loop; the run record (`by_role`, `loops`, `time`).
+- **Problem:** the founder graded efficiency 2/10. The run took 35 h 15 (18 h 30 working), $20.86 billed plus the
+  implementer's $27.82 at list price, 3.6 implementer attempts and 7.3 reviews a task (RL-T13's table). Many backlog
+  items cut part of it (B-320 to B-327, B-292, B-295, B-310), but nobody has looked for the gaps no item names.
+- **Fix:** a deep dive on this run's ledger and transcripts: where time and tokens go per step, per check and per
+  review, which work is repeated, and what a task would cost with each open item fixed. Its result is new items and
+  an order for the open ones.
+- **Status:** reasoned (the founder's grade, 2026-12-11).
+
+### B-339: the design and UI graphs make a product the founder would not ship
+
+- **Where:** the design and UI steps of the `software` graph (`ui-outline`, `ui-recipes`, `ui-screen-*`), the
+  reference stylesheet and recipes in `midgard-react`, and the design spec.
+- **Problem:** the founder's design feedback, all from the design, none from the build:
+  - the log-in and sign-up links appear twice (header and page), in opposite orders and as a link next to a button;
+  - no toggle for the theme (light or dark) or the language in the header;
+  - the gallery page: uploads say "Uploaded" in place of a check mark; thumbnails of different sizes break the
+    grid (wanted: one frame size, the photo fitted inside it); file names are noise on cards and progress rows, and
+    the progress rows stay after the uploads finish (wanted: a small picture, then gone); one long page holds
+    everything (wanted: tabs for the gallery, its settings and its analytics, with sharing and delete under
+    settings and client activity under analytics); a separate card for the gallery's name and link (wanted: an edit
+    button beside each, which becomes save);
+  - the gallery list shows names only (wanted: a big cover in a frame, then a publish-state icon, the name, the
+    photo count and the publish date);
+  - the client gallery looks like the photographer's page; it must be made for the client. The founder pointed to
+    an existing client-gallery product as the model (the link is kept with the run's journal).
+  - password fields have no reveal button, and sign-up and password change ask for no confirmation (see B-341).
+- **Fix:** research first: skills and agents for design and frontend work (the founder named
+  [impeccable](https://github.com/pbakaus/impeccable) and the design agents of
+  [agency-agents](https://github.com/msitarzewski/agency-agents)), then a change proposal for the design graphs.
+  The founder is not a designer and expects the research to bring the expertise.
+- **Status:** reasoned (the founder's grade, 2026-12-11).
+
+### B-340: the runtime realm has no mail service, so a product's emails go nowhere a person reads
+
+- **Where:** `niflheim-local` (`pack.yaml`: Postgres and SeaweedFS only; `templates/product/start.sh`); the built
+  API writes each message to `DATA_DIR/outbox/outbox.jsonl` when `SMTP_URL` is unset.
+- **Problem:** the founder asked for a password reset and "didn't receive any emails". The messages were in the
+  outbox file, which a person testing the product does not know about.
+- **Fix:** a mail catcher in the runtime realm (an SMTP server with a page that lists the messages), and
+  `start.sh` gives the API its `SMTP_URL`; or, smaller, the product start names the outbox file. Test: the runtime
+  smoke sends a reset and finds the message.
+- **Status:** proved (the founder's test, 2026-12-10; the outbox file of the grading copy).
+
+### B-341: a form's message hides the cause when the answer is one it does not expect
+
+- **Where:** the web implementer's prompt and recipes (`midgard-react`); the built product's sign-up and reset
+  screens.
+- **Problem:** with every API call a 404 (B-193), sign-up said "Sign-up failed, check the details" and reset gave a
+  generic message: the founder took it for an email already in use, and could neither sign up nor log in. A message
+  for an unexpected answer that says nothing of it costs the user, and the grader, the cause.
+- **Fix:** a rule for the web realm: an answer the screen does not handle says that something went wrong on our side
+  and to try again, never "check the details"; and the standard parts of an auth form (a reveal button on a
+  password field; a confirmation on sign-up and password change, or the reveal alone, to settle in B-339).
+- **Status:** proved (the founder's test, 2026-12-10).
+
+### B-342: keep the client gallery as a benchmark project
+
+- **Where:** `mimir` (the benchmark tasks); this run's brief, replayed design and spec, and the founder's grade.
+- **Problem:** the founder wants this project kept to compare later graphs and versions of the factory. Its brief
+  and replay exist only in the operator's folders.
+- **Fix:** store the brief, the approved design and spec for replay, the founder's grade and the measures of this run
+  (RL-T13's table) as a benchmark project; a grader for it waits for B-336's scenarios or a person.
+- **Status:** reasoned (the founder's grade, 2026-12-11).
+
+### B-343: the founder's feature requests for the client gallery's next version
+
+- **Where:** the client gallery's brief (B-342).
+- **Problem:** four requests from the grade, for the product, not the factory:
+  1. the home page needs a purpose: who it is for and why it exists;
+  2. a client link the photographer can choose, by default from the gallery's name, with special characters made
+     safe (`/g/<client-name>`);
+  3. download sizes the photographer chooses in the sharing settings: high resolution (the original, or 3600 px) and
+     web size (2048, 1024 or 640 px);
+  4. a publish button: an unpublished gallery's link shows a "gallery being built, contact the photographer" page,
+     with a warning to the photographer; a published one works as now, and photos added later appear with no new
+     publish.
+- **Fix:** a second version of the brief, after B-339's research, so the design graphs get these with the rest.
+- **Status:** reasoned (the founder's grade, 2026-12-11).
 
 ## Done
 
