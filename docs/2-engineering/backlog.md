@@ -3882,8 +3882,24 @@ founder's 11 complaints trace to five causes: no judge of the design before the 
 components, no knowledge of the product's category or each screen's audience, prompts that reward a literal and
 minimal page, and screens designed one at a time. The founder's open questions from it (languages, publish state,
 theme choices, frame shape, tabs or addresses, references, the reviewer's power, rules from rejections, the icon set,
-the budget) are for a later conversation. Items that change the design prompts touch the legacy pack's mirror: tell
-the library session first.
+the budget) were answered on 2026-12-11:
+
+- **Languages:** the factory is language-agnostic and written in English; each product takes its languages from its
+  company's settings (B-394).
+- **Publish state:** yes, in the brief's next version (B-343).
+- **Theme:** a two-way switch with a sun and a moon, in the header. It follows the device by default and shows the
+  mode in use as if the person had chosen it.
+- **Frames:** 3:2 in both grids, the photo fitted inside, never cropped.
+- **Tabs:** each tab has its own address.
+- **References:** the founder's gold standard for the category is one leading product, named in the company's own
+  records, not here.
+- **The reviewer:** it may hold a screen, at most twice; then the founder decides at the UI gate. The measured rules
+  gate.
+- **Rules from rejections:** two scopes (B-391).
+- **Budget:** about $1-3 more a product is accepted, on a vision model that is not the designer's.
+- **The icon set:** open, explained to the founder.
+
+Items that change the design prompts touch the legacy pack's mirror: tell the library session first.
 
 ### B-388: the design system has no tabs, switch, icons, photo frame, password reveal or inline edit
 
@@ -3939,7 +3955,10 @@ the library session first.
   never shows its file name", "status is an icon with an accessible name", "an edit sits beside what it edits", "pages
   for the end client let the work lead"). At the UI gate, a rejection's reason may be proposed as a rule, which the
   founder approves.
-- **Status:** reasoned (the research, §5.2).
+- **Decided 2026-12-11 (the founder), two scopes.** For the company whose product it is: yes, by default. Its rules live
+  in the company's own records, and the founder's feedback on this product is already kept there. For the factory:
+  ask each time whether a rule should also become a default for the next products of any company.
+- **Status:** reasoned (the research, §5.2; the founder's decision on scopes).
 
 ### B-392: no measured rule catches what the founder saw
 
@@ -3966,6 +3985,32 @@ the library session first.
   label; recipes list lifecycle states (queued, in progress, done, failed, leaving). Adapted excerpts of impeccable's
   references go in the workspace with their licence notice.
 - **Status:** reasoned (the research, §5.4).
+
+### B-394: a product's brief can break its company's rules, and nothing notices
+
+- **Where:** the `design` and `spec` steps' inputs (`jormungandr/steps/design`, `spec`); the company's records that
+  Asgard sets up (its `AGENTS.md` invariants, charter and settings).
+- **Problem:** the company behind the client gallery has the invariant "every text a client reads exists in
+  Portuguese and in English" in its own `AGENTS.md`. The product's brief put translations out of scope, the design and
+  spec followed the brief, and the founder found no language switch. The factory is language-agnostic and written in
+  English; the products it builds take their languages from their company's settings (the founder, 2026-12-11). Today
+  no step reads them.
+- **Fix:** the design and spec steps get the company's rules and settings as an input (languages first); the
+  conformance review refuses a spec that breaks one, or the brief's conflict stops for the founder. Test first: a
+  brief that rules out a language the company requires gives a finding.
+- **Status:** proved (the founder's grade, 2026-12-11; the company's `AGENTS.md`, invariant 9).
+
+### B-395: the web template never links the company's favicon, so a product has none
+
+- **Where:** `midgard-react` `templates/web/index.html` (no `<link rel="icon">`) and the build; the design input,
+  which carries `logo/favicon.svg` and `favicon.ico` into `.factory/design/` and the web leaf's `design/logo/`.
+- **Problem:** the founder's browser showed no favicon on the built product, though the company's identity has one.
+  The files reached the leaf; nothing served or linked them. The source of truth is the company's identity (its
+  `logo/` folder): a product holds a copy made from it, never its own version (the founder, 2026-12-11).
+- **Fix:** the template links the favicon and serves the copy from the leaf's design input; the copy is refreshed
+  from the company's identity at each run and never edited in the leaf. Test first: the built `index.html` names an
+  icon that the served bundle has, and it is byte for byte the design input's.
+- **Status:** proved (the run's web leaf: `design/logo/favicon.svg` present, `index.html` without an icon link).
 
 ## Done
 
