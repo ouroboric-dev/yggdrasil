@@ -6,4 +6,6 @@ This section is for operators of the factory. It's organised by [Diátaxis](http
 - [How to create a realm](how-to/create-a-realm.md): a new realm flavor, from its name to its readiness assessment.
 - [How to see a graph](how-to/see-a-graph.md): start `ygg graph`, read the overview and open a frame, read what a
   node's fields do, read a prompt, preview a realm, and read the verdict.
+- [How to build a process from parts](how-to/build-a-process-from-parts.md): name the libraries in `factory.yaml`,
+  run `voluspa/software`, set a parameter, read a library from its working folder, and move a pin with `ygg pin`.
 - [Operations](operations/README.md): name a graph, and run the content smoke run.
