@@ -32,6 +32,7 @@ working folder, and a move of a pin. It needs a project that `ygg init` made, a 
    libraries:
      voluspa: { dir: /srv/libraries/voluspa }
      jormungandr: { dir: /srv/libraries/jormungandr }
+     mine: { dir: /srv/libraries/mine }       # only for section 3: a library of your own
    ```
 
 3. Optional: give a value to a parameter of a graph in a `params` section. The key is the graph:
@@ -41,9 +42,14 @@ working folder, and a move of a pin. It needs a project that `ygg init` made, a 
      mine/software-fast: { attempts: 4 }
    ```
 
-   Section 3 says which parameters a graph has.
+   Section 3 says which parameters a graph has. A `params` entry for a graph that exposes no parameter, or for a
+   parameter it does not declare, is refused when a run starts.
 
 ## 2. Run `voluspa/software`
+
+> **Caution:** `ygg run` starts sessions with the roles of `factory.yaml`. Real agents call paid models and start
+> containers. Scripted roles cost nothing. A run with `--set` or `--library` does the same. Check your roles and
+> your budget before you run it.
 
 Give `--graph` the name of the library, a slash and the name of the graph:
 
@@ -59,7 +65,7 @@ Before any session starts, Odin reads the libraries the graph reaches, resolves 
 it. A refusal at this point costs nothing: no session ran. If all is well, the run starts as any run does:
 
 ```text
-Run 20261210-101500-3fa9c1 started in unattended mode.
+Run 20261210-101500-3fa9c1 started in <mode> mode.
 ```
 
 The run id, the mode and the stop at a gate are the same as for a pack. To watch the run, see
@@ -70,7 +76,7 @@ The run id, the mode and the stop at a gate are the same as for a pack. To watch
 The first run of a project that reads a library with no pin writes the pin:
 
 1. Odin reads the library at the commit of its folder's `HEAD`.
-2. After the run has started, Odin commits `umbrella.yaml` alone, with a `libraries:` section that gives each
+2. When the run starts, before its first session, Odin commits `umbrella.yaml` alone, with a `libraries:` section that gives each
    library the run read, by its full commit. The message of the commit reads
    `Pin the libraries jormungandr e24f2b8bc413, voluspa 14d5b0403ccd`.
 3. Every later run of the project reads the libraries at those commits, whatever the folders hold now. A new commit
@@ -110,12 +116,32 @@ A value comes from the first of these that gives one:
 3. The default that the graph declares.
 
 `voluspa/software` declares no parameter in this slice, so `--set` is refused for it. A graph of your own
-can expose one, such as `mine/software-fast`, a copy of `software` that exposes the attempts of the task loop:
+can expose one. To make `mine/software-fast`, a graph that includes `voluspa/software` and exposes the attempts of
+its task loop:
 
-```yaml
-params:
-  attempts: { kind: count, default: 3, min: 1, max: 10, sets: tasks.implement.attempts }
-```
+1. Make a folder `/srv/libraries/mine` and run `git init` in it, so that it is the top of a repository.
+2. Write `library.yaml` in it:
+
+   ```yaml
+   name: mine
+   levels: [graphs]
+   ```
+
+3. Write `graphs/software-fast/graph.yaml`:
+
+   ```yaml
+   name: software-fast
+   version: 0.1.0
+   schema: 3
+   serves: [midgard-react, helheim-go]
+   design_input: true
+   params:
+     attempts: { kind: count, default: 3, min: 1, max: 10, sets: tasks.implement.attempts }
+   nodes:
+     - graph: voluspa/software
+   ```
+
+4. Commit both files. The `mine` entry in `libraries` is in section 1.
 
 ```zsh
 ygg run --project ~/my-app --graph mine/software-fast --set attempts=5 --brief brief.md --design ~/my-design
@@ -128,6 +154,7 @@ layer, and come before any session:
 ygg: parameter attempts of graph mine/software-fast, its value from the run: 99 is outside 1 to 10
 ygg: parameter attempts of graph mine/software-fast, its value from the run: x is not a whole number
 ygg: --set tries: graph mine/software-fast declares no parameter tries (its parameters: attempts)
+ygg: factory.yaml params attempts: graph voluspa/software declares no parameter attempts (its parameters: none)
 ```
 
 `--set` applies to a library graph only. With a graph pack it is refused:
@@ -211,7 +238,7 @@ run `ygg pin` again. The next run of the project reads the library at the new co
   A folder that is not a git work tree at all is refused, unless `--library` names it.
 - **A project pins a graph pack or libraries, not both.** A project whose `umbrella.yaml` has `graph:` is built with
   that pack. A library run in it is refused, and so is `ygg pin`. The message names the pin and the command that
-  suits it, such as `run --graph software`. A later slice adds the conversion from one to the other.
+  suits it, such as `run --graph software`. Slice 3 adds the conversion from one to the other.
 - **A pin is per project.** Two projects that read the same library folder can pin different commits.
 - **Nothing is fetched.** Odin reads the folder with `git` and never runs a checkout, a fetch or a pull. To get new
   commits into the folder, use `git` yourself, then `ygg pin`.
