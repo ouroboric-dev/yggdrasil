@@ -23,10 +23,13 @@ step (`tasks.implement.quality.turns`)".
 
 **Added**, **a reviewer the run does not hold**:
 
-- A path that names a reviewer the loop does not hold, with the reviewers the run resolved, MUST be skipped when its
-  value is the graph parameter's default, and MUST be refused when the value came from `--set` or `factory.yaml`:
-  "--set NAME: the loop PATH has no reviewer ID (its reviewers: IDS)", or "factory.yaml params NAME: …" for that
-  layer.
+- A path whose reviewer id names none of the loop's own reviewers (its written `reviewers`, or its `reviewers`
+  parameter's default) MUST be refused, whatever gave the value: "parameter P of graph G sets S: the loop L has no
+  reviewer ID (its reviewers: IDS)".
+- A path that names one of the loop's own reviewers that the run's `reviewers` value removed MUST be skipped when
+  its value did not come from the operator, and MUST be refused when it came from `--set` or `factory.yaml`:
+  "--set NAME: the loop L has no reviewer ID in this run (its reviewers: IDS)", or "factory.yaml params NAME: …"
+  for that layer.
 - A skipped reach records nothing under the reviewer's path; the graph parameter's own value is recorded as today.
 - A `with` of a use MUST still name only a parameter of the used part.
 
