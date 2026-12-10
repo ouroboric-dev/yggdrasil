@@ -8,6 +8,17 @@ style: spec
 
 # Process library spec
 
+**Corrections during slice 1 (2026-12-10).** Each is a ruling made while the slice was built, and sits in the
+section named:
+
+- P4, P21 (§3.3): the example loop no longer writes `attempts` and `reviewers`; each lives as its parameter's default.
+- P9 (§3.8): the order of the fingerprint's lines is stated.
+- P11 (§3.4): a `bind` key may not be a built-in source name.
+- P14 (§3.4): an include's output is read by its resolved id; a gate without `reruns` re-runs the nearest earlier
+  agent or loop of its own part; three bindings are refused.
+- P17 (§3.5): a `sets` path passes through an include with no id; two parameters at one record path are refused.
+- P18 (§3.9): a library's `dir` is the top of its git repository.
+
 The engineering spec of the [process library design doc](../../1-product/design/2026-12-09-process-library-design.md)
 (the design, below). It specifies the whole work. Its plans come one slice at a time (§9); the first is
 [2026-12-09-process-library-run](../plans/2026-12-09-process-library-run/plan.md).
@@ -101,18 +112,15 @@ implementer: leaf          # "leaf" (the task leaf's realm gives the prompt and 
 role: implementer
 input: [task, ui-design, open_findings, check_results, rejection, refusal]
 output: ygg.implement/v1
-attempts: 3                # a field, or set by a parameter (§3.5), never both
 max_turns: 60
 timeout: 30m
-reviewers:                 # in order; the id is the session key's second half
-  - { id: spec-compliance, step: jormungandr/spec-compliance }
-  - { id: simplicity, step: jormungandr/simplicity }
-  - { id: quality, step: jormungandr/quality }
 params:
   attempts: { kind: count, default: 3, min: 1, max: 10, sets: attempts }
   reviewers: { kind: steps, default: [jormungandr/spec-compliance, jormungandr/simplicity, jormungandr/quality], sets: reviewers }
 ```
 
+- `attempts` and `reviewers` are not written above: each is set by the parameter of the same name (§3.5), so it
+  lives only as that parameter's default; a field is written or set by a parameter, never both.
 - A loop's check ladder is never a field: with `implementer: leaf` it is the realm's, as today.
 - When `reviewers` is set by a parameter of kind `steps`, each reviewer's id is the step's part name.
 - **Switches.** A loop MAY hold `switches: {<name>: true|false}`, rules of Jormungandr's engine that it lets a run turn
@@ -154,7 +162,14 @@ nodes:
   cannot change what its part fixes.
 - `bind: {<name>: <node id>}` maps an input name of the part to a node of the graph. With no `bind` entry, a name
   that is not a built-in source binds to the node of that id in scope, by today's scope rules (an earlier node of the
-  scope, or of an enclosing scope).
+  scope, or of an enclosing scope). A `bind` key may not be a built-in source name: Odin gives those, and a bind
+  cannot change one.
+- A refused binding: an include input equal to one of the include's own node ids; two inputs of one use bound to the
+  same node; two inputs of one session with the same name.
+- The including graph reads an include's output by its resolved id (`X--ID` when the use has the id X, or `ID` when
+  it has none, §3.6).
+- A gate without `reruns` re-runs the nearest earlier agent or loop of its own part. A gate in an included graph with
+  no such node before it in its part is refused; so is one in the top graph, by `ParseGraph`.
 - **An included graph's boundary.** A name in its `inputs` binds, at the use, as a step's input does. A node inside it
   may read only its own scope, its `inputs` and the built-in sources. An including graph may read only the nodes its
   `outputs` names: each is visible in the including scope under its own id, as if it were a node there. Every other
@@ -185,6 +200,8 @@ attempts: { kind: count, default: 3, min: 1, max: 10, sets: attempts }
   `to`, `leaves`, `over`, `assemble`, `render`, `prompt`, `nodes`, a loop's `implementer: leaf`, and any field the
   lists above do not name. `sets` that names one is refused at parse: "parameter NAME of PART sets FIELD,
   which no parameter may set".
+- A `sets` path passes through an include with no id, naming its nodes as if they were inline. Two parameters that
+  resolve to one path in the process record are refused, and the message says to give one of the uses an id.
 - A field that a parameter sets MUST NOT also be written in the part; a use whose `with` sets a parameter that its
   own graph exposes through `sets` is refused ("a value is either fixed or exposed").
 - **Part references keep the gates.** A parameter of kind `graph` may take only a graph whose resolved gates, counted
@@ -300,7 +317,8 @@ func Resolve(req Request) (*Resolved, error)
 - `local`: true when any library was read from its working folder.
 - `fingerprint` (design §9.3): the SHA-256 of the lines `part <level> <ref> <sha256>`, `param <path> <value as
   canonical JSON>` and `flat <flat_sha256>`, each sorted, then `skills <skills_sha256>`, joined with `\n` and a final
-  `\n`. `func ProcessFingerprint(p Process) string`. It holds no commit, version or layer.
+  `\n`. The lines come in this order: the part lines sorted, then the param lines sorted, then the `flat` line,
+  then the `skills` line. `func ProcessFingerprint(p Process) string`. It holds no commit, version or layer.
 
 ### 3.9 Odin
 
@@ -316,7 +334,8 @@ params:
 default_graph: voluspa/software                   # slice 2 (§3.10)
 ```
 
-`dir` is a clean absolute path, not `/`, as `graphs.dir`. The key under `libraries` is the library's name and MUST
+`dir` is a clean absolute path, not `/`, as `graphs.dir`. A library's `dir` is the top of its git repository: a
+sub-folder of a repository is refused. The key under `libraries` is the library's name and MUST
 equal its `library.yaml`'s.
 
 **`umbrella.yaml`** gains `libraries: {<name>: <40 hex commit>}`. A project that pins `graph:` (a legacy pack) and a

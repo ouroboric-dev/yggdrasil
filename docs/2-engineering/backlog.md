@@ -3155,6 +3155,45 @@ Odin locations are at `odin` `56cc721` (the head of odin#142).
   library and realm reads before PL-T11 (the lazy-fetch probes); reasoned for the other call sites (the survey in
   PL-T11b's report).
 
+Source of items B-316 to B-318: the build of slice 1 of the
+[process library](plans/2026-12-09-process-library-run/plan.md) (2026-12-10, ruling P10 of PL-T17a) and the review of
+[yggdrasil#210](https://github.com/ouroboric-dev/yggdrasil/pull/210) (the contract-input change; the founder accepted
+its questions Q4 and Q5).
+
+### B-316: a loop part's `implementer: STEP` is refused; the spec does not say what the step gives the loop node
+
+- **Where:** `gungnir` `process/expand.go` (`loopUse`, the refusal "a loop whose implementer is a step is not
+  resolved yet"); the process library spec §3.3 (a loop's `implementer`).
+- **Problem:** the spec lets a loop name a step reference as its implementer, and slice 1 refuses it, because the
+  spec does not say what the step gives the loop node: its prompt, its skills, its limits, and how the step's input
+  and output relate to the loop's own.
+- **Fix:** a spec change first: say which fields of the step the loop node takes (prompt, skills, limits), and how the
+  step's `input` and `output` meet the loop's. Then resolve it, test first: a loop whose implementer is a step
+  resolves to a loop node with those fields.
+- **Status:** reasoned.
+
+### B-317: refuse two contract owners at `ready` (contract-input Q4)
+
+- **Where:** the readiness check (`ready`) of Odin; the leaves file's `leaf.contract_copy` and `leaf.contract`; the
+  [contract-input change](changes/2026-12-09-contract-input/tasks.md), follow-ups.
+- **Problem:** "No input, with a reason" brings back the original problem: the loop works blind, and only the
+  acceptance run catches the copy, after the money is spent. It cannot happen with `software` today.
+- **Fix:** the readiness check refuses a leaves file in which a leaf that keeps a copy (`leaf.contract_copy`) consumes
+  two leaves that own a contract (`leaf.contract`), before any task runs. The process library already checks `serves`
+  at that point. Test first: such a leaves file is refused at `ready`, naming the leaf and the two owners.
+- **Status:** reasoned (founder accepted it in the review of yggdrasil#210, Q4).
+
+### B-318: give the reviewers the contract, compared by runs (contract-input Q5)
+
+- **Where:** a loop part of the process library (its reviewers' `input`); the
+  [contract-input change](changes/2026-12-09-contract-input/tasks.md), follow-ups.
+- **Problem:** next to problem 5 of the rebuild (reviewers pull against each other): the fight of the simplicity and
+  quality reviewers in T016 was about this rule, the client-side check of an 8-character password, and the contract
+  is the natural referee for it.
+- **Fix:** once the process library lands, compare by runs a loop whose reviewers get `api_contract` with one whose
+  reviewers do not.
+- **Status:** reasoned (founder accepted it in the review of yggdrasil#210, Q5).
+
 ## Done
 
 ### B-207: a reviewer at its turn cap is logged as an invalid answer
