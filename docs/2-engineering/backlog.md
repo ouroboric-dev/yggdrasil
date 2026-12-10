@@ -3442,7 +3442,8 @@ the configurable-turns change (yggdrasil#220; in the run, 17 of 213 reviewer ses
   `YGG_CHECK_NAME=e2e` and reads `e2e` in the result. One more guard is worth a thought: a refused typed result is a
   realm fault whatever the exit code, so Odin could stop with it (as a check that could not run) and not hand it to
   the implementer.
-- **Status:** proved (the run's ledger: the notes on 650 `check_result` lines, and the 18 findings).
+- **Status:** proved (the run's ledger: the notes on 650 `check_result` lines, and the 18 findings). The fix is open:
+  [midgard-react#56](https://github.com/ouroboric-dev/midgard-react/pull/56); move this item to Done when it merges.
 
 ### B-320: a contract that `oasdiff` cannot load reaches the implementer as "the script exited before it reached a tool"
 
