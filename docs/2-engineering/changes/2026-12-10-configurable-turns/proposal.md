@@ -67,7 +67,8 @@ does not hold. A path to an id that is none of the loop's own reviewers is a typ
 them that the run's `reviewers` value removed is skipped when its value is the graph's (a default), and refused when
 the operator gave it (`--set` or `factory.yaml`): "--set simplicity-turns: the loop tasks.implement has no reviewer
 simplicity in this run (its reviewers: quality, spec-compliance)". Without the skip, a graph that exposes a
-reviewer's cap could not run with that reviewer removed. A `with` of a use still names only the used part's own parameters.
+reviewer's cap could not run with that reviewer removed. A `with` of a use still names only the used part's own
+parameters.
 
 ### The graph's parameters
 

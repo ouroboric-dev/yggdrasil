@@ -30,7 +30,8 @@ CT-T02 (jormungandr) ─┼─ CT-T03 (voluspa) ── CT-T04 (odin) ── CT-T
     reviewer's id and a parameter of that reviewer's step. The reviewer's step is resolved with that value, and the
     process record lists it under the reviewer's path with the graph parameter's layer. A path to an id that is none
     of the loop's own reviewers is refused; a path to one the run's `reviewers` value removed is skipped for a value
-    the operator did not give and refused for one from `--set` or `factory.yaml`, with the delta's messages. A path to a parameter the reviewer's step does not declare is refused as for a use.
+    the operator did not give and refused for one from `--set` or `factory.yaml`, with the delta's messages. A path
+    to a parameter the reviewer's step does not declare is refused as for a use.
   - Test: a graph whose loop's reviewer step declares `turns` resolves with the reviewer's `max_turns` at the graph
     parameter's default, and at a `--set` value; the record's `params` hold `tasks.implement.quality.turns`. A
     `reviewers` value without that reviewer resolves when the cap is the default and is refused, naming the loop
