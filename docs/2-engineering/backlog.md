@@ -3162,8 +3162,8 @@ its questions Q4 and Q5).
 
 ### B-316: a loop part's `implementer: STEP` is refused; the spec does not say what the step gives the loop node
 
-- **Where:** `gungnir` `process/expand.go` (the method `loop` of `expander`, called by
-  `loopUse`; the refusal "a loop whose implementer is a step is not resolved yet"); the process library spec §3.3 (a loop's `implementer`).
+- **Where:** `gungnir` `process/expand.go` (the method `loop` of `expander`, called by `loopUse`; the refusal "a
+  loop whose implementer is a step is not resolved yet"); the process library spec §3.3 (a loop's `implementer`).
 - **Problem:** the spec lets a loop name a step reference as its implementer, and slice 1 refuses it, because the
   spec does not say what the step gives the loop node: its prompt, its skills, its limits, and how the step's input
   and output relate to the loop's own.
