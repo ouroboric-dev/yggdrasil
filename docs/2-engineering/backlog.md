@@ -3104,6 +3104,57 @@ Source of items B-309 and B-310: the first stop of the rebuild after the review-
 - **Status:** proved once (the run: the gate file `client-gallery-lite-t004-implement-3.md` and the ledger's lines
   of that loop); how often it happens is not counted yet.
 
+Source of item B-315: tasks PL-T11 and PL-T11b of the [process library](plans/2026-12-09-process-library-run/plan.md)
+(2026-12-10), odin#141 and odin#142. The founder chose, on 2026-12-10, to file it here rather than fix it in PL-T11b.
+
+Odin locations are at `odin` `56cc721` (the head of odin#142).
+
+### B-315: Odin's other git calls can run a command from the config of a repo Odin does not write
+
+- **Where:** every `odin` git call on a repo whose `.git/config` Odin does not write. The survey of PL-T11b lists
+  them:
+  - `internal/snapshot` (`exportOne`, which keeps its own ls-tree and cat-file loop);
+  - `internal/run` (`sandbox.go`: `leafAt`, `RecordedFile`, `recordedCommit`; `release.go`: `releaseSpecOf`);
+  - `internal/engine` (`earlierui.go`, `contract.go`, `change.go`, `laterlook.go`, `publish.go`, `init.go`);
+  - `internal/metrics/size.go`, `internal/leaf/leaf.go`, `internal/pointer/pointer.go`;
+  - `internal/cli` (`deps.go`, `report.go`);
+  - `internal/tree/tree.go` (`child`);
+  - the realm dirty check, `internal/realm/committed.go` (`git status`).
+- **Problem:** two ways in, both from the repo's own config:
+  - **A lazy fetch.** A repo set up as a partial clone makes `cat-file`, `ls-tree -l`, `show`, `diff`, `switch` and
+    `reset --hard` fetch missing objects on demand. The fetch runs `remote.<name>.uploadpack`, `core.sshCommand`
+    or an `ext::` command named in that config, and a repo-local `protocol.<x>.allow=always` brings a transport
+    back even though Odin passes `-c protocol.allow=never`. PL-T11 and PL-T11b closed this for libraries and realms
+    only, through `git.Foreign`: `GIT_ALLOW_PROTOCOL=_`, `GIT_NO_LAZY_FETCH=1`, and the refusal of a repo whose
+    config sets `extensions.partialClone`, `remote.<name>.promisor` or `remote.<name>.partialclonefilter`.
+  - **A clean filter.** `status`, `add -A`, `diff`, `switch` and `reset --hard` run `filter.<x>.clean` (or
+    `smudge`, or `process`) for a path that a committed `.gitattributes` maps to `filter=<x>`. This is not a fetch
+    and the environment layer does not stop it. The realm dirty check is the case that matters most, because a realm
+    is read from a repo the operator points at: a stale file stamp is enough to make `git status` run the filter.
+    That `git status` also runs git inside a checked-out submodule before the reader refuses the submodule.
+  - `tree.child` runs `submodule update --init` with a `submodule.<name>.url` already in the umbrella's config, which
+    skips `CheckURL`; the clone itself allows only https, ssh and file.
+  - Leaves and projects are usually made by the factory, so the risk there is lower than for realms and libraries.
+- **Fix, to settle in a change proposal:**
+  1. Every call in the list goes through `git.Foreign`'s environment layer and partial-clone refusal; the snapshot
+     export uses `Foreign.Tree` and `Foreign.ReadBlobs` instead of its own loop.
+  2. The realm dirty check runs no git command on the work tree: drop `git status`, compare each committed file's
+     bytes and exec bit with the file on disk inside the `ReadBlobs` callback (a missing or non-regular file
+     differs), and catch staged-only paths with `diff-index --cached --name-only -z HEAD -- <spec>`. It is stricter
+     for eol, ident and filter conversions, which is right, because the run reads the bytes on disk. It also stops
+     the descent into a submodule.
+  3. For leaves and projects, decide whether to turn filters off (for example by refusing a `.gitattributes` with a
+     `filter=` line, or by reading config and passing empty `filter.<x>.*` values for each name) or to accept the
+     risk for repos the factory made.
+  4. `tree.child` checks a preset `submodule.<name>.url` with `CheckURL`.
+  5. Tests first: the PL-T11b probes (a blob:none clone with a planted uploadpack, `ext::` and `fd::`; a committed
+     `* filter=evil` with a repo-local `filter.evil.clean` and a stale file stamp) against each call site. Also pin a
+     realm hash value in a test (an executable file, and `a/b` beside `a.b`), so the change of the dirty check
+     cannot move a hash.
+- **Status:** proved for the realm dirty check (the clean-filter probe of the PL-T11b review, 2026-12-10) and for
+  library and realm reads before PL-T11 (the lazy-fetch probes); reasoned for the other call sites (the survey in
+  PL-T11b's report).
+
 ## Done
 
 ### B-207: a reviewer at its turn cap is logged as an invalid answer
