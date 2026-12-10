@@ -1985,7 +1985,8 @@ Source of items B-237 to B-240: the change
   by hand.
 - **Fix:** run the test in CI beside the other repos at their `main`: in `odin`'s CI, and in the CI of `voluspa` and
   of each realm against `odin`'s `main`. It needs read access to the other repos from a workflow, which is a change
-  of the workflows that a human pushes.
+  of the workflows that a human pushes. The founder chose this fix over B-350's `embed.FS` (2026-12-10): it also runs
+  the comparison of `voluspa/software` from libraries with the legacy pack, field by field.
 - **Status:** proved (the failure of the merged branches, before the fix in odin#90).
 
 ### B-242: a person cannot see where a run is on its graph
@@ -3174,7 +3175,12 @@ its questions Q4 and Q5).
 - **Fix:** a spec change first: say which fields of the step the loop node takes (prompt, skills, limits), and how the
   step's `input` and `output` meet the loop's. Then resolve it, test first: a loop whose implementer is a step
   resolves to a loop node with those fields.
-- **Status:** reasoned.
+- **Decision (founder, 2026-12-10):** it stays refused until a graph needs it; the first need is likely a comparison
+  of implementer prompts by runs, as B-318 does for reviewers. When it is built: the step gives the loop node its
+  prompt, skills and limits; the loop keeps its own `input` and `output`; a step whose `output` is not the loop's
+  implementer output is refused, and so is a step with `read_only` or `scratch`, since an implementer writes (the
+  same rule as B-351).
+- **Status:** decided (deferred until a need).
 
 ### B-317: refuse two contract owners at `ready` (contract-input Q4)
 
@@ -3211,13 +3217,17 @@ loop, and the `(<nil>)` tail of the pin refusal) went in the fix wave; these are
   B-240). The fix wave added a hash guard in each repo that keeps the 12 prompts equal, but nothing in CI compares the
   node fields of `graphs/software` and the step manifests with `software/graph.yaml`. The legacy pack stays until
   slice 3 retires it.
-- **Decision for the founder:** (a) keep the hash guards and wait for slice 3, which removes the second copy; or (b)
-  have `jormungandr` export its library as an `embed.FS` (`library.yaml`, `steps/`, `loops/`), so that a test in
+- **The choice put to the founder:** (a) keep the hash guards and wait for slice 3, which removes the second copy;
+  or (b) have `jormungandr` export its library as an `embed.FS` (`library.yaml`, `steps/`, `loops/`), so that a test in
   `voluspa` imports it, runs `process.Resolve` of `voluspa/software` against `os.DirFS(".")` and compares the result
   field by field with `software/graph.yaml` and its prompts. (b) runs criterion 1 in voluspa's CI with no sibling
   checkout, at the price of an exported Go package in a repo that holds only parts today and a new module edge from
   `voluspa` to `jormungandr`. (b) is the reviewer's pick if the legacy pack lives for more than one slice.
-- **Status:** reasoned (final review of process library slice 1, finding I1, option 2).
+- **Decision (founder, 2026-12-10):** neither (b) nor a wait. Keep the hash guards, and close the gap with B-240: once
+  `odin`'s CI checks the sibling repos out at their `main`, the proofs of criteria 1, 2 and 9 run there, including the
+  field-by-field comparison that the hash guards do not make. (b) is dropped: it adds a lasting module edge from
+  `voluspa` to `jormungandr` to guard a copy that slice 3 deletes.
+- **Status:** decided (done with B-240).
 
 ### B-351: may a `step`, `loop` or `steps` parameter swap in a part with other `read_only`, `scratch` or `when`? (a question)
 
@@ -3232,7 +3242,12 @@ loop, and the `(<nil>)` tail of the pin refusal) went in the fix wave; these are
 - **Question for the founder:** should a reference keep its default's `scratch`, `read_only` and `when`, refusing any
   other value as `keepsGates` does for gates; or may a reference change them, and the spec says so in one sentence?
   The answer decides the check; a spec ruling comes first.
-- **Status:** reasoned (final review of process library slice 1, finding M1).
+- **Decision (founder, 2026-12-10):** a reference keeps its default's `scratch`, `read_only` and `when`; any other
+  value is refused, as `keepsGates` refuses fewer gates. Spec §3.5 already lists the three among what no parameter
+  sets, so the code comes in line with the spec: the spec gains one sentence under "Part references keep the gates",
+  and the check is tested first (a `step` value with another `scratch` is refused, naming the parameter, the value
+  and the default). An author who wants a variant that writes includes it in a graph of their own.
+- **Status:** decided.
 
 ### B-352: a refusal after the library pin commit leaves the pin with no run
 
