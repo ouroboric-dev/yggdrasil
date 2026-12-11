@@ -550,6 +550,39 @@ The stages:
     interface in the leaf, it MUST say that there is none. A review of a task with screens MUST NOT start without all
     the pictures of the attempt's commit.
 
+**The graph `software-scenarios`** (since 2026-12-11, backlog B-336; change
+[binding-contract-and-scenarios](../changes/2026-12-12-binding-contract-and-scenarios/proposal.md)) is a copy of
+`software` with a binding contract and scenarios. Its stages, beyond `software`'s:
+
+- **contract** (agent, after the `spec` approval point): writes the API's whole contract, one OpenAPI 3.1 document,
+  as the contract `ygg.contract/v1`. The contract's own validation, which the step runs with `check` and `submit`
+  as it drafts, MUST refuse a document that does not parse, that has a path outside `/api/`, that lacks the API
+  template's `GET /api/healthz`, that has an operation without an `operationId` or two with the same one, or that
+  has an error answer without a reason code. Odin publishes it to the project's `docs/contract/openapi.yaml`.
+- **scenarios** (agent, after `ui-design`): writes the product's scenarios as the contract `ygg.scenarios/v1`:
+  Gherkin feature files in which each scenario has one id tag (`@S01`) and one level tag, `@api` (HTTP only) or
+  `@browser` (through the web app). The contract's own validation, run the same way, MUST refuse a scenario that
+  does not parse, that lacks either tag, or that has a step line the runner's list of generic steps does not match.
+  A scenario's setup is written with the generic API steps, in Gherkin; the factory holds no step code for one
+  product. Odin publishes the scenarios to the project's `docs/scenarios/`, and no leaf holds them. The `scenarios`
+  approval point follows (§7.1).
+- **plan-bound** (agent, in place of `plan`): each task of the API leaf lists the `operations` it builds by
+  `operationId`; each task lists the `scenarios` it unblocks; no task carries contract text. `operations` and
+  `scenarios` are optional fields of `ygg.plan/v1`; a plan without them stays valid.
+
+**The binding contract.** Readiness MUST refuse an operation that no task builds or that two tasks build, an
+`operations` entry the contract lacks or on a task outside the API leaf, a scenario that no task names, a task that
+names an unknown scenario, a `@browser` scenario that no web task names, and a scenario whose last naming task, in
+build order, comes before a task that builds an operation the scenario calls. `init` MUST write the contract as the
+API leaf's `leaf.contract` file and as the web leaf's `leaf.contract_copy.path`, and commit both. Odin MUST give each
+leaf check the contract's hash as `YGG_CONTRACT_SHA256`, and the operations of the done tasks and of the task being
+built. A leaf whose contract file or copy does not have that hash MUST fail the check with a failure of the kind
+`policy`. An implementer that finds the contract wrong MUST answer `blocked`; it MUST NOT change the contract.
+
+**The scenarios that are due.** For a task, they are the scenarios whose naming tasks are all done, and those for
+which the task is the last naming task not done. A scenario whose naming task was given up MUST NOT run, and the
+run's record MUST list it.
+
 ### 4.3 Checkpoints and resume
 
 - After each node, Odin MUST commit the workspace. Odin MUST record the node as done in `run.json`
@@ -854,6 +887,7 @@ building within it is automatic.**
 | `design` | design doc ready | stop | stop | stop (default; explicit override only) |
 | `spec` | spec passed the design-conformance review | stop | auto; stop on deviation (option `spec: stop`) | auto; stop on deviation |
 | `ui` | UI design ready, before planning (UI realms) | stop | stop | stop (default; explicit override only) |
+| `scenarios` | scenarios and the binding contract ready, before planning (graphs with scenarios) | stop | stop | auto |
 | `plan` | tasks passed DoR, init done | stop | auto | auto |
 | `feature` | a task passed its loop | stop | auto | auto |
 | `merge` | feature branch → leaf `main`, after the merge gate | stop | auto | auto |
@@ -866,6 +900,18 @@ The hard approval points are `deploy-prod`, `store-submit`, `real-secrets-or-use
 rule broken or config tampered with), `shrink-guard` (§8.3), and `guardrail-change`.
 `guardrail-change` covers any change to approval points, modes, sandbox hardening, policies, ledger
 integrity or the escape-attempt suite. It is active from self-hosting stage 1 (§15.4).
+
+**The scenarios gate** (since 2026-12-11, change
+[binding-contract-and-scenarios](../changes/2026-12-12-binding-contract-and-scenarios/proposal.md)). The `scenarios`
+approval point's page MUST show the binding contract beside the scenarios: the contract binds every task, so it
+passes an approval point, and this is the first after it is written. The point adds a stop and changes no other: it
+tightens and loosens nothing.
+
+**A disputed contract.** When an implementer of a graph with a binding contract answers that the contract is
+wrong, the escalation MUST stop for a person in step-by-step and key-points. The person's ruling MUST run the
+`contract` and `scenarios` stages again with the ruling as `rejection`, and the `scenarios` approval point MUST show
+what changed. Odin then writes the new contract into both leaves and starts the task again. In unattended mode the
+task is given up with the reason `contract-disputed`.
 
 **The UI gate.** The product owner approves the product's screens and flows from their prototypes, in both modes,
 at phone, tablet and desktop widths, before planning starts. The approved UI design MUST NOT change after the gate in
@@ -1125,7 +1171,8 @@ Design rules:
   health route at `/api/healthz` included: the path of the contract, the path the browser asks for and the API's
   route are one string (change [2026-12-10-api-seam](../changes/2026-12-10-api-seam/proposal.md)). The API MUST answer
   404 to a path it has no route for. The acceptance run calls every operation of the contract through the web leaf
-  and fails one that gets an answer the contract does not declare, or the answer of a path with no route.
+  and fails one that gets an answer the contract does not declare, or the answer of a path with no route. In a run
+  with a binding contract (§4.2), it calls only the operations of the done tasks and of the task that moves.
 - The API MUST build a public address (a presigned URL, a client link) from `X-Forwarded-Host` and
   `X-Forwarded-Proto` when the web leaf sets them.
 - The API MUST make its bucket at start when it is missing, with object versioning on when the store supports it. In
@@ -1354,7 +1401,8 @@ people.
    - `govulncheck`, `npm audit`;
    - **two-tenant authorisation harness**: every OpenAPI route that takes a resource ID MUST have a
      registered test. In that test, user B requests user A's resource and gets 403/404. The tests
-     include "a client of gallery A can't open gallery B";
+     include "a client of gallery A can't open gallery B". In a run with a binding contract (§4.2), the routes are
+     those of the operations Odin gives the check;
    - client-supplied storage keys MUST be ignored;
    - the bucket MUST refuse anonymous reads, and signed URLs MUST expire;
    - web-size images MUST NOT carry GPS EXIF data, and oversized ("decompression bomb") images MUST
@@ -1364,6 +1412,21 @@ people.
    The implementer writes these specs and can see them. A Playwright spec MUST be told whether a real store is
    behind `/<S3_BUCKET>/`: the acceptance run MUST set `YGG_E2E_STORE=1`, and the e2e rung MUST leave it unset. A
    spec MAY stub the store only when it is unset.
+
+   In a graph with scenarios (§4.2), the scenarios that are due run after the leaf's rungs and before the reviewers,
+   with playwright-bdd:
+
+   - in a snapshot sandbox of the project, on the acceptance stack of the realm that runs them (`midgard-react`'s
+     acceptance image), with the task's leaf at the attempt's commit and every other leaf at the commit the project
+     records for it;
+   - against the whole product, started as the acceptance run starts it; `@api` scenarios and every setup line go to
+     the API's own port, and `@browser` steps go through the web leaf's port;
+   - typed: one failure per failing scenario, with its id, the failing step and the error; one failure and no
+     scenario when the product does not start; the kind `service` when a service does not answer;
+   - within the graph's `scenarios-timeout` (default 15m), not the ladder's fixed limit.
+
+   The implementer reads the scenarios its task names, as the input `scenarios`, and no leaf holds them. The pointer
+   move's acceptance run runs the same scenarios.
 6. **Reviewers** (read-only agents, typed findings) run in this order: spec compliance, then
    simplicity, then code quality. The spec-compliance reviewer uses doc↔code and `tasks.md`, and flags
    behaviour changes without a spec delta. The simplicity reviewer is Ponytail `ponytail-review`,
@@ -1714,6 +1777,10 @@ containers and processes.
   - the pointer move with `recheck: changed`: a move to the commit the merge gate landed runs the acceptance tests and
     no rung; a move to any other commit runs both;
   - typed findings: a malformed reviewer output MUST stop the loop and MUST NOT count as a pass.
+  - readiness with a binding contract: each refusal of §4.2 has a fixture;
+  - the scenarios that are due: a scenario runs from the loop of its last naming task, never before, and never when a
+    naming task was given up;
+  - a leaf check given `YGG_CONTRACT_SHA256` fails a changed contract or copy; without it, it does not look.
 - **Deterministic end-to-end:** the `scripted` adapter runs whole graphs with zero model cost. This
   is what CI runs.
 - **Escape-attempt tests:** a scripted agent tries to write `.git/hooks/pre-commit`, add
@@ -1955,3 +2022,7 @@ Yggdrasil to publish their source. That would make the factory unusable for most
 | A person's reason in a loop (2026-12-08, the founder; review loop Q6, Q8) | it stays until the loop passes and says before which attempt it was given; a rejection may overrule a reviewer's finding by its id, never a check's | one attempt only; the reviewer closes the finding as fixed after it read the ruling |
 | A task's texts (2026-12-08, the founder; review loop Q7) | the leaf's `AGENTS.md`, then the task's contract text, then its words; a disagreement is a note, not a finding | a stop for a person at each disagreement |
 | A commit's checks run once (2026-12-11, the founder; checks-run-once Q1 to Q4; backlog B-380) | a node's `recheck: changed` keeps the loop's passed checks for the same commit, `main` and inputs, for 24 hours; otherwise it runs them all; the pointer move always runs the acceptance tests; `always` is the default; a new graph, `software-checks-once`, says `changed`, so it can be run beside `software`, which keeps `always`; the `node_finished` line's note says the checks were not run again; no engine switch | every gate runs every check again; Odin's rule for every graph; only the missing checks run; `changed` in the existing graphs; a new ledger event; an engine switch |
+| A binding contract and scenarios (2026-12-11, the founder: every recommended answer of Q1 to Q9; backlog B-336) | a new graph, `software-scenarios`, a copy of `software` (Q1): the whole OpenAPI contract before any code, binding; Gherkin scenarios run by playwright-bdd against the whole product, each due from the loop of the last task that names it (Q5); one finding per scenario | the contract grows task by task; implementer-written journeys; Karate or Robot Framework; a gate before the grade only; a copy of `software-checks-once` |
+| The scenarios gate and a disputed contract (2026-12-11, the founder; binding contract Q2, Q6) | a soft approval point `scenarios` before the plan, whose page shows the contract beside the scenarios; a task that finds the contract wrong stops for a person, whose ruling runs the contract and scenarios stages again; unattended, the task is given up as `contract-disputed` | no stop, the scenarios on the plan gate's page; a gate `contract` of its own; an agent that rules |
+| The scenarios' form and place (2026-12-11, the founder; binding contract Q3, Q4, Q7, Q8) | the scenarios step writes the setup in Gherkin with the factory's generic API steps; the scenarios live in the project's `docs/scenarios/`, never in a leaf; they run on `midgard-react`'s acceptance image; `@api` scenarios and setup lines call the API directly, browser steps go through the web port | TypeScript setup steps for each product; the web leaf's `e2e/`, protected by a list; a new image in `niflheim-local`; everything through the web port |
+| Who builds the process library's parts of B-336 (2026-12-11, the founder; binding contract Q9) | this change's builders build the steps, the loop, the schemas and the graph; the process-library session reviews each pull request before it merges, and none is armed for auto-merge before that review | the process-library session builds them |
