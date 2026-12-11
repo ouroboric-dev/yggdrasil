@@ -9,20 +9,22 @@ style: spec
 # Realm standards
 
 These rules bind every realm repo. Ginnungagap follows them when it creates a realm. `YG-RE-01` is the first rule
-of the realm standard. `RR-01` to `RR-22` are the realm readiness rules, moved here from the
-[Ginnungagap design](../docs/1-product/design/2026-10-18-ginnungagap-design.md#6-the-realm-readiness-checklist).
+of the realm standard. `RR-01` to `RR-27` are the realm readiness rules. They come from the
+[Ginnungagap design](../docs/1-product/design/2026-10-18-ginnungagap-design.md#6-the-realm-readiness-checklist) and
+the [realm readiness checklist](../docs/2-engineering/realm-readiness.md), which says how to check each one.
 
 ## YG-RE-01 (MUST) A check names its result after the check the pack names
 
 Tightens: none
 
-A check script reports its result under the check name that the realm's `pack.yaml` gives it, not under a name of
-its own. The runner then matches each result to the check it asked for (B-319).
+The typed result of a check carries the name that `pack.yaml` gives the check. That name is `YGG_CHECK_NAME` when it
+is set, and otherwise the script's name without the realm's prefix. Every realm has a test that reads the checks of
+its `pack.yaml` and fails when a script would give another name. Without it, the runner refuses the result as
+contradicting its name, and a failing check reads as a fault of the realm instead of the task (B-319).
 
 ## The realm readiness rules
 
-Each rule has a scope and a check. The scope is `all`, `build` or `document`: a rule applies to a realm of that
-kind. The check is `auto` (a script decides), `human` (a person judges) or `auto + human`. An assessment gives
+Each rule has a scope and a check. The scope is `all`, `build`, `document` or `runtime`: a rule applies to a realm of that kind. The check is `auto` (a script decides), `human` (a person judges) or `auto + human`. An assessment gives
 each rule `met`, `partial`, `missing` or `n/a` (with a reason), and evidence for each: a link, a command and its
 output, or a person's judgement. Every readiness rule is a MUST.
 
@@ -70,7 +72,7 @@ Scope: all. Checked: auto.
 
 Scope: all. Checked: human.
 
-## RR-12 (MUST) The pack names the standard roles: the implementer prompt, the leaf template and the leaf checks
+## RR-12 (MUST) The pack names the standard roles: the implementer prompt, the leaf template and the leaf checks, and holds no graph
 
 Scope: build. Checked: auto.
 
@@ -82,7 +84,7 @@ Scope: build. Checked: auto.
 
 Scope: build. Checked: auto.
 
-## RR-15 (MUST) The check scripts and their lint and build configs are baked into `/opt/ygg/checks`, owned by root, and passed explicitly (B-049)
+## RR-15 (MUST) The check scripts and their lint and build configs are baked into `/opt/ygg/checks`, owned by root, and passed explicitly (B-049), and every rung refuses a task's change to the protected files
 
 Scope: build. Checked: auto + human.
 
@@ -94,7 +96,7 @@ Scope: build. Checked: auto.
 
 Scope: build. Checked: auto.
 
-## RR-18 (MUST) The template gives the product `lint.yml`, `ci.yml` (`test`), a pre-commit config with gitleaks, and the MIT licence with the "Built with Ouroboric" notice, and that CI passes on the product's first commit
+## RR-18 (MUST) The template gives the product `.github/workflows/ci.yml` with a job `test`, and the MIT licence with the "Built with Ouroboric" notice, and that CI passes on the product's first commit
 
 Scope: build. Checked: auto.
 
@@ -113,6 +115,27 @@ Scope: build. Checked: auto.
 ## RR-22 (MUST) The pack declares no stack, and its checks are document checks
 
 Scope: document. Checked: auto.
+
+## RR-23 (MUST) The template ships an executable `run.sh` that starts the leaf on `PORT`, and a test starts it from a copy of the template and waits for the port
+
+Scope: build. Checked: auto.
+
+## RR-24 (MUST) The template ships an executable `release.sh`, and a test builds the release from a copy of the template and starts `OUT/run.sh` with no build tool on the `PATH`
+
+Scope: build. Checked: auto.
+
+## RR-25 (MUST) The product start script starts the services and the leaves of a product made from the templates, and serves port 3000 on all interfaces
+
+Scope: runtime. Checked: auto.
+
+## RR-26 (MUST) The pack provides every need of the build realms, with each service pinned by digest, and every task image that bakes in services holds the same versions
+
+Scope: runtime. Checked: auto.
+
+## RR-27 (MUST) The pack declares its needs, and names no service of its own
+
+Scope: build. Checked: auto.
+
 **Auto rules that need GitHub** (RR-01, and the "passes on `main`" parts of RR-03 and RR-04) read repo settings
 through the GitHub API. A factory sandbox has no GitHub token. In step 1 the founder runs them by hand. Step 3
 decides how the runner gets them (Ginnungagap design §8.3).

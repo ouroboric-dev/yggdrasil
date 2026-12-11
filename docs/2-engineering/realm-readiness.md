@@ -12,6 +12,9 @@ This is the checklist for a realm: a leaf repo with its own `pack.yaml`. It foll
 Asgard's readiness checklist. Ginnungagap's design (§6) is its source. Ginnungagap passes this checklist
 too, because it is a realm.
 
+Each item is the rule of the same ID in [`standards/realms.md`](../../standards/realms.md), which binds. This
+checklist is how to check it.
+
 1. Copy this checklist into `docs/2-engineering/readiness/YYYY-MM-DD-<realm>.md`.
 2. Fill one row for each item that applies to the realm.
 3. Give evidence for each item, or mark it `missing`. Evidence is a link, a command and its output, or
