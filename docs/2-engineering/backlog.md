@@ -3910,9 +3910,14 @@ Items that change the design prompts touch the legacy pack's mirror: tell the li
   switch in the header, a password field with a reveal button, an icon set (a check mark for a finished upload, status
   icons), a media frame with a fixed ratio and the photo fitted inside (uneven grid), a status badge, an inline edit
   beside a value, an upload row with a thumbnail that leaves when done.
-- **Fix:** add them, with one licensed icon set (Lucide, ISC licence, to confirm) and Radix Tabs (already allowed under
-  `@radix-ui/*`); the frame's ratio is a token. The largest of the design items, across four repos.
-- **Status:** reasoned (the research, §5.3).
+- **Fix:** add them, with Radix Tabs (already allowed under `@radix-ui/*`); the frame's ratio is a token. The largest of
+  the design items, across four repos. The icons are the company's set, not one the factory picks: the icon set change
+  (2026-12-11) fixed the contract. A product names an icon of the minimum list (check, lock, sun, moon, heart, trash,
+  pencil, upload, download, eye, eye-off, search, menu, close, plus, chevron-left, chevron-right, chevron-down, user,
+  settings, image, link, share, calendar, star, alert, info) and draws it from the company's
+  `design/icons/<name>.svg` (the identity's `icons/` folder) in `currentColor`; `tokens.json`'s `icons` names the set,
+  its path, version, style, folder and licence. The template's `icon.tsx` reads that folder.
+- **Status:** reasoned (the research, §5.3); the icon contract is fixed by the icon set change, 2026-12-11.
 
 ### B-389: build the design review (UI-Q10) with a wider rubric, and a review of all screens together
 
