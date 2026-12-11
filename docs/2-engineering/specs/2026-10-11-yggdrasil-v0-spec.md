@@ -33,7 +33,7 @@ umbrella of repos in the `ouroboric-dev` GitHub org:
 | `havamal` | the skill library: vendored third-party skills with `skills.lock` and licences, our own skills with their evals, and the vendor/check/update tooling |
 
 Yggdrasil is one product of the [Ouroboric](https://github.com/ouroboric-dev/ouroboric) company
-umbrella. The company umbrella holds the company charter, the shared standards, the journal and the
+umbrella. The company umbrella holds the company charter, the shared standards (`standards/`), the journal and the
 branding. Yggdrasil's sibling product **Asgard**, the company factory, runs on Odin as direction
 realms.
 
@@ -41,8 +41,11 @@ All modules are developed together through a Go workspace (`go.work`) in the umb
 be tagged only when an interface settles. Interfaces MUST live only in `gungnir`. An interface change
 is then one PR in `gungnir` plus the affected components.
 
-This source umbrella is not the operator's instance. Each operator has a private **instance
-umbrella** (L0, §3) that pins a Yggdrasil version and lists their projects.
+This source umbrella is not the operator's instance. Each operator has an **instance
+umbrella** (L0, §3) that pins a Yggdrasil version and lists their projects. An L0 MAY be public: Ouroboric's is.
+The `yggdrasil` umbrella groups its leaves in plain folders: `engine/` (`gungnir`, `odin`, `gleipnir`,
+`jormungandr`), `libraries/` (`voluspa`, `havamal`) and `realms/` (the realm repos). Its `umbrella.yaml` lists
+each leaf by its nested path, such as `engine/odin`.
 
 ## 2. Architecture
 
@@ -130,11 +133,10 @@ The operator's instance is a **tree of nodes**. Each node is either:
 - a **leaf**: holds product code; it is the only node an agent ever mounts.
 
 ```text
-L0  instance umbrella (private, per operator)
-    ├─ yggdrasil/          (submodule: pinned factory version)
-    ├─ benchmarks/         (submodule, PRIVATE: frozen briefs + hidden suites)
+L0  instance umbrella (per operator; private or public)
+    ├─ standards/          (the rules that bind every node below)
     ├─ docs/
-    └─ projects/<name>/    (submodules → L1, in any org)
+    └─ products/<name>/    (submodules → L1, in any org; `yggdrasil` is one)
 L1  project umbrella
     ├─ AGENTS.md, docs/ (brief, spec.md, plan.md, tasks.md), REPOS.md (routing)
     ├─ .factory/ (features.json authoritative; runs/<id>/{run.json, ledger.jsonl, gates/, report.md})
@@ -155,6 +157,10 @@ Every node MUST record `owner` (org or account) and `visibility`. The operator c
 hosting per project. The factory only applies the consequences. A repo MUST NOT contain secrets or
 hidden tests. If a public L0 lists private projects, the factory MUST warn the operator, because the
 project names leak through `.gitmodules`.
+
+A submodule that no `umbrella.yaml` lists is not a node. The engine MUST NOT walk it, and no run mounts it. An
+L0 may carry one, such as the benchmark repo `mimir` under `standards/mimir`, to keep a repo near the rules it
+serves.
 
 ### 3.2 Per-umbrella responsibilities
 
@@ -336,7 +342,10 @@ The stages:
     MUST put the design input's icon in place of each `<svg data-icon>`: its `viewBox` and its shapes, in
     `currentColor`, keeping `data-icon` and the label. The design input's check (§4.1) MUST refuse a design input
     whose `icons` is set and that lacks an icon of the list, or has one without a `viewBox` (change
-    [product-icons](../changes/2026-12-11-product-icons/proposal.md)).
+    [product-icons](../changes/2026-12-11-product-icons/proposal.md)). It MUST also refuse one whose reference page
+    (`reference/playground.html`, brand tools spec §5.8) and `icons` disagree: `icons` is set and the page shows no
+    icon by name (`class="ds-icon" data-icon="NAME"`), or `icons` is null and the page shows one, with a reason that
+    names step 6f (B-399).
   - **Earlier designs:** `ui-design` MUST declare `earlier_ui`. The section MUST say "None" when the project holds
     no earlier UI design.
   - The record of earlier designs is each `<to>/2-engineering/ui/<folder>/ui.json` committed at the project's HEAD,
@@ -1649,8 +1658,9 @@ benchmarks/<task-id>/
   it has stopped the app. It MUST start the app with a clean environment, without `YGG_SCORE_KEY`, and MUST NOT
   send the app's output to the container's stdout. A suite that Harbor also runs MUST still write Harbor's reward
   file; Odin MUST NOT read it.
-- Hidden suites MUST live in a private submodule of L0. They MUST NOT live in a public repo, because
-  published tests leak to other factories and eventually into model training data.
+- Hidden suites MUST live in a private repo that the operator's config (`factory.yaml`) points to. They MUST NOT live
+  in a public repo, because published tests leak to other factories and eventually into model training data. The
+  repo need not be part of the L0 tree: a public L0 keeps its hidden suites outside it.
 - The operator MUST write the v0 hidden suite for client gallery lite before the first factory run,
   from the brief alone. The operator MAY use a separate agent session for this, if that session never
   sees factory runs or their code.
@@ -1775,14 +1785,15 @@ Yggdrasil builds itself in stages (details in
 - Stage 0 is this hand-built v0.
 - **Stage 1, the milestone right after v0**, is Yggdrasil building one of its own features through
   the change graph and the Go realm. In stage 1, the `yggdrasil` source umbrella is a project in the
-  operator's L0.
+  operator's L0. For Ouroboric, `ouroboric` is that L0 (`products/yggdrasil`), and it is public.
 - Stage 2 is Yggdrasil improving itself from benchmark results.
 
 Guardrails:
 
 - The factory MUST NOT build in place. The running factory MUST always be the last released version
-  pinned in L0.
-- `guardrail-change` is a hard approval point.
+  pinned in L0. Moving `ouroboric`'s pin of `yggdrasil` is a release, and it always stops for a person.
+- `guardrail-change` is a hard approval point. It reads each repo's `guardrails.yaml`, with the baselines of the
+  umbrellas above it.
 - The security suite MUST NOT shrink without `guardrail-change`.
 - A release that regresses on benchmarks MUST NOT ship.
 

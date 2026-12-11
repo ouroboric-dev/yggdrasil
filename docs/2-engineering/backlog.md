@@ -3673,8 +3673,29 @@ the design and UI graphs. The founder's full text is kept with the run's journal
   language (they drive the running product through the browser and HTTP); the candidates are Karate, Gherkin through
   playwright-bdd, and Robot Framework, to settle with a short spike. They run in the loop beside the leaf's checks,
   in their own sandbox; a product that does not start gives one finding, not one a scenario.
-- **Status:** reasoned (the founder chose the direction, one contract, the kind of tool and the timing; design not
-  written).
+- **Tool (the founder, 2026-12-11, after the spike ST-T01):** playwright-bdd, Cucumber's Gherkin run by Playwright.
+  In the spike, both it and Karate ran the three scenarios on a copy of the built client gallery, and each scenario
+  failed when the product broke its rule, with no flaky result in 10 runs. playwright-bdd won on four counts:
+  - every step reads as an English sentence (`When I enter "0000" in "Download PIN"`), while Karate's browser lines are
+    mostly code;
+  - Playwright finds a field by its label and a button by its role, as the design names them, while Karate needed an
+    XPath helper;
+  - it ran the three scenarios in 3.6 s, against 7.1 to 7.6 s for Karate;
+  - it adds 43 MB to the Node, Playwright and browser the web realm already has, while Karate needs Java and a full
+    Chromium (393 MB).
+
+  Its cost: the factory owns about 100 lines of TypeScript steps, 57 of them generic and 40 of them setup steps for
+  one product. Both tools write JUnit XML and Cucumber JSON per scenario, choose scenarios by tag, run with no network
+  and have open licences.
+- **Learned in the spike, for the design:**
+  - a scenario must say exactly when a rule bites: "a wrong PIN 5 times, then too many attempts" failed on a product
+    that blocks from the sixth try, and the brief allowed both readings;
+  - a status code alone can pass for the wrong reason, so a scenario checks the reason too (a 403 for
+    `downloads_off`, not any 403);
+  - a check that something is absent passes at once unless the step waits for the page first;
+  - passing `--reporter=list` to playwright-bdd on the command line silently stops the result files.
+- **Status:** reasoned, with the tool chosen (the founder chose the direction, one contract, the kind of tool, the
+  timing and the tool; design not written).
 
 ### B-337: a grade for each step of a graph
 
