@@ -1,6 +1,6 @@
 ---
 title: A commit's checks run once
-status: draft
+status: accepted
 date: 2026-12-11
 related: [delta.md, tasks.md, ../../specs/2026-10-11-yggdrasil-v0-spec.md, ../2026-12-10-reviewers-side-by-side/proposal.md]
 style: direction
@@ -22,6 +22,26 @@ acceptance check.
 This changes a MUST of the v0 spec (§4.5, "re-run the checks"). The merge gate keeps its purpose: what lands on `main`
 is a commit whose checks passed against the `main` it lands on. The founder approves or rejects this here (backlog
 B-380).
+
+## Decisions (the founder, 2026-12-11)
+
+The founder approved the proposal with these answers to its questions:
+
+- **Q1: a setting in the graph.** A `merge` node and a `pointer` node take a field `recheck`, with two values:
+  - `always`: every check runs again, as before this change. A node without the field means `always`.
+  - `changed`: the rule of this proposal. Land skips its checks on the commit the loop checked, and the move skips the
+    leaf's checks on the commit land landed.
+
+  Both `software` graphs of Voluspa set `recheck: changed` on `land` and `move`. Another graph keeps today's behaviour
+  until it says otherwise. The field is a Gungnir schema change, made first, with the process-library session told
+  before it opens.
+- **Q2: 24 hours.** A record older than that does not count.
+- **Q3: a note.** The `node_finished` line's note says the checks were not run again, and on what they stood.
+- **Q4: the field is the switch.** A graph that wants every check run again sets `recheck: always`, or leaves the field
+  out. No engine switch is added.
+
+The name `recheck` and the default `always` are the session's call: a node keeps today's behaviour unless its graph
+asks for the new one.
 
 ## Why
 
@@ -118,9 +138,10 @@ The pointer-contract gate is a node of its own, before the move. It does not cha
 - The approval points: `merge`, `pointer` and `pointer-contract` stop or pass by mode, as today.
 - The graphs and the prompts. Land and move are Odin's own nodes (`kind: merge`, `kind: pointer`). They sit inline in
   both `software` graphs of Voluspa (`voluspa/software/graph.yaml` and `voluspa/graphs/software/graph.yaml`). No step,
-  loop or prompt of Jormungandr names them. No field is added (Q1).
+  loop or prompt of Jormungandr names them. The prompts do not change. The graphs gain one field on those two nodes,
+  `recheck` (Q1).
 
-## Open questions
+## Open questions (answered: see Decisions)
 
 - **Q1 A graph field, or Odin's rule?** Recommended: Odin's rule, with no graph field. The merge gate is Odin's
   (§4.5), every graph gets the same rule, and neither Voluspa nor Jormungandr changes. A field such as
@@ -155,14 +176,16 @@ Odin's tests, with scripted agents and real git, at no cost:
 
 ## Size
 
-Five pull requests:
+Seven pull requests:
 
-- this folder;
+- this folder, and its amendment with the founder's answers;
 - the spec fold, in `yggdrasil` (S);
-- `odin` twice: the record (M), then land and the move (M);
+- the `recheck` field, in `gungnir` (S);
+- `odin` twice: the record (M), then land and the move, reading `recheck` (M);
+- both `software` graphs, in `voluspa` (S);
 - the measure, in `yggdrasil` (S).
 
-No change in `gungnir`, `gleipnir`, `jormungandr`, `voluspa` or a realm.
+No change in `gleipnir`, `jormungandr` or a realm. Jormungandr's byte mirror holds prompts only.
 
 ## Coordination with the process library
 
@@ -173,3 +196,5 @@ The process-library session shares Odin's engine and run state.
 - CO-T01 changes the `Check` step of `odin/internal/engine/loop.go`. CO-T02 and CO-T03 change
   `odin/internal/engine/land.go`, `odin/internal/merge/merge.go` and `odin/internal/pointer/pointer.go`. Whoever opens
   second stacks on the first's branch and says so first.
+- CO-T05 changes Gungnir's graph schema, and CO-T06 both Voluspa `software` graphs. That session hears of each before
+  its pull request opens: its change graph (yggdrasil#242) reuses `land` and `move`.

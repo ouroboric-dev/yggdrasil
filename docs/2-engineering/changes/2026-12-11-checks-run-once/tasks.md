@@ -1,6 +1,6 @@
 ---
 title: Tasks for a commit's checks running once
-status: draft
+status: accepted
 date: 2026-12-11
 related: [proposal.md, delta.md]
 style: spec
@@ -8,7 +8,7 @@ style: spec
 
 # Tasks: a commit's checks run once
 
-No task starts before the founder approves the proposal.
+The founder approved the proposal on 2026-12-11, with a graph field for Q1 (the proposal's Decisions).
 
 How every task works:
 
@@ -21,28 +21,40 @@ Sizes: S is under 100 changed lines, M is 100 to 400. No task needs a paid run b
 
 ```text
 CO-T00 (fold)
-CO-T01 ── CO-T02 ── CO-T03 ── CO-T04 (the next paid build)
+CO-T05 (gungnir) ──┬── CO-T02 ── CO-T03 ── CO-T06 (voluspa) ── CO-T04 (the next paid build)
+CO-T01 ────────────┘
 ```
 
-CO-T00 and CO-T01 can start at once.
+CO-T00, CO-T01 and CO-T05 can start at once. CO-T06 comes last before the measure, so a graph says `changed` only
+once Odin can read it.
 
-**The graph and the prompts.** No task changes `voluspa` or `jormungandr`. Land and move are Odin's own node kinds
+**The graph and the prompts.** No task changes `jormungandr`. Land and move are Odin's own node kinds
 (`merge`, `pointer`), inline in both `software` graphs: `voluspa/software/graph.yaml`, the legacy pack, and
 `voluspa/graphs/software/graph.yaml`, the library graph. No prompt names them, and no Jormungandr step or loop
 manifest holds them. The legacy pack's byte mirror in Jormungandr (`jormungandr/steps/<step>/prompt.md`, pinned by
-both repos' hash tables) holds prompts only, so it is not touched either. If the founder answers Q1 with a graph field,
-these tasks change: a `gungnir` schema task comes first. Then both Voluspa graphs change in one pull request set, with
-`voluspa/pack_test.go`, and the process-library session hears of it before any of them opens.
+both repos' hash tables) holds prompts only, so it is not touched either. The founder answered Q1 with a graph field:
+the `gungnir` schema task (CO-T05) comes first, and both Voluspa graphs change in one pull request (CO-T06), with
+`voluspa/pack_test.go`. The process-library session hears of each before it opens.
 
 ## Yggdrasil
 
 - [ ] **CO-T00 Fold the delta.** Layer `yggdrasil`. Size S. Depends on: the founder's approval.
   - Accept: the v0 spec holds the delta (§4.5, §13 and the decision log), with the answers to Q1 to Q4.
   - Test: the repository's pre-commit passes on the changed files (documents only).
-- [ ] **CO-T04 Measure it.** Layer `yggdrasil`. Size S. Depends on: CO-T03 merged, and the next paid build, which needs
+- [ ] **CO-T04 Measure it.** Layer `yggdrasil`. Size S. Depends on: CO-T06 merged, and the next paid build, which needs
   its own approval and cap.
   - Accept: the run's retro gives land's and the move's minutes a task, how many lands skipped their checks and why
     the others did not, and any task sent back by land or the move. The numbers go to this change and to B-380.
+
+## Gungnir
+
+- [ ] **CO-T05 The `recheck` field.** Layer `gungnir`. Size S. Depends on: nothing.
+  - Accept: the graph schema's `merge` and `pointer` nodes, in every place the schema defines them (a graph's nodes
+    and a loop's or part's nodes), take `recheck`, one of `always` and `changed`; the Go type of the graph exposes it,
+    with `always` for a node without it; the graph view schema shows it if it lists node fields.
+  - Test, first: a `merge` and a `pointer` node with each value validate; another value, and `recheck` on another node
+    kind, are refused; a node without it reads as `always`.
+  - Coordination: Gungnir's schemas are the process-library session's to hear of first.
 
 ## Odin
 
@@ -61,8 +73,10 @@ these tasks change: a `gungnir` schema task comes first. Then both Voluspa graph
   - Coordination: `odin/internal/run/state.go` and `odin/internal/engine/loop.go` are shared with the process-library
     session. Tell it before the pull request opens.
 - [ ] **CO-T02 Land skips the checks on the commit the loop checked.** Layer `odin`. Size M. Depends on: CO-T01
-  merged.
+  and CO-T05 merged (Gungnir's pin moves in this pull request).
   - Accept:
+    - Land reads its node's `recheck`. With `always`, or none, it runs every check, as today, and nothing below
+      applies.
     - `merge.Spec` gains a question, asked after the merge and before the checks: may the checks be skipped on this
       head?
     - `runMerge` says yes only under the proposal's five conditions, against the values it would give a check now.
@@ -77,15 +91,28 @@ these tasks change: a `gungnir` schema task comes first. Then both Voluspa graph
     - each condition broken alone runs every check: a check that failed and was approved at the escalation, a
       commit added to the branch during a gate, a different `main`, realm pin, design hash or consumed contract, a
       record past the bound, no record;
+    - a node with `recheck: always`, or without the field, runs every check even when every record matches;
     - a head or a `main` that moves after the skip still refuses (`WhyMoved`);
     - the existing merge gate tests unchanged.
 - [ ] **CO-T03 The move runs only what is new.** Layer `odin`. Size S. Depends on: CO-T02 merged.
   - Accept:
-    - `pointer.Spec`'s leaf checks run only when the commit the move goes to is not the leaf's `Landed`.
+    - With the node's `recheck: changed`, `pointer.Spec`'s leaf checks run only when the commit the move goes to is
+      not the leaf's `Landed`. With `always`, or none, they run as today.
     - The acceptance check, the routing indexes, the judged-commit check, `Leaf.Guard` and the shrink guard run as
       today.
   - Test, first:
     - a move to the landed commit runs `accept` and no leaf check;
     - a move to any other commit, such as a `main` a person moved after land, runs both;
+    - a move with `recheck: always`, or without the field, runs both, even to the landed commit;
     - a move resumed after a stop behaves the same;
     - the existing pointer tests unchanged.
+
+## Voluspa
+
+- [ ] **CO-T06 Both `software` graphs say `recheck: changed`.** Layer `voluspa`. Size S. Depends on: CO-T03 merged.
+  - Accept: `land` and `move` in `voluspa/software/graph.yaml` and in `voluspa/graphs/software/graph.yaml` say
+    `recheck: changed`; Gungnir's pin moves if the graphs' validation needs it.
+  - Test, first: `voluspa/pack_test.go` (or the graphs' own test) sees `recheck: changed` on both nodes of both
+    graphs.
+  - Coordination: the process-library session hears of it before it opens; its change graph (yggdrasil#242) reuses
+    `land` and `move`.
