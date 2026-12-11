@@ -38,6 +38,13 @@ A child `AGENTS.md` may add rules; it must not loosen these.
     <https://github.com/ouroboric-dev/ouroboric/blob/main/AGENTS.md#scripts>. A reusable script you write goes
     there, with a test, in a pull request.
 
+## Standards
+
+This repo obeys these standards, merged from the top down. A lower one may add or tighten, never loosen.
+
+1. [Ouroboric](https://github.com/ouroboric-dev/ouroboric/blob/main/standards/README.md)
+2. [Yggdrasil](https://github.com/ouroboric-dev/yggdrasil/blob/main/standards/README.md)
+
 ## Map
 
 - Product direction: `docs/1-product/` (charter, design docs, roadmap).

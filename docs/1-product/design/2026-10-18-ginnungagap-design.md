@@ -183,34 +183,7 @@ The checklist follows the shape of Asgard's: an ID, an area, a question, the che
 `met`, `partial`, `missing` or `n/a` (with a reason), and evidence for each item: a link, a command
 and its output, or a person's judgement. This is the first draft. Step 1 refines it.
 
-| ID | Applies to | Area | Question | Check |
-| --- | --- | --- | --- | --- |
-| RR-01 | all | repo | Does the repo pass `check-repos.sh` (settings, security, ruleset), with `lint` required, and `test` where `ci.yml` exists? | auto |
-| RR-02 | all | licence | Does `reuse lint` pass, with MIT on everything copied into products? | auto |
-| RR-03 | all | CI | Does `lint.yml` exist, and does it pass on `main`? | auto |
-| RR-04 | all | CI | Does `ci.yml` run the realm's own tests (pack, template, checks, Containerfile) in a job named `test`, and does it pass on `main`? | auto |
-| RR-05 | all | agents | Does `AGENTS.md` carry the umbrella's invariants? | auto |
-| RR-06 | all | secrets | Is gitleaks in the pre-commit config? | auto |
-| RR-07 | all | docs | Do `README.md`, `AGENTS.md` and `docs/architecture.md` follow the docs standard? | auto |
-| RR-08 | all | contract | Does `pack.yaml` load and validate against Gungnir at the version it declares? | auto |
-| RR-09 | all | shared | Does every shared piece match its source? | auto |
-| RR-10 | all | tree | Is the realm a submodule of the `yggdrasil` umbrella, in `go.work` if it is Go, and in `check-repos.sh`'s lists? | auto |
-| RR-11 | all | name | Does the name follow `<realm>-<flavor>`, and was it screened? | human |
-| RR-12 | build | contract | Does the pack name the standard roles: the implementer prompt, the leaf template and the leaf checks? | auto |
-| RR-13 | build | stack | Is every base image and service pinned by digest, and at least two weeks old? | auto |
-| RR-14 | build | stack | Are the packages in the stack pinned (B-044)? | auto |
-| RR-15 | build | guard | Are the check scripts and their lint and build configs baked into `/opt/ygg/checks`, owned by root, and passed explicitly (B-049)? | auto + human |
-| RR-16 | build | ladder | Does the pack name rungs 1 to 5, and does each script exist in the stack? | auto |
-| RR-17 | build | template | Does the template pass its own ladder on its first commit, when it is built in a copy? | auto |
-| RR-18 | build | product | Does the template give the product `lint.yml`, `ci.yml` (`test`), a pre-commit config with gitleaks, and the MIT licence with the "Built with Ouroboric" notice? Does that CI pass on the product's first commit? | auto |
-| RR-19 | build | egress | Is the egress list the smallest that works, with a reason for each host? | human |
-| RR-20 | build | prompt | Has a person reviewed the implementer prompt? | human |
-| RR-21 | build | smoke | Does `ygg-smoke-realms.sh` include the realm, and does it pass? | auto |
-| RR-22 | document | contract | Does the pack declare no stack, and are its checks document checks? | auto |
-
-**Auto items that need GitHub** (RR-01, and the "passes on `main`" parts of RR-03 and RR-04) read
-repo settings through the GitHub API. A factory sandbox has no GitHub token. In step 1 the founder
-runs them by hand. Step 3 decides how the runner gets them (§8.3).
+The rules now live in Yggdrasil's [`standards/realms.md`](../../../standards/realms.md), with the note on the auto rules that need GitHub.
 
 **Leaf items and wiring items (call made while writing).** RR-10 and RR-21 change files outside the
 leaf: the umbrella's `.gitmodules` and `go.work`, and `check-repos.sh` and `ygg-smoke-realms.sh` in
