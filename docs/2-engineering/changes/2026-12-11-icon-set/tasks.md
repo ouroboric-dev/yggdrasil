@@ -1,6 +1,6 @@
 ---
 title: Tasks for the icon set
-status: draft
+status: accepted
 date: 2026-12-11
 related: [proposal.md, delta.md]
 style: spec
@@ -18,7 +18,7 @@ IS-T00 ── IS-T01 ──┬── IS-T02 ──┐
 
 ## Yggdrasil
 
-- [ ] **IS-T00 Fold the delta.** Once approved: amend the Asgard v0 design (§6.1, §8) and the brand tools spec (§3.2,
+- [x] **IS-T00 Fold the delta.** Once approved: amend the Asgard v0 design (§6.1, §8) and the brand tools spec (§3.2,
       §4.1, §5.5, §5.7, §5.10, §9) with the delta. Docs only. Size S.
 - [ ] **IS-T05 The factory's side, named.** Backlog B-388 records the contract this change fixes: the minimum list's
       names, `design/icons/<name>.svg`, `currentColor`, and `tokens.json`'s `icons`. Docs only. Size S. After IS-T04.

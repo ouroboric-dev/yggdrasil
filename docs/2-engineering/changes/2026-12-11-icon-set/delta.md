@@ -1,12 +1,15 @@
 ---
 title: "Delta: the icon set"
-status: draft
+status: accepted
 date: 2026-12-11
 related: [proposal.md, tasks.md, ../../specs/2026-10-26-brand-tools.md, ../../../1-product/design/2026-10-17-asgard-v0-design.md]
 style: spec
 ---
 
 # Delta: Asgard v0 design §6.1, §8; brand tools spec; kickstart guide
+
+The founder approved the change on 2026-12-11. The Asgard v0 design and the brand tools spec hold this delta since
+IS-T00 folded it; the kickstart guide holds its part from IS-T04, in Asgard.
 
 ## Design §6.1, step 6 (modified)
 

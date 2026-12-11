@@ -1,6 +1,6 @@
 ---
 title: The icon set, a choice of the design system process
-status: draft
+status: accepted
 date: 2026-12-11
 related: [delta.md, tasks.md, ../../specs/2026-10-26-brand-tools.md, ../../../1-product/design/2026-10-17-asgard-v0-design.md, ../2026-10-27-asgard-design-system/proposal.md]
 style: direction

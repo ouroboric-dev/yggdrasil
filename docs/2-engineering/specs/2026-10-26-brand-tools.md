@@ -109,6 +109,7 @@ carries none of their code: the one mark a tool leaves, VTracer's generator comm
 .ouroboric/checks/brand.py foundations          the foundations are set and reach their minimums
 .ouroboric/checks/brand.py type                 the shipped fonts: glyphs, weights and the body face's italic
 .ouroboric/checks/brand.py components           what the chosen component variants need from the palette
+.ouroboric/checks/brand.py icons                the icon set: the minimum list, no fixed colour, the licence (§5.10)
 .ouroboric/checks/brand.py accepted             the accepted exceptions are complete
 .ouroboric/checks/brand.py tokens [--write]     tokens.css, fonts.css and the web fonts from tokens.json; without --write, fail when stale
 .ouroboric/checks/brand.py board-fresh          board.md matches its inputs (§5.4)
@@ -149,6 +150,9 @@ brand.sh logo-proposals DIR CANDIDATES.json [--choose ALT[:FACE]]   the logo rev
 brand.sh palette-page DIR                     the page of step 6b, from the latest checked round (§5.7)
 brand.sh type-page DIR CANDIDATES.json [--stage taste|depth|roles]   the pages of step 6c (§5.7)
 brand.sh foundations-page DIR [CANDIDATES.json]   the page of step 6e (§5.7)
+brand.sh icons-page DIR [--stage taste|depth]  the pages of step 6f (§5.7)
+brand.sh icons-fetch DIR SET                  copy a catalogue set's minimum list and its licence into identity/icons/
+brand.sh icons-add DIR NAME                   add one icon to identity/icons/ from the same pinned release
 brand.sh serve DIR [--port N]                 serve the pages on 127.0.0.1 and save the founder's choices into DIR
 brand.sh check-page DIR PAGE.html             prove a page in a headless browser (§5.7)
 brand.sh logo DIR            trace, recolour, derive, export and check the logo of the company in DIR
@@ -173,6 +177,11 @@ the choice pages save the founder's confirmed choice (§5.7).
   face without an italic is reported without one, whatever the candidates file says. It writes
   `docs/7-branding/identity/choices/fonts-facts.json`. It is, with `setup`, a command that uses the network; `logo`, `board` and the
   other choice tools open no connection.
+- `brand.sh icons-fetch DIR SET` copies the minimum list (§5.10) of a set of Asgard's catalogue (§5.7) into
+  `identity/icons/` from its pinned release, checking the archive's SHA-256, with its licence file, and writes the
+  set into `tokens.json`'s `icons` (§4.1). `brand.sh icons-add DIR NAME` adds one icon from the same pinned release.
+  A paid or own set is copied in by a person; the tools do not fetch it. With `fonts`, they are the commands that use
+  the network.
 - `brand.sh palette DIR ROUND.json`: a round of up to four presets, each with a light and a dark palette. It checks
   every preset with `brand.py`'s rules (the same pairs, through `palette_rows`) before it is shown, and refuses a
   failing preset with the failing pairs named, so nothing is written. A passing round is written to
@@ -243,6 +252,26 @@ Each font role gains the evidence the font check reads. `type.licence` is remove
 - `licence_review: {"by": "<name>", "date": "YYYY-MM-DD"}` is optional. It records that a person read a licence the
   check flagged (§5.2). The person is the founder, or someone she names. The tools record the name; they cannot
   check who it is.
+
+`icons` is the company's icon set, `null` until step 6f (added by the icon set change of 2026-12-11):
+
+```json
+"icons": {
+  "set": "lucide",
+  "path": "open",
+  "version": "1.89.0",
+  "style": "outline",
+  "files": "icons",
+  "licence": "ISC",
+  "source": "https://github.com/lucide-icons/lucide/releases/tag/1.89.0"
+}
+```
+
+- `path` is `open` (a set of Asgard's catalogue), `paid` (a collection the company bought) or `own` (a set it drew).
+- `files` is a folder relative to `identity/`. `licence` is an SPDX id, or `LicenseRef-own`, or `LicenseRef-paid`.
+- `licence_review` is optional, as for a font role: it records that a person read a licence the icon check flagged
+  (§5.10).
+- `components.icons` must be a style the set has.
 
 ### 4.2 `trace.json` (generated)
 
@@ -645,7 +674,9 @@ into transparent, so the frame shows in both modes.
 #### icon
 
 Variants `outline`, `filled`. Size 22 px, colour `--color-accent-text`; an icon that stands alone is at least `--target`
-square, with the icon centred. The icon set and its licence are RL-06 (design §8).
+square, with the icon centred. The icon set is `tokens.json`'s `icons` (§4.1); a product draws a named icon of the
+minimum list (§5.10) from `identity/icons/<name>.svg` in `currentColor`. The icon set and its licence are RB-26
+(design §8).
 
 #### Exceptions
 
@@ -692,7 +723,8 @@ B-202) the agent shares it privately for viewing.
 ### 5.7 The choice pages
 
 Each decision of step 6 has its own page: `logo-proposals` (6a), `palette-page` (6b), `type-page` (6c),
-`foundations-page` (6e), and, at the end, the playground (6f), where she looks at everything together one last time.
+`foundations-page` (6e), `icons-page` (6f), and, at the end, the playground (6g), where she looks at everything together
+one last time.
 A page keeps to one decision at a time. From the palette page on, the guided pages show **one option at a time**, with
 its explanation in plain words: what the thing is for, what each option costs (what the company's checks say about it,
 in words), and where the founder will meet it. A guided page is a sequence of cards, each a question with its options,
@@ -724,6 +756,13 @@ that set them all. One live sample shows every choice together, including motion
 widths with a width slider; the minimums are checked as she chooses, and the focus colour against her saved palette. The
 defaults are `foundations.json`; a candidates file can replace any foundation's options. The result has the keys of the
 token contract (§5.5).
+
+**The icons pages** (`icons-page`) come in two stages, as the typography pages do: *taste*, one card for each style
+group with the sets that start it, every set drawing the same twelve icons in the company's palette, corners and sizes;
+*depth*, only the groups she liked, with every icon of the minimum list and each set's styles, and her final set and
+style. The sets are Asgard's curated list, `icon-sets.json`: each set pinned by the SHA-256 of its release archive,
+its licence and styles read from the archive at build time; `icon-sets-source.json` is the hand-edited source and
+`pin_icon_sets.py` makes the list and prints a review table. Every icon a page shows is shown to load (`check-page`).
 
 Every page is built by one shared module, `choicepage.py`, and keeps four rules, each with a test:
 
@@ -801,6 +840,8 @@ them.
 | logo processing | `brand.sh logo` | no: it writes files | through `brand.test.sh` |
 | brand board | `brand.sh board` | freshness only (`board-fresh`) | through `brand.test.sh` |
 | component rules | `brand.py components` | yes, in `brand.py check` | through `brand-checks.test.sh` |
+| icon check | `brand.py icons` | yes, in `brand.py check` | through `brand-checks.test.sh` |
+| icon fetch | `brand.sh icons-fetch`, `icons-add` | no: they write files | through `brand.test.sh` |
 | guided pages, playground, reference | `brand.sh *-page`, `playground`, `reference` | freshness only (`reference-fresh`) | through `brand.test.sh`, in a real browser |
 
 1. `run.sh` MUST run `brand.py check` as one step.
@@ -808,6 +849,23 @@ them.
 3. `brand.sh logo` and `brand.sh board` MUST NOT open a network connection.
 4. A file the tools write under `.ouroboric/` MUST NOT name an internal part of the factory (Asgard, Yggdrasil, a
    component, a realm or a script by its path), except in a setting that is for that part.
+
+### 5.10 The icon check
+
+`brand.py icons` reads `identity/icons/` and `tokens.json`'s `icons` (§4.1). The **minimum list** is the icons every
+product of the factory may name: check, lock, sun, moon, heart, trash, pencil, upload, download, eye, eye-off, search,
+menu, close, plus, chevron-left, chevron-right, chevron-down, user, settings, image, link, share, calendar, star,
+alert, info.
+
+1. Every name of the minimum list has an SVG, each with a `viewBox` and no fixed colour (`currentColor` or none).
+2. The licence file is present. The check knows MIT, ISC and Apache-2.0 by their text, and CC-BY-4.0, which also
+   needs `NOTICE` with the credit. A licence whose text limits use (the font check's list, plus "logo", "brand
+   identity", "artificial intelligence", "machine learning" in a prohibition) fails. Any other licence, a paid one
+   included, is flagged until `icons.licence_review` records who read it and when.
+3. `LicenseRef-own` needs no licence file; the check reports the set as the company's own.
+4. `components.icons` names a style the set has.
+
+Before step 6f, `icons` is `null`: the check says the set is not chosen yet (readiness RB-26 is open) and passes.
 
 ## 6. Template changes
 
@@ -927,6 +985,14 @@ The stylesheet's class names and `data-gap` rules, and the fixed names of the lo
 list: no second file repeats them. A checkbox or a radio button inside a
 field keeps its own size (§5.5)
 ([change proposal](https://github.com/ouroboric-dev/yggdrasil/blob/main/docs/2-engineering/changes/2026-12-07-ui-design-quality/proposal.md)).
+
+**Decided 2026-12-11:** The founder made the icon set one of the choices of step 6, as sub-step 6f, made the way the
+typefaces are: by one of three paths, an open set from Asgard's curated catalogue of 10, a paid collection the company
+buys, or a set it draws itself. The company keeps the icons it uses, with their licence, in `identity/icons/`; its
+checks read the licence and the minimum list; the icon set moves from level 2 (RL-06) to level 1 (RB-26). "This is a
+company decision and they might want a paid collection, which should be fine. They can also choose to build their own
+somehow. We should be able to provide a few open source options, as long as the licence isn't conflicting."
+([change proposal](https://github.com/ouroboric-dev/yggdrasil/blob/main/docs/2-engineering/changes/2026-12-11-icon-set/proposal.md))
 
 ## 10. Open questions for the founder
 
