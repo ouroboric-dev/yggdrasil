@@ -1,6 +1,6 @@
 ---
 title: Tasks for the icon set
-status: draft
+status: accepted
 date: 2026-12-11
 related: [proposal.md, delta.md]
 style: spec
@@ -18,7 +18,7 @@ IS-T00 ── IS-T01 ──┬── IS-T02 ──┐
 
 ## Yggdrasil
 
-- [ ] **IS-T00 Fold the delta.** Once approved: amend the Asgard v0 design (§6.1, §8) and the brand tools spec (§3.2,
+- [x] **IS-T00 Fold the delta.** Once approved: amend the Asgard v0 design (§6.1, §8) and the brand tools spec (§3.2,
       §4.1, §5.5, §5.7, §5.10, §9) with the delta. Docs only. Size S.
 - [ ] **IS-T05 The factory's side, named.** Backlog B-388 records the contract this change fixes: the minimum list's
       names, `design/icons/<name>.svg`, `currentColor`, and `tokens.json`'s `icons`. Docs only. Size S. After IS-T04.
@@ -43,3 +43,13 @@ IS-T00 ── IS-T01 ──┬── IS-T02 ──┐
       components; readiness RB-26 and RL-06 as the delta; the kickstart guide's 6f and the renumbering. Test first: a
       new company's checks report RB-26 open until 6f is done; the playground's fingerprint changes with the icon
       style. Size M. After IS-T02 and IS-T03.
+
+## Amendment, 2026-12-11: the brand readiness command
+
+- [ ] **IS-T06 `brand.py readiness`.** As the amendment: the command, `--json`, the guide's step 9 and the renamed
+      `run.sh` step. Test first: a new company reports RB-21 to RB-24 and RB-26 missing and RB-25 `n/a`, and exits 1; a
+      complete fixture company reports every company item met and exits 0; a company with no icon set chosen passes
+      `brand.py check` and reports RB-26 missing; a flagged licence without a review leaves its item missing. Size M.
+      Asgard, after IS-T04 (stacked on its pull request).
+- [ ] **IS-T07 Fold the amendment.** The brand tools spec §3.1 and §5.11, design §8 and the guide's step 9 as the
+      amendment's delta. Docs only. Size S. After IS-T06.

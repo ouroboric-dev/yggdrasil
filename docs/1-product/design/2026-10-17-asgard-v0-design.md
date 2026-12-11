@@ -221,13 +221,14 @@ The `brand` stop is new. Spec-driven development today approves the brand seed t
 charter. For a company whose look is half the business, taste deserves its own stop after the
 business is settled. Spec-driven development §3.1 changes to match.
 
-#### Step 6 in seven sub-steps
+#### Step 6 in eight sub-steps
 
-*Amended 2026-10-28 by the change proposal [Asgard's design system process](../../2-engineering/changes/2026-10-27-asgard-design-system/proposal.md).*
+*Amended 2026-10-28 by the change proposal [Asgard's design system process](../../2-engineering/changes/2026-10-27-asgard-design-system/proposal.md),
+and 2026-12-11 by the change proposal [The icon set](../../2-engineering/changes/2026-12-11-icon-set/proposal.md).*
 
-Step 6, **Brand: look**, runs as seven sub-steps, in this order. The logo's design is settled first, because the rest
+Step 6, **Brand: look**, runs as eight sub-steps, in this order. The logo's design is settled first, because the rest
 of the system is built around it. Each decision has its own page, which shows one option at a time with its
-explanation, so she meets one thing at a time; the playground (6f) is where she looks at everything together one last
+explanation, so she meets one thing at a time; the playground (6g) is where she looks at everything together one last
 time. Every sub-step works the same way: the agent proposes valid candidates by a stated
 method, checks them before showing them, and shows them side by side in light and dark with the company's own name
 and words; the founder reacts and chooses, and may mix and match; each choice records its reason in the decision log.
@@ -299,13 +300,21 @@ view that shows it, such as motion played side by side on a loop (and still wher
 motion), or breakpoints as a ruler of screen widths with the layout in each range, the usual devices marked and a
 width slider.
 
-**6f Playground.** An interactive prototype of the whole design system on fake content, where the founder sees and
+**6f Icons.** The company chooses its icon set, by one of three paths: an open set from Asgard's curated catalogue, a
+paid collection it buys, or a set it draws itself. The open sets are offered as the typefaces are (6c): *taste*, one
+card for each style group (line, rounded, solid and multi-weight) with two or three sets each, every set drawing the
+same twelve icons in the company's palette, corners and sizes; *depth*, only the groups she liked, with more icons
+and each set's styles (outline, filled). A paid collection or an own set is a card that says what the company must
+bring: the files, the licence, and for its own set the grid and stroke rules. The icons the company uses are copied
+into its identity with their licence, and the company's checks decide.
+
+**6g Playground.** An interactive prototype of the whole design system on fake content, where the founder sees and
 adjusts everything together before it is final. It is a prototype for looking, not a website.
 
 - **Content:** a few page sections (navigation, a hero, a grid of images, an about block, service cards, a contact
   block, a footer) and every component of the system: buttons, links, fields, cards, messages, navigation, image
   treatments, icons, and the focus, hover, active and disabled states; the type scale and the foundations; light and
-  dark.
+  dark. The icons are shown on every component that has one, in the chosen style.
 - **Adjustable, by mixing and matching valid candidates the agent proposes:** every palette role (presets and per
   role, as 6b); every typography role, the wordmark included (as 6c); every foundation (as 6e); and each component's
   variants (for example a filled, outlined or soft button; a flat or raised card; a framed or borderless image).
@@ -318,13 +327,13 @@ adjusts everything together before it is final. It is a prototype for looking, n
 - **Export:** the founder's final settings are saved where the agent reads them, as every choice page saves its
   choice: a token file with the checks still open. The agent applies it, and the company's own checks then decide.
 
-**6g Board and applications.** Generated only from the playground's saved settings, nothing chosen by hand: the
+**6h Board and applications.** Generated only from the playground's saved settings, nothing chosen by hand: the
 brand board, and the first applications (a square social profile picture from the mark, a link preview image, an
 email signature). The board shows logo usage too: clear space (the mark's width on every side, for a logo built
 around its mark), the minimum sizes of the logo and of the mark, and the misuses; and the kept exceptions with their
 reasons.
 
-6g also writes the **reference**: the design system as products will build it, so a product starts from the
+6h also writes the **reference**: the design system as products will build it, so a product starts from the
 founder's look and a check can prove it stayed there. In `identity/reference/`, generated from the saved settings
 and never edited by hand: a component stylesheet (each component variant she chose, built from the tokens, with its
 states); the final playground as one self-contained page, without saving; and screenshots of that page in light and
@@ -422,10 +431,11 @@ The founder's helper can turn add-ons on or off at step 1; the photographer gets
   | RB-23 | Are the foundations set as tokens: type scale with a minimum body size, spacing, radius, elevation, motion, breakpoints? | auto |
   | RB-24 | Are interaction states defined, with a focus indicator that reaches 3:1, and is reduced motion honoured? | auto + human |
   | RB-25 (product) | Does the product's theme come from the company's tokens, through the token contract, and does its styleguide match the company's reference? | auto |
+  | RB-26 | Is the icon set chosen, every icon of the minimum list present, under a licence that allows use in the company's products, with its review recorded where the check asks for one? | auto + human |
 
   RL-06 (level 2) grows to the full visual identity: the component baseline (buttons, links, fields, cards,
-  messages) in both modes, an icon set with its licence, logo usage rules (clear space, minimum size, misuse)
-  and the brand's applications.
+  messages) in both modes, logo usage rules (clear space, minimum size, misuse) and the brand's applications. The
+  icon set left it for level 1 (RB-26) on 2026-12-11, because the first product needs it.
 - **Logo processing.** She brings her logo as PNG, made outside Asgard; one file, or one per mode.
   The journey asks for flat colours on a transparent background at high resolution, because tracing
   works best on those.

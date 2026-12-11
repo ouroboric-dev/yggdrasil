@@ -1,12 +1,15 @@
 ---
 title: "Delta: the icon set"
-status: draft
+status: accepted
 date: 2026-12-11
 related: [proposal.md, tasks.md, ../../specs/2026-10-26-brand-tools.md, ../../../1-product/design/2026-10-17-asgard-v0-design.md]
 style: spec
 ---
 
 # Delta: Asgard v0 design §6.1, §8; brand tools spec; kickstart guide
+
+The founder approved the change on 2026-12-11. The Asgard v0 design and the brand tools spec hold this delta since
+IS-T00 folded it; the kickstart guide holds its part from IS-T04, in Asgard.
 
 ## Design §6.1, step 6 (modified)
 
@@ -59,6 +62,20 @@ the remaining applications.
   3. `LicenseRef-own` needs no licence file; the check reports the set as the company's own.
   4. `components.icons` names a style the set has.
 - **§9 Decisions (added):** the founder's decision of 2026-12-11 (the proposal's bottom line).
+
+## Amendment, 2026-12-11: the brand readiness command (added)
+
+- **Brand tools spec §3.1 (added):** `.ouroboric/checks/brand.py readiness [--json]`: the readiness items RB-21 to
+  RB-26, each `met`, `missing` or `n/a`, with the checks behind it and what a person still judges (proposal,
+  amendment). An item not yet started is `missing`. Exit 0 when every company item is met, 1 otherwise. Not run by
+  `run.sh`.
+- **Brand tools spec §5.11 (added):** the table of the proposal's amendment, as the rule each item follows; `--json`
+  gives `[{"id", "status", "checks", "open", "human"}]`.
+- **Design §8 (modified):** "auto" for a brand item means `brand.py readiness` answers it.
+- **Kickstart guide, step 9 (modified):** **Run** `brand.py readiness` and copy its lines into the assessment's brand
+  rows; a company assessed before the design system process reruns it and adds the rows it lacks.
+- **The company's checks (modified):** `run.sh`'s brand step is named "brand: contrast, fonts, foundations, components,
+  icons, generated files".
 
 ## Kickstart guide (modified)
 

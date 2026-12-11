@@ -1,6 +1,6 @@
 ---
 title: The icon set, a choice of the design system process
-status: draft
+status: accepted
 date: 2026-12-11
 related: [delta.md, tasks.md, ../../specs/2026-10-26-brand-tools.md, ../../../1-product/design/2026-10-17-asgard-v0-design.md, ../2026-10-27-asgard-design-system/proposal.md]
 style: direction
@@ -124,3 +124,27 @@ the contract: the names of the minimum list, the folder, `currentColor`.
    before the playground, which then shows them on every component; the playground becomes 6g and the board 6h.
 4. **CC-BY sets.** Recommended: allowed, with the credit in `NOTICE` and in the product's third-party notices; none of
    the first ten needs it.
+
+## Amendment, 2026-12-11: the brand readiness command
+
+The founder asked to add the icon set check to the readiness check for branding. There was no such check to add it
+to: the readiness checklist marks RB-21 to RB-24 and RB-26 `auto`, but a person fills in the assessment by hand, and
+the guide's step 9 ("Run the readiness check on the company's files") names no tool. A company made before the design
+system process (level 1 from the old RB-21 alone) has no way to see which brand items it now misses.
+
+**The change:** `brand.py readiness [--json]` answers the automatic part of each brand item from the checks that
+already exist, and says what a person still judges.
+
+| Item | Met when | The person still judges |
+| --- | --- | --- |
+| RB-21 | the logo's light and dark SVGs exist, `contrast` passes, the board is fresh | the logo and the board, at the `brand` stop |
+| RB-22 | every type role has a family, `fonts` and `type` pass | the reasons, and a flagged licence |
+| RB-23 | `foundations` passes with no key missing | nothing |
+| RB-24 | the focus and motion foundations are set and reach their minimums, `components` passes | the states, on the playground |
+| RB-25 | `n/a`: a product item | the product's own kickstart |
+| RB-26 | an icon set is chosen and `icons` passes | a flagged licence's review |
+
+An item not yet started (no icon set chosen, a `null` colour) is **missing**, never met: this is where it differs from
+`brand.py check`, which passes a new company so its pull requests can merge. `readiness` exits 0 when every company
+item is met, 1 otherwise, and is not part of `run.sh`. The guide's step 9 runs it and copies its lines into the
+assessment as evidence; the company CI's step is renamed to say it checks the icons too.
