@@ -17,7 +17,7 @@ top down. These rules add or tighten. They never loosen a company rule.
 
 | Page | Rules |
 | --- | --- |
-| [`realms.md`](realms.md) | `YG-RE-01`, and the realm readiness rules `RR-01` to `RR-22` |
+| [`realms.md`](realms.md) | `YG-RE-01`, and the realm readiness rules `RR-01` to `RR-27` |
 | [`interfaces.md`](interfaces.md) | `YG-IF-01` |
 | [`hvergelmir/`](hvergelmir/README.md) | `YG-HV-01`, and the baseline of guarded paths |
 | [`urd/`](urd/README.md) | where Yggdrasil keeps its records, and its exceptions |

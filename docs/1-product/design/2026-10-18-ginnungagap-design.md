@@ -183,8 +183,7 @@ The checklist follows the shape of Asgard's: an ID, an area, a question, the che
 `met`, `partial`, `missing` or `n/a` (with a reason), and evidence for each item: a link, a command
 and its output, or a person's judgement. This is the first draft. Step 1 refines it.
 
-The rules now live in Yggdrasil's [`standards/realms.md`](../../../standards/realms.md), as `RR-01` to `RR-22`,
-with the note on the auto rules that need GitHub.
+The rules now live in Yggdrasil's [`standards/realms.md`](../../../standards/realms.md), with the note on the auto rules that need GitHub.
 
 **Leaf items and wiring items (call made while writing).** RR-10 and RR-21 change files outside the
 leaf: the umbrella's `.gitmodules` and `go.work`, and `check-repos.sh` and `ygg-smoke-realms.sh` in
