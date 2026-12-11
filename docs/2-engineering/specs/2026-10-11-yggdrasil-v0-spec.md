@@ -342,7 +342,10 @@ The stages:
     MUST put the design input's icon in place of each `<svg data-icon>`: its `viewBox` and its shapes, in
     `currentColor`, keeping `data-icon` and the label. The design input's check (§4.1) MUST refuse a design input
     whose `icons` is set and that lacks an icon of the list, or has one without a `viewBox` (change
-    [product-icons](../changes/2026-12-11-product-icons/proposal.md)).
+    [product-icons](../changes/2026-12-11-product-icons/proposal.md)). It MUST also refuse one whose reference page
+    (`reference/playground.html`, brand tools spec §5.8) and `icons` disagree: `icons` is set and the page shows no
+    icon by name (`class="ds-icon" data-icon="NAME"`), or `icons` is null and the page shows one, with a reason that
+    names step 6f (B-399).
   - **Earlier designs:** `ui-design` MUST declare `earlier_ui`. The section MUST say "None" when the project holds
     no earlier UI design.
   - The record of earlier designs is each `<to>/2-engineering/ui/<folder>/ui.json` committed at the project's HEAD,
