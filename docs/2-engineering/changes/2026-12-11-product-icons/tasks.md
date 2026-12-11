@@ -19,7 +19,7 @@ PI-T00 ── PI-T01 ──┬── PI-T02 ──┐
 
 ## Yggdrasil
 
-- [ ] **PI-T00 Fold the delta.** Once approved: the brand tools spec §5.5, §5.10 and the v0 spec §4.2, §9.5 and
+- [x] **PI-T00 Fold the delta.** Once approved: the brand tools spec §5.5, §5.10 and the v0 spec §4.2, §9.5 and
       §9.6. Docs only. Size S.
 - [ ] **PI-T05 Proof and the backlog.** The realms' content smoke on the real engine with a design input that has
       icons: a screen names an icon, its prototype draws the company's, the built page draws it by name, the fidelity

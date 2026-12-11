@@ -678,6 +678,12 @@ square, with the icon centred. The icon set is `tokens.json`'s `icons` (§4.1); 
 minimum list (§5.10) from `identity/icons/<name>.svg` in `currentColor`. The icon set and its licence are RB-26
 (design §8).
 
+A product names an icon of the minimum list and draws it from its copy of the identity, `design/icons/<name>.svg`, in
+`currentColor`. A prototype names it with an empty `<svg data-icon="NAME"/>`; the built page with the realm's icon
+component by name. Neither copies an icon's paths. An icon that stands for something MUST have a label; one beside
+text that says it MUST be hidden from assistive technology (change
+[product-icons](../changes/2026-12-11-product-icons/proposal.md)).
+
 #### Exceptions
 
 `accepted` is an array of objects: `check` (the check's id), `value` (the value that failed), `reason` (the founder's
@@ -855,7 +861,8 @@ them.
 `brand.py icons` reads `identity/icons/` and `tokens.json`'s `icons` (§4.1). The **minimum list** is the icons every
 product of the factory may name: check, lock, sun, moon, heart, trash, pencil, upload, download, eye, eye-off, search,
 menu, close, plus, chevron-left, chevron-right, chevron-down, user, settings, image, link, share, calendar, star,
-alert, info.
+alert, info. The list is `schema.IconNames` in Gungnir too, which the factory reads; this section and that list MUST
+hold the same names.
 
 1. Every name of the minimum list has an SVG, each with a `viewBox` and no fixed colour (`currentColor` or none).
 2. The licence file is present. The check knows MIT, ISC and Apache-2.0 by their text, and CC-BY-4.0, which also
