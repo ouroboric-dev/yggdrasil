@@ -4033,6 +4033,49 @@ Items that change the design prompts touch the legacy pack's mirror: tell the li
   icon that the served bundle has, and it is byte for byte the design input's.
 - **Status:** proved (the run's web leaf: `design/logo/favicon.svg` present, `index.html` without an icon link).
 
+Source of items B-396 to B-398: the first company to choose its icon set at step 6f (2026-12-11), after the icon set
+change ([proposal](changes/2026-12-11-icon-set/proposal.md)) merged. The company was made from an older template, so
+its brand check and template files were brought up to date by hand before the choice.
+
+### B-396: no tool brings a newer company template into a company made from an older one
+
+- **Where:** `asgard` `scripts/new-company.sh` (it makes a company, nothing updates one); the kickstart guide's "When
+  something goes wrong" ("bring the new template into her repository in one pull request").
+- **Problem:** the guide asks for the update but names no tool. The operator compares the template with the company by
+  hand, tells the company's own content from the template's machinery, copies `.ouroboric/checks/`, adds new files
+  (`identity/icons/README.md`) with their placeholders (`{{DATE}}`, `{{COMPANY}}`) filled by hand, adds new
+  `tokens.json` keys (`icons`) without reformatting the file, and sets `.ouroboric/company.yaml`'s `template` by hand.
+  Each step can be missed, and a missed key or placeholder shows up only in a later check.
+- **Fix:** `new-company.sh --update DIR` (or a `template-update.sh`): it copies the template's machinery
+  (`.ouroboric/`), adds files the company lacks with their placeholders filled from `company.yaml`, adds missing
+  `tokens.json` keys with their template value and leaves the rest of the file byte for byte, never touches a file the
+  company wrote, records the new `template`, and prints what it changed and what a person must do (for example "step
+  6f: choose the icon set"). Test first: a fixture company from an older template gains the new files and keys and
+  keeps its own content byte for byte.
+- **Status:** proved (the update of 2026-12-11, done by hand).
+
+### B-397: `brand.sh icons-fetch` reformats the company's `tokens.json`
+
+- **Where:** `asgard` `scripts/brand/iconfetch.py` (it writes `tokens.json` back with `json.dumps`).
+- **Problem:** writing the `icons` key rewrote the whole file: a one-line `"languages": ["pt", "en", "de"]` became
+  five lines. The company's pull request then carries changes nobody made, and a reviewer must tell them apart.
+- **Fix:** change only the `icons` value and `components.icons`, keeping the rest of the file's text as it was (the
+  same rule B-396 needs). Test first: `icons-fetch` on a fixture with compact arrays changes only those two values.
+- **Status:** proved (the company's diff of 2026-12-11, restored by hand).
+
+### B-398: making the board again overwrites the company's email signature with placeholders
+
+- **Where:** `asgard` `scripts/brand/design.py` (the applications `email-signature.html` and `signature-logo@2x.png`,
+  written when `brand.sh board` runs).
+- **Problem:** `brand.sh board` writes the signature from the template's placeholders ("Your name", "Your role",
+  `example.com`) and a generated logo, over the company's real signature. It happened at two remakes (2026-12-05 and
+  2026-12-11), and each time the files were restored by hand from `main`. A remake that is not checked would ship the
+  placeholders.
+- **Fix:** the signature's text (name, role, address) comes from the company's identity (a `signature` entry in
+  `tokens.json` or the applications' README), and the board writes the placeholders only when that entry is absent.
+  Test first: a fixture with a signature entry keeps its name and address after `brand.sh board`.
+- **Status:** proved (twice, in the company's history).
+
 ## Done
 
 ### B-207: a reviewer at its turn cap is logged as an invalid answer
