@@ -1,6 +1,6 @@
 ---
 title: A binding API contract, and scenarios that each task unblocks
-status: draft
+status: accepted
 date: 2026-12-12
 related: [delta.md, tasks.md, ../../specs/2026-10-11-yggdrasil-v0-spec.md, ../../specs/2026-12-09-process-library.md, ../2026-12-09-contract-input/proposal.md, ../2026-12-10-api-seam/proposal.md, ../2026-12-11-checks-run-once/proposal.md]
 style: direction
@@ -28,7 +28,8 @@ compared:
    then on it runs for every task, so the product cannot quietly break again.
 
 The founder chose the direction, the single contract, the timing and the tool (backlog B-336, 2026-12-10 and
-2026-12-11). This proposal is the design. It asks nine questions, each with a recommended answer (below).
+2026-12-11). This proposal is the design. It asked nine questions, each with a recommended answer. The founder
+approved every recommended answer on 2026-12-11 (Decisions, below).
 
 **It is in two stages.** Stage 1 is the binding contract. Stage 2 is the scenarios. Each stage is proved for free
 before the next starts. One paid run at the end measures the whole, with its own yes and cap.
@@ -36,6 +37,41 @@ before the next starts. One paid run at the end measures the whole, with its own
 **The process-library session has reviewed it.** The new steps, the new loop, the new graph and every change to
 Gungnir's schemas are that session's area. Its review is folded in below. It asks that this change's builders build
 those tasks, and that it reviews them before they merge (Q9).
+
+## Decisions (the founder, 2026-12-11)
+
+The founder merged this proposal (yggdrasil#250) and its review follow-up (yggdrasil#252), and said to go with Q9 as
+recommended. The founder approved every recommended answer:
+
+- **Q1: a copy of `software`.** The new graph `software-scenarios` copies `software`, so a comparison measures this
+  change alone. It does not copy `software-checks-once`.
+- **Q2: a new approval point `scenarios`, before the plan.** It stops in step-by-step and key-points and passes on
+  its own in unattended runs. Its page shows the binding contract beside the scenarios. There is no gate `contract`
+  of its own.
+- **Q3: the scenarios step writes the setup**, in Gherkin, with the generic "I call *operation*" step. The factory
+  owns no step code for one product.
+- **Q4: the scenarios live in the project's `docs/scenarios/`**, never in a leaf.
+- **Q5: a scenario starts to run in the loop of the last task that names it**, then in that task's move and every
+  later task.
+- **Q6: a task that finds the contract wrong stops.** In step-by-step and key-points a person writes a ruling, and
+  the contract and scenarios steps run again with it. In an unattended run the task is given up with the reason
+  `contract-disputed`.
+- **Q7: `midgard-react` runs the scenarios**, in its acceptance image.
+- **Q8: API scenarios, and the setup lines of browser scenarios, call the API directly.** Browser steps and the
+  contract probe still go through the web port.
+- **Q9: this change's builders build the tasks in the process library's area.** The library session reviews each of
+  those pull requests before it merges, and none is armed for auto-merge before that review.
+
+The delta holds these answers, and CS-T00 folds it into the v0 spec and the process library spec.
+
+Two rulings followed on 2026-12-12, when the fold showed gaps (yggdrasil#254):
+
+- **A contract dispute is its own escalation reason.** `contract-disputed` is given by an implementer's `blocked`
+  answer with `contract: true`; without it, the answer stays `implementer-blocked`. The override
+  `gates: { escalation: stop }` applies to it as to any escalation, so an unattended run stops when its config says so.
+- **Adding the `scenarios` approval point is a `guardrail-change`.** It tightens, but it still changes the approval
+  points. The founder's approval of this change is that approval, and the pull request that adds the point says it
+  touches a guarded path and adds a stop.
 
 ## Why
 
@@ -275,9 +311,9 @@ T002's web app called the API at a path without `/api`, as the rebuild's did, S0
 attempt, at `Then the page says "Email already in use"`. In the spike, the same kind of break made the page say
 "Sign-up failed, check the details", and the scenario named the step and both texts.
 
-## Open questions
+## Open questions (answered: see Decisions)
 
-Each has a recommended answer and what it costs.
+Each has a recommended answer and what it costs. The founder approved each recommended answer.
 
 - **Q1. Which graph does the new one copy?** Recommended: `software`. Then a run of the new graph differs from a run
   of `software` only by this change, so a comparison measures this change alone. The cost: if `software-checks-once`
@@ -405,8 +441,8 @@ area:
   `contract` and `scenarios`, and the approval point `scenarios` (`gungnir/gate.go`, a path the tree plan guards);
 - the graph `voluspa/graphs/software-scenarios`.
 
-**Who builds them (Q9, recommended):** this change's builders, the run session's, build every task, those in the
-library's area included. The library session reviews each of those pull requests before it merges: the steps, the
+**Who builds them (Q9, the founder's answer):** this change's builders, the run session's, build every task, those
+in the library's area included. The library session reviews each of those pull requests before it merges: the steps, the
 loop and the schemas above all. A builder asks that session for its review when the pull request opens, and does not
 arm auto-merge on it before that review.
 

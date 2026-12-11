@@ -25,6 +25,9 @@ section named:
   step's turn cap is its parameter `turns`; a graph parameter's path may reach a parameter of a loop's reviewer.
 - [2026-12-10-configurable-timeouts](../changes/2026-12-10-configurable-timeouts/proposal.md) (§3.2, §3.3, §3.12): a
   step's time limit is its parameter `timeout`; the reviewers' default is 15m.
+- [2026-12-12-binding-contract-and-scenarios](../changes/2026-12-12-binding-contract-and-scenarios/proposal.md)
+  (§3.12): the steps `contract`, `plan-bound` and `scenarios`, the loop `implement-scenarios` and the graph
+  `software-scenarios`, beside `software`, which does not change.
 
 Slice 1 is implemented, by the plan [2026-12-09-process-library-run](../plans/2026-12-09-process-library-run/plan.md); slices 2 and 3 are not.
 
@@ -460,6 +463,14 @@ the new commit.
   `design-timeout`, `spec-timeout`, `conformance-timeout`, `plan-timeout`, `reuse-review-timeout`,
   `ui-outline-timeout`, `ui-recipes-timeout`, `ui-screen-timeout`, `retro-timeout`, `implementer-timeout`,
   `spec-compliance-timeout`, `simplicity-timeout` and `quality-timeout`. The legacy pack writes the same limits.
+- **Since 2026-12-11 (change 2026-12-12-binding-contract-and-scenarios):** Jormungandr also holds the steps
+  `contract`, `plan-bound` and `scenarios`, and the loop `implement-scenarios`, a copy of `implement` that runs the
+  scenarios that are due as its last rung and declares the input `scenarios`. Voluspa holds the graph
+  `software-scenarios`, a copy of `software` that uses them. `plan`, `implement` and `software` do not change, so
+  `software`'s fingerprint stays (§3.8). `plan-bound` is a copy of `plan`, and `implement-scenarios` of
+  `implement`: each MUST have a test that fails when it differs from its source outside its named sections. The
+  change's builders build these parts, and the process-library session reviews each pull request before it merges
+  (the founder, Q9).
 
 ## 4. Acceptance criteria
 
