@@ -3418,22 +3418,6 @@ loop, and the `(<nil>)` tail of the pin refusal) went in the fix wave; these are
 - **Fix:** decide whether the path uses the node's own name or its flat id, and test an include with an id.
 - **Status:** reasoned (final review of process library slice 1, triage of PL-T10 M2).
 
-### B-369: a reviewer's sandbox fails to start when the three reviewers start together
-
-- **Where:** `odin` `internal/engine` (the start of the reviewers' sandboxes, side by side since the change
-  reviewers-side-by-side); rootless podman 5.7.1 on WSL, through `devcontainer up` and `podman-compose`.
-- **Problem:** the three reviewers of a task loop start their sandboxes within 100 ms. One of them sometimes fails:
-  "crun: mount `devpts` to `dev/pts`: Invalid argument: OCI runtime error". Odin fails the run ("node
-  version-t001-implement: the sandbox didn't start") and does not retry. The implementer, which starts alone, never
-  hit it. In the content smoke of 2026-12-11 it failed 2 of 3 runs of `--graph software` (the spec-compliance
-  reviewer once, the quality reviewer once); the run of `voluspa/software` right after each went through.
-- **Fix:** start the reviewers' sandboxes one after another, each waited for until it is up, then run the reviewers
-  side by side. That removes the race and costs seconds. A second guard: retry a sandbox start that fails with an
-  OCI runtime error once. Test first: a stub engine whose second start in the same instant fails shows the starts
-  run one after another.
-- **Status:** proved twice (`~/ygg-it/smoke-content-20261211-031753.aRpI/pack-run.txt`,
-  `~/ygg-it/smoke-content-20261211-033011.mSoL/pack-run.txt`); the other session takes it.
-
 Source of items B-319 to B-335: the rebuild after the review-loop change (run `20261209-014714-8f75c8`,
 2026-12-09 to 2026-12-10, the 27 tasks of the client gallery; the task `RL-T13` of
 [the change](changes/2026-12-08-review-loop/tasks.md)). The run finished all 27 tasks with 25 stops; each stop is
@@ -4077,6 +4061,23 @@ its brand check and template files were brought up to date by hand before the ch
 - **Status:** proved (twice, in the company's history).
 
 ## Done
+
+### B-369: a reviewer's sandbox fails to start when the three reviewers start together
+
+- **Where:** `odin` `internal/engine` (the start of the reviewers' sandboxes, side by side since the change
+  reviewers-side-by-side); rootless podman 5.7.1 on WSL, through `devcontainer up` and `podman-compose`.
+- **Problem:** the three reviewers of a task loop start their sandboxes within 100 ms. One of them sometimes fails:
+  "crun: mount `devpts` to `dev/pts`: Invalid argument: OCI runtime error". Odin fails the run ("node
+  version-t001-implement: the sandbox didn't start") and does not retry. The implementer, which starts alone, never
+  hit it. In the content smoke of 2026-12-11 it failed 2 of 3 runs of `--graph software` (the spec-compliance
+  reviewer once, the quality reviewer once); the run of `voluspa/software` right after each went through.
+- **Fix:** the reviewers' sandboxes start one after another, each waited for until it is up, and the reviewers then
+  run side by side ([odin#154](https://github.com/ouroboric-dev/odin/pull/154), `startAlone`); a start that fails
+  with an OCI runtime error is cleaned up and tried once more
+  ([gleipnir#58](https://github.com/ouroboric-dev/gleipnir/pull/58), pinned in
+  [odin#155](https://github.com/ouroboric-dev/odin/pull/155)).
+- **Status:** done; not yet seen on the real engine (the next content smoke or run shows it).
+- **Fixed:** 2026-12-11.
 
 ### B-207: a reviewer at its turn cap is logged as an invalid answer
 
