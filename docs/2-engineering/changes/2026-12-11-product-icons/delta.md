@@ -1,6 +1,6 @@
 ---
 title: "Delta: products draw the company's icons"
-status: draft
+status: accepted
 date: 2026-12-11
 related: [proposal.md, tasks.md, ../../specs/2026-10-26-brand-tools.md, ../../specs/2026-10-11-yggdrasil-v0-spec.md]
 style: spec
