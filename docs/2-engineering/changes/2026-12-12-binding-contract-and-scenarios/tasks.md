@@ -8,7 +8,8 @@ style: spec
 
 # Tasks: a binding API contract, and scenarios that each task unblocks
 
-No task starts before the founder approves the proposal and the process-library session (ouroboric-66) has read it.
+No task starts before the founder approves the proposal. The process-library session (ouroboric-66) has reviewed
+it; its points are folded in.
 
 How every task works:
 
@@ -20,7 +21,9 @@ How every task works:
 - Fixtures use "Example Studio" and the content smoke's `GET /api/version`.
 
 Sizes: S is under 100 changed lines, M is 100 to 400. **Library** marks a task in the process-library session's
-area: that session hears of it before its pull request opens, and may ask to build it itself. **Shared** marks an Odin
+area. If the founder answers Q9 as recommended, this change's builders build it, and that session reviews its pull
+request before it merges (the steps, the loop and the schemas above all); the builder asks for that review when the
+pull request opens and arms no auto-merge before it. **Shared** marks an Odin
 task that changes a file that session also changes (`odin/internal/engine/loop.go`, `odin/internal/run/state.go`,
 `odin/internal/run/sandbox.go`). No task needs a paid run but CS-T20.
 
@@ -44,7 +47,7 @@ Stage 2 starts when CS-T07 passes, so the scenarios are built on a contract that
 ## Yggdrasil
 
 - [ ] **CS-T00 Fold the delta.** Layer `yggdrasil`. Size S. Depends on: the founder's approval, with the answers.
-  - Accept: the v0 spec and the process library spec hold the delta, with the founder's answers to Q1 to Q8.
+  - Accept: the v0 spec and the process library spec hold the delta, with the founder's answers to Q1 to Q9.
   - Test: the repository's pre-commit passes on the changed files (documents only).
 - [ ] **CS-T20 The paid run.** Layer `yggdrasil`. Size S. Depends on: CS-T19, and the founder's own yes and cap.
   - Accept: the client gallery benchmark (B-342) runs on `voluspa/software-scenarios`. Its report gives, beside the
@@ -55,27 +58,34 @@ Stage 2 starts when CS-T07 passes, so the scenarios are built on a contract that
 ## Stage 1: the binding contract
 
 - [ ] **CS-T01 The contract's output.** Layer `gungnir`. Size M. Depends on: nothing. **Library.**
-  - Accept: `ygg.contract/v1` (a schema and its Go type) holds one OpenAPI 3.1 document. Its check refuses a document
-    that does not parse, a path outside `/api/`, no `GET /api/healthz`, an operation with no `operationId` or a repeated
-    one, and an error answer (4xx, 5xx) whose body has no reason code. It returns the list of operation ids.
-  - Test, first: one fixture for each refusal, and the content smoke's contract passes.
+  - Accept: `ygg.contract/v1` (a schema and its Go type) holds one OpenAPI 3.1 document. The contract's own
+    validation, the one a step runs with `check` and `submit` as the plan step does, refuses a document that does
+    not parse, a path outside `/api/`, no `GET /api/healthz`, an operation with no `operationId` or a repeated one,
+    and an error answer (4xx, 5xx) whose body has no reason code. No node kind is added. It returns the list of
+    operation ids.
+  - Test, first: one fixture for each refusal, through the same validation `check` uses; the content smoke's
+    contract passes.
 - [ ] **CS-T02 Tasks build operations.** Layer `gungnir`. Size M. Depends on: CS-T01. **Library.**
-  - Accept: a task of the plan and of `features.json` takes `operations`, a list of operation ids (optional, so a
-    plan of `software` is unchanged). `CheckReady`, given a binding contract, refuses an operation that no task
+  - Accept: a task of `ygg.plan/v1` and of `features.json` takes `operations`, a list of operation ids. It is an
+    optional field of `ygg.plan/v1`, not a new version, so a plan of `plan` or of `change-plan` (yggdrasil#242) stays
+    valid. `CheckReady`, given a binding contract, refuses an operation that no task
     builds or that two build, an id the contract lacks, and `operations` on a task outside the leaf that owns the
     contract. Given none, it refuses nothing new.
-  - Test, first: each refusal; a plan with no binding contract checks as before.
+  - Test, first: each refusal; a plan with no binding contract, and one with `operations` but no binding contract,
+    checks as before.
 - [ ] **CS-T03 The steps `contract` and `plan-bound`.** Layer `jormungandr`. Size M. Depends on: CS-T01, CS-T02.
   **Library.**
   - Accept: `steps/contract/` (input `spec`, `design`, `decisions`, `realm_rules`, `rejection`, `refusal`, `date`;
     output `ygg.contract/v1`) and `steps/plan-bound/`, a copy of `plan` whose prompt reads the contract, gives each API
-    task its `operations` and no task contract text. `steps/plan/` does not change.
+    task its `operations` and no task contract text. Its prompt marks the sections it changes. `steps/plan/` does
+    not change, since an edit would change `software`'s fingerprint.
   - Test, first: both manifests parse; `plan`'s prompt hash is unchanged; `plan-bound`'s prompt says "operations" and
-    never asks for contract text.
+    never asks for contract text; **a drift test** fails when `plan-bound`'s prompt or manifest differs from `plan`'s
+    outside its named sections, as CO-T06's test does for `software-checks-once`.
 - [ ] **CS-T04 Odin binds the contract.** Layer `odin`. Size M. Depends on: CS-T01, CS-T02. **Shared.**
   - Accept:
-    - Odin checks the contract step's output (CS-T01) and sends a refusal back to it; it publishes the contract to
-      `docs/contract/openapi.yaml`.
+    - Odin publishes the contract step's output, which its output contract has validated (CS-T01), to
+      `docs/contract/openapi.yaml`. No node kind is added.
     - Readiness gets the contract.
     - `init` writes the contract to the API leaf's `leaf.contract` file and the web leaf's `leaf.contract_copy.path`
       and commits both, as `copyDesign` does.
@@ -111,8 +121,9 @@ Stage 2 starts when CS-T07 passes, so the scenarios are built on a contract that
 - [ ] **CS-T10 The scenarios' output and the plan check.** Layer `gungnir`. Size M. Depends on: CS-T02. **Library.**
   - Accept: `ygg.scenarios/v1` holds feature files. Its check refuses Gherkin that does not parse, a scenario with no
     id tag or no level tag (`@api`, `@browser`), a repeated id, and a step line that matches no pattern of a given
-    list. It returns each scenario's id, level and the operations its "I call" lines name. A task takes `scenarios`,
-    a list of ids. `CheckReady`, given scenarios, refuses a scenario no task names, an unknown id, a `@browser`
+    list. This is the contract's own validation, run by `check` and `submit`, as for CS-T01. It returns each
+    scenario's id, level and the operations its "I call" lines name. A task takes `scenarios`, a list of ids, an
+    optional field of `ygg.plan/v1`. `CheckReady`, given scenarios, refuses a scenario no task names, an unknown id, a `@browser`
     scenario no web task names, and a scenario whose last naming task comes before a task that builds an operation
     it calls.
   - Test, first: one fixture for each refusal.
@@ -124,6 +135,8 @@ Stage 2 starts when CS-T07 passes, so the scenarios are built on a contract that
     that runs them and the file of its step patterns; the soft approval point `scenarios` with the row of the delta;
     the implementer's `blocked` answer takes `contract: true`.
   - Test, first: each field validates and is refused where it does not belong; the mode table has the new row.
+  - The pull request body says that it touches `gate.go`, a path the tree plan puts on Gungnir's guarded list, and
+    that it adds a stop: a soft approval point, which tightens and loosens nothing.
 - [ ] **CS-T12 The step `scenarios` and the loop `implement-scenarios`.** Layer `jormungandr`. Size M. Depends on:
   CS-T03, CS-T10, CS-T11. **Library.**
   - Accept: `steps/scenarios/` (input `spec`, `contract`, `design`, `ui-design`, `decisions`, `rejection`, `refusal`,
@@ -131,7 +144,9 @@ Stage 2 starts when CS-T07 passes, so the scenarios are built on a contract that
     of an error, not only its status; setup through "I call"; labels and buttons as the UI design names them.
     `loops/implement-scenarios/`, a copy of `implement` with `scenarios: true` and the input `scenarios`.
     `implement` does not change.
-  - Test, first: the manifests parse; `implement`'s manifest and the prompts' hashes are unchanged.
+  - Test, first: the manifests parse; `implement`'s manifest and the prompts' hashes are unchanged; **a drift test**
+    fails when `implement-scenarios` differs from `implement` other than by `scenarios: true`, the input `scenarios`
+    and its name.
 - [ ] **CS-T13 One product start for the acceptance runs.** Layer `midgard-react`. Size S. Depends on: nothing.
   - Accept: the part of `accept-e2e.sh` that starts the API and the web app moves to `lib/product.sh`, used by
     `accept-e2e.sh` with no change of behaviour. A start that fails gives one failure, "the product did not start",
@@ -162,12 +177,15 @@ Stage 2 starts when CS-T07 passes, so the scenarios are built on a contract that
     and S02, a given-up task's scenario never runs; a failing scenario is one finding and uses an attempt; a
     `service` failure uses none.
 - [ ] **CS-T16 The input, the move and the record.** Layer `odin`. Size M. Depends on: CS-T15. **Shared.**
-  - Accept: the implementer's input `scenarios` holds the feature files its task names, in `.ygg-inputs/scenarios/`,
-    and the ids that will run; Odin publishes the scenarios to `docs/scenarios/` and stops at the `scenarios`
-    approval point; the move's acceptance runs the scenarios check with the due ids; `record.json` and the retro list
-    the scenarios that never ran, and why.
-  - Test, first: the input holds only the task's files and nothing is committed; the gate stops by mode; a scenario
-    of a given-up task is listed.
+  - Accept:
+    - The implementer's input `scenarios` holds the feature files its task names, in `.ygg-inputs/scenarios/`, and
+      the ids that will run.
+    - Odin publishes the scenarios to `docs/scenarios/` and stops at the `scenarios` approval point, whose page shows
+      the contract beside the scenarios.
+    - The move's acceptance runs the scenarios check with the due ids.
+    - `record.json` and the retro list the scenarios that never ran, and why.
+  - Test, first: the input holds only the task's files and nothing is committed; the gate stops by mode, and its page
+    holds the contract and the scenarios; a scenario of a given-up task is listed.
 - [ ] **CS-T17 A disputed contract.** Layer `odin`. Size M. Depends on: CS-T11, CS-T16. **Shared.**
   - Accept: an implementer's `blocked` with `contract: true` escalates as `contract-disputed`. In step-by-step and
     key-points the run stops for a person; `ygg reject` with a ruling re-runs `contract` and `scenarios` with it as

@@ -20,17 +20,18 @@ graph `software-scenarios`. A run of `software` keeps every rule as it is.
 > contract and scenarios. Its stages, beyond `software`'s:
 >
 > - **contract** (agent, after the `spec` approval point): writes the API's whole contract, one OpenAPI 3.1 document,
->   as the contract `ygg.contract/v1`. Odin MUST refuse, and send back to the step, a document that does not parse,
->   that has a path outside `/api/`, that lacks the API template's `GET /api/healthz`, that has an operation without an
->   `operationId` or two with the same one, or that has an error answer without a reason code. Odin publishes it to
->   the project's `docs/contract/openapi.yaml`.
+>   as the contract `ygg.contract/v1`. The contract's own validation, which the step runs with `check` and `submit`
+>   as it drafts, MUST refuse a document that does not parse, that has a path outside `/api/`, that lacks the API
+>   template's `GET /api/healthz`, that has an operation without an `operationId` or two with the same one, or that
+>   has an error answer without a reason code. Odin publishes it to the project's `docs/contract/openapi.yaml`.
 > - **scenarios** (agent, after `ui-design`): writes the product's scenarios as the contract `ygg.scenarios/v1`:
 >   Gherkin feature files in which each scenario has one id tag (`@S01`) and one level tag, `@api` (HTTP only) or
->   `@browser` (through the web app). Odin MUST refuse a scenario that does not parse, that lacks either tag, or that
->   has a step line the runner's list of generic steps does not match. Odin publishes them to the project's
+>   `@browser` (through the web app). The contract's own validation, run the same way, MUST refuse a scenario that
+>   does not parse, that lacks either tag, or that has a step line the runner's list of generic steps does not match. Odin publishes them to the project's
 >   `docs/scenarios/`. The `scenarios` approval point follows.
 > - **plan-bound** (agent, in place of `plan`): each task of the API leaf lists the `operations` it builds by
->   `operationId`; each task lists the `scenarios` it unblocks; no task carries contract text.
+>   `operationId`; each task lists the `scenarios` it unblocks; no task carries contract text. `operations` and
+>   `scenarios` are optional fields of `ygg.plan/v1`; a plan without them stays valid.
 >
 > **The binding contract.** Readiness MUST refuse an operation that no task builds or that two tasks build, an
 > `operations` entry the contract lacks or on a task outside the API leaf, a scenario that no task names, a task that
@@ -49,10 +50,14 @@ graph `software-scenarios`. A run of `software` keeps every rule as it is.
 
 **Added**, a row after `ui`:
 
-> | `scenarios` | scenarios ready, before planning (graphs with scenarios) | stop | stop | auto |
+> | `scenarios` | scenarios and the binding contract ready, before planning (graphs with scenarios) | stop | stop | auto |
 
 **Added**, after the table's paragraph on hard approval points:
 
+> **The scenarios gate.** The `scenarios` approval point's page MUST show the binding contract beside the scenarios:
+> the contract binds every task, so it passes an approval point, and this is the first after it is written. The
+> point adds a stop and changes no other: it tightens and loosens nothing.
+>
 > **A disputed contract.** When an implementer of a graph with a binding contract answers that the contract is
 > wrong, the escalation MUST stop for a person in step-by-step and key-points. The person's ruling MUST run the
 > `contract` and `scenarios` stages again with the ruling as `rejection`, and the `scenarios` approval point MUST show
@@ -145,4 +150,6 @@ Becomes:
 > - **Since 2026-12-12 (change 2026-12-12-binding-contract-and-scenarios):** Jormungandr also holds the steps
 >   `contract`, `plan-bound` and `scenarios`, and the loop `implement-scenarios`, a copy of `implement` that runs the
 >   scenarios that are due as its last rung and declares the input `scenarios`. Voluspa holds the graph
->   `software-scenarios`, a copy of `software` that uses them. `plan`, `implement` and `software` do not change.
+>   `software-scenarios`, a copy of `software` that uses them. `plan`, `implement` and `software` do not change, so
+>   `software`'s fingerprint stays (§3.8). `plan-bound` is a copy of `plan`, and `implement-scenarios` of
+>   `implement`: each MUST have a test that fails when it differs from its source outside its named sections.
