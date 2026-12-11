@@ -329,6 +329,14 @@ The stages:
     that the specification names as part of the product. It MUST NOT give one for any other failure, or for an empty
     or loading screen. `ui.md` and the UI gate's page MUST show each state, its requirement and its prototype. A
     state of another kind belongs to the design only (**Kinds of state**, below).
+  - **Icons:** a prototype names an icon of the company's set with an empty `<svg data-icon="NAME"/>` (brand tools
+    spec §5.5). The element MUST be empty and MUST NOT have `viewBox`, `width` or `height`; its name MUST be on the
+    minimum list (brand tools spec §5.10) and MUST have a file in the design input's `icons/`. When `tokens.json`'s
+    `icons` is null, the check MUST refuse `data-icon` with a reason that names step 6f. Odin, rendering a prototype,
+    MUST put the design input's icon in place of each `<svg data-icon>`: its `viewBox` and its shapes, in
+    `currentColor`, keeping `data-icon` and the label. The design input's check (§4.1) MUST refuse a design input
+    whose `icons` is set and that lacks an icon of the list, or has one without a `viewBox` (change
+    [product-icons](../changes/2026-12-11-product-icons/proposal.md)).
   - **Earlier designs:** `ui-design` MUST declare `earlier_ui`. The section MUST say "None" when the project holds
     no earlier UI design.
   - The record of earlier designs is each `<to>/2-engineering/ui/<folder>/ui.json` committed at the project's HEAD,
@@ -1404,7 +1412,9 @@ people.
 - **Fidelity (merge gate):** a pinned headless browser renders the product's `/styleguide` and the reference's
   component sheet, in both modes and at 390, 820 and 1280 pixels wide, and compares the computed styles of each base
   component and state; any difference is a finding naming the component, the state, the property and both values.
-  This check answers readiness item RB-25 (Asgard v0 design §8).
+  This check answers readiness item RB-25 (Asgard v0 design §8). It MUST also find every icon of a screen's prototype
+  in the built page, by `data-icon`, in the same section. The realm's icon component MUST draw
+  `design/icons/<name>.svg` and MUST NOT take shapes as children.
 - **Screen boundaries (per task, `midgard-react`):** the rung `boundaries` checks the screen model (§9.4), as below.
 
 **The rung `boundaries`:**
@@ -1459,6 +1469,8 @@ people.
   given, before it takes the runs lock, creates a folder or writes a ledger line. With `--host` a bump MAY run on the
   host, and its ledger MUST then hold a line, before any product is touched, that says so. A bump that is cancelled
   or whose sandbox fails to start MUST close its ledger.
+- A web leaf MUST NOT depend on an icon library; the dependency check names the realm's icon component in its reason
+  (change [product-icons](../changes/2026-12-11-product-icons/proposal.md)).
 
 ## 10. Observability (packages in Odin; future module Norns)
 
