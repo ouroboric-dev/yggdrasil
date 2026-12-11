@@ -58,6 +58,16 @@ hears of each before it opens.
     kind, are refused; a node without it reads as `always`.
   - Coordination: Gungnir's schemas are the process-library session's to hear of first.
 
+## Gungnir
+
+- [ ] **CO-T05 The `recheck` field.** Layer `gungnir`. Size S. Depends on: nothing.
+  - Accept: the graph schema's `merge` and `pointer` nodes, in every place the schema defines them (a graph's nodes
+    and a loop's or part's nodes), take `recheck`, one of `always` and `changed`; the Go type of the graph exposes it,
+    with `always` for a node without it; the graph view schema shows it if it lists node fields.
+  - Test, first: a `merge` and a `pointer` node with each value validate; another value, and `recheck` on another node
+    kind, are refused; a node without it reads as `always`.
+  - Coordination: Gungnir's schemas are the process-library session's to hear of first.
+
 ## Odin
 
 - [ ] **CO-T01 Odin keeps a record of each passed check.** Layer `odin`. Size M. Depends on: nothing.
