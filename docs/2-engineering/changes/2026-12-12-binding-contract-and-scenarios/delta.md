@@ -62,13 +62,21 @@ rule below applies only to a run of a graph that holds a binding contract: the g
 > [binding-contract-and-scenarios](../changes/2026-12-12-binding-contract-and-scenarios/proposal.md)). The `scenarios`
 > approval point's page MUST show the binding contract beside the scenarios: the contract binds every task, so it
 > passes an approval point, and this is the first after it is written. The point adds a stop and changes no other: it
-> tightens and loosens nothing.
+> tightens and loosens nothing. Adding it is still a change to approval points, so it is a `guardrail-change`: the
+> founder's approval of the change is that approval (2026-12-12), and the pull request that adds it MUST say that it
+> touches a guarded path and adds a stop.
 >
-> **A disputed contract.** When an implementer of a graph with a binding contract answers that the contract is
-> wrong, the escalation MUST stop for a person in step-by-step and key-points. The person's ruling MUST run the
+> **A disputed contract.** When an implementer of a graph with a binding contract answers `blocked` with
+> `contract: true` (the escalation `contract-disputed`, §7.3), the escalation MUST stop for a person in step-by-step and key-points. The person's ruling MUST run the
 > `contract` and `scenarios` stages again with the ruling as `rejection`, and the `scenarios` approval point MUST show
 > what changed. Odin then writes the new contract into both leaves and starts the task again. In unattended mode the
-> task is given up with the reason `contract-disputed`.
+> task is given up with the reason `contract-disputed`, unless the override `gates: { escalation: stop }` (§7.2) stops
+> the run, as for any escalation.
+>
+> §7.3, **added** after `reviewer-blocked`: `contract-disputed` (since 2026-12-12) is raised instead of
+> `implementer-blocked` when, in a graph with a binding contract, the implementer's `blocked` answer says
+> `contract: true`. Its record MUST carry what the implementer says is wrong. A `blocked` answer without
+> `contract: true` stays `implementer-blocked`. Its ruling is §7.1's.
 
 ## v0 spec §9.3 Infrastructure target
 

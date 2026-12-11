@@ -64,6 +64,15 @@ recommended. The founder approved every recommended answer:
 
 The delta holds these answers, and CS-T00 folds it into the v0 spec and the process library spec.
 
+Two rulings followed on 2026-12-12, when the fold showed gaps (yggdrasil#254):
+
+- **A contract dispute is its own escalation reason.** `contract-disputed` is given by an implementer's `blocked`
+  answer with `contract: true`; without it, the answer stays `implementer-blocked`. The override
+  `gates: { escalation: stop }` applies to it as to any escalation, so an unattended run stops when its config says so.
+- **Adding the `scenarios` approval point is a `guardrail-change`.** It tightens, but it still changes the approval
+  points. The founder's approval of this change is that approval, and the pull request that adds the point says it
+  touches a guarded path and adds a stop.
+
 ## Why
 
 - **The product scored 0 as built, twice.** In proof run 1 and in the rebuild of 2026-12-09, the web server and the

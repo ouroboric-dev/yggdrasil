@@ -905,13 +905,16 @@ integrity or the escape-attempt suite. It is active from self-hosting stage 1 (�
 [binding-contract-and-scenarios](../changes/2026-12-12-binding-contract-and-scenarios/proposal.md)). The `scenarios`
 approval point's page MUST show the binding contract beside the scenarios: the contract binds every task, so it
 passes an approval point, and this is the first after it is written. The point adds a stop and changes no other: it
-tightens and loosens nothing.
+tightens and loosens nothing. Adding it is still a change to approval points, so it is a `guardrail-change`: the
+founder's approval of the change is that approval (2026-12-12), and the pull request that adds it MUST say that it
+touches a guarded path and adds a stop.
 
-**A disputed contract.** When an implementer of a graph with a binding contract answers that the contract is
-wrong, the escalation MUST stop for a person in step-by-step and key-points. The person's ruling MUST run the
+**A disputed contract.** When an implementer of a graph with a binding contract answers `blocked` with
+`contract: true` (the escalation `contract-disputed`, §7.3), the escalation MUST stop for a person in step-by-step and key-points. The person's ruling MUST run the
 `contract` and `scenarios` stages again with the ruling as `rejection`, and the `scenarios` approval point MUST show
 what changed. Odin then writes the new contract into both leaves and starts the task again. In unattended mode the
-task is given up with the reason `contract-disputed`.
+task is given up with the reason `contract-disputed`, unless the override `gates: { escalation: stop }` (§7.2) stops
+the run, as for any escalation.
 
 **The UI gate.** The product owner approves the product's screens and flows from their prototypes, in both modes,
 at phone, tablet and desktop widths, before planning starts. The approved UI design MUST NOT change after the gate in
@@ -984,6 +987,9 @@ implementer disputed and no check settled. Its record MUST carry the reviewer's 
 implementer's evidence. The operator's `ygg approve` is the ruling for the implementer.
 `implementer-blocked` is raised when the implementer's answer says `blocked` (§4.2), and `reviewer-blocked` when a
 reviewer answers `blocked` twice in a row; each carries the reason.
+`contract-disputed` (since 2026-12-12) is raised instead of `implementer-blocked` when, in a graph with a binding
+contract, the implementer's `blocked` answer says `contract: true`. Its record MUST carry what the implementer says is
+wrong. A `blocked` answer without `contract: true` stays `implementer-blocked`. Its ruling is §7.1's.
 `check-unavailable` (since 2026-12-08) is raised when a check failed twice in one attempt with only failures of the
 kind `service` (§9.5). Its record MUST name the check and the service. A rejection MUST run the checks and the
 reviewers again on the same work, and MUST NOT run the implementer. An approval MUST NOT be offered: a check that
@@ -2024,5 +2030,6 @@ Yggdrasil to publish their source. That would make the factory unusable for most
 | A commit's checks run once (2026-12-11, the founder; checks-run-once Q1 to Q4; backlog B-380) | a node's `recheck: changed` keeps the loop's passed checks for the same commit, `main` and inputs, for 24 hours; otherwise it runs them all; the pointer move always runs the acceptance tests; `always` is the default; a new graph, `software-checks-once`, says `changed`, so it can be run beside `software`, which keeps `always`; the `node_finished` line's note says the checks were not run again; no engine switch | every gate runs every check again; Odin's rule for every graph; only the missing checks run; `changed` in the existing graphs; a new ledger event; an engine switch |
 | A binding contract and scenarios (2026-12-11, the founder: every recommended answer of Q1 to Q9; backlog B-336) | a new graph, `software-scenarios`, a copy of `software` (Q1): the whole OpenAPI contract before any code, binding; Gherkin scenarios run by playwright-bdd against the whole product, each due from the loop of the last task that names it (Q5); one finding per scenario | the contract grows task by task; implementer-written journeys; Karate or Robot Framework; a gate before the grade only; a copy of `software-checks-once` |
 | The scenarios gate and a disputed contract (2026-12-11, the founder; binding contract Q2, Q6) | a soft approval point `scenarios` before the plan, whose page shows the contract beside the scenarios; a task that finds the contract wrong stops for a person, whose ruling runs the contract and scenarios stages again; unattended, the task is given up as `contract-disputed` | no stop, the scenarios on the plan gate's page; a gate `contract` of its own; an agent that rules |
+| A contract dispute and the scenarios point as a guardrail (2026-12-12, the founder) | `contract-disputed` is its own escalation reason, given by a `blocked` answer with `contract: true`; the override `gates: { escalation: stop }` applies to it as to any escalation; adding the `scenarios` point is a `guardrail-change`, approved with the change, and its pull request says so | the dispute as `implementer-blocked` told apart by its text; a contract dispute that never stops an unattended run; the new point exempt from `guardrail-change` because it only tightens |
 | The scenarios' form and place (2026-12-11, the founder; binding contract Q3, Q4, Q7, Q8) | the scenarios step writes the setup in Gherkin with the factory's generic API steps; the scenarios live in the project's `docs/scenarios/`, never in a leaf; they run on `midgard-react`'s acceptance image; `@api` scenarios and setup lines call the API directly, browser steps go through the web port | TypeScript setup steps for each product; the web leaf's `e2e/`, protected by a list; a new image in `niflheim-local`; everything through the web port |
 | Who builds the process library's parts of B-336 (2026-12-11, the founder; binding contract Q9) | this change's builders build the steps, the loop, the schemas and the graph; the process-library session reviews each pull request before it merges, and none is armed for auto-merge before that review | the process-library session builds them |
