@@ -600,7 +600,24 @@ merge-gate script and Gas Town's Refinery:
    now and for parallel agents later.
 2. **Bring the branch up to date:** merge the current base into the branch.
 3. **Re-run the checks** on the result. For a leaf merge, run ladder rungs 1–5. For a pointer move,
-   run rungs 1–5 and the umbrella's acceptance tests.
+   run rungs 1–5 and the umbrella's acceptance tests. Since 2026-12-11, a node may say that a check that passed on a
+   commit is not run again on that same commit. A `merge` or `pointer` node's `recheck` is `always` (the default, the
+   rule above) or `changed` (the rules below). The graph `software-checks-once` says `changed` on its `land` and
+   `move`; every other graph keeps `always` (change [checks-run-once](../changes/2026-12-11-checks-run-once/proposal.md)):
+
+   - A leaf merge whose node says `recheck: changed` MUST NOT run its rungs again when all of these hold: the merge
+     made no new commit; every rung of its list has a passed record of this run on that commit; and each record was
+     made with the same leaf `main`, realm pin, design input and consumed contract as now, less than 24 hours ago.
+     Otherwise it MUST run every rung, not only the ones without a record.
+   - A pointer move whose node says `recheck: changed` MUST NOT run rungs 1–5 when it moves to the commit that this
+     run's leaf merge checked and landed. Otherwise it MUST run them. It MUST always run the umbrella's acceptance
+     tests.
+   - A record is Odin's, in the run's state, and is written only for a rung that passed. A rung that failed, a
+     record of another run, and a run saved before this rule have none.
+
+   When the gate does not run a rung again, it MUST still pin the merge to the checked commit (step 4), and the
+   ledger's `node_finished` line MUST name the commit, the loop node and the attempt the checks passed in. No
+   `check_result` line is written for a rung that did not run.
 4. **Merge pinned to the reviewed commit:** proceed only if the branch head is still the commit that
    was checked. Locally, compare SHAs before the fast-forward. On GitHub, use `--match-head-commit`.
    Otherwise, abort and return to the loop.
@@ -1691,6 +1708,11 @@ containers and processes.
   - the merge gate: a branch that passed against an old base but fails against the new one MUST NOT
     merge;
   - the merge gate: a head that moved after review MUST abort;
+  - the merge gate: a node with `recheck: always`, or with no `recheck`, runs every rung;
+  - the merge gate with `recheck: changed`: a land that makes no new commit, with a passed record of every rung, runs
+    no rung; a land whose `main` moved runs every rung; a missing, failed, stale or mismatched record runs every rung;
+  - the pointer move with `recheck: changed`: a move to the commit the merge gate landed runs the acceptance tests and
+    no rung; a move to any other commit runs both;
   - typed findings: a malformed reviewer output MUST stop the loop and MUST NOT count as a pass.
 - **Deterministic end-to-end:** the `scripted` adapter runs whole graphs with zero model cost. This
   is what CI runs.
@@ -1932,3 +1954,4 @@ Yggdrasil to publish their source. That would make the factory unusable for most
 | A check with no service (2026-12-08, the founder; review loop Q5) | a failure kind `service`; Odin runs the check once more, then the loop stops with `check-unavailable`, no attempt used, no approval offered | the failures as findings for the implementer |
 | A person's reason in a loop (2026-12-08, the founder; review loop Q6, Q8) | it stays until the loop passes and says before which attempt it was given; a rejection may overrule a reviewer's finding by its id, never a check's | one attempt only; the reviewer closes the finding as fixed after it read the ruling |
 | A task's texts (2026-12-08, the founder; review loop Q7) | the leaf's `AGENTS.md`, then the task's contract text, then its words; a disagreement is a note, not a finding | a stop for a person at each disagreement |
+| A commit's checks run once (2026-12-11, the founder; checks-run-once Q1 to Q4; backlog B-380) | a node's `recheck: changed` keeps the loop's passed checks for the same commit, `main` and inputs, for 24 hours; otherwise it runs them all; the pointer move always runs the acceptance tests; `always` is the default; a new graph, `software-checks-once`, says `changed`, so it can be run beside `software`, which keeps `always`; the `node_finished` line's note says the checks were not run again; no engine switch | every gate runs every check again; Odin's rule for every graph; only the missing checks run; `changed` in the existing graphs; a new ledger event; an engine switch |

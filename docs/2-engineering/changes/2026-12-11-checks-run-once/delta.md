@@ -8,8 +8,8 @@ style: spec
 
 # Delta: v0 spec §4.5, §13 and §18
 
-The founder approved the proposal on 2026-12-11, with the answers in its Decisions. This delta is folded into the v0
-spec by CO-T00.
+The founder approved the proposal on 2026-12-11, with the answers in its Decisions. The v0 spec holds this delta since
+CO-T00 folded it, with the new graph `software-checks-once` of the Decisions (Q1) named in §4.5 and the decision log.
 
 ## §4.5 The merge gate
 
@@ -25,7 +25,8 @@ Becomes:
 > **Re-run the checks** on the result. For a leaf merge, run ladder rungs 1–5. For a pointer move,
 > run rungs 1–5 and the umbrella's acceptance tests. Since 2026-12-11, a node may say that a check that passed on a
 > commit is not run again on that same commit. A `merge` or `pointer` node's `recheck` is `always` (the default, the
-> rule above) or `changed` (the rules below):
+> rule above) or `changed` (the rules below). The graph `software-checks-once` says `changed` on its `land` and
+> `move`; every other graph keeps `always`:
 >
 > - A leaf merge whose node says `recheck: changed` MUST NOT run its rungs again when all of these hold: the merge made no new commit; every rung of
 >   its list has a passed record of this run on that commit; and each record was made with the same leaf `main`,
@@ -58,4 +59,4 @@ Becomes:
 
 | Decision | Chosen | Main alternatives |
 | --- | --- | --- |
-| A commit's checks run once (2026-12-11, the founder; backlog B-380) | a node's `recheck: changed` keeps the loop's passed checks for the same commit, `main` and inputs, for 24 hours; otherwise it runs them all; the pointer move always runs the acceptance tests; `always` is the default | every gate runs every check again; Odin's rule for every graph; only the missing checks run |
+| A commit's checks run once (2026-12-11, the founder; checks-run-once Q1 to Q4; backlog B-380) | a node's `recheck: changed` keeps the loop's passed checks for the same commit, `main` and inputs, for 24 hours; otherwise it runs them all; the pointer move always runs the acceptance tests; `always` is the default; a new graph, `software-checks-once`, says `changed`, so it can be run beside `software`, which keeps `always`; the `node_finished` line's note says the checks were not run again; no engine switch | every gate runs every check again; Odin's rule for every graph; only the missing checks run; `changed` in the existing graphs; a new ledger event; an engine switch |
