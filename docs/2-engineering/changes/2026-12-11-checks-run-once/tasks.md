@@ -21,7 +21,7 @@ Sizes: S is under 100 changed lines, M is 100 to 400. No task needs a paid run b
 
 ```text
 CO-T00 (fold)
-CO-T05 (gungnir) ──┬── CO-T02 ── CO-T03 ── CO-T06 (voluspa) ── CO-T04 (the next paid build)
+CO-T05 (gungnir) ──┬── CO-T02 ── CO-T03 ── CO-T06 (voluspa, a new graph) ── CO-T04 (the next paid build)
 CO-T01 ────────────┘
 ```
 
@@ -33,8 +33,9 @@ once Odin can read it.
 `voluspa/graphs/software/graph.yaml`, the library graph. No prompt names them, and no Jormungandr step or loop
 manifest holds them. The legacy pack's byte mirror in Jormungandr (`jormungandr/steps/<step>/prompt.md`, pinned by
 both repos' hash tables) holds prompts only, so it is not touched either. The founder answered Q1 with a graph field:
-the `gungnir` schema task (CO-T05) comes first, and both Voluspa graphs change in one pull request (CO-T06), with
-`voluspa/pack_test.go`. The process-library session hears of each before it opens.
+the `gungnir` schema task (CO-T05) comes first. Then, instead of changing an existing graph, CO-T06 adds a new one,
+`software-checks-once`, so that both can be run and compared (the founder, 2026-12-11). The process-library session
+hears of each before it opens.
 
 ## Yggdrasil
 
@@ -43,8 +44,9 @@ the `gungnir` schema task (CO-T05) comes first, and both Voluspa graphs change i
   - Test: the repository's pre-commit passes on the changed files (documents only).
 - [ ] **CO-T04 Measure it.** Layer `yggdrasil`. Size S. Depends on: CO-T06 merged, and the next paid build, which needs
   its own approval and cap.
-  - Accept: the run's retro gives land's and the move's minutes a task, how many lands skipped their checks and why
-    the others did not, and any task sent back by land or the move. The numbers go to this change and to B-380.
+  - Accept: the build runs `--graph voluspa/software-checks-once`. Its retro gives land's and the move's minutes a
+    task, how many lands skipped their checks and why the others did not, and any task sent back by land or the
+    move. The numbers go to this change and to B-380, beside the last run's on `voluspa/software`.
 
 ## Gungnir
 
@@ -109,10 +111,15 @@ the `gungnir` schema task (CO-T05) comes first, and both Voluspa graphs change i
 
 ## Voluspa
 
-- [ ] **CO-T06 Both `software` graphs say `recheck: changed`.** Layer `voluspa`. Size S. Depends on: CO-T03 merged.
-  - Accept: `land` and `move` in `voluspa/software/graph.yaml` and in `voluspa/graphs/software/graph.yaml` say
-    `recheck: changed`; Gungnir's pin moves if the graphs' validation needs it.
-  - Test, first: `voluspa/pack_test.go` (or the graphs' own test) sees `recheck: changed` on both nodes of both
-    graphs.
-  - Coordination: the process-library session hears of it before it opens; its change graph (yggdrasil#242) reuses
-    `land` and `move`.
+- [ ] **CO-T06 A new graph, `software-checks-once`.** Layer `voluspa`. Size S. Depends on: CO-T03 merged.
+  - Accept:
+    - `voluspa/graphs/software-checks-once/graph.yaml` is a copy of `voluspa/graphs/software/graph.yaml`, with `name:
+      software-checks-once`, `version: 0.1.0`, and `recheck: changed` on `land` and `move`.
+    - Its header comment says it was copied from `voluspa/software` at the Voluspa commit it was copied from, and why
+      (B-380). Gungnir has no field for that yet.
+    - `ygg run --graph voluspa/software-checks-once` finds it. Gungnir's pin moves if the graph's validation needs it.
+    - `voluspa/software/graph.yaml` and `voluspa/graphs/software/graph.yaml` do not change.
+  - Test, first: the new graph validates and loads. It differs from `voluspa/software` only in its name, its header
+    and `recheck` on `land` and `move`, so a later change to `voluspa/software` that is not copied shows up. The
+    existing graphs have no `recheck`.
+  - Coordination: the process-library session hears of it before it opens.

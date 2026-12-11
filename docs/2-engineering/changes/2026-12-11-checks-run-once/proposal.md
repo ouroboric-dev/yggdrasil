@@ -32,9 +32,13 @@ The founder approved the proposal with these answers to its questions:
   - `changed`: the rule of this proposal. Land skips its checks on the commit the loop checked, and the move skips the
     leaf's checks on the commit land landed.
 
-  Both `software` graphs of Voluspa set `recheck: changed` on `land` and `move`. Another graph keeps today's behaviour
-  until it says otherwise. The field is a Gungnir schema change, made first, with the process-library session told
-  before it opens.
+  The existing graphs do not change. A **new graph**, `voluspa/graphs/software-checks-once` (`name:
+  software-checks-once`, `version: 0.1.0`), is a copy of the library graph `voluspa/software` whose `land` and `move`
+  say `recheck: changed`. Its header comment records where it came from: `voluspa/software` at the Voluspa commit it
+  was copied from, and why (B-380). `voluspa/software` and the legacy pack keep running every check, so the founder can
+  run both graphs on the same brief and compare them, then keep the better one. The tree design (§10) says the same: a
+  change adds a new graph, so the old one keeps working. The field is a Gungnir schema change, made first, with the
+  process-library session told before it opens.
 - **Q2: 24 hours.** A record older than that does not count.
 - **Q3: a note.** The `node_finished` line's note says the checks were not run again, and on what they stood.
 - **Q4: the field is the switch.** A graph that wants every check run again sets `recheck: always`, or leaves the field
@@ -136,10 +140,10 @@ The pointer-contract gate is a node of its own, before the move. It does not cha
 - Land when `main` moved: it runs every check, as today.
 - The acceptance check at every move, the pointer-contract gate, the shrink guard and the `.git` guard.
 - The approval points: `merge`, `pointer` and `pointer-contract` stop or pass by mode, as today.
-- The graphs and the prompts. Land and move are Odin's own nodes (`kind: merge`, `kind: pointer`). They sit inline in
-  both `software` graphs of Voluspa (`voluspa/software/graph.yaml` and `voluspa/graphs/software/graph.yaml`). No step,
-  loop or prompt of Jormungandr names them. The prompts do not change. The graphs gain one field on those two nodes,
-  `recheck` (Q1).
+- The existing graphs and the prompts. Land and move are Odin's own nodes (`kind: merge`, `kind: pointer`). They sit
+  inline in both `software` graphs of Voluspa (`voluspa/software/graph.yaml` and `voluspa/graphs/software/graph.yaml`),
+  which stay as they are. No step, loop or prompt of Jormungandr names them. The new graph `software-checks-once`
+  differs from `voluspa/software` only in `recheck` on those two nodes (Q1).
 
 ## Open questions (answered: see Decisions)
 
@@ -182,7 +186,7 @@ Seven pull requests:
 - the spec fold, in `yggdrasil` (S);
 - the `recheck` field, in `gungnir` (S);
 - `odin` twice: the record (M), then land and the move, reading `recheck` (M);
-- both `software` graphs, in `voluspa` (S);
+- the new graph `software-checks-once`, in `voluspa` (S);
 - the measure, in `yggdrasil` (S).
 
 No change in `gleipnir`, `jormungandr` or a realm. Jormungandr's byte mirror holds prompts only.
@@ -196,5 +200,5 @@ The process-library session shares Odin's engine and run state.
 - CO-T01 changes the `Check` step of `odin/internal/engine/loop.go`. CO-T02 and CO-T03 change
   `odin/internal/engine/land.go`, `odin/internal/merge/merge.go` and `odin/internal/pointer/pointer.go`. Whoever opens
   second stacks on the first's branch and says so first.
-- CO-T05 changes Gungnir's graph schema, and CO-T06 both Voluspa `software` graphs. That session hears of each before
-  its pull request opens: its change graph (yggdrasil#242) reuses `land` and `move`.
+- CO-T05 changes Gungnir's graph schema, and CO-T06 adds a Voluspa graph. That session hears of each before its pull
+  request opens. Its change graph (yggdrasil#242) reuses `land` and `move` and will say `recheck: changed`.
