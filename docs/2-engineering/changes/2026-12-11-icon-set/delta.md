@@ -63,6 +63,20 @@ the remaining applications.
   4. `components.icons` names a style the set has.
 - **§9 Decisions (added):** the founder's decision of 2026-12-11 (the proposal's bottom line).
 
+## Amendment, 2026-12-11: the brand readiness command (added)
+
+- **Brand tools spec §3.1 (added):** `.ouroboric/checks/brand.py readiness [--json]`: the readiness items RB-21 to
+  RB-26, each `met`, `missing` or `n/a`, with the checks behind it and what a person still judges (proposal,
+  amendment). An item not yet started is `missing`. Exit 0 when every company item is met, 1 otherwise. Not run by
+  `run.sh`.
+- **Brand tools spec §5.11 (added):** the table of the proposal's amendment, as the rule each item follows; `--json`
+  gives `[{"id", "status", "checks", "open", "human"}]`.
+- **Design §8 (modified):** "auto" for a brand item means `brand.py readiness` answers it.
+- **Kickstart guide, step 9 (modified):** **Run** `brand.py readiness` and copy its lines into the assessment's brand
+  rows; a company assessed before the design system process reruns it and adds the rows it lacks.
+- **The company's checks (modified):** `run.sh`'s brand step is named "brand: contrast, fonts, foundations, components,
+  icons, generated files".
+
 ## Kickstart guide (modified)
 
 A section **6f Icons** is added, in the guide's form (Ask, Write, Run, Approve):
