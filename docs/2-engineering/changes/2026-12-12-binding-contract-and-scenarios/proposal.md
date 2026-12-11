@@ -28,13 +28,14 @@ compared:
    then on it runs for every task, so the product cannot quietly break again.
 
 The founder chose the direction, the single contract, the timing and the tool (backlog B-336, 2026-12-10 and
-2026-12-11). This proposal is the design. It asks eight questions, each with a recommended answer (below).
+2026-12-11). This proposal is the design. It asks nine questions, each with a recommended answer (below).
 
 **It is in two stages.** Stage 1 is the binding contract. Stage 2 is the scenarios. Each stage is proved for free
 before the next starts. One paid run at the end measures the whole, with its own yes and cap.
 
-**It goes to the process-library session first.** The new steps, the new loop, the new graph and every change to
-Gungnir's schemas are that session's area. No build task starts before that session has read this proposal.
+**The process-library session has reviewed it.** The new steps, the new loop, the new graph and every change to
+Gungnir's schemas are that session's area. Its review is folded in below. It asks that this change's builders build
+those tasks, and that it reviews them before they merge (Q9).
 
 ## Why
 
@@ -72,7 +73,7 @@ design ─► spec ─► conformance ─► [spec gate] ─► contract ─► 
 
 **The contract step** (new, `jormungandr/steps/contract`). It runs after the spec gate, so it builds on an approved
 spec. It reads the spec, the design and the realms' rules, and returns one OpenAPI 3.1 document, as a new typed
-output `ygg.contract/v1`. A program checks it before anyone reads it:
+output `ygg.contract/v1`. The output contract's own rules check it, with no new node kind:
 
 - it parses as OpenAPI 3.1;
 - every path starts with `/api/` (spec §9.3), and the template's `GET /api/healthz` is there;
@@ -80,12 +81,20 @@ output `ygg.contract/v1`. A program checks it before anyone reads it:
 - every error answer carries a reason code, so a scenario can check the reason, not only the status (a lesson of the
   spike).
 
-A refusal goes back to the step, as readiness does for the plan. Odin publishes the contract to the project's
-`docs/contract/openapi.yaml`.
+These rules are `ygg.contract/v1`'s validation. The step drafts its answer and runs `check`, then `submit`, as the
+plan step does today (`jormungandr/steps/plan/prompt.md`), so a refusal reaches the step as a rule of its output
+contract, while it drafts. Odin publishes the contract to the project's `docs/contract/openapi.yaml`.
 
 **The plan step names operations, not fragments.** A new step, `jormungandr/steps/plan-bound`, is a copy of `plan`
 with three changes: it reads the contract; each API task lists the `operations` it builds by `operationId`; and no
-task carries contract text. The existing `plan` step does not change, because `software` uses it.
+task carries contract text. The existing `plan` step does not change: editing it would change the fingerprint of
+`software` (process library spec §3.8). A test fails when `plan-bound`'s prompt differs from `plan`'s outside its
+named sections, as `software-checks-once` gets one against `software` (CO-T06), so a later change to `plan` is not
+lost.
+
+**The task fields are optional fields of `ygg.plan/v1`.** `operations`, and in stage 2 `scenarios`, are added to the
+existing contract, not to a `v2`. A plan of `plan`, and of the change graph's `change-plan` (yggdrasil#242), stays
+valid, because the readiness rules below apply only when the run has a binding contract.
 
 **The plan check** (readiness, `gungnir/schema/ready.go`) refuses, when the run has a binding contract:
 
@@ -123,7 +132,8 @@ There are two levels:
 - `@api` scenarios use only HTTP. They go straight to the API (Q8), so an API task can unblock one.
 - `@browser` scenarios drive the web app through its port, as a person would. At least one web task must name each.
 
-A program checks every line against the factory's list of generic steps (below). The step's prompt carries the
+The output contract's validation checks every line against the factory's list of generic steps (below), through
+the same `check` and `submit` as the contract. The step's prompt carries the
 spike's lessons as rules: say exactly when a rule bites ("the sixth try", not "after five tries"), and check the
 reason of an error, not only its status.
 
@@ -135,7 +145,12 @@ written with the API steps, in Gherkin, by the scenarios step (Q3). A step that 
 for the page first, so a scenario writer cannot get that wrong (a lesson of the spike).
 
 **The scenarios gate** (new soft approval point `scenarios`). The founder reads the scenarios in English and approves
-them before the plan (Q2). This is where "after 5 wrong PINs" gets one meaning.
+them before the plan (Q2). This is where "after 5 wrong PINs" gets one meaning. The gate's page shows the contract
+beside the scenarios: a binding contract must pass an approval point, and this one is the first after it is written.
+
+**The new approval point tightens and loosens nothing.** It adds one stop; it removes none, and no existing stop
+changes mode. `gungnir/gate.go`, where approval points are listed, will be on Gungnir's guarded list (the tree plan),
+so the pull request that adds the point says that it touches a guarded path and adds a stop.
 
 **The scenarios live in the project, never in a leaf** (Q4). Odin publishes them to `docs/scenarios/`. No implementer
 can edit them, because no leaf holds them. Each implementer gets a read-only copy of the scenarios its task names, as
@@ -179,6 +194,13 @@ the same discussion, never built) and of B-194's gate before the grade: the scen
   (`scenarios`) and one input folder; it removes none.
 - The grade and its hidden suite. The scenarios are written by the factory from the spec; they never see a hidden
   test.
+
+## What this does not do
+
+- **It does not split the plan step's prompt into parts.** `plan-bound` is the second copy of `plan`, and the change
+  graph (yggdrasil#242) adds a third, `change-plan`. Prompt parts that the plan's variants share would end the copies;
+  they are worth a design of their own, later. Until then the drift tests keep the copies honest.
+- **It does not version the plan's contract.** The new task fields are optional fields of `ygg.plan/v1`.
 
 ## A worked example: an email already in use
 
@@ -266,6 +288,11 @@ Each has a recommended answer and what it costs.
   in step-by-step and key-points, and passes on its own in unattended runs. The scenarios are the product's
   behaviour in English, so this is the one engineering document the founder can judge. The cost: one more stop a run.
   The other way: no stop, and the scenarios show on the plan gate's page.
+  **Settled with the library session's review: the page shows the contract too.** A binding contract must pass an
+  approval point, so the scenarios gate's page shows the contract beside the scenarios (the library session's pick,
+  and the coordinator's). The other way: a soft gate of its own, `contract`, right after the contract step. It lets a
+  person reject the contract before the scenarios are written from it, at the cost of a second stop that most founders
+  cannot judge.
 - **Q3. Who writes the setup of a scenario?** Recommended: the scenarios step, in Gherkin, with the generic
   "I call *operation*" step. The factory then owns no code per product, and the plan check knows which operations a
   scenario needs. The cost: setup lines read less like English than the spike's ("I call "createGallery" with…"
@@ -295,6 +322,13 @@ Each has a recommended answer and what it costs.
   port, so a seam like `/api` is still caught. The other way: everything through the web port, which is closer to a
   user, but makes a seam break look like a setup failure in every scenario.
 
+- **Q9. Who builds the tasks in the process library's area?** These are the steps, the loop, the schemas and the
+  graph: CS-T01 to CS-T03 and CS-T10 to CS-T12 and CS-T18. Recommended, as the library session asks: this change's
+  builders (the run session's) build them, and the library session reviews each pull request before it merges, the
+  steps, loop and schema ones above all. B-336 then does not wait on that session's capacity, and the session keeps
+  the last word on its parts. The cost: builders new to those parts, so reviews may take longer. The other way: the
+  library session builds them, which puts B-336 behind its own plan.
+
 ## Where today's code makes this hard
 
 - **The loop's sandbox holds one leaf, and it is the implementer's own** (`odin/internal/run/sandbox.go`, `Runner`;
@@ -320,8 +354,9 @@ Each has a recommended answer and what it costs.
 - **The ladder stops at its first failing rung, and the acceptance and land checks are untyped**
   (`jormungandr/loop.go`; `runChecks` and `commandOn` in `odin/internal/engine/engine.go`). The scenario rung must
   run typed, as a loop rung does, to give one finding per scenario. At the move a failure stays one refusal, as today.
-- **A step cannot change for one graph.** `plan` is shared, so the new graph needs `plan-bound`, a copy. Its prompt
-  must be kept apart from `plan`'s by hand, as `software-checks-once` is from `software`.
+- **A step cannot change for one graph.** `plan` and `implement` are shared, and editing either would change the
+  fingerprint of `software`. So the new graph needs copies, `plan-bound` and `implement-scenarios`, each with a drift
+  test that fails when it differs from its source outside its named sections.
 
 ## How it is proved
 
@@ -359,15 +394,21 @@ minutes before any paid run.
 
 ## Coordination with the process library
 
-The process-library session (ouroboric-66) owns the levels this change adds to. **This proposal goes to that session
-before any build task starts.** Its area:
+The process-library session (ouroboric-66) owns the levels this change adds to, and has reviewed this proposal. Its
+area:
 
 - the steps `contract`, `plan-bound` and `scenarios` in `jormungandr/steps/`, and the loop `implement-scenarios` in
-  `jormungandr/loops/` (a copy of `implement` with the scenario rung and the `scenarios` input);
-- Gungnir's schemas: `ygg.contract/v1`, `ygg.scenarios/v1`, the task fields `operations` and `scenarios`, the
-  readiness rules, the loop's scenario rung, the built-in sources `contract` and `scenarios`, and the approval point
-  `scenarios` (`gungnir/gate.go`, which the tree design proposes to guard);
+  `jormungandr/loops/` (a copy of `implement` with the scenario rung and the `scenarios` input), each with its drift
+  test;
+- Gungnir's schemas: `ygg.contract/v1` and `ygg.scenarios/v1` with their validation, the optional task fields
+  `operations` and `scenarios` of `ygg.plan/v1`, the readiness rules, the loop's scenario rung, the built-in sources
+  `contract` and `scenarios`, and the approval point `scenarios` (`gungnir/gate.go`, a path the tree plan guards);
 - the graph `voluspa/graphs/software-scenarios`.
+
+**Who builds them (Q9, recommended):** this change's builders, the run session's, build every task, those in the
+library's area included. The library session reviews each of those pull requests before it merges: the steps, the
+loop and the schemas above all. A builder asks that session for its review when the pull request opens, and does not
+arm auto-merge on it before that review.
 
 Odin's engine is shared with that session: `odin/internal/engine/loop.go`, `odin/internal/run/state.go` and
 `odin/internal/run/sandbox.go`. That session hears of each change to them before its pull request opens, and the
