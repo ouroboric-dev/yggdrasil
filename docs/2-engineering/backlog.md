@@ -3916,8 +3916,13 @@ Items that change the design prompts touch the legacy pack's mirror: tell the li
   pencil, upload, download, eye, eye-off, search, menu, close, plus, chevron-left, chevron-right, chevron-down, user,
   settings, image, link, share, calendar, star, alert, info) and draws it from the company's
   `design/icons/<name>.svg` (the identity's `icons/` folder) in `currentColor`; `tokens.json`'s `icons` names the set,
-  its path, version, style, folder and licence. The template's `icon.tsx` reads that folder.
-- **Status:** reasoned (the research, §5.3); the icon contract is fixed by the icon set change, 2026-12-11.
+  its path, version, style, folder and licence. The template's `icon.tsx` reads that folder. The change product-icons
+  (`changes/2026-12-11-product-icons/`) built it: a prototype names an icon with an empty `<svg data-icon>`, Odin draws
+  the company's file there, the template's `<Icon name>` draws it in the product, and the checks compare the two by
+  name and refuse icon libraries.
+- **Status:** icons done (the change product-icons, 2026-12-11, proven by the content smoke on the real engine); the
+  rest is reasoned (the research, §5.3): tabs, the theme switch, the photo frame, the password reveal, the status
+  badge, the inline edit and the upload row.
 
 ### B-389: build the design review (UI-Q10) with a wider rubric, and a review of all screens together
 
@@ -4060,6 +4065,23 @@ its brand check and template files were brought up to date by hand before the ch
   Test first: a fixture with a signature entry keeps its name and address after `brand.sh board`.
 - **Status:** proved (twice, in the company's history).
 
+Source of item B-399: the proof of the change product-icons (PI-T05), the content smoke of 2026-12-11.
+
+### B-399: the content smoke draws no icon, and a design input whose reference page misses its set fails late
+
+- **Where:** `odin` `testdata/smoke-content/script.yaml` and the kit's default design input
+  (`midgard-react/testdata/design-input`); `odin` `internal/design` (`design.Load`).
+- **Problem:** the proof of the change product-icons needed a local change to the kit (a check icon on the home
+  screen's health line) and a company's real identity as the design input, so the kit as merged proves no icon. The
+  first try, with the web realm's fixture plus a set of 27 icons, was accepted by `design.Load` and failed only at
+  the whole-product acceptance check of the first task (about 60 fidelity lines), because the fixture's reference
+  page still showed the drawn star of a company with no set.
+- **Fix:** the kit's home screen names one icon, and the kit's default design input holds a set and a reference page
+  that shows it by name. `design.Load` refuses a design input whose `tokens.json` names a set while its reference page
+  shows no icon by name (and the reverse), naming Asgard's step 6f. Test first: each mismatch is refused with that
+  reason.
+- **Status:** proved (the content smoke of 2026-12-11).
+
 ## Done
 
 ### B-369: a reviewer's sandbox fails to start when the three reviewers start together
@@ -4076,7 +4098,8 @@ its brand check and template files were brought up to date by hand before the ch
   with an OCI runtime error is cleaned up and tried once more
   ([gleipnir#58](https://github.com/ouroboric-dev/gleipnir/pull/58), pinned in
   [odin#155](https://github.com/ouroboric-dev/odin/pull/155)).
-- **Status:** done; not yet seen on the real engine (the next content smoke or run shows it).
+- **Status:** done; seen on the real engine: the content smoke of 2026-12-11 (the proof of product-icons) started
+  12 reviewers' sandboxes in its two runs with no failure.
 - **Fixed:** 2026-12-11.
 
 ### B-207: a reviewer at its turn cap is logged as an invalid answer
