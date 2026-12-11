@@ -39,7 +39,7 @@ hears of each before it opens.
 
 ## Yggdrasil
 
-- [ ] **CO-T00 Fold the delta.** Layer `yggdrasil`. Size S. Depends on: the founder's approval.
+- [x] **CO-T00 Fold the delta.** Layer `yggdrasil`. Size S. Depends on: the founder's approval.
   - Accept: the v0 spec holds the delta (§4.5, §13 and the decision log), with the answers to Q1 to Q4.
   - Test: the repository's pre-commit passes on the changed files (documents only).
 - [ ] **CO-T04 Measure it.** Layer `yggdrasil`. Size S. Depends on: CO-T06 merged, and the next paid build, which needs
