@@ -4086,7 +4086,7 @@ its brand check and template files were brought up to date by hand before the ch
   Test first: a fixture with a signature entry keeps its name and address after `brand.sh board`.
 - **Status:** proved (twice, in the company's history).
 
-Source of item B-399: the proof of the change product-icons (PI-T05), the content smoke of 2026-12-11.
+## Done
 
 ### B-399: the content smoke draws no icon, and a design input whose reference page misses its set fails late
 
@@ -4101,9 +4101,16 @@ Source of item B-399: the proof of the change product-icons (PI-T05), the conten
   that shows it by name. `design.Load` refuses a design input whose `tokens.json` names a set while its reference page
   shows no icon by name (and the reverse), naming Asgard's step 6f. Test first: each mismatch is refused with that
   reason.
-- **Status:** proved (the content smoke of 2026-12-11).
-
-## Done
+- **Done:** the kit's home screen names a check icon, and the web realm's first fixture holds a set (Material Symbols,
+  outline) with a reference page that shows it by name; the second fixture has no set
+  ([midgard-react#59](https://github.com/ouroboric-dev/midgard-react/pull/59)). `design.Load` refuses a set that the
+  reference page does not show by name, and the reverse, naming Asgard's step 6f
+  ([odin#157](https://github.com/ouroboric-dev/odin/pull/157); the v0 spec,
+  [yggdrasil#244](https://github.com/ouroboric-dev/yggdrasil/pull/244)).
+- **Status:** done; proved by the content smoke of 2026-12-11 with the kit and the fixture as merged: both graphs
+  ended done, the prototype drew the set's check icon, the built page drew it by name, the screens check had 0
+  findings and the fidelity check 1002 comparisons with no difference.
+- **Fixed:** 2026-12-11.
 
 ### B-369: a reviewer's sandbox fails to start when the three reviewers start together
 
