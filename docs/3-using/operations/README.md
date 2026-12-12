@@ -96,10 +96,10 @@ run on the real realms.
   clones side by side:
 
 ```zsh
-cd yggdrasil/odin
-../../ouroboric/scripts/ygg-engine.sh run --folder ~/ygg-it/content -- \
+cd yggdrasil/engine/odin
+../../../ouroboric/scripts/ygg-engine.sh run --folder ~/ygg-it/content -- \
   go run ./cmd/ygg approve <run-id> <gate> --project <project> --note "..."
-../../ouroboric/scripts/ygg-engine.sh run --folder ~/ygg-it/content -- \
+../../../ouroboric/scripts/ygg-engine.sh run --folder ~/ygg-it/content -- \
   go run ./cmd/ygg resume <run-id> --project <project>
 ```
 

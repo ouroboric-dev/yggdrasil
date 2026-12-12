@@ -1666,8 +1666,8 @@ The journal is the source material for later promotion. In the story, its entrie
 **Bragi**, the god of poetry, is the future content component that turns them into posts.
 
 - **Where:** `docs/6-journal/` in the `ouroboric` company umbrella for the factory's own journey, with an index
-  in `docs/6-journal/README.md`. Lessons from private product runs MUST be recorded in the private L0
-  instance first. A lesson MUST be distilled and anonymised before it moves to the public journal.
+  in `docs/6-journal/README.md`. Lessons from private product runs MUST be recorded first in the journal of the private
+  company umbrella that owns the product, never in ouroboric (the public L0; tree design §7.1). A lesson MUST be distilled and anonymised before it moves to the public journal.
 - **One entry per challenge:** `docs/6-journal/YYYY-MM-DD-<slug>.md`, from a template:
 
   ```markdown

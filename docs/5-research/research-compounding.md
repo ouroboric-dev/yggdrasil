@@ -273,8 +273,8 @@ All of §5 is **[ANALYSIS]**.
 - **Persistent injection.** A lesson an agent writes and every later run loads is the "persistent
   injection" path in [research-harness](research-harness.md). Lessons are data, never instructions,
   as CE says of its packs. A promotion into a skill or graph is a `guardrail-change`.
-- **Private lessons.** Spec §10.5 applies: lessons from private product runs stay in the private L0
-  instance and are distilled and anonymised before any public use.
+- **Private lessons.** Spec §10.5 applies: lessons from private product runs stay in the private company umbrella
+  that owns the product and are distilled and anonymised before any public use.
 - **Goodhart's law.** A factory that optimises its own metrics can learn to game them. The hidden
   suite and "without lowering the hidden acceptance score" in criterion 7 are the guard.
 - **Rot.** Every capture adds a document, and duplicates drift apart. CE's refresh rules (§2.3) are

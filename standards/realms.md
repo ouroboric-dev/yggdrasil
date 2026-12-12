@@ -64,7 +64,7 @@ Scope: all. Checked: auto.
 
 Scope: all. Checked: auto.
 
-## RR-10 (MUST) The realm is a submodule of the `yggdrasil` umbrella, in `go.work` if it is Go, and in `check-repos.sh`'s lists
+## RR-10 (MUST) The realm is a submodule of the `yggdrasil` umbrella under `realms/`, in `go.work` if it is Go, and in `check-repos.sh`'s lists
 
 Scope: all. Checked: auto.
 
@@ -137,5 +137,5 @@ Scope: runtime. Checked: auto.
 Scope: build. Checked: auto.
 
 **Auto rules that need GitHub** (RR-01, and the "passes on `main`" parts of RR-03 and RR-04) read repo settings
-through the GitHub API. A factory sandbox has no GitHub token. In step 1 the founder runs them by hand. Step 3
+through the GitHub API. A factory sandbox has no GitHub token. Until `check-standards` exists, the founder runs them by hand. Ginnungagap step 3
 decides how the runner gets them (Ginnungagap design §8.3).

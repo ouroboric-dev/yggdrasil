@@ -49,7 +49,7 @@ This repo obeys these standards, merged from the top down. A lower one may add o
 
 - Product direction: `docs/1-product/` (charter, design docs, roadmap).
 - Engineering: `docs/2-engineering/` (specs, plans, change proposals, living spec).
-- Standards: <https://github.com/ouroboric-dev/ouroboric/tree/main/docs/4-ways-of-working>
+- Standards: `standards/` here, and [ouroboric's `standards/`](https://github.com/ouroboric-dev/ouroboric/blob/main/standards/README.md) (see Standards above).
 - Folders: `engine/` (`gungnir`, `odin`, `gleipnir`, `jormungandr`), `libraries/` (`voluspa`, `havamal`) and
   `realms/` (`helheim-go`, `midgard-react`, `niflheim-local`). Each leaf is a submodule; its name is unchanged.
 - Graphs: `libraries/voluspa/`, one folder per graph (`software/`), with its `graph.yaml` and stage prompts. Build
