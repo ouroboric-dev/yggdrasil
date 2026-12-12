@@ -4086,6 +4086,36 @@ its brand check and template files were brought up to date by hand before the ch
   Test first: a fixture with a signature entry keeps its name and address after `brand.sh board`.
 - **Status:** proved (twice, in the company's history).
 
+### B-400: the graph editor cannot approve or reject a gate
+
+- **Where:** `odin` `internal/graphserve` (the server: GET routes only, and the page's policy), `page/page.js` and
+  `page/watch.js` (the waiting band); `internal/cli` (`ygg approve`, `ygg reject`); `odin` `PRODUCT.md` ("The page
+  only reads", under Current constraints).
+- **Problem:** a run that waits at a gate shows an orange band with the commands that answer it, with the run's id
+  and the gate filled in (`ygg approve <run-id> <gate>` and `ygg reject <run-id> <gate> --reason "..."`). The
+  operator copies a command into a terminal. The page shows both commands at every stop, though a hard stop that a
+  node raised takes no rejection, and a loop whose reviewer could not be read takes no approval: the command then
+  refuses and changes nothing. The band also does not say that a `ui` gate wants `ygg review` first.
+- **Proposal (the founder, 2026-12-12):** real buttons on the band, Approve and Reject; Reject asks for the reason.
+- **Fix, to settle in a design:** this is a feature, not a fault, and it crosses a product constraint.
+  1. **The constraint.** `PRODUCT.md` says the page only reads. Approving writes the run. Decide first, in
+     `PRODUCT.md`, that the page may answer a gate; the editing of packs already plans to lift the same constraint.
+  2. **The process.** `ygg approve` approves and then advances the run until its next stop, which can take hours of
+     sessions. The server must not run that itself, or Ctrl-C on `ygg graph` would stop the run. The likely way is a
+     child process, `ygg approve` or `ygg reject` as the terminal runs them, that outlives the server; the page goes
+     on watching the run as it does now.
+  3. **The route.** A POST route that checks the key in the address and the request's origin, and a policy that lets
+     the page send it. A page that can only read is no risk to a person who learns the key; a page that answers a
+     gate drives the factory.
+  4. **What applies.** The server asks the engine (`engine.Approvable`, `engine.Rejectable`) which answers the stop
+     takes, so the page shows only buttons that work, and sends a `ui` gate to `ygg review` first.
+  5. **The interaction.** Reject opens a one-line reason field inside the band, with Send back and Cancel, not a
+     modal: the gate's file stays in view, and `--reason` is one line (`singleLine`). What the band shows between the
+     click and the run's next state needs a decision.
+  6. **The commands stay**, smaller, for what the buttons do not do: a decisions file, `--note`, `--overrule`.
+- **Status:** reasoned (the polish of the run view on `odin` branch `learn/impeccable-graph`, which added the band
+  and its commands; the founder's request, 2026-12-12).
+
 ## Done
 
 ### B-399: the content smoke draws no icon, and a design input whose reference page misses its set fails late
