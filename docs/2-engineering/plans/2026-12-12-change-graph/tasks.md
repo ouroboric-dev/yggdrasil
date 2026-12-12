@@ -88,9 +88,9 @@ Guarded path: `schema/**`.
 
 ```go
 const SourceProject = "project" // a copy of the project's committed files, for a scratch agent
-type Layout string
-const (LayoutDocs Layout = "docs"; LayoutChange Layout = "change")
-// Node: Layout Layout `yaml:"layout,omitempty"` — publish only; empty is LayoutDocs
+type PublishLayout string // built as PublishLayout: schema/ui.go already has a Layout
+const (LayoutDocs PublishLayout = "docs"; LayoutChange PublishLayout = "change")
+// Node: Layout PublishLayout `yaml:"layout,omitempty"` — publish only; empty is LayoutDocs
 ```
 
 `BuiltinSources()` appends `project` at the end.
@@ -99,8 +99,10 @@ const (LayoutDocs Layout = "docs"; LayoutChange Layout = "change")
   loop, a reviewer and a non-scratch agent with it are each refused, naming the node and `project`; a node with id
   `project` is refused as a built-in source's name.
 - [ ] **Test first, `TestThePublishLayout`:** `layout: change` on a publish of a `ygg.proposal/v1`, `ygg.delta/v1` or
-  `ygg.plan/v1` node passes when exactly one earlier node outputs `ygg.proposal/v1`; refused: `layout: change` with no
-  such node, with two, with the proposal node after the publish, on a publish of `ygg.design/v1`, `layout: elsewhere`,
+  `ygg.plan/v1` node passes when the graph holds exactly one node, anywhere (bodies included), whose output is
+  `ygg.proposal/v1`, and it comes before the publish (as built: Odin finds "the one" node); refused: `layout: change`
+  with no such node, with two (a second one after the publish or in a body included), with the proposal node after
+  the publish, on a publish of `ygg.design/v1`, `layout: elsewhere`,
   and `layout` on a node that is not a publish. `layout: docs` and no layout publish as today.
 - [ ] **Test:** `software`'s resolved graph and process fingerprint are unchanged (the existing fingerprint test).
 - [ ] Commit: `schema: the source project and the publish layout change (CG-T02)`.
