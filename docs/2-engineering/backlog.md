@@ -4263,6 +4263,15 @@ its brand check and template files were brought up to date by hand before the ch
 - **Fix:** decide "written" by the keys the node wrote, as `checkParams` does for loop parts, or refuse a written 0
   for `max_tokens`, with a test of an inline 0 plus a param.
 
+### B-458: the plan check's "use one of" can list nothing
+
+- **Where:** `gungnir` `schema/ready.go:194`, the problem for a task's `operations` entry the binding contract lacks,
+  which lists `listIDs(buildable)` (`:214`), the contract's operations without the health route.
+- **Problem:** when the contract's only other operation is the one dropped, the message ends "use one of " with
+  nothing after it. Seen in CS-T17's test, where a ruling's contract drops `getVersion`, the one operation a task
+  builds. **Reasoned** (the review of odin#183, 2026-12-12); the planner still gets the task and the operation.
+- **Fix:** when the list is empty, say that the contract has no operation a task builds, and test it.
+
 ## Done
 
 ### B-399: the content smoke draws no icon, and a design input whose reference page misses its set fails late
