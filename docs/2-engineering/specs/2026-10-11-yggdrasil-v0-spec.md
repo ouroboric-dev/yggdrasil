@@ -558,7 +558,11 @@ The stages:
   as the contract `ygg.contract/v1`. The contract's own validation, which the step runs with `check` and `submit`
   as it drafts, MUST refuse a document that does not parse, that has a path outside `/api/`, that lacks the API
   template's `GET /api/healthz`, that has an operation without an `operationId` or two with the same one, or that
-  has an error answer without a reason code. Odin publishes it to the project's `docs/contract/openapi.yaml`.
+  has an error answer without a reason code. So that the realms' own checks can read every contract it passes
+  (since 2026-12-12), it MUST also refuse: an `operationId` that is not a letter then letters and digits, or two
+  that differ only in the case of their first letter; an operation without `responses`; a status range not written
+  in upper case (`4XX`); a path item given as a `$ref`; a YAML merge key (`<<`) anywhere; a `$ref` that is not
+  local; and a document over 1 MiB. Odin publishes it to the project's `docs/contract/openapi.yaml`.
 - **scenarios** (agent, after `ui-design`): writes the product's scenarios as the contract `ygg.scenarios/v1`:
   Gherkin feature files in which each scenario has one id tag (`@S01`) and one level tag, `@api` (HTTP only) or
   `@browser` (through the web app). The contract's own validation, run the same way, MUST refuse a scenario that
