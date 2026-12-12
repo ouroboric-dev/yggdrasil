@@ -383,7 +383,8 @@ Stage 2 starts when CS-T07 passes, so the scenarios are built on a contract that
   - Accept: `graphs/software-scenarios/graph.yaml` is a copy of `graphs/software` (the founder's answer to Q1) with
     the nodes of the proposal: `contract` after `spec-docs`, its publish node, the scenarios step and its gate
     `scenarios` after `ui-design` (the step's node id is not `scenarios`, the loop's built-in source, CS-T11),
-    `plan-bound` in place of `plan` with `feature-scenarios` bound to the scenarios step (CS-T12b), the loop `implement-scenarios`, `acceptance: [accept, scenarios]` on
+    `plan-bound` in place of `plan` with `feature-scenarios` bound to the scenarios step (CS-T12b), the loop
+    `implement-scenarios`, `acceptance: [accept, scenarios]` on
     `move`, and the parameter `scenarios-timeout` (default 15m), which sets `tasks.implement.scenarios-timeout`
     (CS-T11c). Its header says what it was copied
     from, at which commit, and why (B-336). `ygg run --graph voluspa/software-scenarios` finds it.
