@@ -193,17 +193,22 @@ Stage 2 starts when CS-T07 passes, so the scenarios are built on a contract that
   - Test, first: Gleipnir's agreement test runs Gungnir's scenarios corpus (`schema/testdata/scenarios/`) through
     both readers, with and without the patterns and a contract, and they agree.
 - [ ] **CS-T11 The loop, the realm and the stop.** Layer `gungnir`. Size M. Depends on: CS-T10. **Library.**
-  - Accept: a loop part takes `scenarios: true`; the built-in sources `contract` and `scenarios` (a loop and its
-    reviewers only, for `scenarios`); a realm's `pack.yaml` takes `scenarios: {check, steps}`, the acceptance check
-    that runs them and the file of its step patterns; the soft approval point `scenarios` with the row of the delta;
-    the implementer's `blocked` answer takes `contract: true`.
+  - Accept: a loop part takes `scenarios: true`; the built-in source `scenarios`, for a loop and its reviewers only
+    (the task's own feature files, CS-T16); a realm's `pack.yaml` takes `scenarios: {check, steps}`, the acceptance
+    check that runs them and the file of its step patterns; the soft approval point `scenarios` (the soft list, the
+    gate enums, and the delta's row in the docs); the implementer's `blocked` answer takes `contract: true`.
+  - Corrected in the build (2026-12-12, with the library session): there is no built-in source `contract`. A node id
+    may not be a source's name, and stage 1 made `contract` the contract node's id, whose output `plan-bound` reads
+    (CS-T03, CS-T04, CS-T07); the scenarios step reads it the same way. Gungnir holds no mode table: the delta's row
+    for `scenarios` goes into Odin's gate decision, in CS-T16.
   - Accept, added in review of CS-T10 (no task handed the patterns to the step's checks): the built-in source
     `scenario_steps`, the step patterns file of the web leaf's realm (`pack.yaml` `scenarios.steps`), for the
     `scenarios` step only; and one check of a scenarios answer given the step patterns and the binding contract's
     operation ids, which refuses a step line no pattern matches and an "I call" of an operation the contract lacks.
     Odin runs it (CS-T16) and Gleipnir's port follows it (CS-T09).
-  - Test, first: each field validates and is refused where it does not belong; the mode table has the new row; the
-    answer check refuses each of its two cases, with the corpus' `steps.txt`.
+  - Test, first: each field validates and is refused where it does not belong; the approval point is known and
+    soft, a graph can name it, and a factory's `auto` for it is refused as for `plan`; the answer check refuses each
+    of its two cases, with the corpus' `steps.txt`.
   - The pull request body says that it touches `gate.go`, a path the tree plan puts on Gungnir's guarded list, and
     that it adds a stop: a soft approval point, which tightens and loosens nothing.
 - [ ] **CS-T12 The step `scenarios` and the loop `implement-scenarios`.** Layer `jormungandr`. Size M. Depends on:
@@ -258,15 +263,18 @@ Stage 2 starts when CS-T07 passes, so the scenarios are built on a contract that
 - [ ] **CS-T16 The input, the move and the record.** Layer `odin`. Size M. Depends on: CS-T15. **Shared.**
   - Accept:
     - The implementer's input `scenarios` holds the feature files its task names, in `.ygg-inputs/scenarios/`, and
-      the ids that will run.
+      the ids that will run. The built-in source finds the scenarios by the node that writes `ygg.scenarios/v1`, never
+      by a node id, as the contract's binding is found, so a graph may name that node anything. A graph with two such
+      nodes, and a loop with `scenarios: true` in a graph with none, are refused when the graph loads.
     - The `scenarios` step gets the web leaf's realm's step patterns as its input `scenario_steps`, and Odin's own
       check of its answer runs CS-T11's answer check with those patterns and the contract's operation ids, so a step
       line or an operation that is wrong is refused at the step that wrote it, not at the plan.
     - Odin publishes the scenarios to `docs/scenarios/` and stops at the `scenarios` approval point, whose page shows
-      the contract beside the scenarios.
+      the contract beside the scenarios. Odin's gate decision holds the delta's row for it (CS-T11 gives the name).
     - The move's acceptance runs the scenarios check with the due ids.
     - `record.json` and the retro list the scenarios that never ran, and why.
-  - Test, first: a scripted `scenarios` answer with a step line no pattern matches, and one that calls an operation
+  - Test, first: a graph with two nodes that write `ygg.scenarios/v1`, and one whose loop has `scenarios: true` with
+    no such node, are each refused at load; a scripted `scenarios` answer with a step line no pattern matches, and one that calls an operation
     the contract lacks, are each refused at the `scenarios` step; a step that declares `scenario_steps` always gets
     the file; the input holds only the task's files and nothing
     is committed; the gate stops by mode, and its page holds the contract and the scenarios; a scenario of a given-up
@@ -280,8 +288,8 @@ Stage 2 starts when CS-T07 passes, so the scenarios are built on a contract that
 - [ ] **CS-T18 The graph `software-scenarios`.** Layer `voluspa`. Size S. Depends on: CS-T12, CS-T16, CS-T17.
   **Library.**
   - Accept: `graphs/software-scenarios/graph.yaml` is a copy of `graphs/software` (the founder's answer to Q1) with
-    the nodes of the proposal: `contract` after `spec-docs`, its publish node, `scenarios` and its gate after
-    `ui-design`, `plan-bound` in place of `plan`, the loop `implement-scenarios`, `acceptance: [accept, scenarios]` on
+    the nodes of the proposal: `contract` after `spec-docs`, its publish node, the scenarios step and its gate
+    `scenarios` after `ui-design` (the step's node id is not `scenarios`, the loop's built-in source, CS-T11), `plan-bound` in place of `plan`, the loop `implement-scenarios`, `acceptance: [accept, scenarios]` on
     `move`, and the parameter `scenarios-timeout` (default 15m). Its header says what it was copied
     from, at which commit, and why (B-336). `ygg run --graph voluspa/software-scenarios` finds it.
   - Test, first: it validates and loads; it differs from its source only in the listed nodes and its header; the
