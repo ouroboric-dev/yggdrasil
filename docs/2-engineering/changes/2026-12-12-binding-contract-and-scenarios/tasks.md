@@ -43,8 +43,9 @@ CS-T07 ────────────────────────�
 ```
 
 CS-T08 (Gleipnir's session tool, added 2026-12-12) depends on CS-T01, and CS-T04 merges after it. CS-T09, its twin
-for the scenarios (added 2026-12-12), depends on CS-T10, and CS-T15, the first Odin task to pin a Gungnir that lists
-`ygg.scenarios/v1`, merges after it. CS-T14 depends on CS-T10 too, for the corpus its runner's parser reads.
+for the scenarios (added 2026-12-12), depends on CS-T10 and CS-T11 (for the step's inputs), and CS-T15, the first
+Odin task to pin a Gungnir that lists `ygg.scenarios/v1`, merges after it. CS-T14 depends on CS-T10 too, for the
+corpus its runner's parser reads.
 
 Stage 2 starts when CS-T07 passes, so the scenarios are built on a contract that is proved.
 
@@ -167,27 +168,50 @@ Stage 2 starts when CS-T07 passes, so the scenarios are built on a contract that
       relative to the opening `"""`, and an escaped delimiter unescaped (or refused by name).
     - The corpus holds an operation called only in the Background, an indented doc string, and a doc string with an
       escaped delimiter.
-- [ ] **CS-T09 The session tool knows the scenarios.** Layer `gleipnir`. Size M. Depends on: CS-T10. **Library.**
+  - Added in review (gungnir#90, with the library session, 2026-12-12):
+    - Step patterns are Cucumber Expressions with literal text, `{string}` and `{int}` only, matched as
+      `@cucumber/cucumber-expressions` matches them; any other parameter type, `( )`, `/` and `\` in a pattern are
+      refused by name. The corpus holds `steps.txt`, one pattern per line (the format of the realm's file, CS-T11),
+      and `expressions.json`, pattern and step text pairs with the arguments each match gives.
+    - Given a binding contract too, `CheckReady` refuses a scenario whose "I call" names an operation the contract
+      lacks.
+    - The output's own check, with no list given, matches no step line. The list and the contract reach the
+      scenarios step's `check` and `submit` through CS-T11, CS-T16 and CS-T09.
+- [ ] **CS-T09 The session tool knows the scenarios.** Layer `gleipnir`. Size M. Depends on: CS-T10, CS-T11.
+  **Library.**
   Added 2026-12-12, for the reason CS-T08 was: `ygg-submit` holds its own copy of each output's rules, and Odin's pin
   guard refuses a Gleipnir that does not know an output its Gungnir lists, so CS-T15 waits on this task.
   - Accept: `ygg-submit` reads `ygg.scenarios/v1` and refuses what Gungnir's scenarios check refuses, with the same
     reasons, by its own port of the same subset reader: no new import in the sandbox. `check` and `submit` take the
-    feature files as files, as `openapi_file` does. Gleipnir's Gungnir pin moves in this task's pull request.
+    feature files as files, as `openapi_file` does. Its scenarios rules also read the step patterns and the contract
+    from the step's workspace, where the step's inputs `scenario_steps` and `contract` put them (as its design rules
+    read `design/`), and refuse a step line no pattern matches and an "I call" of an operation the contract lacks;
+    with either file absent, they skip that rule and say so in a note that names the missing file (Odin's check,
+    CS-T16, is the authority). The port keeps which problems end the reading
+    of a file and which do not, so both readers give the same list of problems. Gleipnir's Gungnir pin moves in this
+    task's pull request.
   - Test, first: Gleipnir's agreement test runs Gungnir's scenarios corpus (`schema/testdata/scenarios/`) through
-    both readers, and they agree.
+    both readers, with and without the patterns and a contract, and they agree.
 - [ ] **CS-T11 The loop, the realm and the stop.** Layer `gungnir`. Size M. Depends on: CS-T10. **Library.**
   - Accept: a loop part takes `scenarios: true`; the built-in sources `contract` and `scenarios` (a loop and its
     reviewers only, for `scenarios`); a realm's `pack.yaml` takes `scenarios: {check, steps}`, the acceptance check
     that runs them and the file of its step patterns; the soft approval point `scenarios` with the row of the delta;
     the implementer's `blocked` answer takes `contract: true`.
-  - Test, first: each field validates and is refused where it does not belong; the mode table has the new row.
+  - Accept, added in review of CS-T10 (no task handed the patterns to the step's checks): the built-in source
+    `scenario_steps`, the step patterns file of the web leaf's realm (`pack.yaml` `scenarios.steps`), for the
+    `scenarios` step only; and one check of a scenarios answer given the step patterns and the binding contract's
+    operation ids, which refuses a step line no pattern matches and an "I call" of an operation the contract lacks.
+    Odin runs it (CS-T16) and Gleipnir's port follows it (CS-T09).
+  - Test, first: each field validates and is refused where it does not belong; the mode table has the new row; the
+    answer check refuses each of its two cases, with the corpus' `steps.txt`.
   - The pull request body says that it touches `gate.go`, a path the tree plan puts on Gungnir's guarded list, and
     that it adds a stop: a soft approval point, which tightens and loosens nothing.
 - [ ] **CS-T12 The step `scenarios` and the loop `implement-scenarios`.** Layer `jormungandr`. Size M. Depends on:
   CS-T03, CS-T10, CS-T11. **Library.**
-  - Accept: `steps/scenarios/` (input `spec`, `contract`, `design`, `ui-design`, `decisions`, `rejection`, `refusal`,
-    `date`; output `ygg.scenarios/v1`), whose prompt carries the spike's rules: when a rule bites, exactly; the reason
-    of an error, not only its status; setup through "I call"; labels and buttons as the UI design names them.
+  - Accept: `steps/scenarios/` (input `spec`, `contract`, `scenario_steps`, `design`, `ui-design`, `decisions`,
+    `rejection`, `refusal`, `date`; output `ygg.scenarios/v1`), whose prompt carries the spike's rules: when a rule
+    bites, exactly; the reason of an error, not only its status; setup through "I call"; labels and buttons as the UI
+    design names them.
     `loops/implement-scenarios/`, a copy of `implement` with `scenarios: true` and the input `scenarios`.
     `implement` does not change.
   - Test, first: the manifests parse; `implement`'s manifest and the prompts' hashes are unchanged; **a drift test**
@@ -204,7 +228,9 @@ Stage 2 starts when CS-T07 passes, so the scenarios are built on a contract that
     - The acceptance image bakes playwright-bdd 9.2.1 at the image's Playwright version, and a config whose
       reporters write the result files (never `--reporter` on the command line: it stops them).
     - The generic steps (the spike's, and "I call", "the answer is", "I keep"); a step that checks for something
-      absent waits for the page first. Their patterns go in the file `pack.yaml` names.
+      absent waits for the page first. Their patterns go in the file `pack.yaml` names, under `devcontainer/checks/`,
+      so the guarded path YG-HV-01 covers it: a looser pattern weakens every scenario check, so a change to it stops at
+      the guardrail change, as a change to a check does.
     - `accept-scenarios.sh` copies the scenarios Odin gives, chooses them by the tags Odin gives, starts the product
       (CS-T13), sends `@api` steps and setup to the API's port and browser steps to the web port, and writes a typed
       result with one failure per failing scenario.
@@ -213,8 +239,10 @@ Stage 2 starts when CS-T07 passes, so the scenarios are built on a contract that
   - Test, the third reader: every `ok` fixture of Gungnir's scenarios corpus (CS-T10) parses with
     `@cucumber/gherkin`, at the version playwright-bdd pins here, to the same pickles as Gungnir's reader says (each
     scenario's compiled steps, the Background's first: their tags, step texts and doc string content), and every fixture refused by name as outside the subset is either rejected by it or uses
-    the construct named. It runs in this repository's CI, where Node already is, so the sandbox gains no import, and
-    a drift between the subset and the runner fails a test, not a run.
+    the construct named. Every pair of the corpus' `expressions.json` gives the same match and arguments under
+    `@cucumber/cucumber-expressions` at the version playwright-bdd pins, and the realm's own patterns file uses only
+    the syntax CS-T10 accepts. It runs in this repository's CI, where Node already is, so the sandbox gains no import,
+    and a drift between the subset and the runner fails a test, not a run.
 - [ ] **CS-T15 The loop runs the scenarios that are due.** Layer `odin`. Size M. Depends on: CS-T04, CS-T11, CS-T14.
   **Shared.**
   - Accept:
@@ -231,12 +259,18 @@ Stage 2 starts when CS-T07 passes, so the scenarios are built on a contract that
   - Accept:
     - The implementer's input `scenarios` holds the feature files its task names, in `.ygg-inputs/scenarios/`, and
       the ids that will run.
+    - The `scenarios` step gets the web leaf's realm's step patterns as its input `scenario_steps`, and Odin's own
+      check of its answer runs CS-T11's answer check with those patterns and the contract's operation ids, so a step
+      line or an operation that is wrong is refused at the step that wrote it, not at the plan.
     - Odin publishes the scenarios to `docs/scenarios/` and stops at the `scenarios` approval point, whose page shows
       the contract beside the scenarios.
     - The move's acceptance runs the scenarios check with the due ids.
     - `record.json` and the retro list the scenarios that never ran, and why.
-  - Test, first: the input holds only the task's files and nothing is committed; the gate stops by mode, and its page
-    holds the contract and the scenarios; a scenario of a given-up task is listed.
+  - Test, first: a scripted `scenarios` answer with a step line no pattern matches, and one that calls an operation
+    the contract lacks, are each refused at the `scenarios` step; a step that declares `scenario_steps` always gets
+    the file; the input holds only the task's files and nothing
+    is committed; the gate stops by mode, and its page holds the contract and the scenarios; a scenario of a given-up
+    task is listed.
 - [ ] **CS-T17 A disputed contract.** Layer `odin`. Size M. Depends on: CS-T11, CS-T16. **Shared.**
   - Accept: an implementer's `blocked` with `contract: true` escalates as `contract-disputed`. In step-by-step and
     key-points the run stops for a person; `ygg reject` with a ruling re-runs `contract` and `scenarios` with it as
