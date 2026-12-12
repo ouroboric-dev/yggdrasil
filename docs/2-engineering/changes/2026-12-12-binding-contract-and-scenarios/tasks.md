@@ -186,7 +186,8 @@ Stage 2 starts when CS-T07 passes, so the scenarios are built on a contract that
     feature files as files, as `openapi_file` does. Its scenarios rules also read the step patterns and the contract
     from the step's workspace, where the step's inputs `scenario_steps` and `contract` put them (as its design rules
     read `design/`), and refuse a step line no pattern matches and an "I call" of an operation the contract lacks;
-    with either file absent, they skip that rule and say so in a note. The port keeps which problems end the reading
+    with either file absent, they skip that rule and say so in a note that names the missing file (Odin's check,
+    CS-T16, is the authority). The port keeps which problems end the reading
     of a file and which do not, so both readers give the same list of problems. Gleipnir's Gungnir pin moves in this
     task's pull request.
   - Test, first: Gleipnir's agreement test runs Gungnir's scenarios corpus (`schema/testdata/scenarios/`) through
@@ -227,7 +228,9 @@ Stage 2 starts when CS-T07 passes, so the scenarios are built on a contract that
     - The acceptance image bakes playwright-bdd 9.2.1 at the image's Playwright version, and a config whose
       reporters write the result files (never `--reporter` on the command line: it stops them).
     - The generic steps (the spike's, and "I call", "the answer is", "I keep"); a step that checks for something
-      absent waits for the page first. Their patterns go in the file `pack.yaml` names.
+      absent waits for the page first. Their patterns go in the file `pack.yaml` names, under `devcontainer/checks/`,
+      so the guarded path YG-HV-01 covers it: a looser pattern weakens every scenario check, so a change to it stops at
+      the guardrail change, as a change to a check does.
     - `accept-scenarios.sh` copies the scenarios Odin gives, chooses them by the tags Odin gives, starts the product
       (CS-T13), sends `@api` steps and setup to the API's port and browser steps to the web port, and writes a typed
       result with one failure per failing scenario.
@@ -264,7 +267,8 @@ Stage 2 starts when CS-T07 passes, so the scenarios are built on a contract that
     - The move's acceptance runs the scenarios check with the due ids.
     - `record.json` and the retro list the scenarios that never ran, and why.
   - Test, first: a scripted `scenarios` answer with a step line no pattern matches, and one that calls an operation
-    the contract lacks, are each refused at the `scenarios` step; the input holds only the task's files and nothing
+    the contract lacks, are each refused at the `scenarios` step; a step that declares `scenario_steps` always gets
+    the file; the input holds only the task's files and nothing
     is committed; the gate stops by mode, and its page holds the contract and the scenarios; a scenario of a given-up
     task is listed.
 - [ ] **CS-T17 A disputed contract.** Layer `odin`. Size M. Depends on: CS-T11, CS-T16. **Shared.**
