@@ -109,7 +109,7 @@ Stage 2 starts when CS-T07 passes, so the scenarios are built on a contract that
     paragraph as CS-T05. Without the variables, nothing changes.
   - Test, first: `TestTheContractProbe` gains a case with a list that leaves out an operation with no route, which
     then passes; the copy check with and without the hash.
-- [ ] **CS-T07 The free proof of stage 1.** Layer `ouroboric` and `odin` (the kit). Size M. Depends on: CS-T03 to
+- [x] **CS-T07 The free proof of stage 1.** Layer `ouroboric` and `odin` (the kit). Size M. Depends on: CS-T03 to
   CS-T06.
   - Accept: `ygg-smoke-content.sh` can run one graph alone (`--graph`, `--library`) and pass when it ends done.
     The kit gains answers for `contract` and `plan-bound`. A run on a draft graph (a Voluspa branch, by `--library`)
