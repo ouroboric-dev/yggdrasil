@@ -4122,6 +4122,9 @@ its brand check and template files were brought up to date by hand before the ch
 - **Problem:** the exception covers `helheim-go`, `odin` and `gleipnir` while the Go image is under 14 days old. From
   2026-12-23 an expired exception fails yggdrasil's `lint` (`check-standards`) until the record goes.
 - **Fix:** delete the record once `golang:1.26.12-bookworm` is 14 days old. The removal pull request passes.
+  Then move `ouroboric`'s pointer to yggdrasil past the removal. The pointer waits for it on purpose (tree step 2,
+  ruling P17): every yggdrasil commit from `eb75173` holds EX-2026-001, and `ouroboric`'s children check would fail
+  on it from 2026-12-23 (B-404). `ouroboric` pins `fcabdd2`, which predates the record.
 - **Status:** open.
 
 ### B-402: `new-repo.sh` writes no `## Standards` chain, so `standards` is not a default piece of the base CI
@@ -4152,6 +4155,18 @@ its brand check and template files were brought up to date by hand before the ch
 - **Fix:** the children check runs a child's exceptions so that an expired one is a warning in the parent, and an
   error only in the child's own CI. Test first: a parent with a child whose exception has expired passes with a
   warning.
+- **Status:** open.
+
+### B-405: `check-standards` says a repo has no chain, but not which chain it wants
+
+- **Where:** `ouroboric` `scripts/check_standards.py` (`ChainError(self_repo, "AGENTS.md has no ## Standards chain")`).
+- **Problem:** a repo whose `AGENTS.md` lacks the `## Standards` section gets only "AGENTS.md has no ## Standards
+  chain". The check knows the chain it expects (it derives it from the tree), but the person or agent fixing the file
+  has to work it out from other repos. Found in the rollout (tree step 2, Task 7), on `.github`, `asgard`, `mimir`
+  and `ouroboric-packages`.
+- **Fix:** the message names the expected chain, in order, as the section's numbered list would hold it. Test first:
+  a repo with no section gets a message that names each level of its chain. Release it as `v0.1.1`, and move the
+  piece's `rev` in each repo.
 - **Status:** open.
 
 ### B-450: a contract with very many keys in one mapping costs host CPU in two readers
