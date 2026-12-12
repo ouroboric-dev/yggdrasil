@@ -375,14 +375,15 @@ Stage 2 starts when CS-T07 passes, so the scenarios are built on a contract that
     - A graph with a binding contract and no `scenarios` gate stops at the loop's escalation once the steps have run
       again, with the change and the readiness problems on its page: a ruling never reaches the leaves unseen or
       unchecked (the run session's ruling in that review).
-    - The escalation `contract-disputed` takes a ruling only: no approval, no `--overrule`.
+    - The first stop, the escalation `contract-disputed`, takes a ruling only (no approval, no `--overrule`). The stop
+      after the steps have run again takes an approval while readiness finds no problems, or another ruling.
 - [ ] **CS-T18 The graph `software-scenarios`.** Layer `voluspa`. Size S. Depends on: CS-T12, CS-T12b, CS-T16,
   CS-T17.
   **Library.**
   - Accept: `graphs/software-scenarios/graph.yaml` is a copy of `graphs/software` (the founder's answer to Q1) with
     the nodes of the proposal: `contract` after `spec-docs`, its publish node, the scenarios step and its gate
-    `scenarios` after `ui-design` (the step's node id is not `scenarios`, the loop's built-in source, CS-T11), `plan-bound` in place of `plan` with
-    `feature-scenarios` bound to the scenarios step (CS-T12b), the loop `implement-scenarios`, `acceptance: [accept, scenarios]` on
+    `scenarios` after `ui-design` (the step's node id is not `scenarios`, the loop's built-in source, CS-T11),
+    `plan-bound` in place of `plan` with `feature-scenarios` bound to the scenarios step (CS-T12b), the loop `implement-scenarios`, `acceptance: [accept, scenarios]` on
     `move`, and the parameter `scenarios-timeout` (default 15m), which sets `tasks.implement.scenarios-timeout`
     (CS-T11c). Its header says what it was copied
     from, at which commit, and why (B-336). `ygg run --graph voluspa/software-scenarios` finds it.
