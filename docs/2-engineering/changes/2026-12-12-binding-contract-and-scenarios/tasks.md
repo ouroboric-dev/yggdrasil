@@ -236,13 +236,14 @@ Stage 2 starts when CS-T07 passes, so the scenarios are built on a contract that
   **Library.**
   Added 2026-12-12, agreed with the library session: the graph parameter `scenarios-timeout` must set a field, and
   no field held it, so CS-T15 used a fixed 15m.
-  - Accept: a loop node takes `scenarios_timeout`, a duration, only with `scenarios: true`; zero or less is refused.
-    Unset, it is `DefaultScenariosTimeout` (15m), one constant in Gungnir, applied as the attempts' default is. A
+  - Accept: a loop node takes `scenarios_timeout`, a duration, only with `scenarios: true`; a negative value is
+    refused. Zero or unset, it is `DefaultScenariosTimeout` (15m), one constant in Gungnir, applied as the attempts'
+    default is (Go cannot tell a written 0 from an unset field, and `attempts` has the same shape). A
     loop part's param may set it. Then `loops/implement-scenarios/loop.yaml` gains the param `scenarios-timeout`
     (duration, default 15m, `sets: scenarios_timeout`), and CS-T12's drift test allows that one param by name;
     a graph sets it through `tasks.implement.scenarios-timeout` (CS-T18).
-  - Test, first: refused without `scenarios: true` and on a node that is not a loop; zero or negative refused;
-    unset gives the default; a graph param reaches the field.
+  - Test, first: refused without `scenarios: true` and on a node that is not a loop; a negative value refused; zero
+    and unset give the default; a graph param reaches the field.
 - [ ] **CS-T12 The step `scenarios` and the loop `implement-scenarios`.** Layer `jormungandr`. Size M. Depends on:
   CS-T03, CS-T10, CS-T11. **Library.**
   - Accept: `steps/scenarios/` (input `spec`, `contract`, `scenario_steps`, `design`, `ui-design`, `decisions`,
@@ -317,8 +318,9 @@ Stage 2 starts when CS-T07 passes, so the scenarios are built on a contract that
     - The `scenarios` step's scratch workspace holds `inputs/scenario_steps.txt`, the realm's patterns file as it
       is, and `inputs/contract.yaml`, the contract's OpenAPI text as YAML: the files `ygg-submit` reads (CS-T09).
     - The scenarios rung's time limit is the loop's `scenarios_timeout` (CS-T11c).
-    - A graph whose loop has `scenarios: true` and whose leaves have no realm with a `scenarios` block, or more than
-      one, is refused at load (CS-T15 fails the node at the rung).
+    - A graph whose loop has `scenarios: true` is refused at load when the realms it serves that have a leaf recipe
+      (the realms Prepare already loads, not the project's leaves, which a kickstart run's `init` makes later) hold
+      no `scenarios` block, or more than one (CS-T15 fails the node at the rung). Tested on an empty project too.
     - The move's `acceptance` finds `scenarios` through the realm's `scenarios` block, which no entry of `checks:`
       names (midgard-react#66), and gives it the due ids.
     - The implementer's input adds the feature files to the ids CS-T15 gives.
