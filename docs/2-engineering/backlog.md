@@ -4150,6 +4150,24 @@ its brand check and template files were brought up to date by hand before the ch
   line in the reason. Test with a fixture in Gungnir's corpus (`schema/testdata/contracts/`) past the old cap, so
   both readers run it.
 
+### B-453: the content smoke's `software` run has a spare API attempt that nothing counts
+
+- **Where:** `odin` `testdata/smoke-content/script.yaml` (the API task's second attempt, odin#175).
+- **Problem:** CS-T07 gave the kit's API implementer a second attempt, for the bound graph, where a check refuses the
+  first. In `software` and `voluspa/software` the first attempt passes, so the second goes unused; but if the first
+  ever fails there, the run no longer ends, the second attempt passes, and the smoke still says PASS. Nothing asserts
+  one API attempt in those graphs. **Reasoned** (CS-T07's review, 2026-12-12).
+- **Fix:** the smoke, or a kit test, asserts that a graph with no contract node runs the API task once.
+
+### B-454: odin's CI never compares the kit with the realms' templates
+
+- **Where:** `odin` `internal/cli/smoke_content_test.go` (the comparison of the kit's edits with the realm templates).
+- **Problem:** the comparison skips when the realms are not beside odin, which is always so in odin's own CI. So the
+  guard against drift from `helheim-go`'s and `midgard-react`'s templates runs only on a machine with the umbrella.
+  **Reasoned** (CS-T07's review, 2026-12-12).
+- **Fix:** run it in CI with the realms checked out at the umbrella's pins, or a yggdrasil CI job that runs the test
+  with every leaf linked.
+
 ## Done
 
 ### B-399: the content smoke draws no icon, and a design input whose reference page misses its set fails late
