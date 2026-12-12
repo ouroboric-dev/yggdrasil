@@ -15,7 +15,7 @@ says how a record is kept.
 | --- | --- |
 | `docs/2-engineering/changes/` | each change's proposal, delta and tasks |
 | `.factory/runs/<id>/` | each run's ledger (`ledger.jsonl`) and gates |
-| `standards/urd/exceptions.yaml` | exceptions to Yggdrasil's rules (added when the first one is recorded) |
+| [`exceptions.yaml`](exceptions.yaml) | exceptions to Yggdrasil's rules |
 
-An exception to a Yggdrasil rule lives in `exceptions.yaml` here, with an owner and an end (`OU-UR-01`). An exception
+An exception to a Yggdrasil rule lives in [`exceptions.yaml`](exceptions.yaml) here, with an owner and an end (`OU-UR-01`). An exception
 here can't excuse a rule from Ouroboric.
