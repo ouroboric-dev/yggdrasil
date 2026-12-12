@@ -237,14 +237,15 @@ Stage 2 starts when CS-T07 passes, so the scenarios are built on a contract that
   **Library.**
   Added 2026-12-12, agreed with the library session: the graph parameter `scenarios-timeout` must set a field, and
   no field held it, so CS-T15 used a fixed 15m.
-  - Accept: a loop node takes `scenarios_timeout`, a duration, only with `scenarios: true`; a negative value is
-    refused. Zero or unset, it is `DefaultScenariosTimeout` (15m), one constant in Gungnir, applied as the attempts'
-    default is (Go cannot tell a written 0 from an unset field, and `attempts` has the same shape). A
+  - Accept: a loop node takes `scenarios_timeout`, a duration, only on a loop of the task's leaf with
+    `scenarios: true`; a value of 0 or less is refused, as for `timeout`. Unset, it is `DefaultScenariosTimeout`
+    (15m), one constant in Gungnir. (Built in gungnir#95: an earlier text let a written 0 mean the default, which let
+    a node write the field and a param set it too, against "written or set, never both"; the review closed it.) A
     loop part's param may set it. Then `loops/implement-scenarios/loop.yaml` gains the param `scenarios-timeout`
     (duration, default 15m, `sets: scenarios_timeout`), and CS-T12's drift test allows that one param by name;
     a graph sets it through `tasks.implement.scenarios-timeout` (CS-T18).
-  - Test, first: refused without `scenarios: true` and on a node that is not a loop; a negative value refused; zero
-    and unset give the default; a graph param reaches the field.
+  - Test, first: refused without `scenarios: true` and on a node that is not a loop; 0 or less refused; unset gives
+    the default; a graph param reaches the field; a written value and a param that sets it are refused together.
 - [ ] **CS-T12 The step `scenarios` and the loop `implement-scenarios`.** Layer `jormungandr`. Size M. Depends on:
   CS-T03, CS-T10, CS-T11. **Library.**
   - Accept: `steps/scenarios/` (input `spec`, `contract`, `scenario_steps`, `design`, `ui-design`, `decisions`,
