@@ -75,14 +75,15 @@ no run state is added. For a graded run it is the `mimir` task's `instruction.md
 
 - **Who may declare it:** a scratch agent only. Gungnir's type check MUST refuse it on a loop, a reviewer and a
   non-scratch agent, with the node named.
-- **What Odin gives:** the folder `inputs/project/` of the node's scratch workspace, filled by the same export the
-  grade uses (`snapshot.Export` over the run's snapshot sources), with no release built. It holds the project
+- **What Odin gives:** the folder `project/` of the node's scratch workspace, beside `out/` and `design/`, filled by
+  the same export the grade uses (`snapshot.Export` over the run's snapshot sources), with no release built. It holds the project
   umbrella's committed files and each listed leaf's committed files at the commit the umbrella records, with no `.git`
   and nothing a working copy ignores. An unlisted submodule is not in it.
-- **When:** for every attempt and every retry, with the rest of the workspace (`seedScratch`). What a session writes
-  there is discarded with the workspace.
+- **When:** for every attempt and every retry, with the rest of the workspace (`seedScratch`), as `design/` is. It is
+  not under `inputs/`, which Odin empties every time it builds a prompt. What a session writes there is discarded with
+  the workspace.
 - **Its prompt section** (`## Input: project`) says, in these words: "A copy of the project's committed files is in
-  `inputs/project/`, at commit `<umbrella commit>`. It is a copy: what you write there is thrown away. Read it; do not
+  `project/`, at commit `<umbrella commit>`. It is a copy: what you write there is thrown away. Read it; do not
   edit it." and lists the leaves with their commits.
 - **Its cap:** 64 MiB and 10,000 files. A project over either MUST fail the node before the session starts, with the
   size, the file count and the cap. (The yggdrasil umbrella with its four engine leaves is about 19 MB in 2,288 files
@@ -207,7 +208,7 @@ as a submodule that `umbrella.yaml` does not list. Version `0.1.0`, as yggdrasil
 1. `voluspa/change` validates, resolves with the pinned libraries, and runs to `done` on the smoke's fixture project
    with scripted agents; the fixture's change folder then holds `proposal.md`, `delta.md` and `tasks.md` and their
    `.json` records.
-2. In the smoke, a scripted planner writes `inputs/project/WRITTEN` and edits a copied file; neither reaches the
+2. In the smoke, a scripted planner writes `project/WRITTEN` and edits a copied file; neither reaches the
    project.
 3. `voluspa/software` and the content smoke pass unchanged, and `software`'s fingerprint is the same.
 4. The real run on B-314 part 1 reaches its grade from the released `ygg`, in a fresh clone, and records a reward.
@@ -256,6 +257,8 @@ founder's yes and cap, ends the plan.
 - **§7.2:** the realm also has an acceptance stack (the move's `accept` runs in a snapshot sandbox, which needs one).
 - **§9.3:** `--project` names `<clone>/products/yggdrasil`, not the clone: ouroboric is the root and has no leaves.
 - **§11:** Gleipnir's port of the two contracts is a task of its own; the design did not list it.
+- **§6.3:** the copy is the workspace's `project/`, not `inputs/project/`: Odin empties `inputs/` every time it
+  builds a prompt (`inputFiles`), after `seedScratch` has run.
 - **§9.4:** the report sits beside this spec's plan, not in the run's change folder: the run's work leaves the clone
   only if the founder pushes it.
 - **§9.2:** the release moves ouroboric's pointer, which waits for B-401 (ruling P17 of the check-standards ledger).
