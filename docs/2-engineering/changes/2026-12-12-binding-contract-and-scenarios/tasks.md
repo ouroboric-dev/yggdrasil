@@ -42,7 +42,9 @@ CS-T13 ── CS-T14 ───────────────────�
 CS-T07 ──────────────────────────────────────────────────────────────┘
 ```
 
-CS-T08 (Gleipnir's session tool, added 2026-12-12) depends on CS-T01, and CS-T04 merges after it.
+CS-T08 (Gleipnir's session tool, added 2026-12-12) depends on CS-T01, and CS-T04 merges after it. CS-T09, its twin
+for the scenarios (added 2026-12-12), depends on CS-T10, and CS-T15, the first Odin task to pin a Gungnir that lists
+`ygg.scenarios/v1`, merges after it. CS-T14 depends on CS-T10 too, for the corpus its runner's parser reads.
 
 Stage 2 starts when CS-T07 passes, so the scenarios are built on a contract that is proved.
 
@@ -144,9 +146,28 @@ Stage 2 starts when CS-T07 passes, so the scenarios are built on a contract that
     optional field of `ygg.plan/v1`. `CheckReady`, given scenarios, refuses a scenario no task names, an unknown id, a `@browser`
     scenario no web task names, and a scenario whose last naming task comes before a task that builds an operation
     it calls.
-  - Test, first: one fixture for each refusal.
-  - Choice for the task, with the library session: a Gherkin parser is a new Go dependency (`cucumber/gherkin`,
-    MIT); a reader of the small subset the generic steps use is the other way.
+  - Test, first: one fixture for each refusal, in Gungnir's shared corpus `schema/testdata/scenarios/` (labelled
+    `ok` and `bad` fixtures, with their reasons, as `schema/testdata/contracts/`).
+  - The reader (chosen 2026-12-12 with the library session): a reader of the subset of Gherkin the generic steps
+    use, in the standard library, not `cucumber/gherkin`, which would be Gungnir's first outside dependency and would
+    need a third import in the sandbox for CS-T09. The subset is strictly inside Gherkin: every file it accepts is
+    valid Gherkin, with the same scenarios, tags and steps under `@cucumber/gherkin`, the parser of the runner
+    (CS-T14). Every construct outside the subset is refused by name, never skipped:
+    - **Accepted:** one `Feature:` per file, with free description lines; at most one `Background:` before the first
+      scenario, with no tags; `Scenario:` with its tags on the lines above it; steps with `Given`, `When`, `Then`,
+      `And` and `But`; a doc string fenced with `"""` right after a step that ends in `with:` (the JSON of
+      "I call *operation* with:"); comment lines; blank lines.
+    - **Refused, by name:** `Scenario Outline` and `Examples`, `Rule`, data tables (a step's JSON goes in a doc
+      string), a doc string fenced with backticks or with a content type, `*` as a step keyword, tags on `Feature`
+      (each scenario carries its own level), and `# language:` (the steps are English).
+- [ ] **CS-T09 The session tool knows the scenarios.** Layer `gleipnir`. Size M. Depends on: CS-T10. **Library.**
+  Added 2026-12-12, for the reason CS-T08 was: `ygg-submit` holds its own copy of each output's rules, and Odin's pin
+  guard refuses a Gleipnir that does not know an output its Gungnir lists, so CS-T15 waits on this task.
+  - Accept: `ygg-submit` reads `ygg.scenarios/v1` and refuses what Gungnir's scenarios check refuses, with the same
+    reasons, by its own port of the same subset reader: no new import in the sandbox. `check` and `submit` take the
+    feature files as files, as `openapi_file` does. Gleipnir's Gungnir pin moves in this task's pull request.
+  - Test, first: Gleipnir's agreement test runs Gungnir's scenarios corpus (`schema/testdata/scenarios/`) through
+    both readers, and they agree.
 - [ ] **CS-T11 The loop, the realm and the stop.** Layer `gungnir`. Size M. Depends on: CS-T10. **Library.**
   - Accept: a loop part takes `scenarios: true`; the built-in sources `contract` and `scenarios` (a loop and its
     reviewers only, for `scenarios`); a realm's `pack.yaml` takes `scenarios: {check, steps}`, the acceptance check
@@ -171,7 +192,7 @@ Stage 2 starts when CS-T07 passes, so the scenarios are built on a contract that
     with the tail of each part's log.
   - Test, first: the acceptance run's existing tests pass unchanged; a product whose API does not build gives the
     one failure.
-- [ ] **CS-T14 The scenario runner.** Layer `midgard-react`. Size M. Depends on: CS-T13.
+- [ ] **CS-T14 The scenario runner.** Layer `midgard-react`. Size M. Depends on: CS-T13, CS-T10.
   - Accept:
     - The acceptance image bakes playwright-bdd 9.2.1 at the image's Playwright version, and a config whose
       reporters write the result files (never `--reporter` on the command line: it stops them).
@@ -182,6 +203,11 @@ Stage 2 starts when CS-T07 passes, so the scenarios are built on a contract that
       result with one failure per failing scenario.
   - Test, first: on a fixture product, a passing scenario, a failing one (one failure naming the step), and a product
     that does not start (one failure, no scenario run); the image's versions match; it runs with no network.
+  - Test, the third reader: every `ok` fixture of Gungnir's scenarios corpus (CS-T10) parses with
+    `@cucumber/gherkin`, at the version playwright-bdd pins here, to the same scenarios, tags and step texts as
+    Gungnir's reader says, and every fixture refused by name as outside the subset is either rejected by it or uses
+    the construct named. It runs in this repository's CI, where Node already is, so the sandbox gains no import, and
+    a drift between the subset and the runner fails a test, not a run.
 - [ ] **CS-T15 The loop runs the scenarios that are due.** Layer `odin`. Size M. Depends on: CS-T04, CS-T11, CS-T14.
   **Shared.**
   - Accept:
