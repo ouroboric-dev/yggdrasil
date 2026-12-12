@@ -117,6 +117,11 @@ Stage 2 starts when CS-T07 passes, so the scenarios are built on a contract that
     check.
   - Test, first: the script's own tests for the new options; the kit's answers load
     (`TestTheContentSmokeFilesLoad`).
+  - Done: [odin#175](https://github.com/ouroboric-dev/odin/pull/175) (the kit) and
+    [ouroboric#124](https://github.com/ouroboric-dev/ouroboric/pull/124) (`--graph`, `--library`). The draft graph is
+    `voluspa/software-contract`, on Voluspa branch `software-contract-draft` at `851cbab`: a test-only draft with no
+    pull request, since `software-scenarios` (CS-T18) is the only new library graph. Its run ended done, both leaves
+    held the contract, and a check refused the implementer's first attempt, which edited `openapi.yaml`.
 - [x] **CS-T08 The session tool knows the contract.** Layer `gleipnir`. Size M. Depends on: CS-T01. **Library.**
   Added 2026-12-12: the proposal missed it. A step checks its drafts with Gleipnir's `ygg-submit` (`check`, `submit`),
   which holds its own copy of each contract's rules; Odin's pin guard refuses a Gleipnir that does not know a
@@ -214,6 +219,8 @@ Stage 2 starts when CS-T07 passes, so the scenarios are built on a contract that
     from, at which commit, and why (B-336). `ygg run --graph voluspa/software-scenarios` finds it.
   - Test, first: it validates and loads; it differs from its source only in the listed nodes and its header; the
     existing graphs do not change.
+  - Note: the content smoke's kit answers `plan-bound` by its node id, `plan` (CS-T07). Keep that id, or give the kit
+    an answer for the new one in CS-T19.
 - [ ] **CS-T19 The free proof of stage 2.** Layer `ouroboric` and `odin` (the kit). Size S. Depends on: CS-T07,
   CS-T18.
   - Accept: the kit gains answers for `scenarios`, with one `@api` and one `@browser` scenario for `GET /api/version`
