@@ -159,7 +159,14 @@ Stage 2 starts when CS-T07 passes, so the scenarios are built on a contract that
       "I call *operation* with:"); comment lines; blank lines.
     - **Refused, by name:** `Scenario Outline` and `Examples`, `Rule`, data tables (a step's JSON goes in a doc
       string), a doc string fenced with backticks or with a content type, `*` as a step keyword, tags on `Feature`
-      (each scenario carries its own level), and `# language:` (the steps are English).
+      (each scenario carries its own level), and `# language:` (the steps are English). Also refused: a step ending
+      in `with:` with no doc string after it, and a doc string after a step that does not end in `with:`.
+    - **Read as Gherkin compiles it.** Each scenario's steps are the Background's steps first, then its own, as
+      `@cucumber/gherkin` compiles them (its pickles), so an operation called only in the Background counts for every
+      scenario in the plan check. A doc string's content is what Gherkin makes of it: its indentation stripped
+      relative to the opening `"""`, and an escaped delimiter unescaped (or refused by name).
+    - The corpus holds an operation called only in the Background, an indented doc string, and a doc string with an
+      escaped delimiter.
 - [ ] **CS-T09 The session tool knows the scenarios.** Layer `gleipnir`. Size M. Depends on: CS-T10. **Library.**
   Added 2026-12-12, for the reason CS-T08 was: `ygg-submit` holds its own copy of each output's rules, and Odin's pin
   guard refuses a Gleipnir that does not know an output its Gungnir lists, so CS-T15 waits on this task.
@@ -204,8 +211,8 @@ Stage 2 starts when CS-T07 passes, so the scenarios are built on a contract that
   - Test, first: on a fixture product, a passing scenario, a failing one (one failure naming the step), and a product
     that does not start (one failure, no scenario run); the image's versions match; it runs with no network.
   - Test, the third reader: every `ok` fixture of Gungnir's scenarios corpus (CS-T10) parses with
-    `@cucumber/gherkin`, at the version playwright-bdd pins here, to the same scenarios, tags and step texts as
-    Gungnir's reader says, and every fixture refused by name as outside the subset is either rejected by it or uses
+    `@cucumber/gherkin`, at the version playwright-bdd pins here, to the same pickles as Gungnir's reader says (each
+    scenario's compiled steps, the Background's first: their tags, step texts and doc string content), and every fixture refused by name as outside the subset is either rejected by it or uses
     the construct named. It runs in this repository's CI, where Node already is, so the sandbox gains no import, and
     a drift between the subset and the runner fails a test, not a run.
 - [ ] **CS-T15 The loop runs the scenarios that are due.** Layer `odin`. Size M. Depends on: CS-T04, CS-T11, CS-T14.
