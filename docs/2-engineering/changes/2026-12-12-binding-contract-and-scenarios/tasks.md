@@ -200,7 +200,11 @@ Stage 2 starts when CS-T07 passes, so the scenarios are built on a contract that
   - Corrected in the build (2026-12-12, with the library session): there is no built-in source `contract`. A node id
     may not be a source's name, and stage 1 made `contract` the contract node's id, whose output `plan-bound` reads
     (CS-T03, CS-T04, CS-T07); the scenarios step reads it the same way. Gungnir holds no mode table: the delta's row
-    for `scenarios` goes into Odin's gate decision, in CS-T16.
+    for `scenarios` goes into Odin's gate decision with Odin's first Gungnir pin past this task (CS-T15), because
+    Odin's mode table test reads every gate Gungnir lists.
+  - Added in review (gungnir#92): `scenarios.steps` must lie under `devcontainer/checks/`, resolved inside the realm
+    (no link out of it), so YG-HV-01 guards the patterns; and a loop with `scenarios: true` must declare the input
+    `scenarios`, so its implementer sees the scenarios it is checked by.
   - Accept, added in review of CS-T10 (no task handed the patterns to the step's checks): the built-in source
     `scenario_steps`, the step patterns file of the web leaf's realm (`pack.yaml` `scenarios.steps`), for the
     `scenarios` step only; and one check of a scenarios answer given the step patterns and the binding contract's
@@ -251,6 +255,9 @@ Stage 2 starts when CS-T07 passes, so the scenarios are built on a contract that
 - [ ] **CS-T15 The loop runs the scenarios that are due.** Layer `odin`. Size M. Depends on: CS-T04, CS-T11, CS-T14.
   **Shared.**
   - Accept:
+    - Odin's gate decision holds the delta's row for `scenarios` (stop, stop, auto). Odin's mode table test reads
+      every gate Gungnir lists, so the row lands with Odin's first Gungnir pin past CS-T11: this task, or an earlier
+      Odin pull request that moves the pin, which then carries it.
     - For a loop with `scenarios: true`, Odin computes the scenarios that are due (the delta's rule).
     - After the leaf's rungs pass, it runs the realm's scenarios check, typed, in a snapshot sandbox of that realm,
       with the task's leaf at the attempt's commit and the other leaves at their recorded commits, within the
@@ -259,25 +266,26 @@ Stage 2 starts when CS-T07 passes, so the scenarios are built on a contract that
     - With none due, the rung is skipped with a note.
   - Test, first: in a scripted run of three tasks (the proposal's example), T001's loop runs S01 only, T002's runs S01
     and S02, a given-up task's scenario never runs; a failing scenario is one finding and uses an attempt; a
-    `service` failure uses none.
+    `service` failure uses none; the mode table has the row of `scenarios`.
 - [ ] **CS-T16 The input, the move and the record.** Layer `odin`. Size M. Depends on: CS-T15. **Shared.**
   - Accept:
     - The implementer's input `scenarios` holds the feature files its task names, in `.ygg-inputs/scenarios/`, and
       the ids that will run. The built-in source finds the scenarios by the node that writes `ygg.scenarios/v1`, never
       by a node id, as the contract's binding is found, so a graph may name that node anything. A graph with two such
-      nodes, and a loop with `scenarios: true` in a graph with none, are refused when the graph loads.
+      nodes, and a loop with `scenarios: true` or an input `scenarios` in a graph with none, are refused when the
+      graph loads.
     - The `scenarios` step gets the web leaf's realm's step patterns as its input `scenario_steps`, and Odin's own
       check of its answer runs CS-T11's answer check with those patterns and the contract's operation ids, so a step
       line or an operation that is wrong is refused at the step that wrote it, not at the plan.
     - Odin publishes the scenarios to `docs/scenarios/` and stops at the `scenarios` approval point, whose page shows
-      the contract beside the scenarios. Odin's gate decision holds the delta's row for it (CS-T11 gives the name).
+      the contract beside the scenarios (its row in the gate decision lands with CS-T15).
     - The move's acceptance runs the scenarios check with the due ids.
     - `record.json` and the retro list the scenarios that never ran, and why.
-  - Test, first: a graph with two nodes that write `ygg.scenarios/v1`, and one whose loop has `scenarios: true` with
-    no such node, are each refused at load; a scripted `scenarios` answer with a step line no pattern matches, and one that calls an operation
-    the contract lacks, are each refused at the `scenarios` step; a step that declares `scenario_steps` always gets
-    the file; the input holds only the task's files and nothing
-    is committed; the gate stops by mode, and its page holds the contract and the scenarios; a scenario of a given-up
+  - Test, first: a graph with two nodes that write `ygg.scenarios/v1`, one whose loop has `scenarios: true` with no
+    such node, and one with an input `scenarios` and no such node, are each refused at load; a scripted `scenarios`
+    answer with a step line no pattern matches, and one that calls an operation the contract lacks, are each refused
+    at the `scenarios` step; a step that declares `scenario_steps` always gets the file; the input holds only the
+    task's files and nothing is committed; the gate stops by mode, and its page holds the contract and the scenarios; a scenario of a given-up
     task is listed.
 - [ ] **CS-T17 A disputed contract.** Layer `odin`. Size M. Depends on: CS-T11, CS-T16. **Shared.**
   - Accept: an implementer's `blocked` with `contract: true` escalates as `contract-disputed`. In step-by-step and
