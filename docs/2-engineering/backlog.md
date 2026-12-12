@@ -4116,6 +4116,44 @@ its brand check and template files were brought up to date by hand before the ch
 - **Status:** reasoned (the polish of the run view on `odin` branch `learn/impeccable-graph`, which added the band
   and its commands; the founder's request, 2026-12-12).
 
+### B-401: remove EX-2026-001 once golang:1.26.12-bookworm is 14 days old
+
+- **Where:** `standards/urd/exceptions.yaml` (EX-2026-001, rule RR-13, expires 2026-12-22).
+- **Problem:** the exception covers `helheim-go`, `odin` and `gleipnir` while the Go image is under 14 days old. From
+  2026-12-23 an expired exception fails yggdrasil's `lint` (`check-standards`) until the record goes.
+- **Fix:** delete the record once `golang:1.26.12-bookworm` is 14 days old. The removal pull request passes.
+- **Status:** open.
+
+### B-402: `new-repo.sh` writes no `## Standards` chain, so `standards` is not a default piece of the base CI
+
+- **Where:** `ouroboric` `scripts/new-repo.sh`; the org config's default `ci` list;
+  `scripts/templates/ci/README.md` (it says the piece waits for this).
+- **Problem:** a new repo has no `AGENTS.md` with its `## Standards` chain, so the `standards` hook would fail on it.
+  The piece is added by hand with `add-ci.sh --add standards`.
+- **Fix:** `new-repo.sh` writes an `AGENTS.md` with its `## Standards` chain; then `standards` joins the org config's
+  default `ci` list.
+- **Status:** open.
+
+### B-403: yggdrasil's `umbrella.yaml` lists only `engine/*`, so the children check skips `libraries/` and `realms/`
+
+- **Where:** `umbrella.yaml`; `ouroboric` `check-standards` (the children check); the tree design, sections 6.3 and 14.
+- **Problem:** the children check reads the pins of the leaves that `umbrella.yaml` lists. Only `engine/*` is listed,
+  so the pins of `libraries/` and `realms/` are never checked.
+- **Fix:** list every leaf by its nested path (design section 6.3). That needs a realm for the libraries (design
+  section 14, open).
+- **Status:** open.
+
+### B-404: the children check runs a child umbrella's exceptions as the child, so the parent's CI fails on them
+
+- **Where:** `ouroboric` `check-standards` (the children check, `check_exceptions` called with `repo` = the child).
+- **Problem:** a child umbrella's expired exception is an error in the parent's CI. The founder's rule is "the owner
+  fails, the others warn": the parent should warn. It bites only if a release pins a yggdrasil commit that holds an
+  expired exception.
+- **Fix:** the children check runs a child's exceptions so that an expired one is a warning in the parent, and an
+  error only in the child's own CI. Test first: a parent with a child whose exception has expired passes with a
+  warning.
+- **Status:** open.
+
 ### B-450: a contract with very many keys in one mapping costs host CPU in two readers
 
 - **Where:** `gungnir` `schema/api_contract.go` (the duplicate-key check, at `f9f3a7c`); `gleipnir`
