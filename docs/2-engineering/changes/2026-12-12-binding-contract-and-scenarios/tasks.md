@@ -207,8 +207,9 @@ Stage 2 starts when CS-T07 passes, so the scenarios are built on a contract that
   - Built in gleipnir#63 (2026-12-12). The tool reads the patterns from `inputs/scenario_steps.txt` and the contract,
     as YAML, from `inputs/contract.yaml`, because the `scenarios` step runs in a scratch session, whose inputs live
     under `inputs/`; Odin writes both files (CS-T16). It merged before the library session's review ended, so a
-    follow-up pull request carries that review's findings, and `submit.Document` refuses a linked folder as
-    `ygg-submit` does: every entry but a regular `.feature` file is refused by name, in both readers.
+    follow-up pull request carries that review's findings. `submit.Document` keeps following a link that stays under
+    `out/`, as its file form does: it reads only an answer `ygg-submit` accepted, and `ygg-submit` refuses a linked
+    folder.
 - [ ] **CS-T11 The loop, the realm and the stop.** Layer `gungnir`. Size M. Depends on: CS-T10. **Library.**
   - Accept: a loop part takes `scenarios: true`; the built-in source `scenarios`, for a loop and its reviewers only
     (the task's own feature files, CS-T16); a realm's `pack.yaml` takes `scenarios: {check, steps}`, the acceptance
@@ -317,6 +318,9 @@ Stage 2 starts when CS-T07 passes, so the scenarios are built on a contract that
   - Accept, added in the builds of CS-T09, CS-T15 and midgard-react#66 (2026-12-12):
     - The `scenarios` step's scratch workspace holds `inputs/scenario_steps.txt`, the realm's patterns file as it
       is, and `inputs/contract.yaml`, the contract's OpenAPI text as YAML: the files `ygg-submit` reads (CS-T09).
+      Odin empties `inputs/` at every prompt (`inputFiles` in `prompt.go`), and a reseed runs `seedScratch` before
+      the prompt, so both files are written after the prompt on every try, a reseed included, never in
+      `seedScratch` as `design/` is. Tested on a retry.
     - The scenarios rung's time limit is the loop's `scenarios_timeout` (CS-T11c).
     - A graph whose loop has `scenarios: true` is refused at load when the realms it serves that have a leaf recipe
       (the realms Prepare already loads, not the project's leaves, which a kickstart run's `init` makes later) hold
