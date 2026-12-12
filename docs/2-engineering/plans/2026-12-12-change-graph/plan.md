@@ -89,7 +89,7 @@ Gungnir whose contracts Gleipnir does not know, and read every gate Gungnir list
 3. A delta that names `odin` where the project lists `engine/odin`, or `.`: the session is asked again, and the
    message lists the project's leaves (CG-T10, `TestADeltaLeafTheProjectLacksIsAskedAgain`).
 4. A project over the cap, or with a committed link to `/etc/passwd` or `../..`: the node fails before the session,
-   naming size and cap; a link is copied as a link (CG-T09, `TestTheProjectCopyRefusesOverTheCap`,
-   `TestTheProjectCopyKeepsLinksAsLinks`).
+   naming size and cap, or naming the link (CG-T09, `TestTheProjectCopyRefusesOverTheCap`,
+   `TestTheProjectCopyRefusesLinks`).
 5. Untracked and ignored files in a leaf (a stray `tests/` folder, an `.env`) and an unlisted submodule: none is in the
    copy (CG-T09, `TestTheProjectCopyHoldsOnlyCommittedFilesOfListedLeaves`).

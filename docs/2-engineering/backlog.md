@@ -4169,6 +4169,18 @@ its brand check and template files were brought up to date by hand before the ch
   piece's `rev` in each repo.
 - **Status:** open.
 
+### B-406: the change graph's project copy refuses a project with a committed symbolic link
+
+- **Where:** `odin` `internal/run/project.go` (`ExportProject`, CG-T09) over `internal/snapshot` (`Export`).
+- **Problem:** the input `project` copies the committed files with the export the grade uses, which refuses every
+  link so that no check follows one out of a snapshot. A project with a committed link therefore cannot be planned by
+  the change graph: its planner nodes fail, naming the link. **Reasoned** (CG-T09, 2026-12-12); no project has a
+  committed link today.
+- **Fix:** when a project needs it, a second export mode for the copy that writes each link as a link (`os.Root`,
+  never followed) and counts it as one file, used only by `ExportProject`; the grade's and acceptance's export keep
+  refusing links, with their test unchanged.
+- **Status:** open.
+
 ### B-450: a contract with very many keys in one mapping costs host CPU in two readers
 
 - **Where:** `gungnir` `schema/api_contract.go` (the duplicate-key check, at `f9f3a7c`); `gleipnir`
