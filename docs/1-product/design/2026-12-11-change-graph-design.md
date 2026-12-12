@@ -278,8 +278,8 @@ have.
 
 ### 7.1 `yggdrasil` as an Odin project
 
-Odin needs an `umbrella.yaml` with `root: true`, and a realm for every leaf it lists. That is step 4 of the tree
-design's order of work.
+Odin needs an `umbrella.yaml`, and a realm for every leaf it lists. As merged, `yggdrasil` has no `root: true`:
+`ouroboric` is the root, and `products/yggdrasil` is a child umbrella that lists the engine leaves only.
 
 **Proposed:** the tree design's steps 3 and 4 are a precondition with their own plan, not part of this one, as the
 session agreed on 2026-12-11 (tree steps first, then stage 1). This design's plan is written against the grouped
@@ -336,7 +336,7 @@ It lives in `yggdrasil/realms/nidavellir-go` as a new repo, made with `new-repo.
    does for the software graph, so its nodes, gates and publications are checked for free before a paid run.
 2. **The release.** Everything above merged, L0's pin of `yggdrasil` moves to that commit (the founder approves
    it, as every release), and `ygg` is built from it with `ygg-build.sh`.
-3. **The run.** A fresh clone of `yggdrasil` at main, with submodules; an operator `factory.yaml` with a `grader`
+3. **The run.** A fresh clone of `ouroboric`, with `products/yggdrasil` at main and its submodules; an operator `factory.yaml` with a `grader`
    pointing at `mimir` and `huldra`, a `sandbox` section, a budget cap the founder sets, and `libraries:` pointing
    at the release's checkout of `voluspa` and `jormungandr`, never at the clone's, so the process that runs is the
    released one; then
@@ -369,7 +369,8 @@ whether to push it as pull requests.
 7. Mimir: the B-314 task's public half; the founder writes the hidden half.
 8. The smoke, the release and the run (§9).
 
-One spec covers 2 to 6; one plan, built with subagents. Steps 7 and 8 are the founder's and the operator's, with the
+One spec covers 2 to 6; one plan, built with subagents. The plan notes that the steps `land` and `move` need
+`recheck: changed` (B-380, Voluspa's software-checks-once). Steps 7 and 8 are the founder's and the operator's, with the
 author's help where the hidden suite allows it.
 
 ## 12. Stage 1's second part

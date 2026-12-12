@@ -146,8 +146,8 @@ Expected: `PASS <repo> ruleset`. Now both `lint` and `test` are required (RR-01,
 
 These change files outside the leaf, so each lands as its own pull request:
 
-- **The umbrella:** `git submodule add https://github.com/ouroboric-dev/<repo>.git <repo>`, and add
-  `./<repo>` to `go.work` if the realm has Go.
+- **The umbrella:** `git submodule add https://github.com/ouroboric-dev/<repo>.git realms/<repo>`, and add
+  `./realms/<repo>` to `go.work` if the realm has Go.
 - **`ouroboric/scripts/check-repos.sh`:** add the repo to `LEAVES`. Add it to `REALMS` too, if it shares
   `docs.sh` and `protected-common` with the other build realms.
 - **Check it:**
@@ -179,8 +179,8 @@ Run every `ygg` command that touches a sandbox inside the engine environment, fr
 `ouroboric` and `yggdrasil` clones side by side:
 
 ```zsh
-cd yggdrasil/odin
-../../ouroboric/scripts/ygg-engine.sh run --folder ~/ygg-it/content -- \
+cd yggdrasil/engine/odin
+../../../ouroboric/scripts/ygg-engine.sh run --folder ~/ygg-it/content -- \
   go run ./cmd/ygg sandbox build --config ~/ygg-it/content/factory.yaml --realm <repo>
 ```
 
