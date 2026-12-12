@@ -45,7 +45,8 @@ CS-T07 ────────────────────────�
 CS-T08 (Gleipnir's session tool, added 2026-12-12) depends on CS-T01, and CS-T04 merges after it. CS-T09, its twin
 for the scenarios (added 2026-12-12), depends on CS-T10 and CS-T11 (for the step's inputs), and CS-T15, the first
 Odin task to pin a Gungnir that lists `ygg.scenarios/v1`, merges after it. CS-T14 depends on CS-T10 too, for the
-corpus its runner's parser reads.
+corpus its runner's parser reads. CS-T11c (added 2026-12-12) gives `scenarios-timeout` its field; CS-T16 and CS-T18
+depend on it.
 
 Stage 2 starts when CS-T07 passes, so the scenarios are built on a contract that is proved.
 
@@ -203,6 +204,11 @@ Stage 2 starts when CS-T07 passes, so the scenarios are built on a contract that
   - Test, first: Gleipnir's agreement test runs Gungnir's scenarios corpus (`schema/testdata/scenarios/`) through
     both readers, with and without the patterns and a contract, and they agree; `features_dir` refuses each wrong
     entry and an empty folder.
+  - Built in gleipnir#63 (2026-12-12). The tool reads the patterns from `inputs/scenario_steps.txt` and the contract,
+    as YAML, from `inputs/contract.yaml`, because the `scenarios` step runs in a scratch session, whose inputs live
+    under `inputs/`; Odin writes both files (CS-T16). It merged before the library session's review ended, so a
+    follow-up pull request carries that review's findings, and `submit.Document` refuses a linked folder as
+    `ygg-submit` does: every entry but a regular `.feature` file is refused by name, in both readers.
 - [ ] **CS-T11 The loop, the realm and the stop.** Layer `gungnir`. Size M. Depends on: CS-T10. **Library.**
   - Accept: a loop part takes `scenarios: true`; the built-in source `scenarios`, for a loop and its reviewers only
     (the task's own feature files, CS-T16); a realm's `pack.yaml` takes `scenarios: {check, steps}`, the acceptance
@@ -226,6 +232,17 @@ Stage 2 starts when CS-T07 passes, so the scenarios are built on a contract that
     of its two cases, with the corpus' `steps.txt`.
   - The pull request body says that it touches `gate.go`, a path the tree plan puts on Gungnir's guarded list, and
     that it adds a stop: a soft approval point, which tightens and loosens nothing.
+- [ ] **CS-T11c The scenarios' time limit.** Layer `gungnir`, then `jormungandr`. Size S. Depends on: CS-T11.
+  **Library.**
+  Added 2026-12-12, agreed with the library session: the graph parameter `scenarios-timeout` must set a field, and
+  no field held it, so CS-T15 used a fixed 15m.
+  - Accept: a loop node takes `scenarios_timeout`, a duration, only with `scenarios: true`; zero or less is refused.
+    Unset, it is `DefaultScenariosTimeout` (15m), one constant in Gungnir, applied as the attempts' default is. A
+    loop part's param may set it. Then `loops/implement-scenarios/loop.yaml` gains the param `scenarios-timeout`
+    (duration, default 15m, `sets: scenarios_timeout`), and CS-T12's drift test allows that one param by name;
+    a graph sets it through `tasks.implement.scenarios-timeout` (CS-T18).
+  - Test, first: refused without `scenarios: true` and on a node that is not a loop; zero or negative refused;
+    unset gives the default; a graph param reaches the field.
 - [ ] **CS-T12 The step `scenarios` and the loop `implement-scenarios`.** Layer `jormungandr`. Size M. Depends on:
   CS-T03, CS-T10, CS-T11. **Library.**
   - Accept: `steps/scenarios/` (input `spec`, `contract`, `scenario_steps`, `design`, `ui-design`, `decisions`,
@@ -278,6 +295,9 @@ Stage 2 starts when CS-T07 passes, so the scenarios are built on a contract that
   - Test, first: in a scripted run of three tasks (the proposal's example), T001's loop runs S01 only, T002's runs S01
     and S02, a given-up task's scenario never runs; a failing scenario is one finding and uses an attempt; a
     `service` failure uses none; the mode table has the row of `scenarios`.
+  - Settled in the build (2026-12-12): the rung runs last in the ladder, in one snapshot sandbox per loop, which
+    each attempt exports at its own commit and which stops when the loop ends, so one runs at a time; the due ids
+    keep the plan's order; the time limit is a fixed 15m behind one function until CS-T11c, which CS-T16 reads.
 - [ ] **CS-T16 The input, the move and the record.** Layer `odin`. Size M. Depends on: CS-T15. **Shared.**
   - Accept:
     - The implementer's input `scenarios` holds the feature files its task names, in `.ygg-inputs/scenarios/`, and
@@ -293,6 +313,15 @@ Stage 2 starts when CS-T07 passes, so the scenarios are built on a contract that
       of the spec that the step left out matters to the approver) (its row in the gate decision lands with CS-T15).
     - The move's acceptance runs the scenarios check with the due ids.
     - `record.json` and the retro list the scenarios that never ran, and why.
+  - Accept, added in the builds of CS-T09, CS-T15 and midgard-react#66 (2026-12-12):
+    - The `scenarios` step's scratch workspace holds `inputs/scenario_steps.txt`, the realm's patterns file as it
+      is, and `inputs/contract.yaml`, the contract's OpenAPI text as YAML: the files `ygg-submit` reads (CS-T09).
+    - The scenarios rung's time limit is the loop's `scenarios_timeout` (CS-T11c).
+    - A graph whose loop has `scenarios: true` and whose leaves have no realm with a `scenarios` block, or more than
+      one, is refused at load (CS-T15 fails the node at the rung).
+    - The move's `acceptance` finds `scenarios` through the realm's `scenarios` block, which no entry of `checks:`
+      names (midgard-react#66), and gives it the due ids.
+    - The implementer's input adds the feature files to the ids CS-T15 gives.
   - Test, first: a graph with two nodes that write `ygg.scenarios/v1`, one whose loop has `scenarios: true` with no
     such node, and one with an input `scenarios` and no such node, are each refused at load; a scripted `scenarios`
     answer with a step line no pattern matches, and one that calls an operation the contract lacks, are each refused
@@ -310,7 +339,8 @@ Stage 2 starts when CS-T07 passes, so the scenarios are built on a contract that
   - Accept: `graphs/software-scenarios/graph.yaml` is a copy of `graphs/software` (the founder's answer to Q1) with
     the nodes of the proposal: `contract` after `spec-docs`, its publish node, the scenarios step and its gate
     `scenarios` after `ui-design` (the step's node id is not `scenarios`, the loop's built-in source, CS-T11), `plan-bound` in place of `plan`, the loop `implement-scenarios`, `acceptance: [accept, scenarios]` on
-    `move`, and the parameter `scenarios-timeout` (default 15m). Its header says what it was copied
+    `move`, and the parameter `scenarios-timeout` (default 15m), which sets `tasks.implement.scenarios-timeout`
+    (CS-T11c). Its header says what it was copied
     from, at which commit, and why (B-336). `ygg run --graph voluspa/software-scenarios` finds it.
   - Test, first: it validates and loads; it differs from its source only in the listed nodes and its header; the
     existing graphs do not change.
