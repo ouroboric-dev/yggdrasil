@@ -4116,6 +4116,27 @@ its brand check and template files were brought up to date by hand before the ch
 - **Status:** reasoned (the polish of the run view on `odin` branch `learn/impeccable-graph`, which added the band
   and its commands; the founder's request, 2026-12-12).
 
+### B-450: a contract with very many keys in one mapping costs host CPU in two readers
+
+- **Where:** `gungnir` `schema/api_contract.go` (the duplicate-key check, at `f9f3a7c`); `gleipnir`
+  `sandbox/assets/ygg-submit.mjs` (its port, gleipnir#61).
+- **Problem:** both readers compare every key of a mapping with every other, so the check is quadratic. The
+  process-library session measured a mapping of 100,000 keys: 15.6 s in Gungnir, which is host CPU on Odin's side for
+  each kept output, and 23.5 s in `ygg-submit`. The contract's 1 MiB limit bounds it, but not to a cost that is small.
+  **Proved** by probe (2026-12-12, gleipnir#61's review).
+- **Fix:** a per-mapping key cap in Gungnir's contract check (a few thousand is far beyond any real contract), or a
+  map-based duplicate check; then the same in the port, with a fixture in Gungnir's corpus.
+
+### B-451: an agent's output limit is reached before the contract's own size limit
+
+- **Where:** `odin` (the kept output's limit `maxOutput`, 1 MiB, the JSON wrapper included); `gungnir`
+  `MaxAPIContractBytes` (1 MiB of contract text).
+- **Problem:** the step submits the contract as `{"openapi": "<text>"}`. JSON escaping and the wrapper make the output
+  larger than the text, so a contract near 1 MiB is refused as output, with Odin's message, before `Check` runs and
+  says what is wrong. **Reasoned** (CS-T04's builder, 2026-12-12); no contract that large is expected soon.
+- **Fix:** pick one limit and make the other follow it: lower `MaxAPIContractBytes` so the escaped output always fits,
+  or let the contract's output use a larger cap. Test with a contract at the limit.
+
 ## Done
 
 ### B-399: the content smoke draws no icon, and a design input whose reference page misses its set fails late
