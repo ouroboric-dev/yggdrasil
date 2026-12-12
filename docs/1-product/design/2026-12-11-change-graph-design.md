@@ -1,6 +1,6 @@
 ---
 title: The change graph design doc (self-hosting stage 1, part 1)
-status: proposed
+status: accepted
 date: 2026-12-11
 related: [../roadmap.md, 2026-12-09-process-library-design.md, 2026-10-11-yggdrasil-v0-design.md, ../../2-engineering/specs/2026-10-11-yggdrasil-v0-spec.md, ../../2-engineering/backlog.md]
 style: direction
