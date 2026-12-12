@@ -239,7 +239,7 @@ const MaxProjectFiles = 10000
 type ProjectTooLargeError struct{ Bytes int64; Files int }
 func (r *Run) ExportProject(ctx context.Context, dst string) (umbrellaCommit string, leaves map[string]string, err error)
 // internal/engine
-const projectInput = "project" // inputs/project/ in a scratch workspace
+const projectFolder = "project" // project/ in a scratch workspace, beside out/ and design/; never under inputs/, which promptFor empties
 func seedScratch(ctx context.Context, r *run.Run, n schema.Node) error
 ```
 
@@ -255,9 +255,10 @@ func seedScratch(ctx context.Context, r *run.Run, n schema.Node) error
   byte over and one file over each fail the node before the session starts, and the failure names both numbers and the
   cap.
 - [ ] **Test first, `TestAScratchNodeThatDeclaresProjectReadsAFreshCopy`:** a scripted planner declaring `project`
-  reads `inputs/project/README.md`, writes `inputs/project/WRITTEN` and edits the README; on its retry the copy is
-  fresh, and the project has neither change; its prompt holds the section with the umbrella commit and each leaf's
-  commit. A node that does not declare it gets no `inputs/project/`.
+  reads `project/README.md`, writes `project/WRITTEN` and edits the README; on its retry (a reseed, which runs
+  `seedScratch` then `promptFor`) the copy is there and fresh, and the project has neither change; a prompt with an
+  input over the bound (which empties `inputs/`) leaves `project/` whole; its prompt holds the section with the
+  umbrella commit and each leaf's commit. A node that does not declare it gets no `project/`.
 - [ ] Commit: `the input project: a copy of the project's committed files for a planner (CG-T09)`.
 
 ### Task CG-T10: views, the change layout and the delta's leaves
@@ -322,7 +323,7 @@ in `out/`, `check`, then `submit`.
 
 - [ ] **Test first, `TestTheChangeStepsParse`:** both manifests parse with Gungnir's step parser; their inputs and
   outputs are spec §3.6's, in that order.
-- [ ] **Test first, `TestTheChangeStepPromptsSayWhatTheyRead`:** each prompt names `inputs/project/` and says it is a
+- [ ] **Test first, `TestTheChangeStepPromptsSayWhatTheyRead`:** each prompt names `project/` and says it is a
   copy; `proposal`'s says it widens nothing and puts what the request leaves open in `open_questions`;
   `change-spec`'s says to name only leaves the project lists, and that each `modified` or `removed` requirement quotes
   `was`; neither says `ui-design`.
@@ -384,7 +385,7 @@ as a submodule of the umbrella), writes the config from the kit's example, build
 
 - [ ] **Test first, `TestTheChangeSmokeFilesLoad`:** the kit's script answers every session of the resolved
   `voluspa/change`; its proposal and delta answers pass their contracts; its planner answer for `proposal` writes
-  `inputs/project/WRITTEN` and edits a copied file.
+  `project/WRITTEN` and edits a copied file.
 - [ ] **Test first:** the script's own tests for its options and its refusals.
 - [ ] **Run it:** PASS needs: the run ends `done`; the change folder holds the six files; `WRITTEN` and the edit are
   in no commit of the project; the leaf's change landed and the umbrella's pointer moved; the grade is skipped (no
