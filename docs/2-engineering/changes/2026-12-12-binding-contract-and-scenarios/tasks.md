@@ -1,6 +1,6 @@
 ---
 title: Tasks for a binding API contract and scenarios
-status: draft
+status: accepted
 date: 2026-12-12
 related: [proposal.md, delta.md]
 style: spec
@@ -8,8 +8,8 @@ style: spec
 
 # Tasks: a binding API contract, and scenarios that each task unblocks
 
-No task starts before the founder approves the proposal. The process-library session (ouroboric-66) has reviewed
-it; its points are folded in.
+The founder approved the proposal on 2026-12-11, with every recommended answer (the proposal's Decisions). The
+process-library session (ouroboric-66) has reviewed it; its points are folded in.
 
 How every task works:
 
@@ -21,7 +21,7 @@ How every task works:
 - Fixtures use "Example Studio" and the content smoke's `GET /api/version`.
 
 Sizes: S is under 100 changed lines, M is 100 to 400. **Library** marks a task in the process-library session's
-area. If the founder answers Q9 as recommended, this change's builders build it, and that session reviews its pull
+area. The founder answered Q9 as recommended: this change's builders build it, and that session reviews its pull
 request before it merges (the steps, the loop and the schemas above all); the builder asks for that review when the
 pull request opens and arms no auto-merge before it. **Shared** marks an Odin
 task that changes a file that session also changes (`odin/internal/engine/loop.go`, `odin/internal/run/state.go`,
@@ -46,7 +46,7 @@ Stage 2 starts when CS-T07 passes, so the scenarios are built on a contract that
 
 ## Yggdrasil
 
-- [ ] **CS-T00 Fold the delta.** Layer `yggdrasil`. Size S. Depends on: the founder's approval, with the answers.
+- [x] **CS-T00 Fold the delta.** Layer `yggdrasil`. Size S. Depends on: the founder's approval, with the answers.
   - Accept: the v0 spec and the process library spec hold the delta, with the founder's answers to Q1 to Q9.
   - Test: the repository's pre-commit passes on the changed files (documents only).
 - [ ] **CS-T20 The paid run.** Layer `yggdrasil`. Size S. Depends on: CS-T19, and the founder's own yes and cap.
@@ -194,10 +194,10 @@ Stage 2 starts when CS-T07 passes, so the scenarios are built on a contract that
   - Test, first: each mode, in a scripted run.
 - [ ] **CS-T18 The graph `software-scenarios`.** Layer `voluspa`. Size S. Depends on: CS-T12, CS-T16, CS-T17.
   **Library.**
-  - Accept: `graphs/software-scenarios/graph.yaml` is a copy of `graphs/software` (or of the graph the founder names
-    in Q1) with the nodes of the proposal: `contract` after `spec-docs`, its publish node, `scenarios` and its gate
-    after `ui-design`, `plan-bound` in place of `plan`, the loop `implement-scenarios`, `acceptance: [accept,
-    scenarios]` on `move`, and the parameter `scenarios-timeout` (default 15m). Its header says what it was copied
+  - Accept: `graphs/software-scenarios/graph.yaml` is a copy of `graphs/software` (the founder's answer to Q1) with
+    the nodes of the proposal: `contract` after `spec-docs`, its publish node, `scenarios` and its gate after
+    `ui-design`, `plan-bound` in place of `plan`, the loop `implement-scenarios`, `acceptance: [accept, scenarios]` on
+    `move`, and the parameter `scenarios-timeout` (default 15m). Its header says what it was copied
     from, at which commit, and why (B-336). `ygg run --graph voluspa/software-scenarios` finds it.
   - Test, first: it validates and loads; it differs from its source only in the listed nodes and its header; the
     existing graphs do not change.
