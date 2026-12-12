@@ -88,9 +88,9 @@ Guarded path: `schema/**`.
 
 ```go
 const SourceProject = "project" // a copy of the project's committed files, for a scratch agent
-type Layout string
-const (LayoutDocs Layout = "docs"; LayoutChange Layout = "change")
-// Node: Layout Layout `yaml:"layout,omitempty"` — publish only; empty is LayoutDocs
+type PublishLayout string // built as PublishLayout: schema/ui.go already has a Layout
+const (LayoutDocs PublishLayout = "docs"; LayoutChange PublishLayout = "change")
+// Node: Layout PublishLayout `yaml:"layout,omitempty"` — publish only; empty is LayoutDocs
 ```
 
 `BuiltinSources()` appends `project` at the end.
@@ -99,8 +99,10 @@ const (LayoutDocs Layout = "docs"; LayoutChange Layout = "change")
   loop, a reviewer and a non-scratch agent with it are each refused, naming the node and `project`; a node with id
   `project` is refused as a built-in source's name.
 - [ ] **Test first, `TestThePublishLayout`:** `layout: change` on a publish of a `ygg.proposal/v1`, `ygg.delta/v1` or
-  `ygg.plan/v1` node passes when exactly one earlier node outputs `ygg.proposal/v1`; refused: `layout: change` with no
-  such node, with two, with the proposal node after the publish, on a publish of `ygg.design/v1`, `layout: elsewhere`,
+  `ygg.plan/v1` node passes when the graph holds exactly one node, anywhere (bodies included), whose output is
+  `ygg.proposal/v1`, and it comes before the publish (as built: Odin finds "the one" node); refused: `layout: change`
+  with no such node, with two (a second one after the publish or in a body included), with the proposal node after
+  the publish, on a publish of `ygg.design/v1`, `layout: elsewhere`,
   and `layout` on a node that is not a publish. `layout: docs` and no layout publish as today.
 - [ ] **Test:** `software`'s resolved graph and process fingerprint are unchanged (the existing fingerprint test).
 - [ ] Commit: `schema: the source project and the publish layout change (CG-T02)`.
@@ -239,7 +241,7 @@ const MaxProjectFiles = 10000
 type ProjectTooLargeError struct{ Bytes int64; Files int }
 func (r *Run) ExportProject(ctx context.Context, dst string) (umbrellaCommit string, leaves map[string]string, err error)
 // internal/engine
-const projectInput = "project" // inputs/project/ in a scratch workspace
+const projectFolder = "project" // project/ in a scratch workspace, beside out/ and design/; never under inputs/, which promptFor empties
 func seedScratch(ctx context.Context, r *run.Run, n schema.Node) error
 ```
 
@@ -255,9 +257,10 @@ func seedScratch(ctx context.Context, r *run.Run, n schema.Node) error
   byte over and one file over each fail the node before the session starts, and the failure names both numbers and the
   cap.
 - [ ] **Test first, `TestAScratchNodeThatDeclaresProjectReadsAFreshCopy`:** a scripted planner declaring `project`
-  reads `inputs/project/README.md`, writes `inputs/project/WRITTEN` and edits the README; on its retry the copy is
-  fresh, and the project has neither change; its prompt holds the section with the umbrella commit and each leaf's
-  commit. A node that does not declare it gets no `inputs/project/`.
+  reads `project/README.md`, writes `project/WRITTEN` and edits the README; on its retry (a reseed, which runs
+  `seedScratch` then `promptFor`) the copy is there and fresh, and the project has neither change; a prompt with an
+  input over the bound (which empties `inputs/`) leaves `project/` whole; its prompt holds the section with the
+  umbrella commit and each leaf's commit. A node that does not declare it gets no `project/`.
 - [ ] Commit: `the input project: a copy of the project's committed files for a planner (CG-T09)`.
 
 ### Task CG-T10: views, the change layout and the delta's leaves
@@ -322,7 +325,7 @@ in `out/`, `check`, then `submit`.
 
 - [ ] **Test first, `TestTheChangeStepsParse`:** both manifests parse with Gungnir's step parser; their inputs and
   outputs are spec §3.6's, in that order.
-- [ ] **Test first, `TestTheChangeStepPromptsSayWhatTheyRead`:** each prompt names `inputs/project/` and says it is a
+- [ ] **Test first, `TestTheChangeStepPromptsSayWhatTheyRead`:** each prompt names `project/` and says it is a
   copy; `proposal`'s says it widens nothing and puts what the request leaves open in `open_questions`;
   `change-spec`'s says to name only leaves the project lists, and that each `modified` or `removed` requirement quotes
   `was`; neither says `ui-design`.
@@ -335,7 +338,7 @@ Layer `jormungandr`. Size M. Depends on: CG-T02 (the Gungnir pin).
 
 **Files:** Create `steps/change-plan/{step.yaml,prompt.md}`, `change_plan_test.go` (beside `bound_test.go`).
 
-**Interfaces, produces:** a copy of `steps/plan` with the three changes of spec §3.6, each in a section marked the way
+**Interfaces, produces:** a copy of `steps/plan` with the four changes of spec §3.6, each in a section marked the way
 `plan-bound` marks its sections.
 
 - [ ] **Test first, `TestChangePlanDiffersFromPlanOnlyInItsSections`:** as `bound_test.go` does for `plan-bound`: the
@@ -384,7 +387,7 @@ as a submodule of the umbrella), writes the config from the kit's example, build
 
 - [ ] **Test first, `TestTheChangeSmokeFilesLoad`:** the kit's script answers every session of the resolved
   `voluspa/change`; its proposal and delta answers pass their contracts; its planner answer for `proposal` writes
-  `inputs/project/WRITTEN` and edits a copied file.
+  `project/WRITTEN` and edits a copied file.
 - [ ] **Test first:** the script's own tests for its options and its refusals.
 - [ ] **Run it:** PASS needs: the run ends `done`; the change folder holds the six files; `WRITTEN` and the edit are
   in no commit of the project; the leaf's change landed and the umbrella's pointer moved; the grade is skipped (no
