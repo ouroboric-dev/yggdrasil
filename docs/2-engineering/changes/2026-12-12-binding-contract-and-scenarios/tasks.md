@@ -42,6 +42,8 @@ CS-T13 ── CS-T14 ───────────────────�
 CS-T07 ──────────────────────────────────────────────────────────────┘
 ```
 
+CS-T08 (Gleipnir's session tool, added 2026-12-12) depends on CS-T01, and CS-T04 merges after it.
+
 Stage 2 starts when CS-T07 passes, so the scenarios are built on a contract that is proved.
 
 ## Yggdrasil
@@ -57,7 +59,7 @@ Stage 2 starts when CS-T07 passes, so the scenarios are built on a contract that
 
 ## Stage 1: the binding contract
 
-- [ ] **CS-T01 The contract's output.** Layer `gungnir`. Size M. Depends on: nothing. **Library.**
+- [x] **CS-T01 The contract's output.** Layer `gungnir`. Size M. Depends on: nothing. **Library.**
   - Accept: `ygg.contract/v1` (a schema and its Go type) holds one OpenAPI 3.1 document. The contract's own
     validation, the one a step runs with `check` and `submit` as the plan step does, refuses a document that does
     not parse, a path outside `/api/`, no `GET /api/healthz`, an operation with no `operationId` or a repeated one,
@@ -65,7 +67,7 @@ Stage 2 starts when CS-T07 passes, so the scenarios are built on a contract that
     operation ids.
   - Test, first: one fixture for each refusal, through the same validation `check` uses; the content smoke's
     contract passes.
-- [ ] **CS-T02 Tasks build operations.** Layer `gungnir`. Size M. Depends on: CS-T01. **Library.**
+- [x] **CS-T02 Tasks build operations.** Layer `gungnir`. Size M. Depends on: CS-T01. **Library.**
   - Accept: a task of `ygg.plan/v1` and of `features.json` takes `operations`, a list of operation ids. It is an
     optional field of `ygg.plan/v1`, not a new version, so a plan of `plan` or of `change-plan` (yggdrasil#242) stays
     valid. `CheckReady`, given a binding contract, refuses an operation that no task
@@ -73,7 +75,7 @@ Stage 2 starts when CS-T07 passes, so the scenarios are built on a contract that
     contract. Given none, it refuses nothing new.
   - Test, first: each refusal; a plan with no binding contract, and one with `operations` but no binding contract,
     checks as before.
-- [ ] **CS-T03 The steps `contract` and `plan-bound`.** Layer `jormungandr`. Size M. Depends on: CS-T01, CS-T02.
+- [x] **CS-T03 The steps `contract` and `plan-bound`.** Layer `jormungandr`. Size M. Depends on: CS-T01, CS-T02.
   **Library.**
   - Accept: `steps/contract/` (input `spec`, `design`, `decisions`, `realm_rules`, `rejection`, `refusal`, `date`;
     output `ygg.contract/v1`) and `steps/plan-bound/`, a copy of `plan` whose prompt reads the contract, gives each API
@@ -95,13 +97,13 @@ Stage 2 starts when CS-T07 passes, so the scenarios are built on a contract that
     - A run with no contract node behaves as today.
   - Test, first: a scripted run with a contract step: both leaves hold the same bytes after `init`; the checks of
     task 1 see only task 1's operations and `getHealth`; a run of `software` sets neither variable.
-- [ ] **CS-T05 The Go realm follows a binding contract.** Layer `helheim-go`. Size S. Depends on: nothing.
+- [x] **CS-T05 The Go realm follows a binding contract.** Layer `helheim-go`. Size S. Depends on: nothing.
   - Accept: with `YGG_CONTRACT_SHA256` set, `go-static.sh` fails an `openapi.yaml` of another hash with the kind
     `policy`; with `YGG_OPERATIONS` set, `go-authz.sh` asks a cross-tenant test only for those operations; the
     implementer prompt says: when the contract is binding, never change it, and answer `blocked` with what is wrong.
     Without the variables, nothing changes.
   - Test, first: each case with and without the variables.
-- [ ] **CS-T06 The web realm follows a binding contract.** Layer `midgard-react`. Size S. Depends on: nothing.
+- [x] **CS-T06 The web realm follows a binding contract.** Layer `midgard-react`. Size S. Depends on: nothing.
   - Accept: with `YGG_CONTRACT_SHA256` set, `web-contract.sh` fails a copy of another hash with the kind `policy`;
     with `YGG_OPERATIONS` set, `lib/probe.mjs` calls only those operations; the implementer prompt gets the same
     paragraph as CS-T05. Without the variables, nothing changes.
@@ -115,6 +117,17 @@ Stage 2 starts when CS-T07 passes, so the scenarios are built on a contract that
     check.
   - Test, first: the script's own tests for the new options; the kit's answers load
     (`TestTheContentSmokeFilesLoad`).
+- [ ] **CS-T08 The session tool knows the contract.** Layer `gleipnir`. Size M. Depends on: CS-T01. **Library.**
+  Added 2026-12-12: the proposal missed it. A step checks its drafts with Gleipnir's `ygg-submit` (`check`, `submit`),
+  which holds its own copy of each contract's rules; Odin's pin guard refuses a Gleipnir that does not know a
+  contract its Gungnir lists, so CS-T04 waits on this task.
+  - Accept: `ygg-submit` reads `ygg.contract/v1` and refuses what `APIContract.Check` refuses, with the same reasons.
+    It parses YAML with one pinned package with no dependencies, installed with the image and never fetched at run
+    time (the founder approved the second import the sandbox tools may load, 2026-12-12). `check` and `submit` take
+    the draft as a file (`openapi_file`), so a step never retypes the document into a JSON string. Gleipnir's
+    Gungnir pin moves in this task's pull request.
+  - Test, first: Gleipnir's agreement test runs Gungnir's contract fixtures through both readers, and they agree.
+    The fixtures live in Gungnir (`schema/testdata/contracts/`), so a rule and its cases land together.
 
 ## Stage 2: the scenarios
 

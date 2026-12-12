@@ -50,7 +50,7 @@ hears of each before it opens.
 
 ## Gungnir
 
-- [ ] **CO-T05 The `recheck` field.** Layer `gungnir`. Size S. Depends on: nothing.
+- [x] **CO-T05 The `recheck` field.** Layer `gungnir`. Size S. Depends on: nothing.
   - Accept: the graph schema's `merge` and `pointer` nodes, in every place the schema defines them (a graph's nodes
     and a loop's or part's nodes), take `recheck`, one of `always` and `changed`; the Go type of the graph exposes it,
     with `always` for a node without it; the graph view schema shows it if it lists node fields.
@@ -60,7 +60,7 @@ hears of each before it opens.
 
 ## Odin
 
-- [ ] **CO-T01 Odin keeps a record of each passed check.** Layer `odin`. Size M. Depends on: nothing.
+- [x] **CO-T01 Odin keeps a record of each passed check.** Layer `odin`. Size M. Depends on: nothing.
   - Accept:
     - `LeafRecord` gains `Checked`, the passed records of the leaf's last checked commit, and `Landed`, the commit
       the leaf's last land checked and landed. Both are `omitempty`, so a run saved before loads and resumes.
@@ -74,7 +74,7 @@ hears of each before it opens.
     the change loads and has no record.
   - Coordination: `odin/internal/run/state.go` and `odin/internal/engine/loop.go` are shared with the process-library
     session. Tell it before the pull request opens.
-- [ ] **CO-T02 Land skips the checks on the commit the loop checked.** Layer `odin`. Size M. Depends on: CO-T01
+- [x] **CO-T02 Land skips the checks on the commit the loop checked.** Layer `odin`. Size M. Depends on: CO-T01
   and CO-T05 merged (Gungnir's pin moves in this pull request).
   - Accept:
     - Land reads its node's `recheck`. With `always`, or none, it runs every check, as today, and nothing below
@@ -96,7 +96,7 @@ hears of each before it opens.
     - a node with `recheck: always`, or without the field, runs every check even when every record matches;
     - a head or a `main` that moves after the skip still refuses (`WhyMoved`);
     - the existing merge gate tests unchanged.
-- [ ] **CO-T03 The move runs only what is new.** Layer `odin`. Size S. Depends on: CO-T02 merged.
+- [x] **CO-T03 The move runs only what is new.** Layer `odin`. Size S. Depends on: CO-T02 merged.
   - Accept:
     - With the node's `recheck: changed`, `pointer.Spec`'s leaf checks run only when the commit the move goes to is
       not the leaf's `Landed`. With `always`, or none, they run as today.
@@ -111,7 +111,7 @@ hears of each before it opens.
 
 ## Voluspa
 
-- [ ] **CO-T06 A new graph, `software-checks-once`.** Layer `voluspa`. Size S. Depends on: CO-T03 merged.
+- [x] **CO-T06 A new graph, `software-checks-once`.** Layer `voluspa`. Size S. Depends on: CO-T03 merged.
   - Accept:
     - `voluspa/graphs/software-checks-once/graph.yaml` is a copy of `voluspa/graphs/software/graph.yaml`, with `name:
       software-checks-once`, `version: 0.1.0`, and `recheck: changed` on `land` and `move`.
