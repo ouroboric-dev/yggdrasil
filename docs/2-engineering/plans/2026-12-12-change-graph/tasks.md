@@ -338,7 +338,7 @@ Layer `jormungandr`. Size M. Depends on: CG-T02 (the Gungnir pin).
 
 **Files:** Create `steps/change-plan/{step.yaml,prompt.md}`, `change_plan_test.go` (beside `bound_test.go`).
 
-**Interfaces, produces:** a copy of `steps/plan` with the three changes of spec §3.6, each in a section marked the way
+**Interfaces, produces:** a copy of `steps/plan` with the four changes of spec §3.6, each in a section marked the way
 `plan-bound` marks its sections.
 
 - [ ] **Test first, `TestChangePlanDiffersFromPlanOnlyInItsSections`:** as `bound_test.go` does for `plan-bound`: the

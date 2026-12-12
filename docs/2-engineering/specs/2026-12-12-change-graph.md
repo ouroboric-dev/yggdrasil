@@ -136,9 +136,11 @@ All three live in `jormungandr/steps/`, with `role: planner` and `scratch: true`
 
 - `proposal` stays inside the request: it widens nothing, and puts what the request leaves open in `open_questions`.
 - `change-spec` names only leaves the project has.
-- `change-plan` is a copy of `plan` with three changes, each in a section its prompt marks: it reads the delta (`spec`)
+- `change-plan` is a copy of `plan` with four changes, each in a section its prompt marks: it reads the delta (`spec`)
   and the proposal, not a full spec and a design; it reads `project`, and each task's `text` names the files and
-  functions it changes; it has no `ui-design`. A drift test MUST fail when its prompt or manifest differs from `plan`'s
+  functions it changes; it has no `ui-design`; and `plan`'s cuts for a web product (paths under `/api/`, a task's
+  `contract` with OpenAPI text, `start.sh`) apply only where the leaf's realm rules ask for them, which
+  `nidavellir-go`'s do not (§3.8). A drift test MUST fail when its prompt or manifest differs from `plan`'s
   outside the marked sections, as `plan-bound`'s does (CS-T03).
 - `plan`, `conformance`, `reuse-review`, `implement` and `retro` do not change.
 
@@ -261,6 +263,8 @@ founder's yes and cap, ends the plan.
   builds a prompt (`inputFiles`), after `seedScratch` has run.
 - **§9.4:** the report sits beside this spec's plan, not in the run's change folder: the run's work leaves the clone
   only if the founder pushes it.
+- **§6.4 (as built, CG-T13):** `change-plan` has a fourth marked section. Copied as is, `plan`'s web-product cuts
+  would push a change to a Go leaf toward an `/api/` OpenAPI contract that `nidavellir-go` drops.
 - **§9.2:** the release moves ouroboric's pointer, which waits for B-401 (ruling P17 of the check-standards ledger).
 
 ## 9. Coordination
