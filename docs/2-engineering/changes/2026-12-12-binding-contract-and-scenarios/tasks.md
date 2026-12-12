@@ -84,7 +84,7 @@ Stage 2 starts when CS-T07 passes, so the scenarios are built on a contract that
   - Test, first: both manifests parse; `plan`'s prompt hash is unchanged; `plan-bound`'s prompt says "operations" and
     never asks for contract text; **a drift test** fails when `plan-bound`'s prompt or manifest differs from `plan`'s
     outside its named sections, as CO-T06's test does for `software-checks-once`.
-- [ ] **CS-T04 Odin binds the contract.** Layer `odin`. Size M. Depends on: CS-T01, CS-T02. **Shared.**
+- [x] **CS-T04 Odin binds the contract.** Layer `odin`. Size M. Depends on: CS-T01, CS-T02. **Shared.**
   - Accept:
     - Odin publishes the contract step's output, which its output contract has validated (CS-T01), to
       `docs/contract/openapi.yaml`. No node kind is added.
@@ -117,7 +117,7 @@ Stage 2 starts when CS-T07 passes, so the scenarios are built on a contract that
     check.
   - Test, first: the script's own tests for the new options; the kit's answers load
     (`TestTheContentSmokeFilesLoad`).
-- [ ] **CS-T08 The session tool knows the contract.** Layer `gleipnir`. Size M. Depends on: CS-T01. **Library.**
+- [x] **CS-T08 The session tool knows the contract.** Layer `gleipnir`. Size M. Depends on: CS-T01. **Library.**
   Added 2026-12-12: the proposal missed it. A step checks its drafts with Gleipnir's `ygg-submit` (`check`, `submit`),
   which holds its own copy of each contract's rules; Odin's pin guard refuses a Gleipnir that does not know a
   contract its Gungnir lists, so CS-T04 waits on this task.

@@ -4137,6 +4137,19 @@ its brand check and template files were brought up to date by hand before the ch
 - **Fix:** pick one limit and make the other follow it: lower `MaxAPIContractBytes` so the escaped output always fits,
   or let the contract's output use a larger cap. Test with a contract at the limit.
 
+### B-452: the session tool refuses a long quoted description that Gungnir accepts, and names column 0
+
+- **Where:** `gleipnir` `sandbox/assets/ygg-submit.mjs` (the go-yaml scanner emulation, its rescan cap of 100
+  indents or 4 MiB, gleipnir#61).
+- **Problem:** a double-quoted scalar, such as a `description`, continued on lines indented less than its key is
+  accepted by Gungnir's reader. Past the rescan cap, `ygg-submit` refuses it instead, so the two readers disagree, and
+  its reason says "column 0", which points at no line the agent wrote. A step that drafts a long description can
+  be refused by `check` while Odin would accept the same output. **Reasoned** (CS-T08's review, 2026-12-12); no
+  contract in a run has hit it yet.
+- **Fix:** indent every such continuation line in one scan, so there is no cap to pass; or, at the least, name the
+  line in the reason. Test with a fixture in Gungnir's corpus (`schema/testdata/contracts/`) past the old cap, so
+  both readers run it.
+
 ## Done
 
 ### B-399: the content smoke draws no icon, and a design input whose reference page misses its set fails late
