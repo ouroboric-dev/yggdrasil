@@ -1,13 +1,13 @@
 go 1.26.0
 
 use (
-	./gleipnir
-	./gungnir
-	./havamal
-	./helheim-go
-	./jormungandr
-	./midgard-react
-	./niflheim-local
-	./odin
-	./voluspa
+	./engine/gleipnir
+	./engine/gungnir
+	./engine/jormungandr
+	./engine/odin
+	./libraries/havamal
+	./libraries/voluspa
+	./realms/helheim-go
+	./realms/midgard-react
+	./realms/niflheim-local
 )
