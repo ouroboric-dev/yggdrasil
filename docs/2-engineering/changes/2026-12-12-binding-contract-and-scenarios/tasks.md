@@ -190,8 +190,19 @@ Stage 2 starts when CS-T07 passes, so the scenarios are built on a contract that
     CS-T16, is the authority). The port keeps which problems end the reading
     of a file and which do not, so both readers give the same list of problems. Gleipnir's Gungnir pin moves in this
     task's pull request.
+  - Accept, added in the reviews of CS-T11 and CS-T12 (gungnir#94, jormungandr#31):
+    - `check` and `submit` take `features_dir`, the folder the `scenarios` step writes (`out/scenarios`): every
+      regular `*.feature` file in it, in name order, each named by its file name, is a file of the answer. An entry
+      that is not a regular `.feature` file (a folder, a link, `Notes.Feature`) and an empty folder are refused by
+      name, never skipped. Both `ygg-submit` and Gleipnir's `submit.Document`, through which Odin reads the accepted
+      input again, learn it.
+    - A patterns file that is there but holds no pattern is an error, as Gungnir's `ParseStepPatterns` says; only an
+      absent file is skipped with a note.
+    - The port follows Gungnir's `ReadAgainst(steps, operations)`, where either list may be empty, and the corpus
+      rule that a fixture's own `contract.yaml` replaces `answer/contract.yaml`.
   - Test, first: Gleipnir's agreement test runs Gungnir's scenarios corpus (`schema/testdata/scenarios/`) through
-    both readers, with and without the patterns and a contract, and they agree.
+    both readers, with and without the patterns and a contract, and they agree; `features_dir` refuses each wrong
+    entry and an empty folder.
 - [ ] **CS-T11 The loop, the realm and the stop.** Layer `gungnir`. Size M. Depends on: CS-T10. **Library.**
   - Accept: a loop part takes `scenarios: true`; the built-in source `scenarios`, for a loop and its reviewers only
     (the task's own feature files, CS-T16); a realm's `pack.yaml` takes `scenarios: {check, steps}`, the acceptance
@@ -278,7 +289,8 @@ Stage 2 starts when CS-T07 passes, so the scenarios are built on a contract that
       check of its answer runs CS-T11's answer check with those patterns and the contract's operation ids, so a step
       line or an operation that is wrong is refused at the step that wrote it, not at the plan.
     - Odin publishes the scenarios to `docs/scenarios/` and stops at the `scenarios` approval point, whose page shows
-      the contract beside the scenarios (its row in the gate decision lands with CS-T15).
+      the contract beside the scenarios, and the step's closing summary (a file answer carries no notes, and a rule
+      of the spec that the step left out matters to the approver) (its row in the gate decision lands with CS-T15).
     - The move's acceptance runs the scenarios check with the due ids.
     - `record.json` and the retro list the scenarios that never ran, and why.
   - Test, first: a graph with two nodes that write `ygg.scenarios/v1`, one whose loop has `scenarios: true` with no

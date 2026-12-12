@@ -4206,6 +4206,26 @@ its brand check and template files were brought up to date by hand before the ch
 - **Fix:** run it in CI with the realms checked out at the umbrella's pins, or a yggdrasil CI job that runs the test
   with every leaf linked.
 
+### B-455: a realm's `product.start` and template paths can lead out of the realm through a link
+
+- **Where:** `gungnir` `schema/pack.go` (`LoadPack`, the checks of `product.start` and the leaf template).
+- **Problem:** they check a path with `Lstat` on its last part only, so a folder on the way that is a link to
+  somewhere outside the realm passes. gungnir#94 closed the same gap for `scenarios.steps` with `regularUnlinked`
+  (`EvalSymlinks` on the realm and the file, and the resolved path must equal the written one). **Reasoned** (the
+  review of CS-T11's follow-up, 2026-12-12); no realm has such a link.
+- **Fix:** check those paths with `regularUnlinked` too, with a test of a linked parent folder for each.
+
+### B-456: Jormungandr's copy of the web realm's step patterns has no drift guard
+
+- **Where:** `jormungandr` `testdata/scenarios/steps.txt`, a byte copy of `midgard-react`
+  `devcontainer/checks/scenarios/steps.txt` (CS-T12, jormungandr#31), which the `scenarios` prompt's tests read.
+- **Problem:** a change to the realm's patterns (a guarded path, YG-HV-01) does not fail any test in Jormungandr, so
+  the prompt's list of steps and its example can drift from the realm. At run time the step reads the realm's real
+  file and Odin checks against it, so a drift costs a refused answer, not a wrong run. **Reasoned** (CS-T12's review,
+  2026-12-12).
+- **Fix:** a yggdrasil CI job, or a cross-repo check at the umbrella's pins, that compares the two files; or a line in
+  the guardrail-change checklist of `midgard-react`.
+
 ## Done
 
 ### B-399: the content smoke draws no icon, and a design input whose reference page misses its set fails late
