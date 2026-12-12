@@ -88,7 +88,8 @@ no run state is added. For a graded run it is the `mimir` task's `instruction.md
 - **Its cap:** 64 MiB and 10,000 files. A project over either MUST fail the node before the session starts, with the
   size, the file count and the cap. (The yggdrasil umbrella with its four engine leaves is about 19 MB in 2,288 files
   on 2026-12-12.)
-- A symbolic link is copied as a link, never followed, as the export does today.
+- A committed symbolic link fails the node before the session, naming the link: the export refuses every link, so
+  the grade and the acceptance checks never follow one out of a snapshot, and the copy keeps that rule (B-406).
 
 ### 3.4 The unbound input of a part's use
 
@@ -265,6 +266,9 @@ founder's yes and cap, ends the plan.
   only if the founder pushes it.
 - **§6.4 (as built, CG-T13):** `change-plan` has a fourth marked section. Copied as is, `plan`'s web-product cuts
   would push a change to a Go leaf toward an `/api/` OpenAPI contract that `nidavellir-go` drops.
+- **§6.3 (as built, CG-T09):** a committed link fails the node rather than being copied as a link. The spec said
+  "as the export does today", but `snapshot.Export` refuses links; keeping links would need a second export mode
+  (B-406). The umbrella and its four engine leaves have no committed link.
 - **§9.2:** the release moves ouroboric's pointer, which waits for B-401 (ruling P17 of the check-standards ledger).
 
 ## 9. Coordination

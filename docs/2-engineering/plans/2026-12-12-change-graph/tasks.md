@@ -251,8 +251,9 @@ func seedScratch(ctx context.Context, r *run.Run, n schema.Node) error
 - [ ] **Test first, `TestTheProjectCopyHoldsOnlyCommittedFilesOfListedLeaves`:** a project with an untracked file and
   an ignored `.env` in the umbrella and in a leaf, a leaf commit not yet recorded by the umbrella, and an unlisted
   submodule: the copy holds the committed files at the recorded commits, none of the others, and no `.git`.
-- [ ] **Test first, `TestTheProjectCopyKeepsLinksAsLinks`:** committed links to `/etc/passwd` and `../..` are links in
-  the copy, and nothing outside it is read.
+- [ ] **Test first, `TestTheProjectCopyRefusesLinks`:** a committed link to `/etc/passwd` or `../..`, in the umbrella
+  or in a leaf, fails the node before the session, naming the link; nothing outside the project is read and no
+  `project/` is left behind. `snapshot.Export` and its refusal are unchanged.
 - [ ] **Test first, `TestTheProjectCopyRefusesOverTheCap`:** with the caps lowered through a test hook, a project one
   byte over and one file over each fail the node before the session starts, and the failure names both numbers and the
   cap.
