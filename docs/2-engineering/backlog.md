@@ -4241,6 +4241,16 @@ its brand check and template files were brought up to date by hand before the ch
 - **Fix:** a yggdrasil CI job, or a cross-repo check at the umbrella's pins, that compares the two files; or a line in
   the guardrail-change checklist of `midgard-react`.
 
+### B-457: an inline `max_tokens: 0` lets a graph param set the field too
+
+- **Where:** `gungnir` `process/params.go` (`setFields`), which decides whether a node wrote a field by its value.
+- **Problem:** rule P7 says a field is written or set, never both. A node that writes `max_tokens: 0` counts as not
+  writing it, so a graph param that sets the same field is accepted and wins. gungnir#95 closed the same gap for
+  `scenarios_timeout` by refusing a written 0. **Reasoned** (the review of gungnir#95, 2026-12-12); no graph writes
+  `max_tokens: 0`.
+- **Fix:** decide "written" by the keys the node wrote, as `checkParams` does for loop parts, or refuse a written 0
+  for `max_tokens`, with a test of an inline 0 plus a param.
+
 ## Done
 
 ### B-399: the content smoke draws no icon, and a design input whose reference page misses its set fails late
