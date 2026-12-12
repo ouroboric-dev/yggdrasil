@@ -1,0 +1,10 @@
+version: 1
+guarded:
+  - path: umbrella.yaml
+    why: the shape of the tree
+  - path: .gitmodules
+    why: where each leaf comes from
+  - path: go.work
+    why: which modules build together
+  - path: "standards/**"
+    why: "Yggdrasil's standards"

@@ -1,0 +1,7 @@
+owner: ouroboric-dev
+visibility: public
+children:
+  engine/gungnir: {kind: leaf, owner: ouroboric-dev, visibility: public, realm: nidavellir-go, realm_version: 0.1.0}
+  engine/odin: {kind: leaf, owner: ouroboric-dev, visibility: public, realm: nidavellir-go, realm_version: 0.1.0}
+  engine/gleipnir: {kind: leaf, owner: ouroboric-dev, visibility: public, realm: nidavellir-go, realm_version: 0.1.0}
+  engine/jormungandr: {kind: leaf, owner: ouroboric-dev, visibility: public, realm: nidavellir-go, realm_version: 0.1.0}
