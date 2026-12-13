@@ -40,6 +40,12 @@ step 6 runs as seven sub-steps (design §6.1), so the tools gain typeface candid
 and proposals, a playground and a reference; `brand.py` gains checks and accepted exceptions (§3.1); the board shows
 more (§5.4); and §5.5 to §5.8 are new. "Where they run" is now §5.9.
 
+**Amended 2026-12-14** by the change proposal
+[A look a tool can wear](https://github.com/ouroboric-dev/yggdrasil/blob/main/docs/2-engineering/changes/2026-12-14-tool-look/proposal.md):
+the foundations' candidates grow to hold the values a dense tool needs (24 and 32 px targets, a sharp corner set, a
+hairline depth, a precise motion), the looks gain a fourth, **Tool**, and §5.7 says what a look is. §5.7's "two or
+three candidates" is now "two to five".
+
 The tools build on what Asgard already holds:
 
 - [`templates/company/core/docs/7-branding/identity/README.md`](https://github.com/ouroboric-dev/asgard/blob/main/templates/company/core/docs/7-branding/identity/README.md)
@@ -757,11 +763,13 @@ italics and glyph coverage. A file that does not match its hash is refused and d
 `brand.sh fonts` can be offered too.
 
 **The foundations page** (`foundations-page`) has a card for each of ten foundations (body size, type scale, line height,
-spacing, corners, depth, motion, focus, touch size, breakpoints), each with two or three candidates and a card of looks
+spacing, corners, depth, motion, focus, touch size, breakpoints), each with two to five candidates and a card of looks
 that set them all. One live sample shows every choice together, including motion played on a loop and a ruler of screen
 widths with a width slider; the minimums are checked as she chooses, and the focus colour against her saved palette. The
 defaults are `foundations.json`; a candidates file can replace any foundation's options. The result has the keys of the
-token contract (§5.5).
+token contract (§5.5). A look is a named set of ten answers, not a theme: it sets every foundation at once, and a
+founder may change any of them afterwards. A look whose answers the offered candidates lack is not shown, so the
+candidates and the looks that name them grow together.
 
 **The icons pages** (`icons-page`) come in two stages, as the typography pages do: *taste*, one card for each style
 group with the sets that start it, every set drawing the same twelve icons in the company's palette, corners and sizes;
@@ -1000,6 +1008,14 @@ checks read the licence and the minimum list; the icon set moves from level 2 (R
 company decision and they might want a paid collection, which should be fine. They can also choose to build their own
 somehow. We should be able to provide a few open source options, as long as the licence isn't conflicting."
 ([change proposal](https://github.com/ouroboric-dev/yggdrasil/blob/main/docs/2-engineering/changes/2026-12-11-icon-set/proposal.md))
+
+**Decided 2026-12-14:** The foundations' candidates grow to hold the values a dense tool needs — 24 and 32 px targets
+beside 36, 44 and 48, a sharp corner set, a hairline depth and a precise motion — and the looks gain a fourth, **Tool**,
+which sets 16 px body text, a 1.2 scale, 1.5 line height, compact space, sharp corners, hairline depth, precise motion,
+a text focus ring, 32 px targets and standard breakpoints. The founder chose growing the defaults over shipping a
+candidates file or a free value, in lesson 11; the per-mode range, a brand range a product picks inside, remains open in
+B-461. "3 is too low and 4 barely moves the bar": a menu of ten near-identical values is not the answer, a range is
+([change proposal](https://github.com/ouroboric-dev/yggdrasil/blob/main/docs/2-engineering/changes/2026-12-14-tool-look/proposal.md)).
 
 ## 10. Open questions for the founder
 
