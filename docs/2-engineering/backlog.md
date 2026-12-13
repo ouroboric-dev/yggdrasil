@@ -4181,6 +4181,26 @@ its brand check and template files were brought up to date by hand before the ch
   refusing links, with their test unchanged.
 - **Status:** open.
 
+### B-407: the engine leaves keep lint exclusions for code written before their realm
+
+- **Where:** `gungnir`, `odin`, `gleipnir` and `jormungandr`, each leaf's `.golangci.yml` (CG-T07, 2026-12-13).
+- **Problem:** `nidavellir-go`'s `static` check runs golangci-lint with the realm's config, which the engine leaves'
+  own CI never ran: 252 findings at the baseline (mostly errcheck and gosec). Each leaf keeps the realm's config with
+  narrow exclusions for what it holds today, so the factory's tasks are held to the full config only for new findings.
+  **Reasoned**; the founder chose this over fixing every finding first (2026-12-13).
+- **Fix:** remove the exclusions leaf by leaf, fixing the findings, until each leaf's config is the realm's.
+- **Status:** open.
+
+### B-408: the engine's modules are pinned by pseudo-version, not by tag
+
+- **Where:** `gungnir`, `odin`, `gleipnir`, `jormungandr`, `havamal` (`go.mod`); `nidavellir-go`
+  `devcontainer/checks/config/deps-policy.json` (the allowance).
+- **Problem:** no engine module has a tag, so siblings pin each other by pseudo-version. The realm's `deps` check
+  allows that under `github.com/ouroboric-dev/` only, a declared loosening of its "tagged releases only" rule
+  (CG-T07, the founder 2026-12-13).
+- **Fix:** tag engine releases (`v0.x`), pin tags, and remove the allowance.
+- **Status:** open.
+
 ### B-450: a contract with very many keys in one mapping costs host CPU in two readers
 
 - **Where:** `gungnir` `schema/api_contract.go` (the duplicate-key check, at `f9f3a7c`); `gleipnir`

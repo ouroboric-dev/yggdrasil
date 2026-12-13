@@ -51,7 +51,8 @@ Gungnir whose contracts Gleipnir does not know, and read every gate Gungnir list
 
 - Every task starts from its repo's `origin/main`, on a branch, test first. It ends with one pull request opened by
   `ouroboric/scripts/pr-open.sh`, pushed with `as-bot.sh`. No agent approves or merges.
-- No new Go module dependency in any repo. `nidavellir-go` adds no tool that `helheim-go`'s image does not pin.
+- No new Go module dependency in any repo. `nidavellir-go` adds no tool that `helheim-go`'s image does not pin, except
+  node and npm from `midgard-react`'s Node image (the founder, 2026-12-13, CG-T07).
 - No guardrail loosened. A pull request that touches `gungnir/schema/**`, `gungnir/gate.go`, `gleipnir/sandbox/**` or
   `voluspa/**/graph.yaml` says, in its body, that it touches a guarded path and loosens nothing.
 - These do not change, byte for byte: the graphs `software`, `software-checks-once` and `software-scenarios`; the

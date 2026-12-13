@@ -206,6 +206,11 @@ leaf and rung.
   realm (a rule that does not fit tools) or in the leaf, by that leaf's own pull request first, never by loosening a
   check without saying so in the pull request.
 - [ ] Commit: `nidavellir-go: accept and the engine baseline (CG-T07)`.
+- **As ruled (2026-12-12/13):** the first baseline gave 13 PASS and 11 FAIL. The leaves' own pull requests add a
+  `.golangci.yml` (B-407), bump `golang.org/x/text` to 0.42.0 (gungnir, jormungandr), rename odin's
+  `docs/serpent/README.md`, and make two timing tests robust under a full `-race` run (odin's status watch, gleipnir's
+  egress start). The realm accepts `ouroboric-dev` pseudo-versions (B-408) and carries node, npm and
+  `registry.npmjs.org` (spec §8). The baseline runs again once yggdrasil records the leaves' new commits.
 
 ### Task CG-T08: the realm's submodule in yggdrasil
 
@@ -218,6 +223,9 @@ leaves, add the realm there in an `ouroboric` pull request with its test.
 - [ ] **Test:** `check-standards` passes on the branch (the `lint` job); `ygg doctor --project <umbrella>` (from a fresh
   build) finds the realm of every listed leaf.
 - [ ] Commit: `realms/nidavellir-go: the realm of the engine leaves (CG-T08)`.
+- **Split (2026-12-12):** the first half, listing the realm at its first commit, merged as yggdrasil#277, so the realm's
+  `AGENTS.md` names its full chain from its first pull request. This task moves the pointer to the released realm and
+  runs the `ygg doctor` check.
 
 ## Odin
 
