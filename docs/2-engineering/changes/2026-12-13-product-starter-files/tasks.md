@@ -52,7 +52,8 @@ These are the plan's own calls, not the founder's. Each has its reason.
 
 ## The schema and the renderer
 
-- [ ] **SF-T01 A service's `local:` block, and the compose version.** Layer `gungnir`. Size M. Depends on: nothing.
+- [x] **SF-T01 A service's `local:` block, and the compose version.** Layer `gungnir`. Size M. Depends on: nothing.
+  - Done: gungnir#101.
   - Accept: `PackService` takes an optional `local` block: `volumes` (name and mount path), `healthcheck` (test,
     interval, timeout, retries), `entrypoint` and `command` (argument vectors that MAY hold `$`), `secrets` (names the
     local run generates) and `env` (values that MAY name a secret as `${NAME}`). A runtime pack takes `compose_version`
@@ -61,7 +62,8 @@ These are the plan's own calls, not the founder's. Each has its reason.
   - Test, first: a pack with a `local:` block parses; the same pack's `ServiceList` equals the one without the block;
     a `$` in `command` is still refused and one in `local.command` is not; a build realm's `compose_version` is
     refused; a bad version string is refused.
-- [ ] **SF-T02 A build realm's `settings` and `leaf.make`.** Layer `gungnir`. Size M. Depends on: nothing.
+- [x] **SF-T02 A build realm's `settings` and `leaf.make`.** Layer `gungnir`. Size M. Depends on: nothing.
+  - Done: gungnir#102.
   - Accept: a build realm's pack takes `settings`, a map from a name (`PORT`) to one of: `{value: "8080"}`;
     `{need: postgres, format: "postgres://postgres@{host}:{port}/app?sslmode=disable"}` (`need` is one of the pack's
     `needs`; `{host}` and `{port}` are the only placeholders); `{consumes: api, format: "http://{host}:{port}"}`
@@ -70,7 +72,8 @@ These are the plan's own calls, not the founder's. Each has its reason.
     either is refused.
   - Test, first: one case for each of the four forms; an unknown `need`; a placeholder other than `{host}` and
     `{port}`; `make` missing `lint` or `test`; a runtime pack with `settings`.
-- [ ] **SF-T03 The renderer.** Layer `gungnir`. Size M. Depends on: SF-T01, SF-T02.
+- [x] **SF-T03 The renderer.** Layer `gungnir`. Size M. Depends on: SF-T01, SF-T02.
+  - Done: gungnir#103 (merged).
   - Accept: package `starter` holds `type Model` and `func Render(templates fs.FS, m Model) (map[string][]byte,
     error)`. The model holds the project name, the compose version, the services (with their `local` blocks), the
     leaves (directory, service name, realm, resolved settings, published port or none, its dev container's image, its
@@ -82,7 +85,8 @@ These are the plan's own calls, not the founder's. Each has its reason.
 
 ## The realms
 
-- [ ] **SF-T04 The runtime realm ships the root files.** Layer `niflheim-local`. Size L. Depends on: SF-T03.
+- [x] **SF-T04 The runtime realm ships the root files.** Layer `niflheim-local`. Size L. Depends on: SF-T03.
+  - Done: niflheim-local#6.
   - Accept: `pack.yaml` gives `postgres` and `s3` a `local:` block that reproduces the client gallery's hand-made
     services (data volume, `pg_isready` and S3-plus-master healthchecks, SeaweedFS's identity written from the key
     pair, `S3_ACCESS_KEY_ID` and `S3_SECRET_ACCESS_KEY` as secrets), at the pack's own images; and `compose_version`.
@@ -97,7 +101,8 @@ These are the plan's own calls, not the founder's. Each has its reason.
     holds each secret with a placeholder and no real key; the Makefile has the four run targets and the shared four,
     with `help` the default goal; `.gitignore` lines hold `.env`.
   - Founder's hand check at the pull request: the compose version.
-- [ ] **SF-T05 The Go realm: settings, make, Containerfile.** Layer `helheim-go`. Size M. Depends on: SF-T02.
+- [x] **SF-T05 The Go realm: settings, make, Containerfile.** Layer `helheim-go`. Size M. Depends on: SF-T02.
+  - Done: helheim-go#30.
   - Accept: `pack.yaml` lists `PORT` (8080), `DATABASE_URL` (from `postgres`), `DATA_DIR`, `S3_ENDPOINT`, `S3_REGION`,
     `S3_BUCKET`, `S3_ACCESS_KEY_ID` and `S3_SECRET_ACCESS_KEY` (secrets), and `leaf.make` with the commands the
     template's `ci.yml` runs. `templates/api/Containerfile` has the two stages of the proposal: the first is the
@@ -106,7 +111,8 @@ These are the plan's own calls, not the founder's. Each has its reason.
   - Test, first: each setting is read by the template's code (`DATABASE_URL`, `PORT`, `HOST`) or named in the
     realm's settings test as read by the product's code, never absent from both; the `Containerfile`'s images carry
     digests; its first image equals the dev container's; `leaf.make` equals the `ci.yml` run lines.
-- [ ] **SF-T06 The web realm: settings, make, Containerfile.** Layer `midgard-react`. Size M. Depends on: SF-T02.
+- [x] **SF-T06 The web realm: settings, make, Containerfile.** Layer `midgard-react`. Size M. Depends on: SF-T02.
+  - Done: midgard-react#67.
   - Accept: `pack.yaml` lists `PORT` (3000), `HOST` (0.0.0.0), `API_URL` (consumes the API leaf), `S3_ENDPOINT` and
     `S3_BUCKET`, and `leaf.make`. `templates/web/Containerfile`: stage one is the dev container's Node image running
     `release.sh`; stage two is the same Node image by digest, user `node`, `CMD ["./run.sh"]`. `.dockerignore` as
@@ -116,7 +122,8 @@ These are the plan's own calls, not the founder's. Each has its reason.
 
 ## Odin
 
-- [ ] **SF-T07 `ygg starter`.** Layer `odin`. Size L. Depends on: SF-T03, SF-T04, SF-T05, SF-T06 (its Gungnir pin).
+- [x] **SF-T07 `ygg starter`.** Layer `odin`. Size L. Depends on: SF-T03, SF-T04, SF-T05, SF-T06 (its Gungnir pin).
+  - Done: odin#195.
   - Accept: `ygg starter [--replace] [--dry-run] [UMBRELLA]` reads `umbrella.yaml`, loads the pinned realms from
     `factory.yaml`'s `realms.dir`, builds the model (settings resolved from the packs and the `consumes` edges, the
     dev image read from each leaf's `.devcontainer/devcontainer.json`) and renders the runtime realm's
@@ -128,7 +135,8 @@ These are the plan's own calls, not the founder's. Each has its reason.
   - Test, first: a golden render for Example Studio's `umbrella.yaml`; idempotence; `--dry-run` writes nothing;
     `--replace` and the refusals; an umbrella with no runtime realm exits 1 with a message; a leaf with no dev
     container exits 1 naming it.
-- [ ] **SF-T08 `init` calls the same code.** Layer `odin`. Size M. Depends on: SF-T07.
+- [x] **SF-T08 `init` calls the same code.** Layer `odin`. Size M. Depends on: SF-T07.
+  - Done: odin#196.
   - Accept: `init` renders the starter files after the first leaves exist and commits them in one commit
     (`ygg init: write the starter files of the runtime realm niflheim-local 0.1.0`), as `writeProductStart` commits
     `start.sh`; it still writes `start.sh`. A project with no runtime realm renders nothing. A resumed `init` adds no
@@ -138,7 +146,8 @@ These are the plan's own calls, not the founder's. Each has its reason.
 
 ## Ouroboric
 
-- [ ] **SF-T09 The starter smoke.** Layer `ouroboric`. Size L. Depends on: SF-T04, SF-T05, SF-T06, SF-T07.
+- [x] **SF-T09 The starter smoke.** Layer `ouroboric`. Size L. Depends on: SF-T04, SF-T05, SF-T06, SF-T07.
+  - Done: ouroboric#141.
   - Accept: `scripts/ygg-smoke-starter.sh [--engine docker|podman|both] [--yggdrasil DIR]` copies a gallery-shaped
     umbrella (fixtures in `scripts/testdata/starter/`: Example Studio's umbrella, one Go leaf and one web leaf from
     the realms' templates), runs `ygg starter` on it, starts it with `make up`, waits until healthy, fetches
@@ -170,6 +179,18 @@ These are the plan's own calls, not the founder's. Each has its reason.
   - Accept: the founder runs `make up` and `make check` on a fresh clone of the client gallery, on the workstation's
     engine, and clicks through a gallery. The result goes to this change and to the one-way-in design's piece 2.
 
+## Changed while building
+
+Rulings made while executing, each with its reason. The proposal and delta stand.
+
+- **SF-T01 to SF-T03 are merged** (gungnir#101 to #103). Gungnir's `local.env` refuses a `${NAME}` that names no declared secret; `make` stays optional in the pack schema until SF-T05 and SF-T06 are merged, then a small Gungnir change makes it required (follow-up **SF-T06b**).
+- **`starter.Model.Check`** refuses unsafe characters in every field a template prints raw (folder, images, realm, durations, volume paths, env names). A template writes `$$` for a literal `$`.
+- **SF-T04:** the Makefile also has `-include host.mk` (SF-T11 needs it). `make up` adds to an existing `.env` only the secrets it lacks. The port override is `HOST_PORT_<port>`. Compose version `2.40.3` is the last 2.x release (2025-10-30); Docker Compose is now 5.x and Gungnir's schema accepts 2.x only: the founder decides at niflheim-local#6. `podman-compose` is refused.
+- **SF-T05/T06:** `leaf.make` covers only the steps that run in the plain dev image (`gofmt` and `go vet`, `go test -race`; for the web leaf the install, boundaries, lint, typecheck and test steps). The web pack gains `needs: [s3]`.
+- **SF-T07:** `Model.Project` is the umbrella folder's name. `--replace` overwrites only a file git tracks that has no uncommitted change.
+- **SF-T08:** `init` checks every leaf realm before it creates a leaf, whenever the runtime realm ships `templates/starter/`. A runtime realm without them behaves as before.
+- **Follow-ups not in this change:** **SF-T03b** a leaf data folder in the model and pack (the gallery's `api:/data` outbox is not kept today); the devcontainer needs `initializeCommand: make .env`; nidavellir-go has no `make` or `Containerfile` and is refused once a runtime realm ships starter files; the three realms keep version 0.1.0.
+
 ## Review focus
 
 Inputs and conditions the proposal implies that no single task owns end to end. The first five are the likeliest to
@@ -183,7 +204,7 @@ bite a person, and each has its test in the task named.
    (SF-T11), and the Makefile's `reset-volumes` refuses without `CONFIRM=yes` (SF-T04).
 4. **A machine with the `docker` CLI and no engine**, or with Podman only: the Makefile picks the compose program
    that answers, as the gallery's does, and says which it chose (SF-T04).
-5. **Ports in use** on the web port: `make up` fails with compose's message and `WEB_PORT` overrides it (SF-T04,
+5. **Ports in use** on the web port: `make up` fails with compose's message and `HOST_PORT_3000` (the published port's own name; no variable is built from a service name) overrides it (SF-T04,
    SF-T09).
 6. A web leaf whose API was renamed: `API_URL` is wired from the consumed leaf's directory name, so a rename shows
    as a render error, never as a wrong address (SF-T03, SF-T07).
