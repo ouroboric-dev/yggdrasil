@@ -4292,6 +4292,16 @@ its brand check and template files were brought up to date by hand before the ch
   builds. **Reasoned** (the review of odin#183, 2026-12-12); the planner still gets the task and the operation.
 - **Fix:** when the list is empty, say that the contract has no operation a task builds, and test it.
 
+### B-459: a bind's target is not checked against what the input takes
+
+- **Where:** `gungnir`'s graph resolver (`process.Resolve`), which binds a step's input to a node by name.
+- **Problem:** the resolver takes any node as a bind's target. `plan-bound`'s `feature-scenarios` bound to a node
+  that writes another contract (`conformance`, say) resolves, and the planner gets the wrong files. Only
+  `software-scenarios`' own test (`TestThePlanReadsTheScenarios`, voluspa#36) catches it, for that one graph.
+  **Reasoned** (the review of voluspa#36, 2026-12-13).
+- **Fix:** a step input declares the contract it takes, and the resolver refuses a bind to a node whose output is
+  another; a test of a wrong bind, and of a null bind where a writer exists if that should be refused too.
+
 ## Done
 
 ### B-399: the content smoke draws no icon, and a design input whose reference page misses its set fails late

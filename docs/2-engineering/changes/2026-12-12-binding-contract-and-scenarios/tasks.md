@@ -60,6 +60,8 @@ Stage 2 starts when CS-T07 passes, so the scenarios are built on a contract that
     last `software` run: the founder's grade as built, the scenarios run per task, the scenario failures each loop
     caught and how many attempts fixed them, the tasks given up as `contract-disputed`, and the minutes and dollars a
     task. The numbers go to this change and to B-336.
+  - Deferred (2026-12-13): the founder put the paid run off to a later session. It waits for the founder's yes and
+    cap; stage 2 stops at CS-T19 until then.
 
 ## Stage 1: the binding contract
 
@@ -140,7 +142,7 @@ Stage 2 starts when CS-T07 passes, so the scenarios are built on a contract that
 
 ## Stage 2: the scenarios
 
-- [ ] **CS-T10 The scenarios' output and the plan check.** Layer `gungnir`. Size M. Depends on: CS-T02. **Library.**
+- [x] **CS-T10 The scenarios' output and the plan check.** Layer `gungnir`. Size M. Depends on: CS-T02. **Library.**
   - Accept: `ygg.scenarios/v1` holds feature files. Its check refuses Gherkin that does not parse, a scenario with no
     id tag or no level tag (`@api`, `@browser`), a repeated id, and a step line that matches no pattern of a given
     list. This is the contract's own validation, run by `check` and `submit`, as for CS-T01. It returns each
@@ -178,7 +180,8 @@ Stage 2 starts when CS-T07 passes, so the scenarios are built on a contract that
       lacks.
     - The output's own check, with no list given, matches no step line. The list and the contract reach the
       scenarios step's `check` and `submit` through CS-T11, CS-T16 and CS-T09.
-- [ ] **CS-T09 The session tool knows the scenarios.** Layer `gleipnir`. Size M. Depends on: CS-T10, CS-T11.
+  - Done: [gungnir#90](https://github.com/ouroboric-dev/gungnir/pull/90).
+- [x] **CS-T09 The session tool knows the scenarios.** Layer `gleipnir`. Size M. Depends on: CS-T10, CS-T11.
   **Library.**
   Added 2026-12-12, for the reason CS-T08 was: `ygg-submit` holds its own copy of each output's rules, and Odin's pin
   guard refuses a Gleipnir that does not know an output its Gungnir lists, so CS-T15 waits on this task.
@@ -210,7 +213,9 @@ Stage 2 starts when CS-T07 passes, so the scenarios are built on a contract that
     follow-up pull request carries that review's findings. `submit.Document` keeps following a link that stays under
     `out/`, as its file form does: it reads only an answer `ygg-submit` accepted, and `ygg-submit` refuses a linked
     folder.
-- [ ] **CS-T11 The loop, the realm and the stop.** Layer `gungnir`. Size M. Depends on: CS-T10. **Library.**
+  - Done: [gleipnir#63](https://github.com/ouroboric-dev/gleipnir/pull/63),
+    [gleipnir#64](https://github.com/ouroboric-dev/gleipnir/pull/64).
+- [x] **CS-T11 The loop, the realm and the stop.** Layer `gungnir`. Size M. Depends on: CS-T10. **Library.**
   - Accept: a loop part takes `scenarios: true`; the built-in source `scenarios`, for a loop and its reviewers only
     (the task's own feature files, CS-T16); a realm's `pack.yaml` takes `scenarios: {check, steps}`, the acceptance
     check that runs them and the file of its step patterns; the soft approval point `scenarios` (the soft list, the
@@ -233,7 +238,9 @@ Stage 2 starts when CS-T07 passes, so the scenarios are built on a contract that
     of its two cases, with the corpus' `steps.txt`.
   - The pull request body says that it touches `gate.go`, a path the tree plan puts on Gungnir's guarded list, and
     that it adds a stop: a soft approval point, which tightens and loosens nothing.
-- [ ] **CS-T11c The scenarios' time limit.** Layer `gungnir`, then `jormungandr`. Size S. Depends on: CS-T11.
+  - Done: [gungnir#92](https://github.com/ouroboric-dev/gungnir/pull/92),
+    [gungnir#94](https://github.com/ouroboric-dev/gungnir/pull/94).
+- [x] **CS-T11c The scenarios' time limit.** Layer `gungnir`, then `jormungandr`. Size S. Depends on: CS-T11.
   **Library.**
   Added 2026-12-12, agreed with the library session: the graph parameter `scenarios-timeout` must set a field, and
   no field held it, so CS-T15 used a fixed 15m.
@@ -246,7 +253,9 @@ Stage 2 starts when CS-T07 passes, so the scenarios are built on a contract that
     a graph sets it through `tasks.implement.scenarios-timeout` (CS-T18).
   - Test, first: refused without `scenarios: true` and on a node that is not a loop; 0 or less refused; unset gives
     the default; a graph param reaches the field; a written value and a param that sets it are refused together.
-- [ ] **CS-T12 The step `scenarios` and the loop `implement-scenarios`.** Layer `jormungandr`. Size M. Depends on:
+  - Done: [gungnir#95](https://github.com/ouroboric-dev/gungnir/pull/95),
+    [jormungandr#32](https://github.com/ouroboric-dev/jormungandr/pull/32).
+- [x] **CS-T12 The step `scenarios` and the loop `implement-scenarios`.** Layer `jormungandr`. Size M. Depends on:
   CS-T03, CS-T10, CS-T11. **Library.**
   - Accept: `steps/scenarios/` (input `spec`, `contract`, `scenario_steps`, `design`, `ui-design`, `decisions`,
     `rejection`, `refusal`, `date`; output `ygg.scenarios/v1`), whose prompt carries the spike's rules: when a rule
@@ -257,7 +266,8 @@ Stage 2 starts when CS-T07 passes, so the scenarios are built on a contract that
   - Test, first: the manifests parse; `implement`'s manifest and the prompts' hashes are unchanged; **a drift test**
     fails when `implement-scenarios` differs from `implement` other than by `scenarios: true`, the input `scenarios`
     and its name.
-- [ ] **CS-T12b The planner reads the scenarios.** Layer `jormungandr`. Size S. Depends on: CS-T03, CS-T12.
+  - Done: [jormungandr#31](https://github.com/ouroboric-dev/jormungandr/pull/31).
+- [x] **CS-T12b The planner reads the scenarios.** Layer `jormungandr`. Size S. Depends on: CS-T03, CS-T12.
   **Library.**
   Added 2026-12-12, found by CS-T18's build: the plan check refuses a scenario no task names (CS-T10, run by Odin
   since CS-T16), and `plan-bound` never got the scenarios, so a run of `software-scenarios` stopped at the plan check
@@ -268,13 +278,15 @@ Stage 2 starts when CS-T07 passes, so the scenarios are built on a contract that
     scenario in a web task, and the last naming task after the builder of each operation the scenario calls.
   - Test, first: `plan-bound`'s drift test against `plan` allows that section and that input, by name, and nothing
     else; `plan` and every other prompt keep their hashes.
-- [ ] **CS-T13 One product start for the acceptance runs.** Layer `midgard-react`. Size S. Depends on: nothing.
+  - Done: [jormungandr#36](https://github.com/ouroboric-dev/jormungandr/pull/36).
+- [x] **CS-T13 One product start for the acceptance runs.** Layer `midgard-react`. Size S. Depends on: nothing.
   - Accept: the part of `accept-e2e.sh` that starts the API and the web app moves to `lib/product.sh`, used by
     `accept-e2e.sh` with no change of behaviour. A start that fails gives one failure, "the product did not start",
     with the tail of each part's log.
   - Test, first: the acceptance run's existing tests pass unchanged; a product whose API does not build gives the
     one failure.
-- [ ] **CS-T14 The scenario runner.** Layer `midgard-react`. Size M. Depends on: CS-T13, CS-T10.
+  - Done: [midgard-react#63](https://github.com/ouroboric-dev/midgard-react/pull/63).
+- [x] **CS-T14 The scenario runner.** Layer `midgard-react`. Size M. Depends on: CS-T13, CS-T10.
   - Accept:
     - The acceptance image bakes playwright-bdd 9.2.1 at the image's Playwright version, and a config whose
       reporters write the result files (never `--reporter` on the command line: it stops them).
@@ -294,7 +306,9 @@ Stage 2 starts when CS-T07 passes, so the scenarios are built on a contract that
     `@cucumber/cucumber-expressions` at the version playwright-bdd pins, and the realm's own patterns file uses only
     the syntax CS-T10 accepts. It runs in this repository's CI, where Node already is, so the sandbox gains no import,
     and a drift between the subset and the runner fails a test, not a run.
-- [ ] **CS-T15 The loop runs the scenarios that are due.** Layer `odin`. Size M. Depends on: CS-T04, CS-T11, CS-T14.
+  - Done: [midgard-react#65](https://github.com/ouroboric-dev/midgard-react/pull/65),
+    [midgard-react#66](https://github.com/ouroboric-dev/midgard-react/pull/66).
+- [x] **CS-T15 The loop runs the scenarios that are due.** Layer `odin`. Size M. Depends on: CS-T04, CS-T11, CS-T14.
   **Shared.**
   - Accept:
     - Odin's gate decision holds the delta's row for `scenarios` (stop, stop, auto). Odin's mode table test reads
@@ -312,7 +326,8 @@ Stage 2 starts when CS-T07 passes, so the scenarios are built on a contract that
   - Settled in the build (2026-12-12): the rung runs last in the ladder, in one snapshot sandbox per loop, which
     each attempt exports at its own commit and which stops when the loop ends, so one runs at a time; the due ids
     keep the plan's order; the time limit is a fixed 15m behind one function until CS-T11c, which CS-T16 reads.
-- [ ] **CS-T16 The input, the move and the record.** Layer `odin`. Size M. Depends on: CS-T15. **Shared.**
+  - Done: [odin#179](https://github.com/ouroboric-dev/odin/pull/179).
+- [x] **CS-T16 The input, the move and the record.** Layer `odin`. Size M. Depends on: CS-T15. **Shared.**
   - Accept:
     - The implementer's input `scenarios` holds the feature files its task names, in `.ygg-inputs/scenarios/`, and
       the ids that will run. The built-in source finds the scenarios by the node that writes `ygg.scenarios/v1`, never
@@ -349,7 +364,8 @@ Stage 2 starts when CS-T07 passes, so the scenarios are built on a contract that
   - Built in odin#181 (2026-12-12), with one part no task held: readiness reads the plan against the scenarios
     (Gungnir's `WithScenarios`, beside `WithContract`), so the refusals of CS-T10 reach the planner. The record's
     list moved to CS-T16b, because the run record had no field for it.
-- [ ] **CS-T16b The scenarios that never ran, in the record.** Layer `gungnir`, then `odin`. Size S. Depends on:
+  - Done: [odin#181](https://github.com/ouroboric-dev/odin/pull/181).
+- [x] **CS-T16b The scenarios that never ran, in the record.** Layer `gungnir`, then `odin`. Size S. Depends on:
   CS-T16. **Library** (Gungnir's half).
   Added 2026-12-12, agreed with the library session.
   - Accept: the run record takes `scenarios_not_run`, a list of `{id, reason, task}`, with `reason` `given-up` (a
@@ -360,7 +376,9 @@ Stage 2 starts when CS-T07 passes, so the scenarios are built on a contract that
     says it in words, with a note that it is not final only when a `not-reached` item is there and the run is not
     done.
   - Built in gungnir#99 and odin#182.
-- [ ] **CS-T17 A disputed contract.** Layer `odin`. Size M. Depends on: CS-T11, CS-T16. **Shared.**
+  - Done: [gungnir#99](https://github.com/ouroboric-dev/gungnir/pull/99),
+    [odin#182](https://github.com/ouroboric-dev/odin/pull/182).
+- [x] **CS-T17 A disputed contract.** Layer `odin`. Size M. Depends on: CS-T11, CS-T16. **Shared.**
   - Accept: an implementer's `blocked` with `contract: true` escalates as `contract-disputed`. In step-by-step and
     key-points the run stops for a person; `ygg reject` with a ruling re-runs `contract` and `scenarios` with it as
     `rejection`, stops at `scenarios` with the change shown, rewrites both leaves' contract files, and starts the task
@@ -377,7 +395,8 @@ Stage 2 starts when CS-T07 passes, so the scenarios are built on a contract that
       unchecked (the run session's ruling in that review).
     - The first stop, the escalation `contract-disputed`, takes a ruling only (no approval, no `--overrule`). The stop
       after the steps have run again takes an approval while readiness finds no problems, or another ruling.
-- [ ] **CS-T18 The graph `software-scenarios`.** Layer `voluspa`. Size S. Depends on: CS-T12, CS-T12b, CS-T16,
+  - Done: [odin#183](https://github.com/ouroboric-dev/odin/pull/183).
+- [x] **CS-T18 The graph `software-scenarios`.** Layer `voluspa`. Size S. Depends on: CS-T12, CS-T12b, CS-T16,
   CS-T17.
   **Library.**
   - Accept: `graphs/software-scenarios/graph.yaml` is a copy of `graphs/software` (the founder's answer to Q1) with
@@ -392,10 +411,17 @@ Stage 2 starts when CS-T07 passes, so the scenarios are built on a contract that
     existing graphs do not change.
   - Note: the content smoke's kit answers `plan-bound` by its node id, `plan` (CS-T07). Keep that id, or give the kit
     an answer for the new one in CS-T19.
-- [ ] **CS-T19 The free proof of stage 2.** Layer `ouroboric` and `odin` (the kit). Size S. Depends on: CS-T07,
+  - Done: [voluspa#36](https://github.com/ouroboric-dev/voluspa/pull/36).
+- [x] **CS-T19 The free proof of stage 2.** Layer `ouroboric` and `odin` (the kit). Size S. Depends on: CS-T07,
   CS-T18.
   - Accept: the kit gains answers for `scenarios`, with one `@api` and one `@browser` scenario for `GET /api/version`
     and the tasks that name them. On a real engine with scripted agents, the run on `voluspa/software-scenarios` ends
     done, each scenario runs from its last naming task. A second run whose web task calls the API without the `/api`
     prefix fails the browser scenario in that task's loop. The smoke prints the per-task minutes of the scenario rung.
   - Test, first: the kit's answers load and answer every session of the new graph.
+  - Done: [odin#191](https://github.com/ouroboric-dev/odin/pull/191) (the kit) and
+    [ouroboric#138](https://github.com/ouroboric-dev/ouroboric/pull/138) (the script). On scripted agents and a real
+    engine, with `--library` at Voluspa 509648d, the run on `voluspa/software-scenarios` ended done, every scenario
+    passed in a task's loop, and each first ran in its last naming task's loop (S01 in the API task's, S02 in the web
+    task's). The variant `no-api-prefix` failed `@S02` in the web task's loop, whose next attempt fixed it. The scenario
+    rung took about half a minute a task.
