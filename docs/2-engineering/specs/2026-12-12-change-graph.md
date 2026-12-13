@@ -176,9 +176,12 @@ as a submodule that `umbrella.yaml` does not list. Version `0.1.0`, as yggdrasil
 - **Leaf recipe:** `leaf.implementer: prompts/implementer.md`; `leaf.checks: [static, unit, tdd, deps, security,
   docs]`; a template `templates/tool` with an `AGENTS.md` (the planners' `realm_rules`), a `go.mod` and a `main.go`
   with its test.
-- **Sandbox:** the Go 1.26.12 image of `helheim-go` without sqlc, oasdiff, vacuum and the authorisation harness;
-  `egress: [proxy.golang.org, sum.golang.org, vuln.go.dev, api.osv.dev]`; an acceptance stack on the same image.
-  No `needs`.
+- **Sandbox:** the Go 1.26.12 image of `helheim-go` without sqlc, oasdiff, vacuum and the authorisation harness, plus
+  node and npm from `midgard-react`'s pinned Node image (gleipnir's `.mjs` tools and their tests' `npm ci`);
+  `egress: [proxy.golang.org, sum.golang.org, vuln.go.dev, api.osv.dev, registry.npmjs.org]`; an acceptance stack on
+  the same image. No `needs`.
+- **Dependencies:** the `deps` check wants tagged releases, except that a module under `github.com/ouroboric-dev/` may
+  be pinned by pseudo-version: the engine's siblings pin each other that way and none is tagged yet (B-408).
 - **Baseline:** the ladder MUST pass on each of the four engine leaves at the commit yggdrasil pins when the realm
   merges. A rung that cannot pass on code the factory did not write is a realm defect, fixed before the realm merges.
 
@@ -269,6 +272,13 @@ founder's yes and cap, ends the plan.
 - **§6.3 (as built, CG-T09):** a committed link fails the node rather than being copied as a link. The spec said
   "as the export does today", but `snapshot.Export` refuses links; keeping links would need a second export mode
   (B-406). The umbrella and its four engine leaves have no committed link.
+- **§7.2 (as ruled, CG-T07, the founder 2026-12-13):** the baseline found three rules that the engine leaves, written
+  before the realm, cannot meet, and the founder ruled each one:
+  - Lint: each engine leaf keeps a `.golangci.yml`, the realm's config with narrow exclusions for the findings it
+    holds today, declared as a loosening (B-407).
+  - Pins: `deps` accepts pseudo-versions under `github.com/ouroboric-dev/` only (B-408).
+  - Image: it carries node and npm, and the egress adds `registry.npmjs.org`, as `midgard-react`'s has, for gleipnir's
+    `.mjs` tools; `npm ci` holds the lockfile's integrity hashes.
 - **§9.2:** the release moves ouroboric's pointer, which waits for B-401 (ruling P17 of the check-standards ledger).
 
 ## 9. Coordination
