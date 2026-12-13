@@ -1140,8 +1140,8 @@ runs it as a read-only service in `web`'s sandbox.
 | --- | --- | --- | --- |
 | Web | Vite dev server | Vercel (static build) | the web leaf's release on port 3000, all interfaces |
 | API | Go server | Vercel Go preset (beta) | the API's release on `127.0.0.1` |
-| Database | the runtime realm's Postgres 18 container (`niflheim-local`) | Neon (free tier; suspends when idle, keeps data) | Postgres 18 from the image, data under `/app/.data/` |
-| Photos | the runtime realm's SeaweedFS 4.45 (S3 API) | Cloudflare R2 (no egress fees) | SeaweedFS from the image, its S3 API on `127.0.0.1`, reached by the browser through port 3000 |
+| Database | the runtime realm's Postgres 18 container (`niflheim-local`); a person's `make up` runs the same image, by digest | Neon (free tier; suspends when idle, keeps data) | Postgres 18 from the image, data under `/app/.data/` |
+| Photos | the runtime realm's SeaweedFS 4.45 (S3 API); a person's `make up` runs the same image, by digest | Cloudflare R2 (no egress fees) | SeaweedFS from the image, its S3 API on `127.0.0.1`, reached by the browser through port 3000 |
 
 Design rules:
 
@@ -1200,7 +1200,8 @@ realm-web/
   graph.yaml       the graph in §4.2
   prompts/         planner, initializer, implementer, reviewer-spec, reviewer-quality
   devcontainer/    stack layer (Dockerfile, devcontainer.json)
-  templates/       api and web leaf starters: lint/test/e2e config, AGENTS.md, init.sh, run.sh, release.sh
+  templates/       api and web leaf starters: lint/test/e2e config, AGENTS.md, init.sh, run.sh, release.sh,
+                   Containerfile, .dockerignore
   checks/          the check ladder scripts
 ```
 
@@ -1254,9 +1255,36 @@ A runtime realm (`niflheim-local`) has a different layout:
 
 ```text
 niflheim-local/
-  pack.yaml                  name, version, services, provides, product.start
+  pack.yaml                  name, version, compose_version, services (each with an optional local block), provides,
+                             product.start
   templates/product/start.sh the product start script
+  templates/starter/         the root files of a product that are templates: compose.yaml, Makefile, .env.example,
+                             .devcontainer/devcontainer.json (the .gitignore lines are not a template file)
 ```
+
+Since 2026-12-13 (change [product-starter-files](../changes/2026-12-13-product-starter-files/proposal.md)), a runtime
+realm's pack:
+
+- A runtime realm's pack MAY give a service a `local` block. The block holds what a local run needs and a sandbox
+  does not: named volumes with their mount paths, a healthcheck, an entrypoint and command that MAY use `$`, and the
+  names of the secrets that the local run generates, with the service environment that reads them (a value MAY name
+  a declared secret as `${NAME}`; a `${NAME}` that names none is refused). Gleipnir's sandbox MUST ignore it. The
+  rule that refuses `$` in a service's environment and command applies to the fields outside `local`. A runtime
+  pack MUST name the Docker Compose version its files need (`compose_version`, a `2.x.y` string; a build realm's
+  pack with one is refused).
+
+Since 2026-12-13 (same change), a build realm's pack and template:
+
+- A build realm's pack MUST list the leaf's runtime `settings`. Each is a fixed value, a value wired from a service
+  the realm `needs`, a value wired from a leaf that the leaf consumes, or a generated secret. A realm's test MUST
+  check that the leaf's code reads each setting listed, and no other. The leaf recipe SHOULD name the commands of
+  its `lint` and `test` in a `make` block (`leaf.make`), covering the steps that run in the plain dev image; `make`
+  is optional in the pack schema until the realms carry it, and a later change makes it required. A realm's test
+  MUST check that the commands are the ones that the template's `ci.yml` runs.
+- A build realm's template MUST hold a `Containerfile` and a `.dockerignore` at the leaf's root. The `Containerfile`
+  MUST have two stages. The first MUST be the image of the leaf's `.devcontainer/devcontainer.json`, by digest; it
+  MUST run `release.sh` with `OUT` set. The second MUST be a runtime image, by digest, that copies `OUT` and runs its
+  `run.sh`. A realm's test MUST check that every image carries its digest.
 
 Kinds of realm: a **runtime realm** (Niflheim; `niflheim-local` today, one machine with no cloud) provides no leaf and
 no stack. It MAY name services, MUST say which need each of them provides (`provides`, a need: a service of its own),
@@ -1311,6 +1339,16 @@ start Postgres and the S3 store from the task image, with their data under `/app
 `/app/.data/`; give the web leaf `HOST=0.0.0.0` and `PORT=3000`; keep every other port on `127.0.0.1`; exit non-zero
 with a message naming the part when a part does not start; and stop every part when it is stopped (readiness item
 RR-25).
+
+Since 2026-12-13 (change [product-starter-files](../changes/2026-12-13-product-starter-files/proposal.md)): the
+runtime realm also ships the root files of a product: `compose.yaml`, `Makefile`, `.env.example`, the `.gitignore` lines for `.env` and `.data/`, and `.devcontainer/devcontainer.json`. Odin's `init`
+node and the command `ygg starter` MUST render them from `umbrella.yaml` and the packs, and MUST write only a file
+that is missing, unless `--replace` is given (which overwrites only a file that git tracks and that has no
+uncommitted change). After the render the product owns the files. `init` MUST still write `start.sh`. When the
+runtime realm ships `templates/starter/`, `init` MUST check every leaf realm before it creates a leaf, and MUST
+refuse, naming the realm, when a leaf realm lacks what the files need: `leaf.make`, a `Containerfile`, a dev
+container (in the leaf template, or on disk for an existing checked-out leaf), or a realm pin. A runtime realm
+without starter files behaves as before.
 
 UI realms: a build realm whose leaf has a user interface MUST say so in its recipe (`leaf.ui: true` in
 `pack.yaml`); `midgard-react` does. Its leaves get the design input's copy (§4.1), and for them:
