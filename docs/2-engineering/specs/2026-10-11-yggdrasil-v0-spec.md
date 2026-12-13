@@ -587,6 +587,18 @@ built. A leaf whose contract file or copy does not have that hash MUST fail the 
 which the task is the last naming task not done. A scenario whose naming task was given up MUST NOT run, and the
 run's record MUST list it.
 
+**The graph `change`** (since 2026-12-12; spec [the change graph](2026-12-12-change-graph.md)) runs on a project that
+exists, in the realm `nidavellir-go`. The change request is the run's brief. Three scratch planners read a copy of the
+project's committed files, the built-in source `project` (only a scratch agent MAY declare it): `proposal` writes
+`ygg.proposal/v1`, `change-spec` writes the delta `ygg.delta/v1`, and `change-plan` writes `ygg.plan/v1`. Odin refuses a
+delta that names a leaf the project's umbrella does not list. Its stages, in order: the proposal and the `design`
+approval point, the delta, `conformance` (bound to the proposal) and the `spec` approval point, the plan with the reuse
+review and the `plan` approval point, then per task the loop `implement` (which unbinds `ui-design`), the merge gate and
+the pointer move, then the grade and the retrospective. It has no `ui-design`, no `generated:` and no
+`pointer-contract` gate. Each publish node says `layout: change`, so the documents land in the project's
+`docs/2-engineering/changes/<date>-<slug>/` as `proposal`, `delta` and `tasks` (`.md`) with their `.json` records.
+`ygg run --project <dir> --graph voluspa/change --brief <file>` runs it.
+
 ### 4.3 Checkpoints and resume
 
 - After each node, Odin MUST commit the workspace. Odin MUST record the node as done in `run.json`
@@ -2075,3 +2087,11 @@ Yggdrasil to publish their source. That would make the factory unusable for most
 | A contract dispute and the scenarios point as a guardrail (2026-12-12, the founder) | `contract-disputed` is its own escalation reason, given by a `blocked` answer with `contract: true`; the override `gates: { escalation: stop }` applies to it as to any escalation; adding the `scenarios` point is a `guardrail-change`, approved with the change, and its pull request says so | the dispute as `implementer-blocked` told apart by its text; a contract dispute that never stops an unattended run; the new point exempt from `guardrail-change` because it only tightens |
 | The scenarios' form and place (2026-12-11, the founder; binding contract Q3, Q4, Q7, Q8) | the scenarios step writes the setup in Gherkin with the factory's generic API steps; the scenarios live in the project's `docs/scenarios/`, never in a leaf; they run on `midgard-react`'s acceptance image; `@api` scenarios and setup lines call the API directly, browser steps go through the web port | TypeScript setup steps for each product; the web leaf's `e2e/`, protected by a list; a new image in `niflheim-local`; everything through the web port |
 | Who builds the process library's parts of B-336 (2026-12-11, the founder; binding contract Q9) | this change's builders build the steps, the loop, the schemas and the graph; the process-library session reviews each pull request before it merges, and none is armed for auto-merge before that review | the process-library session builds them |
+| How the change graph uses `implement` (2026-12-12, the founder) | a use may unbind an input (`bind: {ui-design: null}`); Odin says "None" | copies of the loop and two reviewers, with drift tests |
+| The change graph's starting state (2026-12-12, the founder) | recorded in the task's `task.toml`, not enforced, no backlog item | Odin refuses another base; no record |
+| The change graph plan's scope (2026-12-12, the founder) | design steps 2 to 8; the release, the paid run and the report wait for the founder's yes | steps 2 to 6 and the smoke only |
+| Where the change graph's requirements live (2026-12-12, the founder) | its spec, beside the plan, in one pull request | the plan alone |
+| `conformance` with a proposal (change graph design §14) | the existing `bind: {design: proposal}`; no `change-conformance` | a copy of the step |
+| The publish layout's form (change graph design §6.5) | a field `layout: change` beside `to: docs` | `to: change`, which today means a folder |
+| The project copy's size cap (change graph design §14) | 64 MiB and 10,000 files | none |
+| `generated:` and `pointer-contract` in the change graph (change graph design §6.7) | neither, in this graph | the software graph's |
