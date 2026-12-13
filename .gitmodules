@@ -25,3 +25,6 @@
 [submodule "niflheim-local"]
 	path = realms/niflheim-local
 	url = https://github.com/ouroboric-dev/niflheim-local.git
+[submodule "nidavellir-go"]
+	path = realms/nidavellir-go
+	url = https://github.com/ouroboric-dev/nidavellir-go.git
