@@ -3694,8 +3694,16 @@ the design and UI graphs. The founder's full text is kept with the run's journal
     `downloads_off`, not any 403);
   - a check that something is absent passes at once unless the step waits for the page first;
   - passing `--reporter=list` to playwright-bdd on the command line silently stops the result files.
-- **Status:** reasoned, with the tool chosen (the founder chose the direction, one contract, the kind of tool, the
-  timing and the tool; design not written).
+- **Status:** built through its free proof; **the paid run is pending.** The change
+  `changes/2026-12-12-binding-contract-and-scenarios/` is done through CS-T19 (2026-12-13): the graph
+  `voluspa/software-scenarios` runs the binding contract and the scenarios, and the content smoke proves it on
+  scripted agents. Left:
+  - **CS-T20, the paid run** (the client gallery benchmark on `software-scenarios`), deferred by the founder on
+    2026-12-13 for lack of tokens. It starts only with the founder's own yes and dollar cap.
+  - **An open question for the founder:** the contract has no approval point of its own. The `scenarios` gate shows
+    it, but a rejection there runs only the scenarios step again; the contract changes only through an implementer's
+    dispute and a ruling (CS-T17). Giving `contract` its own gate is the founder's call.
+  - B-459 and B-460, found in the build.
 
 ### B-337: a grade for each step of a graph
 
@@ -4301,6 +4309,16 @@ its brand check and template files were brought up to date by hand before the ch
   **Reasoned** (the review of voluspa#36, 2026-12-13).
 - **Fix:** a step input declares the contract it takes, and the resolver refuses a bind to a node whose output is
   another; a test of a wrong bind, and of a null bind where a writer exists if that should be refused too.
+
+### B-460: two content-smoke checks have no test that pins them
+
+- **Where:** `ouroboric` `scripts/ygg-smoke-content.sh`, the scenario checks CS-T19 added (ouroboric#138), and its test
+  `scripts/tests/ygg-smoke-content.test.sh`.
+- **Problem:** the code is right, but two mutations stay green: dropping the `$2 == "scenarios: exit 0"` filter (an
+  id that appears only in a failing rung's "ran" note still counts as passed), and dropping the spaces in the id
+  match `*" $id "*` (S1 would match beside S10). **Reasoned** (the review of ouroboric#138, 2026-12-13).
+- **Fix:** two stub cases in the test: an id named only by a failing rung, and ids S1 and S10 side by side; each
+  fails on its mutation.
 
 ## Done
 
