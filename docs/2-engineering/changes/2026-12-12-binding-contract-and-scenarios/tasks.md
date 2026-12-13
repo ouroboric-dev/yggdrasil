@@ -11,6 +11,10 @@ style: spec
 The founder approved the proposal on 2026-12-11, with every recommended answer (the proposal's Decisions). The
 process-library session (ouroboric-66) has reviewed it; its points are folded in.
 
+**Where it stands (2026-12-13):** CS-T00 to CS-T19 are done and merged. **CS-T20, the paid run, is pending:** the
+founder deferred it for lack of tokens, and it starts only with the founder's own yes and cap. One question is open
+for the founder (backlog B-336): whether the contract gets an approval point of its own.
+
 How every task works:
 
 - It starts from its repository's `origin/main`.
