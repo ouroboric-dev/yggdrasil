@@ -2,7 +2,7 @@
 title: The product's starter files (one way in, piece 2)
 status: proposed
 date: 2026-12-13
-related: [delta.md, ../../specs/2026-10-11-yggdrasil-v0-spec.md, https://github.com/ouroboric-dev/ouroboric/blob/main/docs/1-company/design/2026-12-12-one-way-in-design.md, https://github.com/ouroboric-dev/ouroboric/blob/main/standards/one-way-in.md]
+related: [delta.md, tasks.md, ../../specs/2026-10-11-yggdrasil-v0-spec.md, https://github.com/ouroboric-dev/ouroboric/blob/main/docs/1-company/design/2026-12-12-one-way-in-design.md, https://github.com/ouroboric-dev/ouroboric/blob/main/standards/one-way-in.md]
 style: direction
 ---
 
