@@ -1,6 +1,6 @@
 ---
 title: Tasks for the product's starter files
-status: proposed
+status: accepted
 date: 2026-12-13
 related: [proposal.md, delta.md]
 style: spec
@@ -46,7 +46,8 @@ These are the plan's own calls, not the founder's. Each has its reason.
 
 ## Yggdrasil
 
-- [ ] **SF-T00 Fold the delta.** Layer `yggdrasil`. Size S. Depends on: the founder's approval (given).
+- [x] **SF-T00 Fold the delta.** Layer `yggdrasil`. Size S. Depends on: the founder's approval (given).
+  - Done: the PR of this branch.
   - Accept: the v0 spec §9.3 and §9.4 hold `delta.md`; the proposal and delta are `accepted`.
   - Test: the repository's pre-commit passes on the changed files (documents only).
 
