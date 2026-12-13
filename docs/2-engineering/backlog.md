@@ -4212,6 +4212,18 @@ its brand check and template files were brought up to date by hand before the ch
 - **Fix:** tag engine releases (`v0.x`), pin tags, and remove the allowance.
 - **Status:** open.
 
+### B-409: nidavellir-go's baseline runs the rungs without the sandbox's limits
+
+- **Where:** `nidavellir-go` `scripts/baseline.sh` (CG-T07).
+- **Problem:** the baseline runs each rung in the realm's image on the engine's default network, with no egress
+  filter, no `cap-drop ALL` or `no-new-privileges`, and the leaf at `/leaf` rather than at `/u/<path>` with a gitfile.
+  A leaf whose tests need a host outside `pack.yaml`'s egress, or a capability, passes the baseline and fails in a
+  task's sandbox. The npm registry was such a gap; it was found by reasoning, not by the baseline. **Reasoned**
+  (CG-T07 review, 2026-12-13).
+- **Fix:** run the rungs through the sandbox driver (gleipnir), or reproduce its network and its limits in the
+  baseline.
+- **Status:** open.
+
 ### B-450: a contract with very many keys in one mapping costs host CPU in two readers
 
 - **Where:** `gungnir` `schema/api_contract.go` (the duplicate-key check, at `f9f3a7c`); `gleipnir`
