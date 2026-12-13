@@ -4371,6 +4371,124 @@ its brand check and template files were brought up to date by hand before the ch
 - **Fix:** two stub cases in the test: an id named only by a failing rung, and ids S1 and S10 side by side; each
   fails on its mutation.
 
+### B-461: the foundations candidates offer no look a tool can wear
+
+- **Where:** `asgard` `scripts/brand/foundations.json:36-39` (touch size: 36, 44, 48 px; the default pick is 48,
+  `:46`), the looks there, and `scripts/brand/foundationspage.py` (each foundation offers only its preset radios).
+- **Problem:** every candidate is a consumer page's: large targets, round corners, lifted cards. A tool's page needs
+  24–32 px controls and a flat, hairline depth; the closest the page comes is "compact" spacing, which changes nothing
+  else. There is also no way to enter a value of your own, so a brand that knows its numbers must edit `tokens.json`
+  by hand. The learner picked the page's own "Playful" look first, then rebuilt the page with three custom looks
+  (smaller targets, 0/2/4 px corners, hairline elevation) to get "sober and pragmatic". **Proved** (lesson 7,
+  2026-12-13).
+- **Fix:** a "tool" look (24/32 px targets, 2/4 px corners, flat cards with a hairline overlay shadow), or a per-mode
+  range; a free-value path for each foundation, checked against the same minimums; and one place that says a look is
+  a named set of answers, not a theme. Which shape Asgard wants is chapter 2's first settle.
+
+### B-462: a brand Asgard did not create cannot be adopted
+
+- **Where:** every choice page's guard (`scripts/brand/foundationspage.py:196`, `iconspage.py:165`, `palette.py`,
+  `typepage.py`, `fonts.py`, `reference.py`, `playground.py`: "not a company folder: no .ouroboric/checks/brand.py"),
+  and `templates/company/core/.ouroboric/checks/brand.py:1158` (a check that needs a git repository).
+  `iconspage.look` (`iconspage.py:125-145`) reads one token shape only.
+- **Problem:** the pages work only on a folder Asgard itself made. Ouroboric's brand predates Asgard's icon step,
+  tali-photo's predates it too, and neither can re-enter the flow to fill a gap: copying `brand.py` in by hand is the
+  only door, and the icon check then refuses outside a git repository. An adopted brand also renders wrong: `look()`
+  reads `type.scale.sizes` (a flat map of numbers), while the brand's own tokens hold `type.scale.<role>.size` (a
+  record per role), so the icons page draws at 16/20 px defaults. **Proved** (lessons 7 and 8, 2026-12-13).
+- **Fix:** an adopt path: `brand.sh adopt DIR` copies the checks (and nothing else), validates the existing
+  `tokens.json` and names what is missing, then the pages open on the folder; the icon check accepts a folder without
+  git, or the adopt step initialises one. `look()` and the pages take both token shapes, with a test built from
+  Ouroboric's file. Acceptance: the flow opens on Ouroboric's brand and on tali-photo's, and draws them at their own
+  sizes.
+
+### B-463: Asgard writes no brand DESIGN.md, so a company's agents never see its brand
+
+- **Where:** `asgard` `scripts/brand.sh reference DIR` / `scripts/brand/reference.py` (the reference page, step 6g) and
+  `scripts/brand/design.py` (the brand's documents). No command writes `docs/7-branding/DESIGN.md`.
+- **Problem:** a company ends the flow with `tokens.json`, `tokens.css`, icons, a voice and a reference page.
+  impeccable's map reads only a project's own `DESIGN.md` header; a link is text, and a `## Brand` section maps the
+  same as a header block (lesson 9, where Ouroboric chose shape C). So every product's agent starts without the
+  brand's tokens and rules — the graph viewer's drift, repeated in every company. **Proved** (lesson 9, 2026-12-13:
+  odin's map against the brand's tokens).
+- **Fix:** the reference step (or `brand.sh design-md DIR`) writes `docs/7-branding/DESIGN.md` in shape C: the token
+  header plus a `## Brand` section with the canonical sections the brand can fill. A product then runs `brand-copy`
+  (ouroboric#143) to place the two blocks in its own `DESIGN.md`, and `check-brand` keeps them fresh.
+
+### B-464: the focus check ignores accent fills, so a passing ring can vanish on a button
+
+- **Where:** `asgard` `scripts/brand/foundationspage.py:135-141` (`warnings`: the focus colour is tested against `bg`
+  and `surface` only, in both modes).
+- **Problem:** contrast is measured against what sits next to the ring. A brand that sets an accent ring and fills
+  its main buttons with the accent gets accent-on-accent: the ring passes the page's check and is invisible on every
+  primary button. The learner found it on the waiting band's orange fill and moved Ouroboric's ring to on-accent
+  (lesson 7). **Proved** (lesson 7, 2026-12-13: the rendered comparison).
+- **Fix:** test the ring against every colour a component can fill with (accent, on-accent, surface, and the status
+  colours when they are fills), in both modes; name the failing pair, as the page already does for `bg`/`surface`.
+
+### B-465: no Asgard page has a light/dark switch, and the icon page always draws a light sample
+
+- **Where:** `asgard` `scripts/brand/choicepage.py:25` and `foundationspage.py:31` (the `prefers-color-scheme` media
+  query, OS only), `iconspage.py:225,289` (a light panel beside every dark one), `reference.py:44`.
+- **Problem:** a founder on a dark-set machine cannot see the light side, and a founder who works in the dark is shown
+  a white panel on every icon choice; the page follows the OS only, so a light-sensitive founder must change the whole
+  desktop to read a page. The learner is dark-mode only and asked for this (lesson 7; the icons page needed a patch
+  script to hide the light samples, lesson 8). **Proved** (lessons 7 and 8, 2026-12-13).
+- **Fix:** one mode switch in the shared page chrome (light / dark / system), kept across pages and saved with the
+  choice; the icons page draws the chosen mode, with the other one click away.
+
+### B-466: the foundations summary lists only rule breaks, under a sample no laptop screen shows whole
+
+- **Where:** `asgard` `scripts/brand/foundationspage.py:226` (the summary card: "Anything that breaks a rule is
+  listed"; the sample above it runs to about 1100 px).
+- **Problem:** at the end of the flow a founder sees only the breaks, not the choices she made, and the card sits
+  under a sample taller than a 900 px window, so the summary is off-screen until she scrolls past everything.
+  **Proved** (lesson 7, 2026-12-13).
+- **Fix:** list every foundation's chosen step in words, then the breaks with their "keep it" boxes; bring the card
+  to the top of the sample, or make it sticky.
+
+### B-467: the minimum icon list is a consumer page's, so a tool cannot name its own controls
+
+- **Where:** `asgard` `scripts/brand/icon-sets.json` (`minimum`: 27 icons, among them heart, star, share, image and
+  calendar), read by `icons.py`, `iconfetch.py` and `iconspage.py`.
+- **Problem:** a tool's smallest set needs minus, fit, monitor, pause and a file, and the list has none of them.
+  Ouroboric added five by hand (lesson 8). **Proved** (lesson 8, 2026-12-13).
+- **Fix:** decide the list per mode (a tool's minimum beside a consumer page's), or add the tool icons to the shared
+  minimum; name them by role, not by the set's own name (see B-468).
+
+### B-468: an added icon keeps the set's own name, so a set change breaks the product's names
+
+- **Where:** `asgard` `scripts/brand/iconfetch.py:117` (`add`: writes `{name}.svg` under the name the founder typed,
+  the set's own name) and `scripts/brand/icons.py` (`member`, whose `names` map covers only the minimum list's
+  roles).
+- **Problem:** Lucide calls the monitor `monitor`, Carbon calls it `screen`; a product that names
+  `data-icon="monitor"` breaks when the company moves to Carbon, though the role is the same. The minimum list has a
+  role map; added icons do not. **Proved** (lesson 8, 2026-12-13).
+- **Fix:** `icons-add` takes a role and resolves it through the set's name map (or writes a role map beside the
+  files), as `icons-fetch` does for the minimum list; a test of the same role in two sets.
+
+### B-469: icons-fetch rewrites the whole tokens.json, and a second fetch replaces the icons entry whole
+
+- **Where:** `asgard` `scripts/brand/iconfetch.py:40-43` (`write_tokens`: a `json.dump` of the loaded file) and
+  `:74-112` (`fetch`: `tokens["icons"] = {...}` and `tokens["components"]["icons"] = style`).
+- **Problem:** the fetch rewrites the file in its own formatting and order, so a one-line change becomes a whole-file
+  diff; a second fetch replaces `icons` whole, so anything a person added inside it (Ouroboric's icon sizes) is lost,
+  and had to be moved out by hand. **Proved** (lesson 8, 2026-12-13).
+- **Fix:** edit the two keys in place and write back with the file's own indentation, or a key-by-key update that
+  keeps unknown keys; a test that fetches twice and compares everything but the named keys.
+
+### B-470: a prototype may name only the 27 minimum icons, so a tool's added icons cannot be used
+
+- **Where:** `yggdrasil` `engine/gungnir/schema/ui_prototype.go:113-114` (`IconNames`, "a copy" of the minimum list)
+  and `ui_prototype_icons_test.go:10` (the test pins the 27 names); `PrototypeContext.Icons` (`:165`) carries only
+  what the design input holds.
+- **Problem:** a product's design input can carry `monitor.svg`, but a prototype cannot write `data-icon="monitor"`:
+  the check accepts only the copy's 27 names, so a tool's generated pages cannot use the icons the brand adopted.
+  **Proved** (lesson 8, 2026-12-13: gungnir's list against Ouroboric's added icons).
+- **Fix:** take the names from the design input's icons (the list `PrototypeContext.Icons` already holds) and keep
+  the copy as the fallback for a company with no set; the test then pins the fallback and accepts an added icon's
+  file.
+
 ## Done
 
 ### B-399: the content smoke draws no icon, and a design input whose reference page misses its set fails late
