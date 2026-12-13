@@ -46,12 +46,14 @@ matches what the tasks built (tasks.md, "Changed while building").
 > missing, unless `--replace` is given (which overwrites only a file that git tracks and that has no uncommitted
 > change). After the render the product owns the files. `init` MUST still write `start.sh`. When the runtime realm
 > ships `templates/starter/`, `init` MUST check every leaf realm before it creates a leaf, and MUST refuse, naming the
-> realm, when a leaf realm lacks what the files need; a runtime realm without starter files behaves as before.
+> realm, when a leaf realm lacks what the files need (`leaf.make`, a `Containerfile`, a dev container in the leaf
+> template or on disk for an existing leaf, a realm pin); a runtime realm without starter files behaves as before.
 
 ## v0 spec §9.3 Infrastructure target
 
 **Modified**, the "Development" column of the database and the photos rows: a person's `make up` runs the same
 images as the sandbox, by digest.
+The first draft's sentence "`docker compose` is Docker Compose v2" is dropped: `compose_version` now says it.
 
 ## Not changed
 

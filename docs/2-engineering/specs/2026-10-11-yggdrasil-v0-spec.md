@@ -1258,10 +1258,12 @@ niflheim-local/
   pack.yaml                  name, version, compose_version, services (each with an optional local block), provides,
                              product.start
   templates/product/start.sh the product start script
-  templates/starter/         the root files of a product: compose.yaml, Makefile, .env.example, devcontainer.json
+  templates/starter/         the root files of a product that are templates: compose.yaml, Makefile, .env.example,
+                             .devcontainer/devcontainer.json (the .gitignore lines are not a template file)
 ```
 
-Since 2026-12-13 (change [product-starter-files](../changes/2026-12-13-product-starter-files/proposal.md)):
+Since 2026-12-13 (change [product-starter-files](../changes/2026-12-13-product-starter-files/proposal.md)), a runtime
+realm's pack:
 
 - A runtime realm's pack MAY give a service a `local` block. The block holds what a local run needs and a sandbox
   does not: named volumes with their mount paths, a healthcheck, an entrypoint and command that MAY use `$`, and the
@@ -1270,6 +1272,9 @@ Since 2026-12-13 (change [product-starter-files](../changes/2026-12-13-product-s
   rule that refuses `$` in a service's environment and command applies to the fields outside `local`. A runtime
   pack MUST name the Docker Compose version its files need (`compose_version`, a `2.x.y` string; a build realm's
   pack with one is refused).
+
+Since 2026-12-13 (same change), a build realm's pack and template:
+
 - A build realm's pack MUST list the leaf's runtime `settings`. Each is a fixed value, a value wired from a service
   the realm `needs`, a value wired from a leaf that the leaf consumes, or a generated secret. A realm's test MUST
   check that the leaf's code reads each setting listed, and no other. The leaf recipe SHOULD name the commands of
@@ -1335,14 +1340,15 @@ start Postgres and the S3 store from the task image, with their data under `/app
 with a message naming the part when a part does not start; and stop every part when it is stopped (readiness item
 RR-25).
 
-Since 2026-12-13 (change [product-starter-files](../changes/2026-12-13-product-starter-files/proposal.md)): the runtime realm also ships the root files of a product: `compose.yaml`, `Makefile`,
-`.env.example`, the `.gitignore` lines for `.env` and `.data/`, and `.devcontainer/devcontainer.json`. Odin's `init`
+Since 2026-12-13 (change [product-starter-files](../changes/2026-12-13-product-starter-files/proposal.md)): the
+runtime realm also ships the root files of a product: `compose.yaml`, `Makefile`, `.env.example`, the `.gitignore` lines for `.env` and `.data/`, and `.devcontainer/devcontainer.json`. Odin's `init`
 node and the command `ygg starter` MUST render them from `umbrella.yaml` and the packs, and MUST write only a file
 that is missing, unless `--replace` is given (which overwrites only a file that git tracks and that has no
 uncommitted change). After the render the product owns the files. `init` MUST still write `start.sh`. When the
 runtime realm ships `templates/starter/`, `init` MUST check every leaf realm before it creates a leaf, and MUST
-refuse, naming the realm, when a leaf realm lacks what the files need (a `make` block, a `Containerfile`, settings);
-a runtime realm without starter files behaves as before.
+refuse, naming the realm, when a leaf realm lacks what the files need: `leaf.make`, a `Containerfile`, a dev
+container (in the leaf template, or on disk for an existing checked-out leaf), or a realm pin. A runtime realm
+without starter files behaves as before.
 
 UI realms: a build realm whose leaf has a user interface MUST say so in its recipe (`leaf.ui: true` in
 `pack.yaml`); `midgard-react` does. Its leaves get the design input's copy (§4.1), and for them:
