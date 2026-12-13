@@ -180,6 +180,12 @@ nodes:
   that is not a built-in source binds to the node of that id in scope, by today's scope rules (an earlier node of the
   scope, or of an enclosing scope). A `bind` key may not be a built-in source name: Odin gives those, and a bind
   cannot change one.
+- **An unbound input** (since 2026-12-12, change graph spec §3.4): a use of a step or a loop may bind an input name to
+  nothing, `bind: {<name>: null}`. The resolver leaves the name out of the node's `input` and records it in the node
+  field `unbound`, on the node and on each reviewer of a loop that reads it. Odin gives the session a section
+  `## Input: <name>` that says "None: this graph gives no `<name>`." A built-in source name can't be unbound, and
+  neither can a name the part does not read. This is not the refused "unbound input name" of §3.7, which is a name
+  with no binding at all. A graph with no unbound input resolves byte for byte as before.
 - A refused binding: an include input equal to one of the include's own node ids; two inputs of one use bound to the
   same node; two inputs of one session with the same name.
 - The including graph reads an include's output by its resolved id (`X--ID` when the use has the id X, or `ID` when
@@ -471,6 +477,15 @@ the new commit.
   `implement`: each MUST have a test that fails when it differs from its source outside its named sections. The
   change's builders build these parts, and the process-library session reviews each pull request before it merges
   (the founder, Q9).
+- **Since 2026-12-12 (change graph, stage 1 of self-hosting):** Jormungandr also holds the steps `proposal`,
+  `change-spec` and `change-plan`, and Voluspa holds the graph `change` (version 0.1.0, `serves: [nidavellir-go]`). The
+  graph runs on a project that exists: `proposal` (`ygg.proposal/v1`), `change-spec` (a delta, `ygg.delta/v1`) and
+  `change-plan` (`ygg.plan/v1`) read a copy of the project's committed files. It reuses `conformance`
+  (`bind: {design: proposal}`), `reuse-review`, the loop `implement` (with `bind: {ui-design: null}`, §3.4) and
+  `retro` without change, and its publish nodes say `layout: change`. `change-plan` is a copy of `plan` with four
+  marked sections and a drift test, as `plan-bound` is. `plan`, `conformance`, `reuse-review`, `implement`, `retro`
+  and `software`'s fingerprint do not change. Specified in
+  [the change graph spec](2026-12-12-change-graph.md).
 
 ## 4. Acceptance criteria
 

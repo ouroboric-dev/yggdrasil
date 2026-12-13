@@ -1,6 +1,6 @@
 ---
 title: The change graph spec (self-hosting stage 1, part 1)
-status: accepted
+status: implemented
 date: 2026-12-12
 related: [../../1-product/design/2026-12-11-change-graph-design.md, 2026-12-09-process-library.md, 2026-10-11-yggdrasil-v0-spec.md, ../plans/2026-12-12-change-graph/plan.md, ../changes/2026-12-12-binding-contract-and-scenarios/proposal.md]
 style: spec
@@ -280,6 +280,26 @@ founder's yes and cap, ends the plan.
   - Image: it carries node and npm, and the egress adds `registry.npmjs.org`, as `midgard-react`'s has, for gleipnir's
     `.mjs` tools; `npm ci` holds the lockfile's integrity hashes.
 - **§9.2:** the release moves ouroboric's pointer, which waits for B-401 (ruling P17 of the check-standards ledger).
+- **§3.8 (as built, CG-T08, P23):** yggdrasil listed `realms/nidavellir-go` at its first commit (yggdrasil#277), before
+  the realm's pack landed, so the realm repo's `check-standards` chain (ouroboric, yggdrasil) passed from its first pull
+  request. The second half (yggdrasil#289) moved the pointer to the realm's released `main` and ran `ygg doctor`; its
+  realms line was OK.
+- **§3.1 (as built, CG-T14, P19):** voluspa's test parses the graph `change`: ids in order, binds, layouts and
+  parameters. Voluspa has no jormungandr dependency, so the smoke (CG-T15) proves the full resolution against the
+  steps, not a unit test.
+- **§3.7 (as built, CG-T10, P22):** "not this run's" means a committed file whose last commit lacks the run's mark. An
+  untracked file in the change folder is overwritten, as `layout: docs` does.
+- **§3.8 (as built, CG-T06, P24 and P25):** the realm's static rung refuses any new or changed file that carries a
+  "Code generated ... DO NOT EDIT" header. The realm has no generator, and a forged header could switch lint off.
+  `devcontainer/Containerfile` is guarded again, as in `helheim-go`.
+- **§3.8 (as built, CG-T07, B-409):** the engine baseline (`nidavellir-go/scripts/baseline.sh`) runs the ladder in the
+  realm's image without the sandbox's egress or limits. It proves the ladder runs on the leaves, not the egress.
+- **§3.8 (as built, CG-T15, P30, 2026-12-13):** the realm's image took node and npm with `COPY --from=<image digest>`.
+  Odin's stack build (`gleipnir/sandbox/stackbuild.go`) pulls only `FROM` images and copies only from stages, so the
+  first real smoke stopped at `ygg sandbox build`. The realm now has a `node` stage by the same digest, and a test
+  holds its Containerfile to the stack build's rule (`nidavellir-go#3`).
+- **§4 (criterion 3, CG-T15):** the content smoke passes unchanged on the same build. CG-T15 records both outputs in
+  ouroboric#139.
 
 ## 9. Coordination
 

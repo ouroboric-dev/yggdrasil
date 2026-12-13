@@ -4232,6 +4232,34 @@ its brand check and template files were brought up to date by hand before the ch
   baseline.
 - **Status:** open.
 
+### B-410: change-plan's tasks are not checked against the delta's leaves
+
+- **Where:** `jormungandr` `change-plan/prompt.md`; `odin` `internal/engine/stages.go` (`planLeaves`).
+- **Problem:** the prompt says the delta's leaves "are the only layers a task may name". The plan's `ready` has no
+  `leaves:`, so `planLeaves` accepts any leaf the umbrella lists. The prompt promises a check that does not exist.
+  **Reasoned** (change graph final review, 2026-12-13).
+- **Fix:** check it in readiness when the plan's input is a delta, or soften the prompt.
+- **Status:** open.
+
+### B-411: nidavellir-go reports a failed module download as tampering, and module downloads through its sandbox are unproven
+
+- **Where:** `nidavellir-go` `accept-go.sh` and `go-static.sh`.
+- **Problem:** a failed `go mod download` reads "the module cache does not match go.sum". The smoke's fixture leaf
+  has no `require`, and the baseline runs without the sandbox (B-409), so no download through the realm's sandbox
+  has been proven. **Reasoned** (final review).
+- **Fix:** tell a network failure apart from a mismatch; give the smoke's fixture leaf one tagged requirement.
+- **Status:** open.
+
+### B-412: two stale facts about the project copy
+
+- **Where:** `gungnir` `schema/graph_types.go:43`; `odin` `snapshot.Size`.
+- **Problem:** the `SourceProject` comment still says `inputs/project/`, a guarded file. Spec section 8 rejected
+  that location because Odin empties `inputs/` every time it builds a prompt, so a maintainer could "fix" Odin to
+  match the comment. Odin's `snapshot.Size` check ignores Export's 32 MiB per-file limit, so the refusal names the
+  256 MiB grade limit instead. **Reasoned** (CG-T09 review, final review).
+- **Fix:** correct the comment; make the size refusal name the limit that applies.
+- **Status:** open.
+
 ### B-450: a contract with very many keys in one mapping costs host CPU in two readers
 
 - **Where:** `gungnir` `schema/api_contract.go` (the duplicate-key check, at `f9f3a7c`); `gleipnir`
