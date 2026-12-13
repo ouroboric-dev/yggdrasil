@@ -159,10 +159,11 @@ These are the plan's own calls, not the founder's. Each has its reason.
   - Test, first: `scripts/tests/` covers the options and the output format with a fake engine; `make up` against a
     missing compose version fails with the version message.
   - Founder's hand check: run it on Docker and on the Podman machine.
-- [ ] **SF-T10 The pointers move.** Layer `yggdrasil`. Size S. Depends on: SF-T04 to SF-T08.
+- [x] **SF-T10 The pointers move.** Layer `yggdrasil`. Size S. Depends on: SF-T04 to SF-T08.
   - Accept: Yggdrasil's pointers to `gungnir`, the three realms and `odin` move to the merged commits, through the
     pointer-move flow; nothing else changes.
   - Test: the pointer move's own gate (acceptance run, checks) passes.
+  - Done: the PR of this branch.
 
 ## The client gallery
 
