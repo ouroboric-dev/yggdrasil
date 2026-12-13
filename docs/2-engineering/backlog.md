@@ -4384,6 +4384,12 @@ its brand check and template files were brought up to date by hand before the ch
 - **Fix:** a "tool" look (24/32 px targets, 2/4 px corners, flat cards with a hairline overlay shadow), or a per-mode
   range; a free-value path for each foundation, checked against the same minimums; and one place that says a look is
   a named set of answers, not a theme. Which shape Asgard wants is chapter 2's first settle.
+- **Settled 2026-12-14:** grow the defaults. Asgard now offers 24 and 32 px targets, a sharp corner set, a hairline
+  depth and a precise motion, and a fourth look, **Tool**; the kickstart guide and the brand tools spec say a look is
+  a named set of ten answers ([change proposal](../changes/2026-12-14-tool-look/proposal.md)). **Still open:** the
+  per-mode range or the free-value path. In lesson 11 the founder asked for 8 or 10 candidates per foundation ("3 is
+  too low and 4 barely moves the bar"); a menu of near-identical values is not the answer, a range a product picks
+  inside is — the graph editor needs 32 and 24 on one screen.
 
 ### B-462: a brand Asgard did not create cannot be adopted
 
