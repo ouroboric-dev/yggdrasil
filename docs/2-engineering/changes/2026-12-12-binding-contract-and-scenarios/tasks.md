@@ -257,6 +257,17 @@ Stage 2 starts when CS-T07 passes, so the scenarios are built on a contract that
   - Test, first: the manifests parse; `implement`'s manifest and the prompts' hashes are unchanged; **a drift test**
     fails when `implement-scenarios` differs from `implement` other than by `scenarios: true`, the input `scenarios`
     and its name.
+- [ ] **CS-T12b The planner reads the scenarios.** Layer `jormungandr`. Size S. Depends on: CS-T03, CS-T12.
+  **Library.**
+  Added 2026-12-12, found by CS-T18's build: the plan check refuses a scenario no task names (CS-T10, run by Odin
+  since CS-T16), and `plan-bound` never got the scenarios, so a run of `software-scenarios` stopped at the plan check
+  with nothing the planner could fix. The proposal's "each task names the scenarios it unblocks" needs it.
+  - Accept: `plan-bound` takes the input `feature-scenarios`, which a graph binds to its scenarios node
+    (`bind: {feature-scenarios: write-scenarios}` in CS-T18; a graph with no scenarios node binds it to null). Its
+    prompt gains one marked section on each task's `scenarios`: every id named, only ids that exist, a `@browser`
+    scenario in a web task, and the last naming task after the builder of each operation the scenario calls.
+  - Test, first: `plan-bound`'s drift test against `plan` allows that section and that input, by name, and nothing
+    else; `plan` and every other prompt keep their hashes.
 - [ ] **CS-T13 One product start for the acceptance runs.** Layer `midgard-react`. Size S. Depends on: nothing.
   - Accept: the part of `accept-e2e.sh` that starts the API and the web app moves to `lib/product.sh`, used by
     `accept-e2e.sh` with no change of behaviour. A start that fails gives one failure, "the product did not start",
@@ -335,17 +346,45 @@ Stage 2 starts when CS-T07 passes, so the scenarios are built on a contract that
     at the `scenarios` step; a step that declares `scenario_steps` always gets the file; the input holds only the
     task's files and nothing is committed; the gate stops by mode, and its page holds the contract and the scenarios; a scenario of a given-up
     task is listed.
+  - Built in odin#181 (2026-12-12), with one part no task held: readiness reads the plan against the scenarios
+    (Gungnir's `WithScenarios`, beside `WithContract`), so the refusals of CS-T10 reach the planner. The record's
+    list moved to CS-T16b, because the run record had no field for it.
+- [ ] **CS-T16b The scenarios that never ran, in the record.** Layer `gungnir`, then `odin`. Size S. Depends on:
+  CS-T16. **Library** (Gungnir's half).
+  Added 2026-12-12, agreed with the library session.
+  - Accept: the run record takes `scenarios_not_run`, a list of `{id, reason, task}`, with `reason` `given-up` (a
+    naming task was given up; `task` is the first of them in plan order, and it wins) or `not-reached` (the loop of
+    its last naming task had not run when the record was built; `task` is that task). Absent: the graph has no
+    scenarios node; empty: no scenario is waiting or given up. The list is final only once the run is done, and its
+    items follow the plan's order. Odin writes it on every run of a scenarios graph, each id once, and the retro
+    says it in words, with a note that it is not final only when a `not-reached` item is there and the run is not
+    done.
+  - Built in gungnir#99 and odin#182.
 - [ ] **CS-T17 A disputed contract.** Layer `odin`. Size M. Depends on: CS-T11, CS-T16. **Shared.**
   - Accept: an implementer's `blocked` with `contract: true` escalates as `contract-disputed`. In step-by-step and
     key-points the run stops for a person; `ygg reject` with a ruling re-runs `contract` and `scenarios` with it as
     `rejection`, stops at `scenarios` with the change shown, rewrites both leaves' contract files, and starts the task
     again. In unattended mode the task is given up with that reason.
   - Test, first: each mode, in a scripted run.
-- [ ] **CS-T18 The graph `software-scenarios`.** Layer `voluspa`. Size S. Depends on: CS-T12, CS-T16, CS-T17.
+  - Settled in the build and its review (odin#183, 2026-12-12):
+    - Odin finds the nodes the ruling re-runs by their output and kind, never by id, and a blocked answer of the
+      contract step during a ruling stops as it does outside one.
+    - At the `scenarios` gate during a ruling, readiness reads the kept plan against the new contract and
+      scenarios; while it finds problems, the gate stops in every mode and takes no approval, and a rejection runs
+      both steps again with the ruling, the reason and the problems.
+    - A graph with a binding contract and no `scenarios` gate stops at the loop's escalation once the steps have run
+      again, with the change and the readiness problems on its page: a ruling never reaches the leaves unseen or
+      unchecked (the run session's ruling in that review).
+    - The first stop, the escalation `contract-disputed`, takes a ruling only (no approval, no `--overrule`). The stop
+      after the steps have run again takes an approval while readiness finds no problems, or another ruling.
+- [ ] **CS-T18 The graph `software-scenarios`.** Layer `voluspa`. Size S. Depends on: CS-T12, CS-T12b, CS-T16,
+  CS-T17.
   **Library.**
   - Accept: `graphs/software-scenarios/graph.yaml` is a copy of `graphs/software` (the founder's answer to Q1) with
     the nodes of the proposal: `contract` after `spec-docs`, its publish node, the scenarios step and its gate
-    `scenarios` after `ui-design` (the step's node id is not `scenarios`, the loop's built-in source, CS-T11), `plan-bound` in place of `plan`, the loop `implement-scenarios`, `acceptance: [accept, scenarios]` on
+    `scenarios` after `ui-design` (the step's node id is not `scenarios`, the loop's built-in source, CS-T11),
+    `plan-bound` in place of `plan` with `feature-scenarios` bound to the scenarios step (CS-T12b), the loop
+    `implement-scenarios`, `acceptance: [accept, scenarios]` on
     `move`, and the parameter `scenarios-timeout` (default 15m), which sets `tasks.implement.scenarios-timeout`
     (CS-T11c). Its header says what it was copied
     from, at which commit, and why (B-336). `ygg run --graph voluspa/software-scenarios` finds it.
