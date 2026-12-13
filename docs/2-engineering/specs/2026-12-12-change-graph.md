@@ -200,13 +200,23 @@ as a submodule that `umbrella.yaml` does not list. Version `0.1.0`, as yggdrasil
 `mimir/b314-graph-from-run/` holds `instruction.md`, `task.toml` and `environment/`.
 
 - `instruction.md` is the change request. It pins every surface the suite checks: the command and its flags, the
-  `run.json` fields it reads (`graph`, `graph_version`, `graph_dir`, `graph_pack_sha256`), what happens when the pack
-  folder changed since the run, and what the page serves. It forbids new module dependencies. The founder approves it
-  before writing the suite.
+  `run.json` fields it reads (`graph`, `graph_version`, `graph_dir`, `graph_pack_sha256`, `process_sha256`), what
+  happens when the pack folder changed since the run, and what the page serves. It forbids new module dependencies.
+  The founder approves it before writing the suite.
+- The founder's answers on the draft (mimir#13, 2026-12-13):
+  - When the pack folder changed since the run, the page serves the folder as it is now and marks it: `pack.state` is
+    `changed`, and `pack.error` names what changed. A graph-pack run keeps no copy of its pack, and keeping one
+    would change `ygg run`.
+  - Only a missing default `factory.yaml` means "no config". A `--config FILE` that is missing is still refused.
+  - The request also reads `process_sha256`. A library run's pack is the run's own copy under `.factory/`, which is
+    never committed. A folder in a git work tree is hashed from its commit, so without this field the page could never
+    hash that copy, and the pack would always read `changed`.
 - `task.toml` records the starting state in `[metadata.base]`: `yggdrasil` and `odin`, each a full commit id. Odin does
   not enforce it (the founder, 2026-12-12): a run on the same task should start there, so runs compare.
 - `environment/Dockerfile`: Go 1.26.12, a module cache filled from `odin`'s `go.sum` at the base commit, and
-  `GOPROXY=off`, `GOFLAGS=-mod=mod`.
+  `GOPROXY=off`, `GOFLAGS=-mod=mod`. It also sets `GOWORK=off` (the yggdrasil tree has a `go.work`, and
+  `-mod=mod` fails in workspace mode) and has `git` on PATH (Odin asks git whether a pack folder is in a work tree
+  before it hashes it), as the request says (§4 and §6).
 - The suite finds `odin` by its module path (`github.com/ouroboric-dev/odin`), never by a folder.
 
 ## 4. Acceptance criteria
