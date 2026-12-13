@@ -4196,7 +4196,18 @@ its brand check and template files were brought up to date by hand before the ch
   own CI never ran: 252 findings at the baseline (mostly errcheck and gosec). Each leaf keeps the realm's config with
   narrow exclusions for what it holds today, so the factory's tasks are held to the full config only for new findings.
   **Reasoned**; the founder chose this over fixing every finding first (2026-12-13).
-- **Fix:** remove the exclusions leaf by leaf, fixing the findings, until each leaf's config is the realm's.
+- **Drift:** the leaves' own CI still runs no golangci-lint. Code merged by other pull requests reaches main
+  unchecked: SF-T03 (gungnir#103) added `starter/starter_test.go` with 5 gosec findings after the config was written,
+  and needed gungnir#106. Odin's #189 needed the same, in odin#193. **Observed** (2026-12-13).
+- **Narrowness left to do** (CG-T07 reviews):
+  - odin's errcheck callee pattern applies in every file, so a new unchecked `.Write` or `.Close` passes, and G104 does
+    not always catch it (for example an `f.Write` in `internal/run/state.go`). Pin `.Write(Byte)?` to the 8 files that
+    have it today.
+  - The errorlint rules in gungnir, gleipnir and odin match only the message, so a new `%v` in a listed file passes.
+    Pin them by `source:`.
+- **Fix:**
+  - Each leaf's CI runs golangci-lint with its own `.golangci.yml`, so drift fails at review.
+  - Remove the exclusions leaf by leaf, fixing the findings, until each leaf's config is the realm's.
 - **Status:** open.
 
 ### B-408: the engine's modules are pinned by pseudo-version, not by tag
@@ -4207,6 +4218,18 @@ its brand check and template files were brought up to date by hand before the ch
   allows that under `github.com/ouroboric-dev/` only, a declared loosening of its "tagged releases only" rule
   (CG-T07, the founder 2026-12-13).
 - **Fix:** tag engine releases (`v0.x`), pin tags, and remove the allowance.
+- **Status:** open.
+
+### B-409: nidavellir-go's baseline runs the rungs without the sandbox's limits
+
+- **Where:** `nidavellir-go` `scripts/baseline.sh` (CG-T07).
+- **Problem:** the baseline runs each rung in the realm's image on the engine's default network, with no egress
+  filter, no `cap-drop ALL` or `no-new-privileges`, and the leaf at `/leaf` rather than at `/u/<path>` with a gitfile.
+  A leaf whose tests need a host outside `pack.yaml`'s egress, or a capability, passes the baseline and fails in a
+  task's sandbox. The npm registry was such a gap; it was found by reasoning, not by the baseline. **Reasoned**
+  (CG-T07 review, 2026-12-13).
+- **Fix:** run the rungs through the sandbox driver (gleipnir), or reproduce its network and its limits in the
+  baseline.
 - **Status:** open.
 
 ### B-450: a contract with very many keys in one mapping costs host CPU in two readers
