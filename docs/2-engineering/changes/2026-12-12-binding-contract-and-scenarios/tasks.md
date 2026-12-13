@@ -239,7 +239,8 @@ Stage 2 starts when CS-T07 passes, so the scenarios are built on a contract that
   - The pull request body says that it touches `gate.go`, a path the tree plan puts on Gungnir's guarded list, and
     that it adds a stop: a soft approval point, which tightens and loosens nothing.
   - Done: [gungnir#92](https://github.com/ouroboric-dev/gungnir/pull/92),
-    [gungnir#94](https://github.com/ouroboric-dev/gungnir/pull/94).
+    [gungnir#94](https://github.com/ouroboric-dev/gungnir/pull/94), and
+    [midgard-react#66](https://github.com/ouroboric-dev/midgard-react/pull/66) (the realm's `pack.yaml`).
 - [x] **CS-T11c The scenarios' time limit.** Layer `gungnir`, then `jormungandr`. Size S. Depends on: CS-T11.
   **Library.**
   Added 2026-12-12, agreed with the library session: the graph parameter `scenarios-timeout` must set a field, and
@@ -424,4 +425,6 @@ Stage 2 starts when CS-T07 passes, so the scenarios are built on a contract that
     engine, with `--library` at Voluspa 509648d, the run on `voluspa/software-scenarios` ended done, every scenario
     passed in a task's loop, and each first ran in its last naming task's loop (S01 in the API task's, S02 in the web
     task's). The variant `no-api-prefix` failed `@S02` in the web task's loop, whose next attempt fixed it. The scenario
-    rung took about half a minute a task.
+    rung took about half a minute a task. Run A ran again at the script's final head (0ddfdb6) with the `ygg` built from
+    odin 3b3ffb5, since the kit is byte-identical and the umbrella's Gungnir could not yet build the merged Odin; the
+    variant ran at the script's 28da38a.
