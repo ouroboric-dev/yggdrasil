@@ -297,7 +297,7 @@ founder's yes and cap, ends the plan.
 - **§3.8 (as built, CG-T15, P30, 2026-12-13):** the realm's image took node and npm with `COPY --from=<image digest>`.
   Odin's stack build (`gleipnir/sandbox/stackbuild.go`) pulls only `FROM` images and copies only from stages, so the
   first real smoke stopped at `ygg sandbox build`. The realm now has a `node` stage by the same digest, and a test
-  holds its Containerfile to the stack build's rule (`nidavellir-go#TBD`).
+  holds its Containerfile to the stack build's rule (`nidavellir-go#3`).
 - **§4 (criterion 3, CG-T15):** the content smoke passes unchanged on the same build. CG-T15 records both outputs in
   ouroboric#139.
 

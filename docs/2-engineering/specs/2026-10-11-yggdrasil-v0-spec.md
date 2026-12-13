@@ -593,10 +593,12 @@ project's committed files, the built-in source `project` (only a scratch agent M
 `ygg.proposal/v1`, `change-spec` writes the delta `ygg.delta/v1`, and `change-plan` writes `ygg.plan/v1`. Odin refuses a
 delta that names a leaf the project's umbrella does not list. Its stages, in order: the proposal and the `design`
 approval point, the delta, `conformance` (bound to the proposal) and the `spec` approval point, the plan with the reuse
-review and the `plan` approval point, then per task the loop `implement` (which unbinds `ui-design`), the merge gate and
-the pointer move, then the grade and the retrospective. It has no `ui-design`, no `generated:` and no
+review and the `plan` approval point, then per task the loop `implement` (which unbinds `ui-design`), the `feature`
+gate, the `merge` gate, the `land` merge into the leaf, the `pointer` gate and the pointer move, then the grade and the
+retrospective. It has no `ui-design`, no `generated:` and no
 `pointer-contract` gate. Each publish node says `layout: change`, so the documents land in the project's
-`docs/2-engineering/changes/<date>-<slug>/` as `proposal`, `delta` and `tasks` (`.md`) with their `.json` records.
+`docs/2-engineering/changes/<date>-<slug>/` as `proposal.md` and `proposal.json`, `delta.md` and `delta.json`, and
+`tasks.md` and `plan.json`.
 `ygg run --project <dir> --graph voluspa/change --brief <file>` runs it.
 
 ### 4.3 Checkpoints and resume
