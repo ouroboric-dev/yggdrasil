@@ -167,6 +167,7 @@ brand.sh board [--check] DIR write DIR/docs/7-branding/identity/board.md; --chec
 brand.sh playground DIR [CANDIDATES.json]     the playground as one self-contained page (§5.6)
 brand.sh playground-apply DIR --by NAME       validate the saved export with brand.py, then write tokens.json (§5.6)
 brand.sh reference DIR                        write identity/reference/ (§5.8)
+brand.sh design-md DIR                        write DIR/docs/7-branding/DESIGN.md from the company's tokens: the header and the sections skeleton
 ```
 
 The choice tools (`fonts`, `palette`, `logo-prep`, `logo-proposals` and the pages) write only in the company's
