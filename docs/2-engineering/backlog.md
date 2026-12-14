@@ -4519,6 +4519,18 @@ its brand check and template files were brought up to date by hand before the ch
   each model's own vocabulary (Qwen4 takes `low`, `high`, `xhigh` and refuses `medium`). Adopt only what the
   B-463 experiment proves; the journal entry that reports it names the settings that survived.
 
+### B-472: one unreproduced FAIL in asgard's tools shard (setup/logo territory), cause unknown
+
+- **Where:** `asgard` `scripts/tests/brand.test.sh`, the sections before the design-md block (setup, logo
+  processing, adopt).
+- **Problem:** during the local-Qwen4 loop's first fix round on B-463 (2026-12-14), one full
+  `SHARD=tools` run showed a single FAIL in that territory; the next three full runs were green (312 ok,
+  exit 0), and the failing check's name was lost because the run was piped through `tail` instead of
+  captured to a file. **Single observation, not reproduced.** **Status:** reasoned (2026-12-14).
+- **Fix:** when it recurs, capture the run to a file and grep `FAIL` with context before re-running;
+  name the check here, then fix or quarantine it with a failing-then-passing test. Until then, treat one
+  green re-run as the suite's word and spend no second run hunting.
+
 ## Done
 
 ### B-399: the content smoke draws no icon, and a design input whose reference page misses its set fails late
