@@ -4531,6 +4531,52 @@ its brand check and template files were brought up to date by hand before the ch
   name the check here, then fix or quarantine it with a failing-then-passing test. Until then, treat one
   green re-run as the suite's word and spend no second run hunting.
 
+### B-473: no bench cell yet for Inkling 2 Mini in the local loop
+
+- **Where:** `ouroboric` `scripts/testdata/b463/results.md` (the bench kit) and the operator's model list
+  entry for it.
+- **Problem:** the loop's model choice rests on two local models (Qwen4-35B-A3B, Qwen3.8-27B) measured on
+  one task. Inkling 2 Mini (Thinking Machines, Nov 2026: looped-transformer MoE, 26.4B total / 5.4B
+  active with looping, ~17.6GB as UD-Q4_K_XL GGUF) edges Qwen3.8 on published coding benchmarks
+  (DeepSWE 48.2 vs 42.2) at MoE speed, so it is the obvious next candidate — but its published weaknesses
+  point at exactly what the loop stresses: constraint-heavy instruction following (MultiChallenge 50%,
+  ComplexConstraints 33% vs Qwen3.8 ahead on both), repetitive reasoning loops while debugging, and
+  unconfirmed destructive actions. Whether the pinned llama.cpp build even loads the looped architecture
+  is unverified. **Reasoned** (2026-12-15).
+- **Fix:** add the model-list entry and download; probe load + speed with `qwen-measure.py`; run the
+  isolated planner and reviewer cells on the frozen B-463 inputs (packet and diffs in the bench kit).
+  Only if packet discipline holds there, run the implementer cell from the frozen plan. Record all
+  cells in `results.md` with the same decision rule as the other models.
+
+### B-474: reviewer findings are prose; structured JSON adoption is unmeasured
+
+- **Where:** the local loop's reviewer agents (`reviewer-spec`, `reviewer-quality`) and `/qwen-loop`'s
+  stop/closure logic; the factory's reviewers already answer in a fixed format Odin parses.
+- **Problem:** stop conditions and finding closure in the local loop are the parent model's judgement
+  over free-text reports with stable ids. A JSON findings array (`id`, `severity`, `file`, `line`,
+  `claim`, `fix`) would make stop/go and closure mechanical and retro/bench scoring automatic — but
+  local Qwen adherence is unmeasured: the factory's hosted reviewers needed two tries on occasion, and
+  a parse failure costs a retry of the whole review. **Reasoned** (2026-12-15).
+- **Fix:** bench it on the frozen B-463 diffs (free-text vs JSON, both local models): parse success on
+  first try, findings overlap against the recorded free-text sets, unique catches, wall time, empty
+  rate. Adopt only if parse@1 ≥80% and overlap ≥80% of the free-text union; else keep prose and note
+  the numbers in the kit.
+
+### B-475: asgard's AGENTS.md Map inventory is untested, and the stale-Map finding recurrences keep proving it
+
+- **Where:** `asgard` `scripts/tests/guide.test.sh` (the every-command-named pattern) and
+  `scripts/tests/brand.test.sh` (`says()` at the top helpers).
+- **Problem:** the umbrella `AGENTS.md` Map enumerates every `brand.sh` subcommand and
+  `scripts/brand/*.py` file, and nothing tests it. Adding a subcommand left the Map stale in four
+  independent runs (the factory's B-463 build and all three local-loop runs each drew the same
+  minor finding). Separately, `says()` greps with a basic regex, so a pattern like `space[0]` is parsed
+  as a character class and an assertion can silently never match; the fixer in the Qwen3.8 loop hit
+  exactly that and lost the assertion's value. **Proved** (the four runs, 2026-12-14/15).
+- **Fix:** extend `guide.test.sh`'s pattern to the Map bullet — every `brand.sh` case label and every
+  `scripts/brand/*.py` module appears in it — and comment `says()` as BRE (or migrate callers to
+  `grep -F` after auditing patterns that rely on regex). Failing test first: delete one Map entry and
+  see the new check fail.
+
 ## Done
 
 ### B-399: the content smoke draws no icon, and a design input whose reference page misses its set fails late
