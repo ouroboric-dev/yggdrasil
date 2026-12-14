@@ -4437,6 +4437,12 @@ its brand check and template files were brought up to date by hand before the ch
   (lesson 7). **Proved** (lesson 7, 2026-12-13: the rendered comparison).
 - **Fix:** test the ring against every colour a component can fill with (accent, on-accent, surface, and the status
   colours when they are fills), in both modes; name the failing pair, as the page already does for `bg`/`surface`.
+- **Shipped 2026-12-15:** all three copies of the loop test every fill — the foundations page's `warnings`, the
+  playground's checks and the template `brand.py` `foundations()` (the template also `ok`/`warn`/`crit` when the
+  palette sets them; the pages' palettes carry no status colours) — naming `focus:<mode>:<fill>`, with the page's
+  keep-it box and the company check's accepted exceptions as the founder's override. Tests first in the
+  company-checks and pages/playground shards; the playground-apply fixtures now keep the focus pairs explicitly.
+  Moves to Done with the pull requests' links.
 
 ### B-465: no Asgard page has a light/dark switch, and the icon page always draws a light sample
 
