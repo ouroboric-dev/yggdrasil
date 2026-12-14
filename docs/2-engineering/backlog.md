@@ -4420,6 +4420,12 @@ its brand check and template files were brought up to date by hand before the ch
 - **Fix:** the reference step (or `brand.sh design-md DIR`) writes `docs/7-branding/DESIGN.md` in shape C: the token
   header plus a `## Brand` section with the canonical sections the brand can fill. A product then runs `brand-copy`
   (ouroboric#143) to place the two blocks in its own `DESIGN.md`, and `check-brand` keeps them fresh.
+- **Shipped 2026-12-14:** `brand.sh design-md DIR` writes the document in shape C — the token header `brand-copy`
+  reads (name, description, the four groups) and the canonical sections, their five Named Rules left empty for the
+  brand — and refuses unset template values, an old token shape, a README without a title, a non-company folder and
+  an existing document ([change proposal](changes/2026-12-14-design-md/proposal.md); asgard and yggdrasil pull
+  requests pending). The document has no `## Brand` wrapper: `brand-copy` demotes the sections under
+  `## Brand: <name>` itself. Moves to Done with the pull requests' links.
 
 ### B-464: the focus check ignores accent fills, so a passing ring can vanish on a button
 
