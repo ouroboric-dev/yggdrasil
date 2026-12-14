@@ -4501,6 +4501,24 @@ its brand check and template files were brought up to date by hand before the ch
   the copy as the fallback for a company with no set; the test then pins the fallback and accepts an added icon's
   file.
 
+### B-471: the software graph has no all-local variant for one local model on one slot
+
+- **Where:** `voluspa/software/graph.yaml` and its stage prompts; the local roles in gleipnir's OpenCode adapter,
+  which set no reasoning effort (the model list's server preset speaks for every local role, where hosted roles
+  have had a per-role `reasoning:` since B-106).
+- **Problem:** the software graph assumes roles that can run when called, in parallel where the graph says so, with
+  40-turn planning stages and three reviewers per task. A whole graph on one local model (Qwen4 35B A3B on the
+  founder's card) serves one session at a time from a 102,400-token context, so reviewers queue, packets sized for
+  hosted models crowd the context, and every role reasons at the one effort the server preset names. Nobody has
+  measured the graph that way; the interactive equivalent (a planner and spec/quality reviewers as OpenCode
+  subagents, effort per agent, two review rounds at most) is being tried first on B-463 in asgard, against the
+  factory-built asgard#66 as its baseline. **Reasoned** (2026-12-14).
+- **Fix:** a Voluspa graph for the all-local case: reviewers sequential (spec and quality by default, simplicity
+  optional), packets limited to the diff and the files it touches, steps sized to the model (planner about 25,
+  implementer about 50, reviewers about 12), and a per-role reasoning effort on local roles in the adapter, in
+  each model's own vocabulary (Qwen4 takes `low`, `high`, `xhigh` and refuses `medium`). Adopt only what the
+  B-463 experiment proves; the journal entry that reports it names the settings that survived.
+
 ## Done
 
 ### B-399: the content smoke draws no icon, and a design input whose reference page misses its set fails late

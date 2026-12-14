@@ -149,6 +149,7 @@ per pair or font, with its result, for the board.
 
 ```text
 brand.sh setup               install the pinned tools into the cache; uses the network
+brand.sh adopt DIR                            copy the four company checks into DIR and nothing else; name what the tokens lack
 brand.sh fonts DIR CANDIDATES.json            fetch candidate typefaces and their licences, write their facts
 brand.sh palette DIR ROUND.json               check every preset of a palette round with the company's rules
 brand.sh logo-prep [--mark] DIR IMAGE         cut out, flatten and enlarge the founder's concept
