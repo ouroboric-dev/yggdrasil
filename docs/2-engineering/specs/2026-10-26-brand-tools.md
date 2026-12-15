@@ -746,6 +746,16 @@ in words), and where the founder will meet it. A guided page is a sequence of ca
 a progress mark, and at the end a summary with her reason. The logo page stays a side-by-side review (§3.2), since a
 logo is judged against its alternatives.
 
+**The mode switch.** Every page built on the shared module carries one light / dark / system switch in its chrome
+(B-465). It sets `data-theme` exactly as a product's `tokens.css` spells it — `"light"` or `"dark"`, absent for
+system — and the dark palette applies under the media query unless light is forced, and under `data-theme="dark"`
+always, in the chrome colours and in the foundations sample alike. The choice is kept in the browser (the
+`localStorage` key `brand-theme`, applied before the first paint), so it survives reloads and the move between
+pages, and it is saved with the choice as `theme` in `<step>.json`. The icons pages draw each specimen in the
+chosen mode only — both panels remain in the page, the other one click of the switch away; the palette page keeps
+both panels, since choosing colours for both modes is its content. The reference page (§5.8) has no switch — it
+saves nothing — but its logo follows a forced mode as its colours do.
+
 **The palette page** (`palette-page`) is built from a checked round (`brand.sh palette`): a card for the choice of a preset
 (each shown alone, with the logo recoloured, its mood and its checks in words), a card for each colour role (what it is
 for, candidate values one at a time, or her own value), and a summary of what fails, with a box to keep it. It applies

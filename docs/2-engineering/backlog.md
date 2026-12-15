@@ -4454,6 +4454,14 @@ its brand check and template files were brought up to date by hand before the ch
   script to hide the light samples, lesson 8). **Proved** (lessons 7 and 8, 2026-12-13).
 - **Fix:** one mode switch in the shared page chrome (light / dark / system), kept across pages and saved with the
   choice; the icons page draws the chosen mode, with the other one click away.
+- **Shipped 2026-12-15:** one switch in the shared chrome (`choicepage.skeleton`): Light / Dark / System buttons
+  setting `data-theme` (`"light"` / `"dark"`, absent for system), kept in the browser under `brand-theme` (applied
+  before the first paint) and saved with the choice as `theme` in `<step>.json` — `serve` keeps only the three
+  values. The forced-dark rule joins both CSS copies (the chrome in `choicepage.py`, the foundations sample in
+  `foundationspage.py`), spelled as a product's `tokens.css` spells it. The icons pages draw the chosen mode only,
+  both panels remaining in the page but hidden by CSS; the playground's own Light/dark button is gone, its sample
+  following the shared switch; the reference page's logo follows a forced mode too, and it has no switch (it saves
+  nothing). Tests first in the choice, pages and playground shards. Moves to Done with the pull requests' links.
 
 ### B-466: the foundations summary lists only rule breaks, under a sample no laptop screen shows whole
 
