@@ -882,8 +882,9 @@ them.
 `brand.py icons` reads `identity/icons/` and `tokens.json`'s `icons` (§4.1). The **minimum list** is the icons every
 product of the factory may name: check, lock, sun, moon, heart, trash, pencil, upload, download, eye, eye-off, search,
 menu, close, plus, chevron-left, chevron-right, chevron-down, user, settings, image, link, share, calendar, star,
-alert, info. The list is `schema.IconNames` in Gungnir too, which the factory reads; this section and that list MUST
-hold the same names.
+alert, info, minus, fit, monitor, pause, file. The last five are a tool's own controls, guaranteed alongside the
+consumer page's (B-467): the list is one shared list every company gets, not decided per mode. The list is
+`schema.IconNames` in Gungnir too, which the factory reads; this section and that list MUST hold the same names.
 
 1. Every name of the minimum list has an SVG, each with a `viewBox` and no fixed colour (`currentColor` or none).
 2. The licence file is present. The check knows MIT, ISC and Apache-2.0 by their text, and CC-BY-4.0, which also
