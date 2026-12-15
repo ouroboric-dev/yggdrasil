@@ -4539,6 +4539,11 @@ its brand check and template files were brought up to date by hand before the ch
 - **Fix:** take the names from the design input's icons (the list `PrototypeContext.Icons` already holds) and keep
   the copy as the fallback for a company with no set; the test then pins the fallback and accepts an added icon's
   file.
+- **Shipped 2026-12-15:** the copy resynced to the thirty-two (the learner's pick over leaving it at twenty-seven)
+  and demoted to fallback: the schema check takes its names from the design input's held icons, and Odin lists
+  held folder icons (list order, then added by name) and draws any held file. Tests first in both packages: the
+  pin holds at thirty-two, a held added icon is accepted and drawn, and the refusal table is unchanged. Moves to
+  Done with the pull requests' links.
 
 ### B-471: the software graph has no all-local variant for one local model on one slot
 
