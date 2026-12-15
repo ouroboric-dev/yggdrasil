@@ -782,7 +782,9 @@ widths with a width slider; the minimums are checked as she chooses, and the foc
 defaults are `foundations.json`; a candidates file can replace any foundation's options. The result has the keys of the
 token contract (§5.5). A look is a named set of ten answers, not a theme: it sets every foundation at once, and a
 founder may change any of them afterwards. A look whose answers the offered candidates lack is not shown, so the
-candidates and the looks that name them grow together.
+candidates and the looks that name them grow together. The last card is the summary: it names every foundation as
+chosen, in words from the page's own data, then lists what breaks a rule with its keep-it boxes; the card stays
+where it is in the page and sticks (`position: sticky`) while it is read, rather than moving above the sample.
 
 **The icons pages** (`icons-page`) come in two stages, as the typography pages do: *taste*, one card for each style
 group with the sets that start it, every set drawing the same twelve icons in the company's palette, corners and sizes;
