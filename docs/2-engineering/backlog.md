@@ -4521,6 +4521,12 @@ its brand check and template files were brought up to date by hand before the ch
   and had to be moved out by hand. **Proved** (lesson 8, 2026-12-13).
 - **Fix:** edit the two keys in place and write back with the file's own indentation, or a key-by-key update that
   keeps unknown keys; a test that fetches twice and compares everything but the named keys.
+- **Shipped 2026-12-15:** both halves, in load/dump form — the known seven `icons` keys are updated in place
+  (`{**current, **known}`) so keys a person added inside `icons` survive, and `tokens.json` is written back at the
+  file's own indentation (the first nested line's leading whitespace, else 2). The lesson's shape box abstained;
+  this is the backlog scope. Tests first: a person's `sizes` key and a hand-written top-level key survive a second
+  fetch, a four-space file stays four-space, and fetching twice compares equal but the two named keys. A first
+  fetch is unchanged (the exact seven-key entry). Moves to Done with the pull requests' links.
 
 ### B-470: a prototype may name only the 27 minimum icons, so a tool's added icons cannot be used
 
