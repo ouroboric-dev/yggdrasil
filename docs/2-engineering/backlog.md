@@ -4587,8 +4587,6 @@ its brand check and template files were brought up to date by hand before the ch
   Only if packet discipline holds there, run the implementer cell from the frozen plan. Record all
   cells in `results.md` with the same decision rule as the other models.
 
-
-
 ### B-476: DeepSeek V4.1 Flash (free) loop cell blocked on free-tier quota
 
 - **Where:** `ouroboric` `scripts/testdata/b463/results.md` (the bench kit) and the operator's model
