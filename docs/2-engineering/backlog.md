@@ -4587,34 +4587,20 @@ its brand check and template files were brought up to date by hand before the ch
   Only if packet discipline holds there, run the implementer cell from the frozen plan. Record all
   cells in `results.md` with the same decision rule as the other models.
 
-### B-474: reviewer findings are prose; structured JSON adoption is unmeasured
+### B-476: DeepSeek V4.1 Flash (free) loop cell blocked on free-tier quota
 
-- **Where:** the local loop's reviewer agents (`reviewer-spec`, `reviewer-quality`) and `/qwen-loop`'s
-  stop/closure logic; the factory's reviewers already answer in a fixed format Odin parses.
-- **Problem:** stop conditions and finding closure in the local loop are the parent model's judgement
-  over free-text reports with stable ids. A JSON findings array (`id`, `severity`, `file`, `line`,
-  `claim`, `fix`) would make stop/go and closure mechanical and retro/bench scoring automatic — but
-  local Qwen adherence is unmeasured: the factory's hosted reviewers needed two tries on occasion, and
-  a parse failure costs a retry of the whole review. **Reasoned** (2026-12-15).
-- **Fix:** bench it on the frozen B-463 diffs (free-text vs JSON, both local models): parse success on
-  first try, findings overlap against the recorded free-text sets, unique catches, wall time, empty
-  rate. Adopt only if parse@1 ≥80% and overlap ≥80% of the free-text union; else keep prose and note
-  the numbers in the kit.
-
-### B-475: asgard's AGENTS.md Map inventory is untested, and the stale-Map finding recurrences keep proving it
-
-- **Where:** `asgard` `scripts/tests/guide.test.sh` (the every-command-named pattern) and
-  `scripts/tests/brand.test.sh` (`says()` at the top helpers).
-- **Problem:** the umbrella `AGENTS.md` Map enumerates every `brand.sh` subcommand and
-  `scripts/brand/*.py` file, and nothing tests it. Adding a subcommand left the Map stale in four
-  independent runs (the factory's B-463 build and all three local-loop runs each drew the same
-  minor finding). Separately, `says()` greps with a basic regex, so a pattern like `space[0]` is parsed
-  as a character class and an assertion can silently never match; the fixer in the Qwen3.8 loop hit
-  exactly that and lost the assertion's value. **Proved** (the four runs, 2026-12-14/15).
-- **Fix:** extend `guide.test.sh`'s pattern to the Map bullet — every `brand.sh` case label and every
-  `scripts/brand/*.py` module appears in it — and comment `says()` as BRE (or migrate callers to
-  `grep -F` after auditing patterns that rely on regex). Failing test first: delete one Map entry and
-  see the new check fail.
+- **Where:** `ouroboric` `scripts/testdata/b463/results.md` (the bench kit) and the operator's model
+  list entry for the same frozen plan-p0 inputs.
+- **Problem:** the all-Muse lane completed 2026-12-15; the same headless loop on
+  `opencode/deepseek-v4.1-flash-free` was attempted the same day and refused instantly with
+  "Free usage limit reached" (confirmed with a trivial probe; no `OPENROUTER_API_KEY` in the
+  environment to fall back on). DeepSeek V4.1 Flash is otherwise the natural third lane: fast
+  Flash-class hosted model, already benched as a reviewer in October (DeepSeek V4 Flash: precise,
+  some false blockers). **Blocked, not failed** (2026-12-15).
+- **Fix:** retry the cell when the free quota resets or a provider is connected: same frozen
+  plan-p0, headless stages (implement, spec+quality review, ≤2 fix rounds, closures, retro),
+  scored by the kit's `acceptance.py` + probes and recorded in `results.md`. Until then the lane
+  comparison stands on Qwen4 / Qwen3.8 / Muse Ember only.
 
 ## Done
 
@@ -5739,3 +5725,36 @@ Small, and worth doing soon: one word in each script, and one test per rung.
   whatever the exit code; with the names right, a refusal now means a real fault of the realm.
 - **Status:** done.
 - **Fixed:** 2026-12-10.
+
+### B-474: reviewer findings are prose; structured JSON adoption is unmeasured
+
+- **Where:** the local loop's reviewer agents (`reviewer-spec`, `reviewer-quality`) and `/qwen-loop`'s
+  stop/closure logic; the factory's reviewers already answer in a fixed format Odin parses.
+- **Problem:** stop conditions and finding closure in the local loop are the parent model's judgement
+  over free-text reports with stable ids. A JSON findings array (`id`, `severity`, `file`, `line`,
+  `claim`, `fix`) would make stop/go and closure mechanical and retro/bench scoring automatic — but
+  local Qwen adherence is unmeasured: the factory's hosted reviewers needed two tries on occasion, and
+  a parse failure costs a retry of the whole review. **Reasoned** (2026-12-15).
+- **Fix:** bench it on the frozen B-463 diffs (free-text vs JSON, both local models): parse success on
+  first try, findings overlap against the recorded free-text sets, unique catches, wall time, empty
+  rate. Adopt only if parse@1 ≥80% and overlap ≥80% of the free-text union; else keep prose and note
+  the numbers in the kit.
+
+- **Fixed:** 2026-12-15, by bench: JSON passed parse (6/6 first-try), empties (0/6) and cost (129s vs 169s median) but failed substance (matched+unique-true 4 vs free-text 8; Q-major-2 lost). Verdict: retain free-text reporting; a retest requires a new bench. Recorded in ouroboric#158 and the kit results.
+
+### B-475: asgard's AGENTS.md Map inventory is untested, and the stale-Map finding recurrences keep proving it
+
+- **Where:** `asgard` `scripts/tests/guide.test.sh` (the every-command-named pattern) and
+  `scripts/tests/brand.test.sh` (`says()` at the top helpers).
+- **Problem:** the umbrella `AGENTS.md` Map enumerates every `brand.sh` subcommand and
+  `scripts/brand/*.py` file, and nothing tests it. Adding a subcommand left the Map stale in four
+  independent runs (the factory's B-463 build and all three local-loop runs each drew the same
+  minor finding). Separately, `says()` greps with a basic regex, so a pattern like `space[0]` is parsed
+  as a character class and an assertion can silently never match; the fixer in the Qwen3.8 loop hit
+  exactly that and lost the assertion's value. **Proved** (the four runs, 2026-12-14/15).
+- **Fix:** extend `guide.test.sh`'s pattern to the Map bullet — every `brand.sh` case label and every
+  `scripts/brand/*.py` module appears in it — and comment `says()` as BRE (or migrate callers to
+  `grep -F` after auditing patterns that rely on regex). Failing test first: delete one Map entry and
+  see the new check fail.
+
+- **Fixed:** 2026-12-15: Map inventory check merged in asgard#70 and the `says()` BRE comment is on asgard `main` (`brand.test.sh:33`).
