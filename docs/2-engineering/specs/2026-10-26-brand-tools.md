@@ -127,7 +127,8 @@ Added by the design system process (the checks are in the task list as DS-T04):
 
 - `brand.py` checks the **glyph coverage** of every shipped font for the clients' languages (read from `tokens.json`);
   the minimum body size in the type scale (16 px) and a body line height of at least 1.5; the focus colour at 3:1
-  against `bg` and `surface` in both modes, at least 2 px thick; the touch target at least 24 px; and the foundation
+  against every colour a component can fill with (`bg`, `surface`, `accent`, `on-accent` and the status colours)
+  in both modes, at least 2 px thick; the touch target at least 24 px; and the foundation
   tokens present. The body face's italic and each role's weights are read from the font files (`fvar`, `OS/2`), never
   from `tokens.json`. `type:<role>:weight` and `type:<role>:strong` fail a role whose `weight` or `strong` is not
   in its shipped files.
