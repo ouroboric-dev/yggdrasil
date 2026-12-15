@@ -189,7 +189,8 @@ the choice pages save the founder's confirmed choice (§5.7).
   other choice tools open no connection.
 - `brand.sh icons-fetch DIR SET` copies the minimum list (§5.10) of a set of Asgard's catalogue (§5.7) into
   `identity/icons/` from its pinned release, checking the archive's SHA-256, with its licence file, and writes the
-  set into `tokens.json`'s `icons` (§4.1). `brand.sh icons-add DIR ROLE [NAME]` adds one icon from the same pinned
+  set into `tokens.json`'s `icons` (§4.1), updating the known `icons` keys in place so keys a person added inside
+  `icons` survive, and writing `tokens.json` back at the file's own indentation (B-469). `brand.sh icons-add DIR ROLE [NAME]` adds one icon from the same pinned
   release, filed under ROLE: NAME is the set's own name for the drawing when it differs from the role, else the role
   resolves through the set's names map (§5.10); the pairing is recorded in `roles.json` beside the files.
   A paid or own set is copied in by a person; the tools do not fetch it. With `fonts`, they are the commands that use
@@ -903,6 +904,10 @@ Icons beyond the minimum are named by role too (B-468): `icons-add` files an add
 role → the set's own name it was read from in `roles.json` beside the files, and a fetch to another set keeps the
 icon by translating its role through that set's names map, else by the recorded name, else drops it. A product names
 every icon by role, minimum or added, whatever set the company holds.
+
+Fetch likewise changes nothing in `tokens.json` but its two keys (B-469): the known `icons` keys are updated in
+place, so keys a person added inside `icons` survive a fetch, and the file is written back at its own indentation.
+Fetching twice therefore changes nothing but the named keys — the test compares everything but them.
 
 Before step 6f, `icons` is `null`: the check says the set is not chosen yet (readiness RB-26 is open) and passes.
 
