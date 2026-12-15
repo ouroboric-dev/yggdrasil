@@ -4506,6 +4506,11 @@ its brand check and template files were brought up to date by hand before the ch
   role map; added icons do not. **Proved** (lesson 8, 2026-12-13).
 - **Fix:** `icons-add` takes a role and resolves it through the set's name map (or writes a role map beside the
   files), as `icons-fetch` does for the minimum list; a test of the same role in two sets.
+- **Shipped 2026-12-15:** the second shape — a role map beside the files. `icons-add DIR ROLE [NAME]` files the icon
+  under ROLE, reading the set's own NAME when the founder gives it, else resolving ROLE through the set's names map,
+  and records ROLE → that name in `roles.json` beside the files. A re-fetch keeps an added icon by role (the new
+  set's names map, else the recorded name), else drops it as before. Tests first: the same role added in two sets
+  ends under the one role name, and a fetch to another set keeps it. Moves to Done with the pull requests' links.
 
 ### B-469: icons-fetch rewrites the whole tokens.json, and a second fetch replaces the icons entry whole
 
