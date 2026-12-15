@@ -4487,6 +4487,14 @@ its brand check and template files were brought up to date by hand before the ch
   Ouroboric added five by hand (lesson 8). **Proved** (lesson 8, 2026-12-13).
 - **Fix:** decide the list per mode (a tool's minimum beside a consumer page's), or add the tool icons to the shared
   minimum; name them by role, not by the set's own name (see B-468).
+- **Shipped 2026-12-15:** the second shape — the five tool icons (`minus`, `fit`, `monitor`, `pause`, `file`, by
+  role) join the one shared minimum, 27 → 32. Per-mode lists were not chosen: nothing in the flow knows a
+  company's mode today, and the shared list needs no new knowledge. The list's single source is the template
+  check's `ICON_MINIMUM` (the catalogue is pinned from it; the fixture and brand-checks copies updated to match,
+  and the pin refuses any set that cannot resolve a role in every style — each catalogue set gained the `names`
+  entries the five roles need). Fetch writes all 32, the depth page draws all 32, the company icon check requires
+  all 32. Gungnir's `schema.IconNames` copy (B-470) still holds 27 until that item lands; naming by role for
+  added icons is B-468. Moves to Done with the pull requests' links.
 
 ### B-468: an added icon keeps the set's own name, so a set change breaks the product's names
 
