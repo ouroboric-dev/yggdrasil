@@ -4472,6 +4472,12 @@ its brand check and template files were brought up to date by hand before the ch
   **Proved** (lesson 7, 2026-12-13).
 - **Fix:** list every foundation's chosen step in words, then the breaks with their "keep it" boxes; bring the card
   to the top of the sample, or make it sticky.
+- **Shipped 2026-12-15:** the summary card names every foundation as chosen (`<ul id="chosen">`, filled from the
+  page's own data — the checked candidate's name beside the foundation's), then the breaks with their keep-it
+  boxes, unchanged. Placement is the sticky half of the fix, chosen in the flow (lesson 16): the card stays where
+  it is in the page and sticks while it is read, rather than moving above the sample — it is a step card, and the
+  step sequence that presents it last is worth more than the scroll it saves. Tests first in the pages shard.
+  Moves to Done with the pull requests' links.
 
 ### B-467: the minimum icon list is a consumer page's, so a tool cannot name its own controls
 
