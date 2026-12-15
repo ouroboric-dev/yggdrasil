@@ -160,7 +160,8 @@ brand.sh type-page DIR CANDIDATES.json [--stage taste|depth|roles]   the pages o
 brand.sh foundations-page DIR [CANDIDATES.json]   the page of step 6e (§5.7)
 brand.sh icons-page DIR [--stage taste|depth]  the pages of step 6f (§5.7)
 brand.sh icons-fetch DIR SET                  copy a catalogue set's minimum list and its licence into identity/icons/
-brand.sh icons-add DIR NAME                   add one icon to identity/icons/ from the same pinned release
+brand.sh icons-add DIR ROLE [NAME]            add one icon to identity/icons/ from the same pinned release, filed
+                                              under ROLE (§5.10)
 brand.sh serve DIR [--port N]                 serve the pages on 127.0.0.1 and save the founder's choices into DIR
 brand.sh check-page DIR PAGE.html             prove a page in a headless browser (§5.7)
 brand.sh logo DIR            trace, recolour, derive, export and check the logo of the company in DIR
@@ -188,7 +189,9 @@ the choice pages save the founder's confirmed choice (§5.7).
   other choice tools open no connection.
 - `brand.sh icons-fetch DIR SET` copies the minimum list (§5.10) of a set of Asgard's catalogue (§5.7) into
   `identity/icons/` from its pinned release, checking the archive's SHA-256, with its licence file, and writes the
-  set into `tokens.json`'s `icons` (§4.1). `brand.sh icons-add DIR NAME` adds one icon from the same pinned release.
+  set into `tokens.json`'s `icons` (§4.1). `brand.sh icons-add DIR ROLE [NAME]` adds one icon from the same pinned
+  release, filed under ROLE: NAME is the set's own name for the drawing when it differs from the role, else the role
+  resolves through the set's names map (§5.10); the pairing is recorded in `roles.json` beside the files.
   A paid or own set is copied in by a person; the tools do not fetch it. With `fonts`, they are the commands that use
   the network.
 - `brand.sh palette DIR ROUND.json`: a round of up to four presets, each with a light and a dark palette. It checks
@@ -895,6 +898,11 @@ consumer page's (B-467): the list is one shared list every company gets, not dec
    included, is flagged until `icons.licence_review` records who read it and when.
 3. `LicenseRef-own` needs no licence file; the check reports the set as the company's own.
 4. `components.icons` names a style the set has.
+
+Icons beyond the minimum are named by role too (B-468): `icons-add` files an added icon under its role and records
+role → the set's own name it was read from in `roles.json` beside the files, and a fetch to another set keeps the
+icon by translating its role through that set's names map, else by the recorded name, else drops it. A product names
+every icon by role, minimum or added, whatever set the company holds.
 
 Before step 6f, `icons` is `null`: the check says the set is not chosen yet (readiness RB-26 is open) and passes.
 
