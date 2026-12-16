@@ -78,7 +78,13 @@ Scope: build. Checked: auto.
 
 ## RR-13 (MUST) Every base image and service is pinned by digest and at least two weeks old
 
-Scope: build. Checked: auto.
+Scope: build. Checked: auto (the age is not read yet: B-413).
+
+Two weeks give the world time to find the problems of a new release before we build on it. A known vulnerability is
+another matter: one in the version we pin is worse than a possible unknown one in a newer release. When a newer
+release fixes an advisory that affects a pinned version, every repo that builds on the affected version moves to it at
+once, not only the repo that found it. An exception (`urd/exceptions.yaml`) names the advisory, lists every repo that
+moved, and expires when the new image is two weeks old.
 
 ## RR-14 (MUST) The packages in the stack are pinned (B-044)
 

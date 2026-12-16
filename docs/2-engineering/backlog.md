@@ -4124,12 +4124,12 @@ its brand check and template files were brought up to date by hand before the ch
 - **Status:** reasoned (the polish of the run view on `odin` branch `learn/impeccable-graph`, which added the band
   and its commands; the founder's request, 2026-12-12).
 
-### B-401: remove EX-2026-001 once golang:1.26.12-bookworm is 14 days old
+### B-401: remove EX-2026-001 and EX-2026-003 once golang:1.26.12-bookworm is 14 days old
 
-- **Where:** `standards/urd/exceptions.yaml` (EX-2026-001, rule RR-13, expires 2026-12-22).
+- **Where:** `standards/urd/exceptions.yaml` (EX-2026-001 and EX-2026-003, rule RR-13, both expire 2026-12-22).
 - **Problem:** the exception covers `helheim-go`, `odin` and `gleipnir` while the Go image is under 14 days old. From
   2026-12-23 an expired exception fails yggdrasil's `lint` (`check-standards`) until the record goes.
-- **Fix:** delete the record once `golang:1.26.12-bookworm` is 14 days old. The removal pull request passes.
+- **Fix:** delete both records once `golang:1.26.12-bookworm` is 14 days old. The removal pull request passes.
   Then move `ouroboric`'s pointer to yggdrasil past the removal. The pointer waits for it on purpose (tree step 2,
   ruling P17): every yggdrasil commit from `eb75173` holds EX-2026-001, and `ouroboric`'s children check would fail
   on it from 2026-12-23 (B-404). `ouroboric` pins `fcabdd2`, which predates the record.
@@ -4258,6 +4258,17 @@ its brand check and template files were brought up to date by hand before the ch
   match the comment. Odin's `snapshot.Size` check ignores Export's 32 MiB per-file limit, so the refusal names the
   256 MiB grade limit instead. **Reasoned** (CG-T09 review, final review).
 - **Fix:** correct the comment; make the size refusal name the limit that applies.
+- **Status:** open.
+
+### B-413: RR-13's image age is declared but nothing checks it
+
+- **Where:** `standards/realms.md` (RR-13, "Checked: auto"), `standards/hvergelmir/baseline.yaml`
+  (`images: {min_age_days: 14}`); gungnir `schema/guardrails.go` (`ImageRule`).
+- **Problem:** gungnir parses `min_age_days`, but no code reads it: not check-standards, not Odin, not a realm test.
+  An image younger than two weeks passes every check, and an exception for RR-13 covers a deviation that no check
+  would find. **Reasoned** (the Go 1.26.12 survey, 2026-12-16).
+- **Fix:** a check that reads each pinned image's creation date (from the registry, by digest) and refuses one younger
+  than `min_age_days` unless an unexpired RR-13 exception covers the repo; or mark RR-13 "Checked: human".
 - **Status:** open.
 
 ### B-450: a contract with very many keys in one mapping costs host CPU in two readers
