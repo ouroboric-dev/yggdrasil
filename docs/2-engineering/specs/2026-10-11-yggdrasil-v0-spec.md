@@ -1273,7 +1273,8 @@ niflheim-local/
                              product.start
   templates/product/start.sh the product start script
   templates/starter/         the root files of a product that are templates: compose.yaml, Makefile, .env.example,
-                             .devcontainer/devcontainer.json (the .gitignore lines are not a template file)
+                             .devcontainer/devcontainer.json, and .gitignore, whose lines `ygg starter` and init
+                             merge into the product's own .gitignore, never replacing it (the product's lines stay)
 ```
 
 Since 2026-12-13 (change [product-starter-files](../changes/2026-12-13-product-starter-files/proposal.md)), a runtime
@@ -1285,7 +1286,8 @@ realm's pack:
   a declared secret as `${NAME}`; a `${NAME}` that names none is refused). Gleipnir's sandbox MUST ignore it. The
   rule that refuses `$` in a service's environment and command applies to the fields outside `local`. A runtime
   pack MUST name the Docker Compose version its files need (`compose_version`, a `2.x.y` string; a build realm's
-  pack with one is refused).
+  pack with one is refused). The value is a floor, not a pin: the schema accepts `2.x.y` values only, the pinned
+  2.40.3 itself was never run, and the product has been run on Compose 5.8.1 with Podman as the provider.
 
 Since 2026-12-13 (same change), a build realm's pack and template:
 
@@ -1297,8 +1299,9 @@ Since 2026-12-13 (same change), a build realm's pack and template:
   MUST check that the commands are the ones that the template's `ci.yml` runs.
 - A build realm's template MUST hold a `Containerfile` and a `.dockerignore` at the leaf's root. The `Containerfile`
   MUST have two stages. The first MUST be the image of the leaf's `.devcontainer/devcontainer.json`, by digest; it
-  MUST run `release.sh` with `OUT` set. The second MUST be a runtime image, by digest, that copies `OUT` and runs its
-  `run.sh`. A realm's test MUST check that every image carries its digest.
+  MUST run `release.sh` with `OUT` set. The second MUST be a runtime image, by digest, that copies `OUT` and starts it
+  with `run.sh`, or with the binary `run.sh` would start when the image has no shell (helheim-go's distroless image
+  has `ENTRYPOINT ["/api"]` and no `run.sh`; midgard-react's Node image has `CMD ["./run.sh"]`). A realm's test MUST check that every image carries its digest.
 
 Kinds of realm: a **runtime realm** (Niflheim; `niflheim-local` today, one machine with no cloud) provides no leaf and
 no stack. It MAY name services, MUST say which need each of them provides (`provides`, a need: a service of its own),

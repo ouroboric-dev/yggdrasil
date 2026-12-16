@@ -167,7 +167,7 @@ These are the plan's own calls, not the founder's. Each has its reason.
 
 ## The client gallery
 
-- [ ] **SF-T11 The gallery takes the files.** Layer `tali-photo/client-gallery`, `repos/api`, `repos/web`. Size M.
+- [x] **SF-T11 The gallery takes the files.** Layer `tali-photo/client-gallery`, `repos/api`, `repos/web`. Size M.
   Depends on: SF-T09 passing on both engines, SF-T10. The founder opens these pull requests if the bot has no access
   to `tali-photo`.
   - Accept: in each leaf, a pull request adds the rendered `Containerfile` and `.dockerignore`. In the umbrella, a pull
@@ -177,9 +177,12 @@ These are the plan's own calls, not the founder's. Each has its reason.
     an old Postgres 17 volume needs `make reset-volumes CONFIRM=yes`. `start.sh` stays.
   - Test: on a fresh clone with only make, git and a compose engine, `make up` starts the product and
     `/api/healthz` answers through the web port; `make check` passes.
-- [ ] **SF-T12 The hand check.** Layer none. Size S. Depends on: SF-T11.
+  - Done: tali-photo/client-gallery-api #1 and #2, client-gallery-web #1 and #2, and the umbrella's pull request,
+    merged 2026-12-13 and 2026-12-14. The `.gitignore` was merged by lines, not replaced (see the final review's I1).
+- [x] **SF-T12 The hand check.** Layer none. Size S. Depends on: SF-T11.
   - Accept: the founder runs `make up` and `make check` on a fresh clone of the client gallery, on the workstation's
     engine, and clicks through a gallery. The result goes to this change and to the one-way-in design's piece 2.
+  - Done: the founder's hand check on a fresh clone, on Podman, passed: `make up`, `/api/healthz` and `make check`.
 
 ## Changed while building
 
@@ -191,6 +194,11 @@ Rulings made while executing, each with its reason. The proposal and delta stand
 - **SF-T05/T06:** `leaf.make` covers only the steps that run in the plain dev image (`gofmt` and `go vet`, `go test -race`; for the web leaf the install, boundaries, lint, typecheck and test steps). The web pack gains `needs: [s3]`.
 - **SF-T07:** `Model.Project` is the umbrella folder's name. `--replace` overwrites only a file git tracks that has no uncommitted change.
 - **SF-T08:** `init` checks every leaf realm before it creates a leaf, whenever the runtime realm ships `templates/starter/`. A runtime realm without them behaves as before.
+- **The final review's two Important findings** are fixed in a last wave. **I1:** `ygg starter` kept an existing `.gitignore` whole, so a product that had one (every factory-made product has `.factory/`) never got the `.env` line, and `--replace` would have dropped its own lines. Now `.gitignore` is merged by lines in every mode (`starter.MergeLines`, shared with `init`): the rendered lines it lacks are appended once each, the product's lines stay, a missing file is created, CRLF is respected, and `--replace` does not replace it (odin `starter-gitignore-lines`). **I2:** a leaf's dev image reaches a host `run` line, and the pattern let a value starting with `-` through. Now the image takes the digest-pinned form the sandbox already requires (gungnir `starter-image-form`).
+- **The gallery's API route changed:** the gallery's health route is now `/api/healthz`, a contract change in the gallery API (client-gallery-api #1/#2).
+- **Go version alignment:** the gallery's dev container is on Go 1.26.12, as helheim-go's.
+- **Podman findings:** Podman's `compose ps` table has no `(healthy)` text, so the Makefile reads health from `compose ps --format json`.
+- **The Docker leg stayed unverified:** the founder's machine has no Docker engine (he uses Podman), so the smokes' Docker leg was skipped. `compose_version` 2.40.3 is a floor; the product ran on Compose 5.8.1 (Podman provider), and the schema accepts `2.x.y` values only.
 - **Follow-ups not in this change:** **SF-T03b** a leaf data folder in the model and pack (the gallery's `api:/data` outbox is not kept today); the devcontainer needs `initializeCommand: make .env`; nidavellir-go has no `make` or `Containerfile` and is refused once a runtime realm ships starter files; the three realms keep version 0.1.0.
 
 ## Review focus
