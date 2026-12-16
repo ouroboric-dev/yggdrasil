@@ -5774,3 +5774,16 @@ Small, and worth doing soon: one word in each script, and one test per rung.
   see the new check fail.
 
 - **Fixed:** 2026-12-15: Map inventory check merged in asgard#70 and the `says()` BRE comment is on asgard `main` (`brand.test.sh:33`).
+
+### B-477: the records standard does not say how a repo that runs yamllint treats sidecars
+
+- **Where:** `ouroboric` `standards/urd/impeccable.md` and the gitignore/lint block of `standards/urd/README.md`
+  (the line that tells a repo to make markdownlint skip `.impeccable/records/**`).
+- **Problem:** `impeccable-record.py` writes a sidecar's `scope` and `note` as one-line strings, so a sidecar can
+  pass yamllint's line-length rule only by luck. The standard tells repos to exempt records from markdownlint and
+  says nothing about yamllint. odin met it on the backfill and exempted `.impeccable/records/` from line length in
+  its own `.yamllint` (ledger ruling T14-e); a repo that runs yamllint and adopts records later will fail lint on
+  its first sidecar and have to rediscover this. **Proved** (odin#189, 2026-12-13).
+- **Fix:** add the yamllint exemption beside the markdownlint one in the Urd README block (odin's
+  `.yamllint` entry as the example), and say in `impeccable.md` that a sidecar is tool-written and never
+  hand-wrapped. Check whether `check-standards` can test that a repo with both linters carries both exemptions.
