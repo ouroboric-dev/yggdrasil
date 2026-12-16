@@ -21,7 +21,8 @@ matches what the tasks built (tasks.md, "Changed while building").
 > MUST ignore it. The rule that refuses `$` in a service's environment and command applies to the fields outside
 > `local`. A `${NAME}` in `local`'s environment that names no declared secret is refused. A runtime pack MUST name
 > the Docker Compose version its files need (`compose_version`, a `2.x.y` string; a build realm's pack with one is
-> refused).
+> refused). The value is a floor, not a pin: the schema accepts `2.x.y` values only, the pinned 2.40.3 itself was never
+> run, and the product has been run on Compose 5.8.1 with Podman as the provider.
 
 **Added**, to the layout of a build realm:
 
@@ -35,13 +36,16 @@ matches what the tasks built (tasks.md, "Changed while building").
 > A build realm's template MUST hold a `Containerfile` and a `.dockerignore` at the leaf's root. The `Containerfile`
 > MUST have two stages. The first MUST be
 > the image of the leaf's `.devcontainer/devcontainer.json`, by digest; it MUST run `release.sh` with `OUT` set. The
-> second MUST be a runtime image, by digest, that copies `OUT` and runs its `run.sh`. A realm's test MUST check that
+> second MUST be a runtime image, by digest, that copies `OUT` and starts it with `run.sh`, or with the binary `run.sh`
+> would start when the image has no shell (helheim-go's distroless image has `ENTRYPOINT ["/api"]` and no `run.sh`;
+> midgard-react's Node image has `CMD ["./run.sh"]`). A realm's test MUST check that
 > every image carries its digest.
 
 **Modified**, the paragraph "The product start": it ends with this sentence.
 
 > The runtime realm also ships the root files of a product: `compose.yaml`, `Makefile`, `.env.example`, the
-> `.gitignore` lines for `.env` and `.data/`, and `.devcontainer/devcontainer.json`. Odin's `init` node and the
+> `.gitignore` lines for `.env` and `.data/` (a template file whose lines are merged into the product's own
+> `.gitignore`, never replacing it), and `.devcontainer/devcontainer.json`. Odin's `init` node and the
 > command `ygg starter` MUST render them from `umbrella.yaml` and the packs, and MUST write only a file that is
 > missing, unless `--replace` is given (which overwrites only a file that git tracks and that has no uncommitted
 > change). After the render the product owns the files. `init` MUST still write `start.sh`. When the runtime realm
