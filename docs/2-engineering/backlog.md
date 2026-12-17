@@ -4648,6 +4648,22 @@ its brand check and template files were brought up to date by hand before the ch
   first: the generated config for a local model holds the compaction setting the entry names. Behavior
   the spec states changes, so this goes through a change proposal.
 
+### B-481: Retro A reads only the cell records, so it cannot find why a cell was slow or failed
+
+- **Where:** `ouroboric` `scripts/experiment-record.py` and the retro runner for loop experiments (the
+  blind copy that `jormungandr/experiment-retro-factory` is given), and the step's prompt.
+- **Problem:** in the second loop experiment the factory retro ran on a copy that held the cell records
+  and no ledgers or transcripts. It could say that harness repairs happened in 8 of 18 cells, that
+  turns varied widely, and that it could not trace why attempts failed. It did not find what a reading
+  of the transcripts found: a turn-cap hit that started a retry loop, a compaction that fired at 35k to
+  52k tokens in a 102,400 window, and a decode speed about 30% lower in the 512k arm at the same prompt
+  size. **Proved** (the retro's own "information-access" finding and the transcript analysis,
+  2026-12-17 and 18).
+- **Fix:** give Retro A a blind copy of each cell's ledger and implementer transcripts, with model names
+  and paths removed as the cell records are, and tell the step what the folder holds. Failing test
+  first: the retro copy of a fixture cell holds its ledger and transcripts, and none names the operator
+  or a model. Also record the cause of each harness repair in the cell, not only a count.
+
 ## Done
 
 ### B-479: `experiment.py` ignores SIGINT and moves on to the next cell
