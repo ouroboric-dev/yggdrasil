@@ -47,21 +47,23 @@ quant of the local model, which leaves room for a much larger context, stays clo
 
 ## 3. Goals, non-goals, anti-goals
 
-**Goals**
+### Goals
 
 1. One command-line flow from a baseline and a variant to a report that says which is better, by how much, and
    whether the difference is bigger than the noise.
 2. The same flow works for any loop or step parameter a graph exposes, not only the implement loop.
 3. A run of the flow can be reproduced: the frozen state, the variant and the Ygg build are named in its report.
 
-**Non-goals**
+### Non-goals
 
 - No automatic application of a proposal. A person approves a change to a graph, a prompt or a default.
 - No new metric in Odin in the prototype. The scorer reads what `ygg metrics --json` gives, and the compactions are
   counted from the transcripts if opencode marks them reliably (§5.4). The native metric is a separate change (§8).
 - No hosted-model reference in the first experiment. It is wanted, but later (§7a).
 
-**Anti-goals** (a failure even if it works)
+### Anti-goals
+
+A failure even if it works:
 
 - A variant that wins on speed and loses on quality. The pass rate and the quality KPIs come first in every table, and
   "close enough" is a pre-registered rule, not a feeling (§5.5).
