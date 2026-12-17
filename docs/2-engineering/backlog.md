@@ -4631,6 +4631,18 @@ its brand check and template files were brought up to date by hand before the ch
   report. Failing test first: a Go-only fixture project reaches the plan node. Behavior the spec
   states changes, so this goes through a change proposal.
 
+### B-479: `experiment.py` ignores SIGINT and moves on to the next cell
+
+- **Where:** `ouroboric` `scripts/experiment.py` (the `run` subcommand and `experiment_run.py`).
+- **Problem:** interrupting a running experiment with SIGINT does not stop it: the current cell ends
+  and the run goes on to the next cell, loading the model server again. A person who kills the shell
+  of an attempt leaves the python process alive, and it ran a second cell into the next attempt, which
+  then had to be discarded as contended. Only SIGKILL on the python process stops it. **Proved**
+  (the first experiment's second and third attempts, 2026-12-17).
+- **Fix:** on SIGINT or SIGTERM, stop the cell's `ygg` run, write the cell as invalid with the reason
+  `interrupted`, and exit without starting another cell. Failing test first: a fake engine that
+  records its calls, a SIGINT during the first cell, and the assertion that no second cell starts.
+
 ## Done
 
 ### B-399: the content smoke draws no icon, and a design input whose reference page misses its set fails late
