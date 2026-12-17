@@ -408,8 +408,14 @@ stays close enough to the operator's current Unsloth `UD-IQ4_XS` while allowing 
 | `iq3-512k` | ISTA `IQ3_XXS` | 524288 | |
 
 - **Held fixed in all arms:** reasoning `low`, KV cache `q8_0` for keys and values, the sampling, the 20% compaction
-  buffer in opencode's own config, no speculative decoding, and the operator's current n-gram table (its hash is in the
+  buffer in opencode's own config, speculative decoding on (`draft-mtp`), and one n-gram table (its hash is in the
   `weights` layer; whether it is the right table is not tested here).
+- **Amended 2026-12-17 (**Decided**), before any cell ran.** Three things the first text got wrong or left open:
+  speculative decoding stays **on** in every arm, since it is how the operator runs the model; the n-gram table is
+  **one shared `Q8_0` table**, the same file (same sha256) in all four arms, since both vendors say tables swap
+  freely between quants, so the table is not a layer in which the arms differ; and the baseline's context is
+  **102400** (about 100k), as the table says, not 252k. The baseline entry in the operator's list
+  is the Unsloth `UD-IQ4_XS` weights plus that shared table; the old entry with its own table is not an arm.
 - **Why four arms:** `iq3-100k` separates the effect of the quant from the effect of the context. Run in fast mode
   first (4 cells), then the survivors get repeats.
 - **The decision rule** is the non-inferiority rule of §5.5, written before any cell runs. The context arms also have

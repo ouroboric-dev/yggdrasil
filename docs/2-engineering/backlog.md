@@ -4618,7 +4618,39 @@ its brand check and template files were brought up to date by hand before the ch
   scored by the kit's `acceptance.py` + probes and recorded in `results.md`. Until then the lane
   comparison stands on Qwen4 / Qwen3.8 / Muse Ember only.
 
+### B-478: a Go-only product cannot run the `software` graph, because `helheim-go` has no `accept` check
+
+- **Where:** the `software` graph and the realm `helheim-go` (`realms/`), at the pins of 2026-12-17.
+- **Problem:** the graph refuses a project with no realm that has an `accept` check, and `helheim-go`
+  has none. A brief for a Go-only API therefore stalls at the spec; the first loop experiment's frozen
+  task (`slotbook`) needed an extra one-page web leaf from `midgard-react` only to get past it. The
+  graph also offers only the `helheim-go` and `midgard-react` realms, so a Go-only CLI brief stalled
+  the spec too. **Proved** (eight planning attempts, 2026-12-17).
+- **Fix:** decide with the realm owners: give `helheim-go` an `accept` check (an HTTP probe of the
+  leaf's own routes), or let the graph accept a project whose leaves have no `accept` and say so in the
+  report. Failing test first: a Go-only fixture project reaches the plan node. Behavior the spec
+  states changes, so this goes through a change proposal.
+
 ## Done
+
+### B-479: `experiment.py` ignores SIGINT and moves on to the next cell
+
+- **Where:** `ouroboric` `scripts/experiment.py` (the `run` subcommand and `experiment_run.py`).
+- **Problem:** interrupting a running experiment with SIGINT does not stop it: the current cell ends
+  and the run goes on to the next cell, loading the model server again. A person who kills the shell
+  of an attempt leaves the python process alive, and it ran a second cell into the next attempt, which
+  then had to be discarded as contended. Only SIGKILL on the python process stops it. **Proved**
+  (the first experiment's second and third attempts, 2026-12-17).
+- **Fix:** on SIGINT or SIGTERM, stop the cell's `ygg` run, write the cell as invalid with the reason
+  `interrupted`, and exit without starting another cell. Failing test first: a fake engine that
+  records its calls, a SIGINT during the first cell, and the assertion that no second cell starts.
+- **Done:** `run_experiment` sets its own SIGINT and SIGTERM handlers (a backgrounded shell starts python with
+  SIGINT ignored): the cell in flight is written as `<arm>-<n>.invalid-interrupted.json` (invalid, reason
+  `interrupted`, so a rerun runs it again), the cell's `ygg` run is sent SIGINT, no other cell starts, and the CLI
+  exits 130 or 143 ([ouroboric#201](https://github.com/ouroboric-dev/ouroboric/pull/201)). Tests first: a signal
+  during the first cell with SIGINT ignored starts no second cell, and the fake `ygg` is gone after an interrupt.
+- **Status:** done once ouroboric#201 is merged; proved by the fake-engine tests, not by a real run.
+- **Fixed:** 2026-12-17.
 
 ### B-399: the content smoke draws no icon, and a design input whose reference page misses its set fails late
 
