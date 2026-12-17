@@ -50,18 +50,25 @@ additive: a session that does not report it has none, and an old ledger reads as
 - A turn cap counts a compaction's step as before, so no existing run changes its stop.
 - Old ledgers and records read as they did: no `compactions` means zero.
 
-## Open: the marker
+## The marker (found by the spike LX-T16)
 
-Whether opencode's stream marks a compaction is not known. The spike LX-T16 runs a real session past the harness's
-compaction buffer and keeps the raw stream. If there is no marker, this change stops and asks the founder: it then needs a
-change in opencode or a heuristic, and a heuristic is a number nobody should trust.
+On OpenCode 1.18.32 with a local model the stream does mark a compaction (gleipnir#70 holds the scrubbed stream and the
+findings). After each compaction one extra `text` event follows, with `part.synthetic == true` and
+`part.metadata.compaction_continue == true`; its text is the harness's own "Continue if you have next steps, ...". Ordinary
+model text has neither field. The order is: `step_start`, `reasoning`, `text` (the summary), `step_finish` with reason `stop`,
+the marker, then the next work step. The summary step looks exactly like a closing answer (text, no tool call, reason `stop`);
+only the marker after it tells them apart, so the adapter must look one event ahead, or count the marker and take back the turn
+of the step before it. In the run, 7 markers matched 7 summaries and the one real closing answer had none.
+
+Not yet known: a run at the adapter's real limits (the spike used a 24k context), other OpenCode versions, an OpenRouter model,
+and a compaction that errors before the marker. The first of these is a test of CP-T02, not a reason to wait.
 
 ## Approaches
 
 | Approach | Trade-off |
 | --- | --- |
-| **A marker in the stream (preferred)** | exact; needs opencode to emit one, or an existing field to be found |
+| **A marker in the stream (found, preferred)** | exact; the spike found one; depends on a flag OpenCode could rename |
 | A heuristic in Gleipnir (a text step after a long context, with a summary shape) | no change in opencode; can miscount, so the number is not evidence |
 | Count in the experiment tool from the transcripts | no change in Odin; every consumer repeats it, and `ygg metrics` stays blind |
 
-The founder picks after the spike.
+The spike found the marker, so the first row is the proposal. The founder approves it before any code.
