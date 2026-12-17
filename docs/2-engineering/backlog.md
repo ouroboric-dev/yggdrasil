@@ -4618,6 +4618,19 @@ its brand check and template files were brought up to date by hand before the ch
   scored by the kit's `acceptance.py` + probes and recorded in `results.md`. Until then the lane
   comparison stands on Qwen4 / Qwen3.8 / Muse Ember only.
 
+### B-478: a Go-only product cannot run the `software` graph, because `helheim-go` has no `accept` check
+
+- **Where:** the `software` graph and the realm `helheim-go` (`realms/`), at the pins of 2026-12-17.
+- **Problem:** the graph refuses a project with no realm that has an `accept` check, and `helheim-go`
+  has none. A brief for a Go-only API therefore stalls at the spec; the first loop experiment's frozen
+  task (`slotbook`) needed an extra one-page web leaf from `midgard-react` only to get past it. The
+  graph also offers only the `helheim-go` and `midgard-react` realms, so a Go-only CLI brief stalled
+  the spec too. **Proved** (eight planning attempts, 2026-12-17).
+- **Fix:** decide with the realm owners: give `helheim-go` an `accept` check (an HTTP probe of the
+  leaf's own routes), or let the graph accept a project whose leaves have no `accept` and say so in the
+  report. Failing test first: a Go-only fixture project reaches the plan node. Behavior the spec
+  states changes, so this goes through a change proposal.
+
 ## Done
 
 ### B-399: the content smoke draws no icon, and a design input whose reference page misses its set fails late
