@@ -1,12 +1,14 @@
 ---
 title: Delta for Odin counts compactions
-status: proposed
+status: accepted
 date: 2026-12-17
-related: [proposal.md, tasks.md, ../../specs/2026-10-11-yggdrasil-v0-spec.md]
+related: [proposal.md, tasks.md, ../../../specs/2026-10-11-yggdrasil-v0-spec.md]
 style: spec
 ---
 
 # Delta: v0 spec sections 2.2, 5 and 10.2
+
+The founder approved the proposal on 2026-12-17, and the v0 spec holds this delta since CP-T04 folded it.
 
 ## 2.2 Core interfaces (Gungnir)
 

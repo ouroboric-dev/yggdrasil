@@ -89,8 +89,8 @@ type Agent interface {
     Run(ctx context.Context, t Task) (Result, error)
 }
 // Task:   role, prompt, workdir, model, readOnly, maxTurns, timeout, envAllowlist, output (a contract id)
-// Result: status, summary, usage{inTok, outTok, cacheTok, turns, costUSD, costEstimated}, transcriptPath,
-//         output (the final answer), submitted (the last output the submit tool accepted, §5)
+// Result: status, summary, usage{inTok, outTok, cacheTok, turns, compactions, costUSD, costEstimated},
+//         transcriptPath, output (the final answer), submitted (the last output the submit tool accepted, §5)
 
 type Sandbox interface {
     Up(ctx context.Context, spec SandboxSpec) (Env, error)  // spec: leaf path, config path, services
@@ -102,6 +102,10 @@ type StateStore interface { /* run.json, features.json, gate files, ledger appen
 type Remote     interface { /* commit, branch, push, open PR, merge, move pointer */ }
 type Tracker    interface { /* project issues/milestones/board from factory state */ }
 ```
+
+`usage.compactions` is the number of times the harness compacted the session's context. It is an integer, zero when
+the adapter does not report it, and `omitempty` in every encoding, so a result without it is the same document as
+before.
 
 The implementation plan settles the exact method sets. This section sets only the boundaries.
 
@@ -750,6 +754,13 @@ Adapters MUST use each tool's **native headless protocol** (`claude -p` stream-j
 screen-scraping route and was deprecated. The next planned adapters are `codex` (through
 `codex app-server`) and a generic **ACP** (Agent Client Protocol) adapter. With the ACP adapter, any
 ACP-speaking agent plugs in without custom code.
+
+**Compactions.** An adapter that can tell a compaction from a closing answer MUST count each one in
+`usage.compactions`. A compaction step is not a turn of the work and MUST NOT be counted in `usage.turns`; an adapter
+that cannot tell MUST report zero and keep counting as before. `opencode` tells by the marker that follows the
+summary step: one synthetic `text` event with `metadata.compaction_continue` (opencode 1.18.32). A closing answer has
+none. The scripted adapter reads `compactions` in a step's `usage`. A turn cap counts every step, a compaction's
+included, so a compaction changes no run's stop.
 
 **The output channel.** An agent session MUST return its output through the `submit` tool of `ygg-submit`, a stdio
 MCP server named `ygg` in the work image (§6.1). The server validates the output against the node's contract and
@@ -1644,7 +1655,8 @@ people.
 
 The metrics are:
 
-- tokens, turns and cost per task and run;
+- tokens, turns, compactions and cost per task and run (`compactions` is shown for a session, a node and a run
+  beside `turns`, and omitted from the JSON when zero; no cap, turn budget or exhausted-loop rule reads it);
 - wall time excluding approval waits;
 - first-pass rate;
 - average loop attempts;
@@ -1658,7 +1670,8 @@ The metrics are:
 `ygg metrics --compare <runA> <runB>` prints the deltas between two runs. It also prints what differed
 between them (factory version, config hash, agents and models per role, realm version). This output is
 the "result" evidence for journal entries. Every run report MUST record the factory version and config
-hash. Any number quoted later can then be traced back to the exact setup that produced it.
+hash. Any number quoted later can then be traced back to the exact setup that produced it. The comparison has a row
+for compactions (lower is better); a row where both runs have none is not printed.
 
 **The experiment record.** Every run has `record.json` (`ygg.run-record/v1`) in its run folder, so two runs can be
 compared by it. `ygg record RUN` rebuilds it from the ledger, the run state and the judgements, at any time. It

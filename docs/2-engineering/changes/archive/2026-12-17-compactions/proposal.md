@@ -1,8 +1,8 @@
 ---
 title: Odin counts compactions
-status: proposed
+status: accepted
 date: 2026-12-17
-related: [delta.md, tasks.md, ../../../1-product/design/2026-12-17-loop-experiments-design.md, ../../specs/2026-10-11-yggdrasil-v0-spec.md]
+related: [delta.md, tasks.md, ../../../../1-product/design/2026-12-17-loop-experiments-design.md, ../../../specs/2026-10-11-yggdrasil-v0-spec.md]
 style: direction
 ---
 
