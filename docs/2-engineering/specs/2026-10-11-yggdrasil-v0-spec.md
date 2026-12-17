@@ -1230,6 +1230,10 @@ realm-web/
   checks/          the check ladder scripts
 ```
 
+A realm's `checks` MAY name `accept`, which is no rung of `leaf.checks`: a pointer move runs it on the realm's
+acceptance stack (`sandbox.acceptance`), in the snapshot of the project. `helheim-go`, `midgard-react` and
+`nidavellir-go` each define it.
+
 The prompts of the UI design stage are `ui-outline.md`, `ui-recipes.md` and `ui-screen.md`. `ui-screen.md` MUST say that
 the session designs one screen and no other, that the shell and the recipes are given and fixed, and that it writes no
 `style` attribute, script or link and uses only the classes and recipes it is given. Every other rule of the prototypes
@@ -1503,6 +1507,16 @@ people.
 
    The implementer reads the scenarios its task names, as the input `scenarios`, and no leaf holds them. The pointer
    move's acceptance run runs the same scenarios.
+
+   A build realm that serves a leaf with its own API MUST define the acceptance check `accept` and name an acceptance
+   stack (`sandbox.acceptance`). For `helheim-go`, `accept` MUST run in the snapshot of the project, build the API
+   leaf, start it with `run.sh` on `PORT` with every name of the runtime (§9.3), and call every operation of the
+   leaf's `openapi.yaml` on the API's own port with no session. It MUST fail an operation whose answer the contract
+   does not declare and a declared path that answers 404, one failure for each. In a run with a binding contract
+   (§4.2), it MUST call only the operations Odin gives it. It MUST fail when the snapshot holds no API leaf, when the
+   API does not accept a connection within 60 seconds, and when the contract declares no operation. A product with an
+   API leaf and a web leaf runs the `accept` of each realm, in the order of the realms' names (change
+   [2026-12-17-go-only-accept](../changes/2026-12-17-go-only-accept/proposal.md)).
 6. **Reviewers** (read-only agents, typed findings) run in this order: spec compliance, then
    simplicity, then code quality. The spec-compliance reviewer uses doc↔code and `tasks.md`, and flags
    behaviour changes without a spec delta. The simplicity reviewer is Ponytail `ponytail-review`,
@@ -2113,3 +2127,4 @@ Yggdrasil to publish their source. That would make the factory unusable for most
 | The publish layout's form (change graph design §6.5) | a field `layout: change` beside `to: docs` | `to: change`, which today means a folder |
 | The project copy's size cap (change graph design §14) | 64 MiB and 10,000 files | none |
 | `generated:` and `pointer-contract` in the change graph (change graph design §6.7) | neither, in this graph | the software graph's |
+| A Go-only product's acceptance (2026-12-17, the founder; B-478) | `helheim-go` gets an `accept` check and an acceptance stack; the `software` graphs serve `nidavellir-go`; the refusal in `CheckAcceptance` stays; a product with an API and a web leaf repeats the contract probe | the graph accepts a project whose leaves have no `accept`; an `accept` that skips itself when a web leaf exists |

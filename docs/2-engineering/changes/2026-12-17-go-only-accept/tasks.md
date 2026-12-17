@@ -60,3 +60,15 @@ GA-T02 (voluspa) ─────┼── GA-T03 (odin, the proof) ── GA-T04
     realms; B-478 moves to Done with the evidence; the pins of the three leaves are in this repo; the proposal and delta
     are `accepted` once the founder merges.
   - Test: the repository's pre-commit passes on the changed files.
+
+## Later
+
+- [ ] **GA-T05 A graph that needs no design input when the project has no web leaf.** Not in this change. The
+  `software` graphs say `design_input: true`, and Odin refuses a run without `--design` before any session starts
+  (`loadDesign`), even for a project whose spec names no UI leaf and whose UI design nodes then skip. A Go-only run
+  therefore still needs a design folder it does not use. The fix is a graph or an Odin rule (an input that is needed
+  only when a UI leaf exists), so it needs its own proposal. Found while building GA-T02 (2026-12-17).
+- [ ] **GA-T06 The pins, and the proof run.** After GA-T01 to GA-T03 are merged: move this umbrella's pins of
+  `helheim-go`, `voluspa`, `jormungandr` and `odin`, run `scripts/ygg-smoke-content.sh --graph software` on a Go-only
+  fixture project (it must reach the `plan` node and show `accept-api.sh` at a pointer move), and archive this change
+  folder to `archive/` with B-478 moved to Done.
