@@ -4631,6 +4631,23 @@ its brand check and template files were brought up to date by hand before the ch
   report. Failing test first: a Go-only fixture project reaches the plan node. Behavior the spec
   states changes, so this goes through a change proposal.
 
+### B-480: the opencode adapter writes no compaction setting, so a recorded compaction buffer is not applied
+
+- **Where:** `gleipnir` `opencode/opencode.go` (`localConfigJSON`, `finishConfig`) and the loop experiments' spec field `harness.compaction_buffer`.
+- **Problem:** the adapter writes only `limit.context` and `limit.output` for a local model. It writes no
+  compaction key, so OpenCode compacts by its own default. The experiment spec of the first two loop
+  experiments records `compaction_buffer: 0.2`, which nothing applies. The point where a 100k window
+  compacts is therefore OpenCode's default, which is not confirmed, and the recorded value is
+  misleading. The adapter also sets `limit.output` to the same 32768 for every window from 100k to 512k,
+  though that is a third of the smaller window and 6% of the larger one. **Proved** by reading the
+  adapter and the generated configs (2026-12-17); OpenCode's default trigger is **not** confirmed.
+- **Fix:** confirm OpenCode's real default and its config keys from its source or docs. Then either
+  write the compaction setting from the operator's model entry (a reserve in tokens, next to
+  `context` and `output`) and have the experiment spec take its value from the entry, or drop
+  `compaction_buffer` from the spec and record the default's value in the harness layer. Failing test
+  first: the generated config for a local model holds the compaction setting the entry names. Behavior
+  the spec states changes, so this goes through a change proposal.
+
 ## Done
 
 ### B-479: `experiment.py` ignores SIGINT and moves on to the next cell
