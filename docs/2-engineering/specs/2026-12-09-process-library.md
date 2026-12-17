@@ -151,7 +151,7 @@ params:
 name: software
 version: 1.0.0
 schema: 3
-serves: [midgard-react, helheim-go]   # slice 2 enforces it (§3.10); required from slice 1
+serves: [midgard-react, helheim-go, nidavellir-go]   # slice 2 enforces it (§3.10); required from slice 1
 design_input: true                    # as pack.yaml's today; a graph that includes one with it has it too
 inputs: []                            # names an including graph must provide (an included graph only)
 outputs: []                           # node ids of this graph that an including graph may read (an included graph only)
