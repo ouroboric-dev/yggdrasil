@@ -18,7 +18,7 @@ Sizes: S is under 100 changed lines, M is 100 to 400, L is more.
 CP-T00 (spike, LX-T16) ── CP-T01 (gungnir) ── CP-T02 (gleipnir) ── CP-T03 (odin) ── CP-T04 (yggdrasil, fold)
 ```
 
-Nothing below starts before the founder approves this change and the spike has found a marker.
+Nothing below starts before the founder approves this change. The spike found the marker (gleipnir#70).
 
 ## CP-T01 (gungnir, S): the field
 
@@ -29,7 +29,7 @@ Nothing below starts before the founder approves this change and the spike has f
 
 - [ ] Test: the scripted adapter reports the `compactions` of a step; opencode's stream with a marker (a scrubbed fixture from
   LX-T16) counts it and counts no extra turn; a stream without one reports zero.
-- [ ] Count it in the opencode adapter by the marker the spike found; the other adapters report none.
+- [ ] Count it in the opencode adapter by the marker the spike found (a synthetic `text` event with `metadata.compaction_continue`, one event after the summary step); the other adapters report none.
 
 ## CP-T03 (odin, M): metrics, compare and the record
 
