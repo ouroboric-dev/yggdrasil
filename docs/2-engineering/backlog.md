@@ -4664,6 +4664,25 @@ its brand check and template files were brought up to date by hand before the ch
   first: the retro copy of a fixture cell holds its ledger and transcripts, and none names the operator
   or a model. Also record the cause of each harness repair in the cell, not only a count.
 
+### B-482: the playground's keep box calls the reason optional, but `playground-apply` refuses a keep without one
+
+- **Where:** `asgard` `scripts/brand/playground.py` (the keep box's placeholder `Why? (optional)`) and the
+  generated company check from `templates/company/core/.ouroboric/checks/brand.py` (`ACCEPTED_FIELDS`
+  requires a non-empty `reason` on every accepted exception).
+- **Problem:** a founder can keep a failing check on the playground page with an empty reason — the box
+  invites it — and the save succeeds. `brand.sh playground-apply` then refuses the save with
+  `accepted[0]: reason is missing`, because the company check the apply runs against requires every
+  accepted field to be non-empty. The two halves of the flow disagree about whether a reason is
+  required, and the founder has to go back to the page and add one by hand after the refusal.
+  **Proved** (the Ouroboric brand adoption re-test, 2026-12-18: the founder kept
+  `focus:light:on-accent` with an empty reason as the page invited; apply refused; the reason was
+  supplied afterwards and apply passed).
+- **Fix:** make the page match the check, not the other way round — the check's non-empty-reason rule
+  is the stricter, safer invariant. Label the keep box `Why? (required)` and refuse the keep on the
+  page while the reason is empty, or at minimum word the label so the founder knows apply will demand
+  it. Failing test first: a page save that carries a keep with an empty reason is refused by the page
+  itself, so an empty reason never reaches `playground-apply`.
+
 ## Done
 
 ### B-479: `experiment.py` ignores SIGINT and moves on to the next cell
