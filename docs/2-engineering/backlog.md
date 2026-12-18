@@ -4667,24 +4667,36 @@ its brand check and template files were brought up to date by hand before the ch
   it. Failing test first: a page save that carries a keep with an empty reason is refused by the page
   itself, so an empty reason never reaches `playground-apply`.
 
-### B-484: the run list has no ledger signal, so the graph editor cannot tell that a run wrote a new line
+### B-484: the run list and the run view lack the ledger signals the graph editor's serpents and loop rows need
 
-- **Where:** `gungnir` `schema/run_view.go` (`RunListEntry`, the contract `ygg.run-list/v1`), Odin
-  `internal/runview/list.go` (`listEntry`), and the graph editor's new run view, `internal/graphserve/runpage/runs.js`
-  (`YggRuns.turned`).
-- **Problem:** each run's serpent ring in the list turns once when its own run writes a new line. The list entry
-  carries `updated`, which is the write time of `run.json`: `Run.Save` stamps it together with the ledger's head, so
-  a new `updated` stands in for a new line. `Save` can run with no new ledger line, so a ring may turn for a save
-  that is not an event, and a ring is not guaranteed to turn for each event. The run view (`ygg.run-view/v1`) has
-  `last_event`, the time of the ledger's last line, but only for the one run opened, and reading it for every run
-  of the list on each poll is too heavy. **Reasoned** (2026-12-18, the fourth slice of the new run view; the
-  founder: "a turn should mean an event happened"). Shipped as it is for now.
-- **Fix:** add `last_event` (the time of the ledger's last line, and its `seq` if cheap) to `RunListEntry`, as an
-  optional field, and have `listEntry` fill it from the ledger's tail without reading the whole file. A change to
-  a published contract goes through a [change proposal](changes/README.md). Then `YggRuns.turned` compares
-  `last_event` (or `seq`) in place of `updated`, and `updated` stays what the row's "ago" shows. Failing test
-  first: a run whose `run.json` is saved with no new ledger line does not turn its ring, and one that appends a line
-  does.
+- **Where:** `gungnir` `schema/run_view.go` (`RunListEntry`, the contract `ygg.run-list/v1`; `RunViewNode`,
+  `ygg.run-view/v1`), Odin `internal/runview/list.go` (`listEntry`) and `internal/runview/view.go`, and the graph
+  editor's new run view, `internal/graphserve/runpage/runs.js` (`YggRuns.turned`) and `run.js` (`loopParts`).
+- **Problem:** two gaps, both found building the serpents of the new run view (2026-12-18). Both **reasoned**.
+  1. **The run list has no ledger signal.** Each run's serpent ring in the list turns once when its own run writes a
+     new line. The list entry carries `updated`, which is the write time of `run.json`: `Run.Save` stamps it together
+     with the ledger's head, so a new `updated` stands in for a new line. `Save` can run with no new ledger line, so a
+     ring may turn for a save that is not an event, and a ring is not guaranteed to turn for each event. The run
+     view has `last_event` (the time of the ledger's last line), but only for the one run opened, and reading it for
+     every run on each poll is too heavy. The founder: "a turn should mean an event happened". The panel's refresh
+     rides on the same `updated`, so it can lag the last ledger line by one poll.
+  2. **A loop's implementer and checks have no node.** The run view gives a loop's own node (`loop.phase`,
+     `loop.attempt`) and a node for each reviewer, but none for the implementer session or for the checks. The stages
+     table shows both as rows under the loop, so their state is worked out from `loop.phase` (`implement`: the
+     implementer's session has not finished; `ladder`: it has, and the checks and reviewers judge) and from whether a
+     reviewer has begun. Their time is a dash, since the run has none. The state is an inference: for example, a
+     loop that fails in the ladder before any reviewer begins reads as the checks having failed, which is a guess.
+     The reviewers do have nodes, with `state`, `time` and `last`, which is why they turn independently.
+  Shipped as it is for now.
+- **Fix:** (1) add `last_event` (the time of the ledger's last line, and its `seq` if cheap) to `RunListEntry`, as an
+  optional field, and have `listEntry` fill it from the ledger's tail without reading the whole file. (2) Give the
+  loop's implementer and checks a node each in the run view (`<loop>-implementer`, `<loop>-checks`, named as the
+  reviewers are `<loop>-<reviewer>`), with `state`, `time`, `runs` and `last`, from the ledger's events for them.
+  A change to a published contract goes through a [change proposal](changes/README.md). Then `YggRuns.turned` compares
+  `last_event` (or `seq`) in place of `updated`, `updated` stays what the row's "ago" shows, the panel refreshes on
+  `last_event`, and `loopParts` is deleted for the nodes' own states and times. Failing tests first: a run whose
+  `run.json` is saved with no new ledger line does not turn its ring and one that appends a line does; a running
+  loop's view has a node for its implementer and its checks, each with its own state and time.
 
 ## Done
 
