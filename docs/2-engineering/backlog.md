@@ -4667,6 +4667,25 @@ its brand check and template files were brought up to date by hand before the ch
   it. Failing test first: a page save that carries a keep with an empty reason is refused by the page
   itself, so an empty reason never reaches `playground-apply`.
 
+### B-484: the run list has no ledger signal, so the graph editor cannot tell that a run wrote a new line
+
+- **Where:** `gungnir` `schema/run_view.go` (`RunListEntry`, the contract `ygg.run-list/v1`), Odin
+  `internal/runview/list.go` (`listEntry`), and the graph editor's new run view, `internal/graphserve/runpage/runs.js`
+  (`YggRuns.turned`).
+- **Problem:** each run's serpent ring in the list turns once when its own run writes a new line. The list entry
+  carries `updated`, which is the write time of `run.json`: `Run.Save` stamps it together with the ledger's head, so
+  a new `updated` stands in for a new line. `Save` can run with no new ledger line, so a ring may turn for a save
+  that is not an event, and a ring is not guaranteed to turn for each event. The run view (`ygg.run-view/v1`) has
+  `last_event`, the time of the ledger's last line, but only for the one run opened, and reading it for every run
+  of the list on each poll is too heavy. **Reasoned** (2026-12-18, the fourth slice of the new run view; the
+  founder: "a turn should mean an event happened"). Shipped as it is for now.
+- **Fix:** add `last_event` (the time of the ledger's last line, and its `seq` if cheap) to `RunListEntry`, as an
+  optional field, and have `listEntry` fill it from the ledger's tail without reading the whole file. A change to
+  a published contract goes through a [change proposal](changes/README.md). Then `YggRuns.turned` compares
+  `last_event` (or `seq`) in place of `updated`, and `updated` stays what the row's "ago" shows. Failing test
+  first: a run whose `run.json` is saved with no new ledger line does not turn its ring, and one that appends a line
+  does.
+
 ## Done
 
 ### B-481: Retro A reads only the cell records, so it cannot find why a cell was slow or failed
