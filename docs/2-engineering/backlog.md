@@ -5880,3 +5880,19 @@ Small, and worth doing soon: one word in each script, and one test per rung.
 - **Fix:** add the yamllint exemption beside the markdownlint one in the Urd README block (odin's
   `.yamllint` entry as the example), and say in `impeccable.md` that a sidecar is tool-written and never
   hand-wrapped. Check whether `check-standards` can test that a repo with both linters carries both exemptions.
+
+### B-483: the experiment's Retro B cannot submit its output, because the sandbox does not know its contract
+
+- **Where:** `gleipnir` `sandbox/assets/ygg-submit.mjs` (the `CONTRACTS` table); `odin` `go.mod` (the pins of
+  `gungnir` and `gleipnir`).
+- **Problem:** gungnir added the contract `ygg.experiment-retro/v1` (gungnir#112, `schema/contract.go`), but the
+  `CONTRACTS` table of `ygg-submit.mjs` does not list it, and odin's pins of gungnir (`20261217023544-2a7209103b1e`)
+  and gleipnir (`20261217024201-6f7259b78b1e`) are older than that contract. A session of the step
+  `jormungandr/experiment-retro-method` (Retro B) finishes its work, then `submit` refuses with
+  "ygg.experiment-retro/v1 is not a contract this session can submit". The run ends without an output; the model's
+  fallback answer, a JSON draft after prose, is not accepted either. Retro A (`ygg.retro/v1`) is not affected.
+  **Proved** (a real run of `scripts/experiment-retro.py`, run `20261218-014606-b2e541`, 2026-12-18).
+- **Fix:** failing test first in gleipnir: a session of the contract `ygg.experiment-retro/v1` can submit, and the
+  table matches gungnir's list of contracts (so the next contract cannot be missed the same way). Then add the
+  contract to the table, and bump odin's pins of gungnir and gleipnir through a pull request. Rerun Retro B on
+  experiment 2 to see it end with an output.
