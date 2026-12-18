@@ -4698,6 +4698,63 @@ its brand check and template files were brought up to date by hand before the ch
   `run.json` is saved with no new ledger line does not turn its ring and one that appends a line does; a running
   loop's view has a node for its implementer and its checks, each with its own state and time.
 
+### B-485: the new run view's Approve and Reject send nothing, because no route writes
+
+- **Where:** Odin `internal/graphserve/server.go` (every route is GET), the new run view's `runpage/detail.js` (the
+  decide box and the Reject pop-up), `engine.Approve` and `engine.RejectOverruling`.
+- **Problem:** found closing the new run view's slices 1 to 4 (2026-12-19). The decide box shows Approve and Reject, and
+  Reject asks for a reason, but neither sends anything: the page has no write route, and the box says so in words. The
+  orange fill promises an action the page cannot carry out, so a person who reads a gate there still goes to
+  `ygg approve` or `ygg reject --reason`. **Proved** by reading: no `POST` and no `method:` in `runpage/*.js` or
+  `server.go`.
+- **Fix:** a POST route per answer that does what the command does. A reject without a reason is refused on the
+  server as well as in the pop-up. The command then calls `advance`, which walks the run for hours, so the route
+  starts `ygg approve` or `ygg reject` as a detached process and the page reads the new state, not the engine in a
+  request. The founder has not decided the detached-process design, and where its output goes; settle both in a
+  [change proposal](changes/README.md) first. Failing tests first: a reject with no reason is refused with 4xx; an
+  approve leaves the run's gate decided in the next view.
+
+### B-486: the run view has no cost per stage or per task, so the stages table's Cost column has nothing to show
+
+- **Where:** `gungnir` `schema/run_view.go` (`ygg.run-view/v1`: `run.usage` is the whole run only), Odin
+  `internal/runview/view.go`, and the new run view's `runpage/detail.js` (the table).
+- **Problem:** the brief asks for a Cost column per stage, task and step. The contract carries `usage` for the whole
+  run and for nothing under it. **Proved** by reading the contract; the page shows a dash.
+- **Fix:** add `usage` (tokens and cost, as the run's has) to each node, from the ledger's events for it, as an
+  optional field. A change to a published contract goes through a [change proposal](changes/README.md). Failing test
+  first: a run view with two stages gives each its own usage, and the stages add up to the run's.
+
+### B-487: the new run view's map breaks The Line Says the Kind Rule, and the design has not said which owns the line
+
+- **Where:** Odin `DESIGN.md` (Shapes, The Line Says the Kind Rule; The map) and the new run view's `runpage/mapview.js`
+  and `page.css`.
+- **Problem:** the rule says a line's style tells the kind of the arrow or box. On the new map every frame is dashed
+  `6 4`, a stage is a dotted column, and the loop's return arrow ends with no serpent head, so the line tells a state or
+  nothing. `DESIGN.md` documents it as built and leaves the question open. **Reasoned** from the document's reading of
+  the code; not run.
+- **Fix:** decide whether kind or state owns the line in a run, and write it in `DESIGN.md`. Then either bring the map
+  to the rule (kinds by line, state by colour, the serpent head on the return) or change the rule and say why. A check
+  that reads the rendered map's line styles belongs with whichever is chosen.
+
+### B-488: the new run view carries values that are off the brand's steps, and its page name differs from its title
+
+- **Where:** Odin `internal/graphserve/runpage/page.css` (lines 39, 85, 120, 139, 257, 278 to 280, and the Motion
+  switch at 91), `page.html` (the menu's "Packs" item), `DESIGN.md` (front matter `name: Graph editor`).
+- **Problem:** the build ships these, and `DESIGN.md` does not canonize them. **Reasoned**, from `page.css` read
+  2026-12-19.
+  1. Literal sizes of 11, 12 and 13 px, and a state word of about 21 px, which is the larger step the brief asks the
+     brand for (the brief's open decision) and the brand has not given.
+  2. Table paddings of 4 px, off the spacing scale.
+  3. The Motion switch is a pill track with a round knob, off the brand's shapes.
+  4. The page's own `page.css` has no `--on` or `--as` context custom properties, and does not set
+     `font-synthesis: none`.
+  5. The menu has a "Packs" item that is `aria-disabled`: a placeholder for a view that does not exist.
+  6. The document and front matter call the page "Graph editor", and the shipped page's title is "Ouroboric".
+- **Fix:** for 1, ask the Ouroboric brand for the step, then replace the literals with its tokens; for 2 to 4, put
+  each value on the brand's scale or record why not in `DESIGN.md`; for 5, hide the item until the pack view exists or
+  say it is a placeholder; for 6, name the page in one way and make the other agree. Failing test first for 4: the
+  page's stylesheet sets `font-synthesis: none`.
+
 ## Done
 
 ### B-481: Retro A reads only the cell records, so it cannot find why a cell was slow or failed
