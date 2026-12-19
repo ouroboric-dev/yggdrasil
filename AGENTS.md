@@ -56,3 +56,5 @@ This repo obeys these standards, merged from the top down. A lower one may add o
   realms (`realms/midgard-react/`, `realms/helheim-go/`) hold a stack, an implementer prompt, a template and checks,
   and no graph. `realms/niflheim-local/` is the runtime realm: it holds the services and the product start.
   Operators name a graph with `ygg run --graph`: see `docs/3-using/operations/README.md`.
+- Sync: `make sync` brings every submodule, and theirs, to the latest `main` of its origin and never loses work (a submodule
+  with changes, on another branch or ahead of `origin/main` is skipped, with the reason). Run it after a clone or a pull.
