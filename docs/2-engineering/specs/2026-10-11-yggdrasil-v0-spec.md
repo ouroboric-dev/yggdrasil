@@ -928,7 +928,26 @@ The hard approval points are `deploy-prod`, `store-submit`, `real-secrets-or-use
 `budget-cap`, `external-input` (work not from a human-approved source), `policy-violation` (sandbox
 rule broken or config tampered with), `shrink-guard` (§8.3), and `guardrail-change`.
 `guardrail-change` covers any change to approval points, modes, sandbox hardening, policies, ledger
-integrity or the escape-attempt suite. It is active from self-hosting stage 1 (§15.4).
+integrity or the escape-attempt suite. It is active (change
+[guardrail-stop](../changes/2026-12-19-guardrail-stop/proposal.md), 2026-12-19): Odin MUST stop at it, in every mode,
+when a task's work would land a change to a path that the repo's `guardrails.yaml` guards.
+
+**What the stop compares.** Before a task's work lands in a leaf (`merge.Land`), and before a pointer moves in its
+parent (`pointer.Move`), Odin MUST compare every path that the landing changes with the repo's list. Added, changed
+and deleted paths count, and so do both sides of a rename. Odin MUST read the list as it stood when the task's work
+was about to land (the base's commit for a leaf, the parent's `HEAD` for a move), never the task's own, and
+`guardrails.yaml` itself MUST always be guarded, whether or not it lists itself. Removing or emptying it MUST stop. A
+repo with no list at that commit guards nothing, and a list that cannot be read is an error, never a pass. A move of a
+submodule's pointer matches a guarded path that names the submodule.
+
+**What the person sees.** The gate file MUST name each changed guarded path with the `why` of every entry that
+matched it, say that nothing has landed or moved yet, and say that an approval is for this one land or move only.
+
+**Odin's pins.** A commit that Odin made to pin a graph or a library MUST NOT stop, and only such a commit. It is one
+that Odin made, that changes `umbrella.yaml` alone, and in it only the graph, the graph version or a library pin;
+Odin MUST decide that from the parsed file before and after. A commit that changes any other key, any other file, or
+a pin and anything else, MUST stop. Odin pins before any leaf branch starts, so a pin falls in no task's range, and
+the rule is a guarantee for a pin that ever does.
 
 **The scenarios gate** (since 2026-12-11, change
 [binding-contract-and-scenarios](../changes/2026-12-12-binding-contract-and-scenarios/proposal.md)). The `scenarios`
@@ -997,6 +1016,10 @@ rejecting and the decisions file do not change.
   with another text, and two answers to one question MUST be refused. A rejection at a gate that sends the run back
   to a node before it MUST drop the decisions of the gates between that node and the rejecting gate, because the run
   meets those gates again. A resumed run MUST keep the decisions.
+- **A guardrail waiver.** `ygg approve` at `guardrail-change` waives the stop for the next land or move of that node,
+  and for nothing after it. A waiver is its own record (`guard_waived` in `run.json`): an approval at `shrink-guard`
+  MUST NOT excuse a guardrail stop, and one at `guardrail-change` MUST NOT excuse a shrink. A run saved before the
+  record resumes as before.
 - **Auto-pass:** Odin MUST still write the gate file and log `gate_auto_passed`. This lets people
   audit unattended decisions.
 - **Config:** set `mode:` in `factory.yaml`, and override it per run with `--mode`. Per-gate
@@ -1973,8 +1996,9 @@ Guardrails:
 
 - The factory MUST NOT build in place. The running factory MUST always be the last released version
   pinned in L0. Moving `ouroboric`'s pin of `yggdrasil` is a release, and it always stops for a person.
-- `guardrail-change` is a hard approval point. It reads each repo's `guardrails.yaml`, with the baselines of the
-  umbrellas above it.
+- `guardrail-change` is a hard approval point. Odin reads each repo's `guardrails.yaml` and stops at a change to a
+  path it guards (§7.1). The baselines of the umbrellas above it, and the security suite's count, are the change
+  `guardrail-baseline`'s: until it lands, Odin reads the repo's own list only.
 - The security suite MUST NOT shrink without `guardrail-change`.
 - A release that regresses on benchmarks MUST NOT ship.
 

@@ -1,6 +1,6 @@
 ---
 title: Delta for guardrail-change in Odin
-status: draft
+status: implemented
 date: 2026-12-19
 related: [proposal.md, tasks.md, ../../specs/2026-10-11-yggdrasil-v0-spec.md]
 style: spec

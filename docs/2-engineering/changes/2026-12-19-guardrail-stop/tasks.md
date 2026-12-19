@@ -1,12 +1,32 @@
 ---
 title: Tasks for guardrail-change in Odin
-status: draft
+status: implemented
 date: 2026-12-19
 related: [proposal.md, delta.md]
 style: spec
 ---
 
 # Tasks: Odin enforces `guardrail-change`
+
+**As built (2026-12-19).** GS-T01 to GS-T07 are done. In odin: pull request 211 (the package), 212 (the land), 213
+(the move), 214 (the guards on the guard; the first lists already existed in `odin`, `gungnir` and `gleipnir`) and 215
+(the gate file's text). In ouroboric: pull request 212 (the smoke with `--guard`, passing on a real engine).
+
+What the build settled:
+
+- **The list at the base, not at a start commit.** A land compares `base..head`, with the list read at `base`, the
+  commit `main` points at before the work lands. A move reads the parent's `HEAD`. Neither is ever the task's own
+  commit, so no state records a start commit.
+- **GS-T04 and GS-T05 had no pull request of their own.** The tests of #212 and #213 cover the waiver, the three
+  modes and the run that touches nothing. The one gap the real engine showed, the gate file's fallback text from the
+  shrink guard, is #215.
+- **The pin exemption is in the package and no caller passes pins.** Odin pins before any leaf branch starts, so a
+  pin is in no task's range. `guardrail.Check` takes the SHAs Odin made, and `merge` and `pointer` give none: a
+  commit that looks like a pin and is not Odin's stops. Recording Odin's pin commits is for the day one falls inside
+  a range.
+- **The stop fires at land.** An early stop after the first attempt is still a follow-up.
+- **`gungnir`'s `schema/**` entry guards 555 files.** It stops every task that changes a contract. A narrower entry,
+  or none, is the founder's call.
 
 How every task works:
 
@@ -30,9 +50,9 @@ Layer `odin`. Size M. Depends on: nothing.
 
 **Files:** Create `internal/guardrail/guardrail.go` and `guardrail_test.go`.
 
-**Interfaces, produces:** `Check(ctx, dir, start, to string) (*Error, error)`: the list at `start`, the paths changed
-between `start` and `to`, and a `*Error` with each path and its `why`, or nil. `IsPin(ctx, dir, commit)` for the
-pin rule. Matching is Gungnir's `MatchGlob`.
+**Interfaces, produces:** `Check(ctx, git, start, to string, pins) error`: the list at `start`, the paths changed
+between `start` and `to`, and a `*Error` with each path and its `why`, or nil. the pin rule inside it: a commit that touches `umbrella.yaml` is exempt only when it is one of `pins`, the SHAs
+Odin made. Matching is Gungnir's `MatchGlob`.
 
 - [ ] **Test first**, each seen failing: no file guards nothing; a change to a guarded path stops with its `why`; a
   rename out of a guarded path stops; a delete stops; the list at `start` is read, so a task that removes its own
