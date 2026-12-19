@@ -4697,32 +4697,75 @@ its brand check and template files were brought up to date by hand before the ch
   `last_event`, and `loopParts` is deleted for the nodes' own states and times. Failing tests first: a run whose
   `run.json` is saved with no new ledger line does not turn its ring and one that appends a line does; a running
   loop's view has a node for its implementer and its checks, each with its own state and time.
+  Part 2 is what B-486 builds on: a node for the implementer carries its session's usage once B-486 adds it.
 
 ### B-485: the new run view's Approve and Reject send nothing, because no route writes
 
 - **Where:** Odin `internal/graphserve/server.go` (every route is GET), the new run view's `runpage/detail.js` (the
-  decide box and the Reject pop-up), `engine.Approve` and `engine.RejectOverruling`.
+  decide box and the Reject pop-up), `engine.Approve` and `engine.RejectOverruling`, and `gungnir`
+  `schema/run_view.go` (`RunViewWaiting`).
 - **Problem:** found closing the new run view's slices 1 to 4 (2026-12-19). The decide box shows Approve and Reject, and
   Reject asks for a reason, but neither sends anything: the page has no write route, and the box says so in words. The
   orange fill promises an action the page cannot carry out, so a person who reads a gate there still goes to
   `ygg approve` or `ygg reject --reason`. **Proved** by reading: no `POST` and no `method:` in `runpage/*.js` or
   `server.go`.
-- **Fix:** a POST route per answer that does what the command does. A reject without a reason is refused on the
-  server as well as in the pop-up. The command then calls `advance`, which walks the run for hours, so the route
-  starts `ygg approve` or `ygg reject` as a detached process and the page reads the new state, not the engine in a
-  request. The founder has not decided the detached-process design, and where its output goes; settle both in a
-  [change proposal](changes/README.md) first. Failing tests first: a reject with no reason is refused with 4xx; an
-  approve leaves the run's gate decided in the next view.
+- **Fix:** a POST route per answer that does what the command does, in a
+  [change proposal](changes/2026-12-19-dashboard-data/proposal.md) with B-486 (the dashboard's data).
+  - **Routes.** `POST api/approve?run=<id>` and `POST api/reject?run=<id>` with a JSON body (`gate`, and `reason` for a
+    reject). The page sends the gate it shows, so an answer to a gate that has moved on is refused, never applied to
+    the next one.
+  - **Refusals.** A reject without a reason: 422 on the server as well as in the pop-up. A run with no gate waiting, or
+    a gate other than the one pending: 409. A run whose lock is held by a live process: 409, with the lock's words. A
+    request from another origin, or with no `Content-Type: application/json`: 403 (the page is served on this
+    machine only, and a form on another site must not be able to approve).
+  - **What the answer is.** The route starts `ygg approve` or `ygg reject` as a detached process, because the command
+    then calls `advance`, which walks the run for hours, and answers `202` with `{ "run", "gate", "started" }`. It
+    never waits for the engine in a request. The page reads the new state from the next poll of `api/run`.
+  - **Two answers, one gate.** A second POST for the same gate while the first process holds the run's lock gets 409,
+    so two detached processes never start.
+  - **The note.** The reject reason and an approve note reach the ledger as the command writes them (B-037 asks for
+    who decided; the page records the same fields the command does, and no more).
+  - **Decided by the founder (2026-12-19):** the detached process's output goes to a file in the run's folder, which
+    the run view reads as it reads the ledger, and the process outlives the server.
+- **Failing tests first:** a reject with no reason gets 422 and starts nothing; an approve at the gate that waits
+  leaves that gate decided in the next view; an answer to a gate other than the pending one gets 409; a second answer
+  while the first runs gets 409 and starts one process; a request from another origin gets 403.
 
-### B-486: the run view has no cost per stage or per task, so the stages table's Cost column has nothing to show
+### B-486: the run view has no usage below the run, so the stages table's Cost column has nothing to show
 
 - **Where:** `gungnir` `schema/run_view.go` (`ygg.run-view/v1`: `run.usage` is the whole run only), Odin
-  `internal/runview/view.go`, and the new run view's `runpage/detail.js` (the table).
-- **Problem:** the brief asks for a Cost column per stage, task and step. The contract carries `usage` for the whole
-  run and for nothing under it. **Proved** by reading the contract; the page shows a dash.
-- **Fix:** add `usage` (tokens and cost, as the run's has) to each node, from the ledger's events for it, as an
-  optional field. A change to a published contract goes through a [change proposal](changes/README.md). Failing test
-  first: a run view with two stages gives each its own usage, and the stages add up to the run's.
+  `internal/runview/view.go` (`viewRuns`, the builder of nodes, items and tasks), and the new run view's
+  `runpage/run.js` (`rows`, `money`) and `detail.js` (the table).
+- **Problem:** the new run view's table has a Cost column for every row (stage, task, loop and the parts of a loop) and
+  a Total. The contract carries `usage` for the whole run and for nothing under it, so the page shows a dash for every
+  row but the Total (`DESIGN.md`, Stages and tasks: "the cost of a node or a task is always a dash"). **Proved** by
+  reading the contract and `run.js`. The numbers exist: the ledger's session events carry the usage fields (tokens,
+  turns, compactions, cost and its estimate) and `duration_ms`; the reader sums none of them, and `ygg metrics`
+  has them for the whole run and by role only.
+- **What the dashboard needs now, and no more.** Read from the shipped page (2026-12-19), which is on its final
+  shape: Cost on each row and on the Total; Time on each row (nodes, items and tasks have it; a loop's implementer and
+  checks have none, which is B-484 part 2); Rounds on each row (it has it). The page has no Turns or Tokens column.
+  So the contract carries them (the same `Usage` struct, at no extra cost) and the page does not draw them yet.
+- **Fix:** add an optional `usage` (Gungnir's `Usage`: `in_tok`, `out_tok`, `cache_tok`, `turns`, `compactions`,
+  `cost_usd`, `cost_estimated`, `billed_usd`, plus the count of sessions and of local ones, as `ygg metrics` gives)
+  to `RunViewRun`, `RunViewNode`, `RunViewItem` and `RunViewTask`, from the ledger's events for each. A change to a
+  published contract goes through the [change proposal](changes/2026-12-19-dashboard-data/proposal.md).
+  - A run's usage is the sum of its sessions; a node's is the sum of its runs; an item's the same; a task's is the sum
+    of its nodes and items. A stage's usage is not in the contract: the page sums its rows, as it sums their time.
+  - **No double count.** A session whose events a resume replays counts once. The sum of the tasks and nodes under the
+    run equals `run.usage`, less the sessions the view places nowhere (`unplaced`), which it counts as a line of its
+    own.
+  - **Local sessions** carry `cost_usd` 0 and `local_sessions` 1, so a run on a local model reads as free, not as an
+    estimate of $0.
+  - **The page** shows `money(usage)` in each row's Cost cell and keeps the dash for a row with no sessions (a gate,
+    a check). The `DESIGN.md` sentence "always a dash" changes with it.
+  - **Depends on** B-484 part 2 (a node for a loop's implementer and checks: the implementer's session is the
+    loop's main spend, and without its node the loop row shows its reviewers' cost only) and on B-146 (the node
+    prefix a task's usage is found by).
+- **Failing tests first:** a run view with two stages gives each node its own usage, and the nodes add up to the run's
+  `usage` with `unplaced` counted; a session replayed by a resume counts once; a local session reads cost 0 and
+  `local_sessions` 1; a row with no session carries no `usage` and the page draws a dash; the page's Cost cell shows
+  the figure, with `~` for an estimate.
 
 ### B-487: the new run view's map breaks The Line Says the Kind Rule, and the design has not said which owns the line
 
