@@ -1,12 +1,24 @@
 ---
 title: Tasks for the run view's usage and write routes
-status: draft
+status: implemented
 date: 2026-12-19
 related: [proposal.md, delta.md]
 style: spec
 ---
 
 # Tasks: the data and the writes the new run view needs
+
+**As built (2026-12-19).** DD-T01 to DD-T06 are done: odin#218 (DD-T01), gungnir#114 (DD-T02), odin#220 (DD-T03, merged
+into odin#219's branch), odin#217 (DD-T04), odin#219 and gungnir#115 (DD-T05) and odin#222 (DD-T06); the pins moved in
+odin#223 and in yggdrasil's pointers. What the build settled:
+
+- **DD-T01 needed no gungnir change.** The two nodes use the fields of a node as they are.
+- **The reject reason is one line.** The dialog's field is a one-line input, not a textarea, because the server and
+  `ygg reject --reason` refuse a line break.
+- **The `202` body has no schema,** so the rule that every answer validates does not hold for the two routes.
+- **B-483 came first.** The pin of gungnir could not move until gleipnir's `ygg-submit` listed
+  `ygg.experiment-retro/v1` (gleipnir#72).
+- **Not done:** a check against a live server with a real `ygg approve`.
 
 How every task works: it starts from its repository's `origin/main`, on a branch stacked on the open ones of that
 repository; it writes its named test first and sees it fail; it runs the whole suite and pre-commit; it ends with one
@@ -39,7 +51,7 @@ Layer `gungnir`. Size S. Depends on: nothing.
 Layer `odin`. Size M. Depends on: DD-T01, DD-T02.
 
 - [ ] **Test first:** two stages each get their own usage and the parts add up to `run.usage` with `unplaced`; a session
-  replayed by a resume counts once; a local session reads cost 0 and `local_sessions` 1; a row with no session has
+  replayed by a resume counts once; a local session keeps the ledger's cost and carries `local_sessions` 1; a row with no session has
   no `usage`.
 - [ ] Commit: `runview: usage for each run, node, item and task (DD-T03)`.
 
