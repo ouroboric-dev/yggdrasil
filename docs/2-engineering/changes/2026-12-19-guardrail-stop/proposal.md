@@ -1,6 +1,6 @@
 ---
 title: Odin enforces the approval point guardrail-change
-status: draft
+status: implemented
 date: 2026-12-19
 related: [delta.md, tasks.md, ../../specs/2026-10-11-yggdrasil-v0-spec.md, ../../../1-product/design/2026-12-11-change-graph-design.md, https://github.com/ouroboric-dev/ouroboric/blob/main/docs/1-company/design/2026-12-11-tree-and-standards-design.md]
 style: direction
