@@ -1,12 +1,17 @@
 ---
 title: Delta for the run view's usage and its two write routes
-status: draft
+status: implemented
 date: 2026-12-19
-related: [proposal.md, tasks.md, ../../specs/2026-12-09-graph-editor-watch.md]
+related: [proposal.md, tasks.md, ../../../specs/2026-12-09-graph-editor-watch.md]
 style: spec
 ---
 
-# Delta: the watch spec §3.5 and §5
+# Delta: the watch spec §3.5, §3.7, §3.8 and §5
+
+**As built (2026-12-19).** Folded into [the watch spec](../../../specs/2026-12-09-graph-editor-watch.md). Two rules differ from
+what was first written: a session replayed by a resume is not a case (the engine does not replay session lines), so a
+line whose `seq` was already counted counts once; and a session the view places nowhere is counted in the total but has
+no field, so the sum of the placed usage is at most `run.usage`. The server's section is §3.8 and §5 of the watch spec.
 
 ## §3.5 `ygg.run-view/v1`
 

@@ -1,8 +1,8 @@
 ---
 title: The run view's dashboard gets usage below the run and routes that approve and reject
-status: draft
+status: implemented
 date: 2026-12-19
-related: [delta.md, tasks.md, ../../specs/2026-12-09-graph-editor-watch.md, ../../backlog.md]
+related: [delta.md, tasks.md, ../../../specs/2026-12-09-graph-editor-watch.md, ../../../backlog.md]
 style: direction
 ---
 
@@ -79,8 +79,8 @@ the run's lock (the second of two answers to one gate). Both answer `403` to a r
   machines reach is a separate decision (watch design §3, B-242's open question), and so is B-037's "who approved".
 - **Usage from the ledger, not from `run.json`.** `run.json` holds the run's total only. The ledger holds each
   session's, and a resume replays its lines, so the reader counts a session once by its `seq`.
-- **Local sessions read as free.** `local_sessions` is part of the usage, as `ygg metrics` has it, so a run on one
-  local model shows $0 and says why, instead of an estimate.
+- **Local sessions keep the ledger's cost.** `local_sessions` is part of the usage, as `ygg metrics` has it. A local
+  session keeps the cost its line gives (0 for a model with no bill), so the rows add up to `ygg metrics`.
 
 ## Goals, non-goals and anti-goals
 

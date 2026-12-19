@@ -21,8 +21,8 @@ where it differs from the design, §8 says so.
 `ygg graph`, started in a project, lists the project's runs. A picked run shows on the map of the pack it pinned:
 the state and time of each node, each loop's attempt, each gate's rejections, the tasks and items, and the sessions
 that run now. Odin builds two typed documents from what the run wrote: the **run list** and the **run view**. The
-server serves them on read routes. The page draws them, and asks again while the run is live. Nothing writes to the
-run, and the page holds no rule of a run.
+server serves them on read routes. The page draws them, and asks again while the run is live. Two routes start a
+decision at a gate (§3.8); nothing else writes to the run, and the page holds no rule of a run.
 
 ## 2. Components
 
@@ -264,6 +264,7 @@ One run, as the page shows it. Go type `schema.RunView`. Every object of the sch
 | `task_counts` | counts | `total`, `todo`, `doing`, `done`, `blocked`: integers |
 | `sessions` | list of session | what runs now |
 | `waiting` | waiting, *optional* | the gate the run waits at |
+| `answers` | list of answer, *optional* | what the processes started by `api/approve` and `api/reject` printed (§3.8); left out when the run holds no answer log |
 | `unplaced` | list of unplaced | the names with no place |
 | `ledger` | ledger | what the model read of the ledger |
 
@@ -273,7 +274,7 @@ is `running` and no process holds the lock), `unknown` (the status is `running` 
 `stopped`, `failed`, `paused`, `done`; `lock`, an enum: `held`, `free`, `unknown`; `created` and `updated` (from
 `run.json`); `started` and `last_event` (the times of the first and the last line), *optional* when the ledger has
 no line; `time`, `waiting_for_person` and `stopped_time`, each a time (§3.4); `usage`, the fields of `gungnir.Usage`
-(`in_tok`, `out_tok`, `cache_tok`, `turns`, `cost_usd`, `cost_estimated`, `billed_usd` *optional*); `paused`
+(`in_tok`, `out_tok`, `cache_tok`, `turns`, `compactions` *optional*, `cost_usd`, `cost_estimated`, `billed_usd` *optional*); `paused`
 *optional*: `node`, `reason` (cleaned), `since`; `error` *optional*: `run.json`'s `error`, cleaned; `position`, an
 integer; `current` *optional*: the step of `runmap.Walk` at `position` as `{id, top, body, task}`, absent when
 `position` is past the last step.
@@ -287,6 +288,18 @@ changed.
 
 **time:** `ms`, an integer of 0 or more; `since` *optional*, a date-time.
 
+**usage (of a run of a node, a node, an item, a task):** the fields of the head's `usage` (`in_tok`, `out_tok`,
+`cache_tok`, `turns`, `compactions` *optional*, `cost_usd`, `cost_estimated`, `billed_usd` *optional*) and `sessions`,
+the sessions it sums, and `local_sessions` *optional*, those a local model ran. Every figure is 0 or more. It is
+*optional* on each of those four objects, and left out where no session is placed. The sessions are the lines that
+`ygg metrics` counts, so the rows add up to it (the run's `run_finished`, `run_paused` and `run_failed` repeat the
+run's totals and are not counted). A run of a node holds its own session's; a node's is the sum of its runs'; an
+item's the same; a task's is the sum of its nodes' and items'. A loop, a `fanout` and a loop's `<loop>-checks`
+carry none: the usage sits on `<loop>-implementer`, on each reviewer and on each item. `cost_estimated` is true when
+any session summed is. A local session keeps the cost its line gives, which is 0 for a model with no bill. A line
+whose `seq` was already counted is counted once. A session the view places nowhere is in no object: the placed usage
+plus the usage of the `unplaced` names equals the ledger's total, and the view has no field for the second part.
+
 **node:** `id`, the id the graph view gives it (a reviewer's is the loop's `SessionKey` of it); `state`, an enum:
 `todo`, `running`, `done`, `failed`, `paused`, `waiting`, `skipped`, `interrupted`; `time`; `first` *optional* and
 `last` *optional*, date-times; `runs`, a list of run; `rejections` and `returns`, integers; `loop` *optional*, for a
@@ -294,6 +307,16 @@ loop: `attempt` (`min(attempt, limit)`, as `ygg status`), `limit`, `phase` (`imp
 open findings), `passed` (boolean), `gave_up` *optional* (the escalation's reason); `items` *optional*, for a
 `fanout`: a list of item; `shells` *optional*, for a `fanout`: a list of `{name, note}`, the note of the shell's
 last `check_result`.
+
+A loop also has two nodes of its own, `<loop>-implementer` and `<loop>-checks`, which follow the loop and come
+before its reviewers, with the ids of a reviewer's form and no task prefix inside a task. The implementer's runs are the
+loop's own session lines; its state is `done` when it finished in the attempt under way or the loop passed, `failed`
+after a failed session, and `running` or `interrupted` from its last run. The checks' runs are the loop's
+`check_result` lines, one each, finished when the result ends in `: exit 0` and failed otherwise; their state is
+read from them and never from the loop's phase: `failed` when a check of the attempt under way failed, `done` when a
+reviewer has begun in it or the loop passed, `running` when the implementer is done and the run is live, and
+`interrupted` when it is not. A ladder that fails before a reviewer begins, with no failed check line, therefore reads
+`interrupted`.
 
 **run (of a node):** `attempt`, an integer, 0 when the line has none; `start`, a date-time; `time`; `result`, an
 enum: `finished`, `failed`, `retried`, `stopped`, `interrupted`, `running`, `skipped`, `approved`, `rejected`,
@@ -315,6 +338,12 @@ slug; `item` *optional*; `role`; `attempt` (the line's `ygg.attempt`); `since` (
 **waiting:** `node` (the gate's or the loop's id, a copy's in a task); `box`; `task` *optional*; `gate`, the kind of
 approval point from `run.json`'s `pending_gate`; `since`, the time of the `gate_pending`; `file`, its
 `ygg.ref.gate_file`; `text` *optional*, the file's bytes as UTF-8 text; `error` *optional*, why there is no text.
+
+**answer:** `gate`; `verb`, `approve` or `reject`; `state`, `running` or `ended`; `since` *optional*, the time on the
+separator line of the log; `text` *optional*, the last 8 non-empty lines the process printed, joined by line breaks,
+each passed through `metrics.Clean`, with the project's path written `.` and the home folder `~`, at most 2000 bytes.
+There is one answer for each gate, the last of its log, in the order of `since`. `state` is `running` only for the
+newest, and only while the run's lock is held.
 
 **unplaced:** `name` (cleaned); `count`, the number of its lines; `lines`, the first 50 of them, each
 `{seq, event, time}`.
@@ -355,8 +384,10 @@ call it on `<run>/lock`. They stat the file and never open it.
 ### 3.7 Reading a run folder
 
 - **The allowlist.** In a run folder, the model opens `run.json`, `ledger.jsonl` and the one file of `gates/` that the
-  last `gate_pending` of the waiting node names, when the run waits. It stats `lock`. It opens no other file and
-  lists no other folder. The list reads the folder `.factory/runs` and each run's `run.json`, and stats each `lock`.
+  last `gate_pending` of the waiting node names, when the run waits, and each `answer-<gate>.log` of the run's own
+  folder (the last 64 KiB of it; a link, a folder, a larger file or one with no separator line is skipped). It stats
+  `lock`. It opens no other file and
+  lists no other folder but the run's own, to find the answer logs. The list reads the folder `.factory/runs` and each run's `run.json`, and stats each `lock`.
 - **The pinned pack.** The model reads `graph_dir` only through slice 1's reader: `graphmap.GraphText` and
   `schema.ParseGraph` for the graph, and `graphmap.Build` for the map. It reads no other path that a file of the run
   names. `graph_dir` MUST be absolute and MUST NOT be a symbolic link, else the pack is `refused`.
@@ -390,14 +421,16 @@ call it on `<run>/lock`. They stat the file and never open it.
 
 ### 3.8 The server's routes
 
-New routes, under `/g/<key>/`, with the guards of the slice-1 spec §3.5: the host, the key, `GET` only, the
-headers.
+New routes, under `/g/<key>/`, with the guards of the slice-1 spec §3.5: the host, the key, the
+headers, and `GET` only, but for the two routes that write below.
 
 | Route | Answer |
 | --- | --- |
 | `/g/<key>/api/runs` | `ygg.run-list/v1` of the project the command names |
 | `/g/<key>/api/run?id=<run id>` | `ygg.run-view/v1` of that run |
 | `/g/<key>/api/view?run=<run id>` | `ygg.graph-view/v1` of the pack the run pinned |
+| `POST /g/<key>/api/approve?run=<run id>` | `202 {"run","gate","started"}`; body `{"gate","note"?}` |
+| `POST /g/<key>/api/reject?run=<run id>` | `202`, as above; body `{"gate","reason"}` |
 
 - `id` and `run` are run ids, compared with `run.ValidID` and never joined to a path before that. A missing or
   repeated value is `404`. `api/view` takes `pack` or `run`, not both.
@@ -406,7 +439,20 @@ headers.
   `422`, as for a pack of the store.
 - Every answer of `api/runs` and `api/run` validates against its schema before it is sent, as `api/view` does.
 - `Options` gains `Project string`, the absolute project folder. The server has one `runview.Reader`.
-- Slice 4 has no route that writes.
+- **The two routes that write.** `api/approve` and `api/reject` start `ygg approve` or `ygg reject` as a detached
+  process, in its own process group, with the project, the run and the gate, and answer `202` at once: the engine
+  never runs in the request, and the process outlives the server. The body is JSON of at most 64 KiB with no unknown
+  field. The refusals, in this order: `403` for an `Origin` that is not the server's, a `Sec-Fetch-Site` of
+  `cross-site` or a content type other than `application/json`; `404` for an unknown run; `400` for a body that does
+  not parse; `422` for an empty gate, a reject with a blank reason, or a note or reason with a control character or a
+  line break (the command's rule: one line); `409` when no gate waits, when the gate is not the pending one, when
+  another process holds the run's lock, or when an answer for the run is already under way (so two answers to one gate
+  start one process). A refusal answers `{"error": text}` and starts nothing; `405` answers any other method.
+- **What the process printed** goes to `answer-<gate>.log` in the run's folder, appended after a line
+  `--- <verb> <time>`, with mode `0600`, never through a link, at most 32 KiB of each answer, and cut to 64 KiB
+  when a new answer starts. The view reads it as `answers`.
+- The `202` body is built in code and has no schema in gungnir, so the rule that every answer validates does not hold
+  for these two routes.
 
 ### 3.9 The live refresh
 
@@ -492,9 +538,12 @@ says: a plain script with nothing of the browser, which sets `globalThis.YggWatc
 
 ## 5. Security considerations
 
-- The server keeps slice 1's guards: `127.0.0.1` only, its own host names, the key in the address, `GET` only, the
-  headers and the content security policy of the slice-1 spec §3.5. The page asks no other host.
-- The server only reads. It takes no lock of a run, and it writes no file in the project.
+- The server keeps slice 1's guards: `127.0.0.1` only, its own host names, the key in the address, `GET` only but for the two
+  routes of §3.8, the headers and the content security policy of the slice-1 spec §3.5. The page asks no other host.
+- The server reads, and it writes only through the two routes of §3.8: each starts a command, and the command takes
+  the run's lock, never the server. The server itself writes one file, the answer log in the run's folder. A request
+  from another origin cannot approve or reject: the origin, the fetch site and the content type are checked, and the
+  page is served on this machine only.
 - In a run folder it opens only the files of §3.7. It never reads a `grade` folder, `grade.log`, `score.json`,
   `judgements.json`, `record.json`, `report.md`, `outputs/`, `transcripts/`, `logs/`, `renders/`, `scratch/`,
   `snapshot/`, `sandbox/`, `home/`, `release/` or `grader/`. It never reads `factory.env` or the spend journal, and
