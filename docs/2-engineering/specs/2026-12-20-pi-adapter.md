@@ -268,6 +268,6 @@ pi's TUI, skills, prompt templates, packages, MCP client and compaction; Anthrop
   prompt and the files are added to it). It was read, not run; the smoke script and PI-T09 check it. A file named
   `.png` that is not a PNG is inlined as text, because `t.CheckImages` checks the suffix only; opencode has the same
   limit.
-- Whether the real `llama-server` accepts what pi sends: `reasoning_content` on replay, `max_tokens`, and an
-  assistant message with `content: null` (PI-T09; the model server is in use by another session at the time of
-  writing, so this waits for its owner).
+- Answered (PI-T09, research §9): the real `llama-server` accepts what pi sends: `max_tokens`, an assistant message
+  with `content: null` and `tool_calls`, and `reasoning_content` on replay. One short run; a long output ending on
+  `length` and a model without reasoning were not run.

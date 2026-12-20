@@ -159,7 +159,7 @@ clean; then `smoke-pi: PASS` or `smoke-pi: FAIL (<first reason>)`.
   main has not moved); one yggdrasil pull request moves the `engine/*` pins together; one ouroboric pull request moves
   `products/yggdrasil` and adds the script. Rebuild `ygg` with `scripts/ygg-build.sh` and run the smoke once.
 
-### Task PI-T09: the check against the real `llama-server` (research; blocked)
+### Task PI-T09: the check against the real `llama-server` (research; done)
 
 **Waits** for the message of the session that owns the model server's slot. Then, with at most a few tiny requests:
 run `pi` against the server for one prompt and one tool call; answer spec §7's last open point (`reasoning_content`
