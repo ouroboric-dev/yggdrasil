@@ -4820,6 +4820,20 @@ its brand check and template files were brought up to date by hand before the ch
   none loads as before.
 - **Status:** requirement.
 
+### B-497: a factory run cannot change a realm
+
+- **Where:** `ouroboric` `scripts/backlog-brief.py` (the rules a brief gives a run: one leaf, no edit to a realm) and
+  the change graph's proposal step.
+- **Problem:** a realm holds the check scripts, the prompts and the pack that every leaf of it is built and judged by,
+  and it is not a leaf, so a run that must change one is refused at the proposal. **Proved** (B-495, the scoped `unit`
+  script of `nidavellir-go`, stopped at `external-input` with nothing written, 2026-12-20). The realm changes of that
+  day were pull requests written by hand. The factory can therefore change the engine and the libraries and not what
+  judges them.
+- **Fix:** a change proposal first, not code. It decides between making a realm's folder a leaf a run may change, with
+  its own checks and a guarded list that keeps the check scripts and the pack for a person, and a graph for realm
+  changes. Whichever it picks must keep a run from weakening the checks that judge its own work.
+- **Status:** proved.
+
 ## Done
 
 ### B-490: the dashboard cannot clean runs, so a person pastes a command for each one
