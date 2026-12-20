@@ -346,3 +346,5 @@ the page shows the error and keeps the last view.
 - A file that a run keeps private: a `grade` folder, `grade.log`, the scenarios of a score, and `factory.env`.
 - The pictures that a measured check keeps, and a judgement of a quiet stretch against the `inactivity` of a role.
   Backlog item B-311 holds these.
+
+To watch your runs in one page, see [watch your runs](watch-your-runs.md).

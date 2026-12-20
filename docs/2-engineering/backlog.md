@@ -4733,6 +4733,42 @@ its brand check and template files were brought up to date by hand before the ch
   say it is a placeholder; for 6, name the page in one way and make the other agree. Failing test first for 4: the
   page's stylesheet sets `font-synthesis: none`.
 
+### B-489: old runs cannot be cleaned, so their folders pile up and nothing frees their disk
+
+- **Where:** Odin `internal/cli` (a new `ygg runs rm`), `internal/runindex` (a `Forget` of one run), and
+  `scripts/ygg-backlog-run.sh` (the marker of a disposable clone). Design: the
+  [run dashboard](../1-product/design/2026-12-20-run-dashboard-design.md) §5.5, slice 2.
+- **Problem:** `~/ygg-it` holds about 150 folders, most of them a full clone of yggdrasil that one backlog run made. Nothing
+  lists them or removes them as a group, and a person deletes them by hand without knowing whether a change still
+  lives only in one of them.
+- **Fix:** `ygg runs rm RUN... | --older-than DURATION | --state STATE [--workspace NAME] [--dry-run] [--yes]`, one engine
+  in Odin with three levels: forget (the index lines go), delete the run (`.factory/runs/<id>` and its containers,
+  through the `ygg doctor` and `ygg-clean.sh` rules) and delete the clone (the whole disposable clone). Refusals, each
+  with its reason: a run that is running (its lock is held); a run that landed a commit that no pull request holds
+  (`prs.txt`, or the commit is on the leaf's `origin/main`), unless `--discard-unpushed` names it; a clone that holds
+  another run that is not going; a folder that is not marked as a disposable clone. A run is named by its id from the
+  index, never by a path. `ygg-backlog-run.sh` passes the marker to `ygg run`, which writes it into the index line;
+  reindex never writes it.
+- **Failing tests first:** a running run is refused with the command that stops it; a run with an unpushed commit is
+  refused and `--discard-unpushed` lets it go; a clone that holds two runs goes only when both go; a folder with no
+  marker is never deleted, only its run folder; `--dry-run` changes nothing and prints sizes; the id of a run is the
+  only input that reaches a delete.
+- **Depends on:** the dashboard's index (slice 1, run dashboard plan RD-T04).
+
+### B-490: the dashboard cannot clean runs, so a person pastes a command for each one
+
+- **Where:** Odin `internal/graphserve` (a route that starts `ygg runs rm`, as `write.go` starts `ygg approve`) and the
+  dashboard's run page. Design: the [run dashboard](../1-product/design/2026-12-20-run-dashboard-design.md) §5.6, slice 3.
+- **Problem:** after B-489 a run is cleaned from the command line. The page lists the runs, shows their state and cost, and
+  a person has to copy each id out of it.
+- **Fix:** a delete on a row that asks for the level, shows the refusals and the dry run of B-489, and asks to
+  confirm. The route is a POST that takes the key, the same-origin checks of the answer routes and a body of a run id
+  and a level, and it starts `ygg runs rm` in a process of its own. The server holds no deletion logic of its own.
+- **Failing tests first:** a request from another origin gets 403; a body with more than a run id and a level gets 422; a
+  run id the index does not hold gets 404; the process started is `ygg runs rm` with that id and no path; a run that is
+  running gets the engine's refusal on the page.
+- **Depends on:** B-489.
+
 ## Done
 
 ### B-481: Retro A reads only the cell records, so it cannot find why a cell was slow or failed

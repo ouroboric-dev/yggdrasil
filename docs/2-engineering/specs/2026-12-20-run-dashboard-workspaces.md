@@ -36,7 +36,8 @@ project.
 ### 3.1 The config key
 
 `workspace:` is an optional top-level string of `factory.yaml`: lowercase letters, digits and `-`, starting with a
-letter, at most 32 characters, and never `a` or `api` (they are routes). `schema.ValidWorkspace(name string) bool`
+letter, at most 32 characters, and never `a` or `api` (they are routes). Odin also refuses `unassigned`, the route of the runs of no workspace, for
+`workspace add`, `--workspace` and the config's `workspace:`. `schema.ValidWorkspace(name string) bool`
 holds the rule and the JSON schema repeats it. An absent key is `""`.
 
 ### 3.2 The workspace list
