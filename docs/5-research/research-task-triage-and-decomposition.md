@@ -1,0 +1,149 @@
+---
+title: Research: task triage, sizing and decomposition before autonomous work
+status: draft
+date: 2026-12-19
+related: []
+style: research
+---
+
+# Research brief: triage, sizing and decomposition of tasks before an agent works
+
+Prepared 2026-12-19 for the Yggdrasil factory. The trigger was a pilot in which a local quantised open model, given a ~30-line test task, got a plan with one task that bundled four jobs, told the implementer how to build it from a false claim about the code, and then spent its 60-turn cap reading code four times in a row.
+
+## How to read the evidence labels
+
+- **[PROVEN]**: primary source with numbers, or official product documentation.
+- **[CREDIBLE]**: primary source, but self-reported by an interested party.
+- **[EARLY / HYPE]**: secondary or marketing write-up, a preprint without replication, or a source I could only read as a search summary.
+- **[ANALYSIS]**: my own judgement.
+
+Fetch notes: I read most pages through a summarising fetcher, so quoted figures are as the page states them, but I did not read the full text of every paper. Pages that did not state something are marked "not found". Parts of the Cursor, Amp, Kiro best-practice and Spec Kit pages could not be fetched or did not cover the question.
+
+---
+
+## 0. TL;DR
+
+1. **No major system publishes a hard "task size" rule, and none that I found checks plan feasibility.** Docs say "scope tightly" and "one thing at a time", but the gates are human review of a plan or spec. Evidence that a triage step improves outcomes is thin and mostly indirect. **[ANALYSIS]**
+2. **The strongest triage evidence is about ambiguity, not size.** Letting the agent ask the user about missing information improved results by up to 74% on an underspecified SWE-bench variant; a multi-agent clarify step reached 69.4% against 61.2% for a single agent. <https://arxiv.org/abs/2502.13069>, <https://www.alphaxiv.org/abs/2603.26233.md> **[EARLY / HYPE: preprints; the second I read only as a summary]**
+3. **Size evidence is about human-time, and it is steep.** METR: near 100% success under about 4 minutes of human time, under 10% over about 4 hours. <https://metr.org/blog/2025-03-19-measuring-ai-ability-to-complete-long-tasks/> **[PROVEN]**. Lines changed track time on SWE-bench Verified (under 15 min tasks average 5 changed lines) but are only a proxy. <https://epoch.ai/blog/what-skills-does-swe-bench-verified-evaluate> **[PROVEN]**
+4. **Cheap routing works when it uses a partial run, not the issue text alone.** Small-first cascades cut GPU cost up to 33% with no accuracy loss on SWE-bench Verified, and a plain cascade nearly matched an oracle router. <https://arxiv.org/abs/2611.24324> **[EARLY / HYPE: abstract only]**
+5. **"Jev" and "Clef" are real typed-decision models; "Clef" (spelled with an f) is the open-weight one.** Jev is TypeSafe AI's "System One" classifier, reached by API. Cloudflare's Clef family (Clef 27B, Clef-flash 9B, Clef-omni 30B MoE with 3B active; released 2026-10-01, Apache 2.0) is Jev-API-compatible and runs on your own hardware. Both return typed answers with probabilities, not text. Neither reads the repo. The accuracy claims are vendor-run; one user test favoured Clef on entity matching. Section 4.1. **[CREDIBLE]**
+6. **Local feasibility:** one 24 GB GPU plus 24 GB RAM runs 30-35B MoE models only with expert offload to RAM. Qwen4-35B-A3B's smallest 4-bit file is 32 GB (3-bit 28.7 GB), so it spills into system RAM. Section 4. This is consistent with a WSL instance dying from memory pressure. **[ANALYSIS]**
+
+---
+
+## 1. How current systems triage, size and decompose
+
+### 1.1 Summary table
+
+| System | Triage / decomposition step | What decides size | Plan reviewed by | Evidence it works |
+| --- | --- | --- | --- | --- |
+| Anthropic long-running harness | Initializer session writes a JSON feature list (over 200 items, all `failing`); each coding session takes one feature | The feature list; no size rule | Nothing automatic; coding agents may only flip `passes` | Qualitative; browser testing found bugs unseen in code |
+| Claude Code | Plan mode, built-in read-only Explore and Plan subagents; "interview me until you could write the spec" | User judgement; docs say scope is what only the user knows | The human reads the plan | No numbers found |
+| Anthropic multi-agent research | Orchestrator splits the query; effort-scaling rules in the prompt | Query complexity (1 agent 3-10 calls ... 10+ subagents) | None | +90.2% over single agent, internal eval |
+| OpenAI Codex | Prompt guidance only (goal, context, constraints, how to verify) | Not found | Human | Not found |
+| GitHub Copilot coding agent | Researches repo, plans, implements in the background | Limits: one branch, one PR per task, 59-minute Actions session | Human reviews the PR | Not found |
+| Cursor | Plan Mode: researches, asks clarifying questions, writes an editable Markdown plan; plan updated as it runs | Not found | Human edits plan | Not found |
+| Devin / Cognition | Humans scope; docs say split into verifiable sub-tasks, one session each | Sweet spot "4-8 hours" for a junior engineer | Human | 67% of PRs merged (up from 34%), self-reported |
+| Factory.ai | Spec mode with a separate planning model; Mission Mode orchestrator, workers, validators | None; decompose in scripts (per file, per package, chunks of 50) | Validator role in Mission Mode | Not found |
+| Amp | Manual page had no planning content | Not found | Not found | Not found |
+| Aider | Architect model proposes, editor model writes edits | Not applicable | None | Table below |
+| OpenHands | Prompt guidance; README names "decomposing GitHub issues into tasks" as an automation | About 100 lines of change per prompt | Human | Not found |
+| SWE-agent / mini-swe-agent | No planning step; ACI and a single loop | Not applicable | None | mini-swe-agent 65% on Verified |
+| Agentless | Fixed pipeline: localise, repair, validate | Not applicable | Tests | 32.0% on SWE-bench Lite at $0.70 per issue |
+| AWS Kiro | Requirements, design, tasks files per spec; "Quick Spec" without gates | "Clear outcomes"; no size rule on the page | Human review button per phase | Not found |
+| GitHub Spec Kit | constitution, specify, plan, tasks, implement | Not found | Not found (clarify/analyze pages not read) | Not found |
+| OpenSpec | Explore, propose (proposal, spec delta, design, tasks), apply, archive | None stated | Human reviews before code | Not found |
+| BMAD | Two lanes: small changes go straight to build, complex work goes through clarify, plan, design, slice | Lane choice | Not found on the README | See `research-bmad.md` |
+
+### 1.2 Sources and notes per system
+
+- **Anthropic harness.** The initializer writes `init.sh`, a progress file and a feature list; coding agents work on a single feature per session, which the post calls "critical to addressing the agent's tendency to do too much at once". It also says Claude often marked features done without end-to-end testing. <https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents> **[CREDIBLE]**. Gap for us: it fixes the unit as "a feature" but does not say how big a feature may be or check it.
+- **Claude Code.** Explore is a read-only agent with quick, medium and very thorough levels; Plan is used in plan mode; a subagent's model can be set to a cheaper one such as Haiku. <https://code.claude.com/docs/en/sub-agents> **[PROVEN]**. Best practices: "Interview me until you could write the spec, then write it to SPEC.md", which yields multiple-choice questions about pinned-down gaps, and scope is "which only you know". <https://code.claude.com/docs/en/best-practices> **[PROVEN]**
+- **Anthropic research system.** Effort rules exist because early agents "overinvested in simple queries". Token use explained about 80% of the variance on BrowseComp. Multi-agent used about 15× the tokens of chat, so it fits only high-value tasks. <https://www.anthropic.com/engineering/multi-agent-research-system> **[CREDIBLE]**. This is the clearest published example of an in-prompt triage rule, for research not code.
+- **Codex.** The prompting page names goal, context, constraints, and how to verify; it has no size rule. <https://learn.chatgpt.com/docs/prompting> **[PROVEN, thin]**
+- **Copilot.** Limits that imply size: one PR per task, 59-minute sessions in Actions. The page itself gives no sizing guidance; the inference that tasks should fit under an hour is mine. <https://docs.github.com/en/copilot/concepts/agents/coding-agent/about-coding-agent> **[PROVEN]**
+- **Cursor.** Plan Mode researches, asks clarifying questions, saves an editable plan; a second post treats the plan as living and updated as the agent finds constraints. <https://cursor.com/docs/agent/plan-mode>, <https://cursor.com/blog/dynamic-planning-agents> **[EARLY / HYPE: I read only a search summary]**
+- **Devin.** "Break large tasks into verifiable sub-tasks", start one session per sub-task, define verification up front. <https://docs.devin.ai/essential-guidelines/instructing-devin-effectively> **[PROVEN]**. Performance review: it does well on clear, verifiable work, cannot take an ambiguous project end to end, and does worse when requirements change mid-task. <https://cognition.com/blog/devin-annual-performance-review-2025> **[CREDIBLE]**
+- **Factory.** `--use-spec` plans with a separate model and effort; Mission Mode has orchestrator, workers and validators with separate models. Decomposition otherwise lives in the caller's scripts. <https://docs.factory.com/cli/droid-exec/overview> **[PROVEN]**
+- **Aider.** Architect plus editor lifts pass rates: o1-preview with DeepSeek or o1-mini editors 85.0%; Claude 3.5 Sonnet with itself 80.5% against 77.4% alone; GPT-4o-mini with itself 60.2% against 55.6%. <https://aider.chat/2024/09/26/architect.html> **[CREDIBLE; 2024 models]**
+- **OpenHands.** "Appropriately scoped": one feature, "about 100 lines of code", and "break large tasks into smaller, manageable prompts". <https://docs.openhands.dev/openhands/usage/tips/prompting-best-practices> **[PROVEN]**. This is the only vendor I found with a numeric line rule, and it counts lines only.
+- **SWE-agent and Agentless.** mini-swe-agent replaces SWE-agent and has no planning; "65% on SWE-bench Verified in 100 lines of Python". <https://github.com/SWE-agent/SWE-agent> **[CREDIBLE]**. Agentless shows that fixed localise-then-repair can beat open-ended agents on cost: 32.00% (96 fixes) on Lite at $0.70, and its authors also found flawed Lite items. <https://arxiv.org/abs/2407.01489> **[PROVEN]**
+- **Kiro, Spec Kit, OpenSpec, BMAD.** Kiro: three files per spec, a review step per phase, tasks run in dependency waves, no sizing guidance on the page. <https://kiro.dev/docs/specs/> **[PROVEN]**. OpenSpec: "you review the plan before any code is written", no sizing. <https://github.com/Fission-AI/OpenSpec> **[PROVEN]**. Spec Kit: the README page I fetched did not describe `clarify` or `analyze` or sizing; not found. <https://github.com/github/spec-kit>. BMAD: fast lane and full-depth lane; no sizing criteria on the README. <https://github.com/bmad-code-org/BMAD-METHOD> **[PROVEN]**. See also `research-bmad.md` in this folder.
+- **Pattern across all of them [ANALYSIS]:** the unit of delegation is chosen by a human, the plan is checked by a human, and "size" is a vague norm (an hour, a junior's day, 100 lines). None of these checks that the plan's claims about the code are true or that one session can finish the task.
+
+---
+
+## 2. What research says about task size and success
+
+- **METR time horizon.** The 50% horizon of frontier models doubled about every 7 months over six years; Claude 3.7 Sonnet was about 50 minutes (abstract) or about 1 hour (blog). Success is near 100% under about 4 minutes of human time and under 10% over about 4 hours. <https://arxiv.org/abs/2503.14499>, <https://metr.org/blog/2025-03-19-measuring-ai-ability-to-complete-long-tasks/> **[PROVEN]**. These are frontier models of early 2025; a quantised 3B-active local model should be assumed below that. **[ANALYSIS]**
+- **SWE-bench Verified difficulty.** Annotators labelled 196 tasks "easy" (under 15 minutes) and 45 "hard" (over an hour) of 500; 38.3% of reviewed samples had underspecified problem statements and 61.1% had tests that could reject valid fixes. <https://openai.com/index/introducing-swe-bench-verified/> **[PROVEN]**. Epoch: about 90% of tasks take an experienced engineer under an hour, 87% are bug fixes, time estimates correlate with gold-patch lines, quick fixes average 5 changed lines. <https://epoch.ai/blog/what-skills-does-swe-bench-verified-evaluate> **[PROVEN]**. Consequence: the benchmarks that drive model scores are mostly small fixes, so a score says little about multi-job tasks.
+- **Bigger patches, lower success.** RealSWE: average gold patch 4 files and 134 lines; feature requests 5 files and 187 lines against 3 files and 82 lines for bug fixes, and every model resolves fewer features. <https://arxiv.org/abs/2608.27831> **[EARLY / HYPE: read via search summary]**. A direct curve of success against files or lines: not found.
+- **Underspecification costs points.** About 88% of real prompts give only a problem statement, against 7% of SWE-bench problems; realistic prompts cost 6.4 points on average, and stating desired behaviour and motivation helps most; reproduction steps and environment details helped little. <https://arxiv.org/abs/2608.27831> **[EARLY / HYPE]**
+- **As-needed decomposition.** ADaPT decomposes only when the executor fails a subtask, recursively, so depth follows task complexity and executor capability; gains up to 28.3% (ALFWorld), 27% (WebShop), 33% (TextCraft) over baselines. <https://arxiv.org/abs/2311.05772> **[PROVEN for those text-game tasks, not code]**. The design lesson is that the executor's capability sets the split, which fits a weak local implementer. **[ANALYSIS]**
+- **Plan verification.** A pre-execution zero-shot critique for embodied agents claims high recall. <https://arxiv.org/pdf/2509.02761> **[EARLY / HYPE]**. A paper on LLM self-verification finds models often give the right validity label but wrong reasons. <https://arxiv.org/pdf/2402.08115> **[PROVEN, older]**. A code-design paper argues natural-language plan checks are unreliable and uses symbolic validators. <https://aclanthology.org/2026.findings-emnlp.1950.pdf> **[EARLY / HYPE: summary only]**. An agent-team paper uses a plan verifier that approves unless it finds a specific defect, such as a later step consuming an output no earlier step produces. <https://arxiv.org/pdf/2606.20629> **[EARLY / HYPE]**. I found no benchmark of a "does this plan's claim about the repo hold" check for coding agents: **not found**.
+- **Limit for weaker or local models.** I found no paper that states a size limit (lines, files, turns) for local quantised models. Closest: small models handle easy and medium SWE-bench tasks well and the gap to large models sits in hard tasks. <https://arxiv.org/abs/2611.24324> **[EARLY / HYPE: abstract]**. METR's curve is the only quantified size-to-success relation I found; for a local model the safe reading is "the left end of that curve". **[ANALYSIS]**
+- **Effort is the other variable.** In Anthropic's research system, token count, tool calls and model choice together explained 95% of variance on BrowseComp. A cap of 60 turns therefore bounds what any task can be. <https://www.anthropic.com/engineering/multi-agent-research-system> **[CREDIBLE]**
+
+---
+
+## 3. Triage and routing with models
+
+- **Routers.** RouteLLM reports cost cut by "over 2 times in certain cases" at the same quality, and routers still worked when the model pair was swapped. <https://arxiv.org/abs/2406.18665> **[PROVEN, chat benchmarks, not agents]**. FrugalGPT: not fetched, not found here.
+- **Pre-execution routing for coding.** A study of a single routing decision before generation on SWE-bench Lite compares heuristics, a trained classifier and an oracle; a second paper argues error consequence is a better routing signal than difficulty (22-33% lower cost-weighted loss). I read only a search summary of both and could not locate their abstracts: **[EARLY / HYPE]**.
+- **Mid-run routing.** SWE-Router lets a cheap model run a few exploratory turns, reads the partial trajectory, then continues or escalates; it proves conditioning on the partial trajectory never hurts. No numbers in the abstract. <https://arxiv.org/abs/2607.00053> **[EARLY / HYPE]**
+- **Cascades.** Across 36 open-weight models on SWE-bench Verified, a small-first cascade saves up to 33% GPU cost (16.4% over all tasks) with no accuracy loss, and nearly matches an oracle router. <https://arxiv.org/abs/2611.24324> **[EARLY / HYPE: abstract only]**
+- **Strong planner, small implementer.** Aider's architect/editor split lifted even small models (section 1). AgentCARD reports mixed-model teams gain up to 44% accuracy at equal cost, hybrid API plus local teams match the best homogeneous team at up to 12× lower cost, and "some domains are planner-bottlenecked, while others are executor-bottlenecked". <https://arxiv.org/abs/2606.20629> **[EARLY / HYPE: single preprint]**
+- **Clarify before you plan.** Ambig-SWE: interaction gains up to 74% on underspecified issues, and models "struggle to distinguish between well-specified and underspecified instructions", so a model deciding "is this ambiguous" is itself weak. <https://arxiv.org/abs/2502.13069> **[PROVEN, ICLR 2026 per search summary; abstract read]**. "Ask or Assume" reports 69.40% against 61.20% with a clarify multi-agent setup. <https://www.alphaxiv.org/abs/2603.26233.md> **[EARLY / HYPE]**. A trained 8B clarification module matches a frontier model on underspecified issues with 41% fewer questions. <https://arxiv.org/html/2604.14624> **[EARLY / HYPE: summary only]**. Claude Code's interview prompt is the practitioner form. <https://code.claude.com/docs/en/best-practices>
+- **What is evidenced to work [ANALYSIS]:** (a) clarifying ambiguity before work; (b) strong planner with a small implementer; (c) cheap-first with escalation on a partial run. Not evidenced: classifying difficulty from the issue text alone. Ambig-SWE shows models are poor at it, and the cascade paper found a plain cascade nearly as good as an oracle.
+
+---
+
+## 4. Local feasibility: one 24 GB GPU, 24 GB RAM
+
+Memory is the file size of the quantised weights from the named repository; KV cache and the runtime add more. "Fits" means GPU only unless noted. Scores are the vendor's own, with the harness unstated unless noted.
+
+| Model | Params (active / total) | Quant that fits | Approx. file size | Reported scores (source) | Triage / review verdict |
+| --- | --- | --- | --- | --- | --- |
+| Qwen4-35B-A3B (Dec 2026, Apache-2.0) | 3B / 35B (card also lists 20B n-gram embedding and 2B MTP; Hub shows 57B) | Smallest 4-bit UD-IQ4_XS is 32 GB; 3-bit UD-IQ3_XXS 28.7 GB | 28.7-35.2 GB | Terminal Bench 4.1: 21.2, a community Harbor run, not official; SWE-bench Verified and LiveCodeBench only in an image on the card. <https://huggingface.co/Qwen/Qwen4-35B-A3B>, <https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF> | Does not fit 24 GB GPU; needs expert offload to RAM and leaves little headroom. Capability for triage not shown by any source I read. |
+| Qwen3.6-35B-A3B (Apr 2026, Apache-2.0) | 3B / 35B | UD-IQ4_XS 17.7 GB; UD-Q4_K_M 22.1 GB; UD-IQ3_S 13.7 GB | 13.2-22.4 GB | SWE-bench Verified 73.4; Terminal-Bench 2.0 51.5; LiveCodeBench v6 80.4. <https://huggingface.co/Qwen/Qwen3.6-35B-A3B>, <https://huggingface.co/unsloth/Qwen3.6-35B-A3B-GGUF> | Best fit found. IQ4_XS leaves about 6 GB for KV cache. Strongest reported coding agent scores of the local set. Plausible for plan review and triage. **[CREDIBLE]** |
+| Devstral Small 2 (24B, FP8 card) | 24B dense | A 4-bit GGUF would be about 14 GB (my estimate, no file size fetched) | not fetched | SWE-bench Verified 68.0%; Terminal-Bench 2: 22.5%. <https://huggingface.co/mistralai/Devstral-Small-2-24B-Instruct-2512>. A paper reports 56.4% under an open harness on the official leaderboard. <https://arxiv.org/pdf/2604.00362> **[EARLY / HYPE: summary]** | Card says it runs on one RTX 4090. Built for agentic edits, not planning. Dense so slower per token than the MoE models. |
+| GLM-4.7-Flash | 3B / 31B | Not fetched | not fetched | SWE-bench Verified 59.2; LiveCodeBench v6 64.0 (card compares with GPT-OSS-20B 34.0 and 61.0). <https://huggingface.co/zai-org/GLM-4.7-Flash> | Fit unverified. Second-tier on the card. |
+| Qwen3-Coder-30B-A3B-Instruct | 3.3B / 30.5B | Not fetched | not fetched | No numbers on the card. A leaderboard site lists 60.4% on Verified: **[EARLY / HYPE]**. <https://huggingface.co/Qwen/Qwen3-Coder-30B-A3B-Instruct> | Older; no triage evidence. |
+| gpt-oss-20b | 3.6B / 21B | MXFP4 native; Q4_K_M 11.6 GB | 11.5-13.8 GB | SWE-bench Verified 53.2 (card); GLM card lists 34.0 under its own settings. <https://huggingface.co/openai/gpt-oss-20b>, <https://huggingface.co/unsloth/gpt-oss-20b-GGUF> | Fits easily, with room for a long context. Cheapest candidate for a classifier-style triage. The two Verified numbers disagree, so treat as 34-53. |
+
+Notes:
+
+- The pilot model is Qwen4-35B-A3B per the brief. Its smallest listed 4-bit file (32 GB) exceeds the 24 GB GPU, so part sits in system RAM with 24 GB; that leaves almost no room for the OS, KV cache and WSL itself. Qwen3.6-35B-A3B at IQ4_XS (17.7 GB) fits in VRAM. Whether Qwen4 scores higher on coding than Qwen3.6 is **not found**; the Qwen4 card shows its scores in an image. **[ANALYSIS]**
+- The Qwen4 card says 3B active; one news item says 3.8B. I used the card. <https://huggingface.co/Qwen/Qwen4-35B-A3B>
+- The SWE-bench Verified score of a vendor card is not comparable across harnesses: Devstral's 68.0% against 56.4% under the open harness shows a gap of 11.6 points. OpenAI stopped reporting Verified in early 2026 over contamination, per a search summary: **[EARLY / HYPE]**.
+- I did not find any open-weight model with a published planning, triage or plan-review benchmark. All scores above are for patch-writing agents. "Good at triage" is therefore an inference from general reasoning ability. **[ANALYSIS]**
+
+### 4.1 "Jev" and "Clef"
+
+- **Jev (found).** An AI model from TypeSafe AI, launched mid-September 2026, described as a "System One" decision model, "not an LLM": it takes a state and typed questions (Choice, Score, "Noul" true/false probability, Box for images) and returns typed values with probabilities and a confidence. The docs list no text generation. <https://docs.typesafe.ai/> **[CREDIBLE]**, <https://www.thoughtworks.com/en-gb/insights/blog/generative-ai/jev-decision-models-what-need-know-why> **[CREDIBLE, independent write-up]**.
+- Uses documented: pick a stronger or weaker model (`ModelRouterMiddleware`), screen tool calls for risk, judge whether work is verified, decide when to compact. The vendor claims up to 200× faster and 400× cheaper than comparable LLMs on classification: **[EARLY / HYPE]**, self-reported. <https://www.langchain.com/blog/building-a-harness-with-jev>
+- Access: API, Vercel AI Gateway (`typesafe-ai/jev-1.14.0`) and native API. Open weights and local deployment: **not found**; the Thoughtworks post says it does not address local use. <https://vercel.com/i/what-is-jev>. The Vercel page itself advises testing against resolved cases and choosing a threshold, and keeping high-impact actions under application policy.
+- **Clef (Cloudflare; first searched for under the misspelling "Clev", which is why an earlier pass found nothing).** Decision models released 2026-10-01 under Apache 2.0: Clef (27B, multimodal, frozen Qwen3.8-27B backbone per eWeek), Clef-flash (9B, post-trained from Qwen3.5-9B) and Clef-omni (30B MoE, 3B active). They follow the Jev/System One API: input state plus typed questions, output a probability per allowed answer. Official self-hosting is SGLang (`sglang serve --model-path Cloudflare/clef-flash`, endpoint `/v1/systemone`), per the model card. Community GGUFs exist (llama.cpp, Ollama, LM Studio), but their pages do not show that the GGUF implements the System One endpoint. Hosted: Workers AI and OpenRouter (65k context). Training data is not public (The Register). Benchmarks are Cloudflare's own (Decision Index, 7 of 10 benchmarks, ahead of Jev); a user test on about 40 decisions found 86.7% against Jev's 72.2% on entity matching, with prompts tuned for Jev; Artificial Analysis lists Clef at Decision Index 60, about 354 ms per task. No official memory requirements found. Sources: <https://blog.cloudflare.com/clef-decision-models/>, <https://huggingface.co/cloudflare/clef-flash>, <https://developers.cloudflare.com/workers-ai/models/clef/>, <https://artificialanalysis.ai/decision-models/clef>, <https://dev.to/ankushkun/clef-beat-jev-on-jevs-home-turf-4g21> **[CREDIBLE]** (vendor), **[EARLY / HYPE]** (user test)
+- **Fit for us [ANALYSIS]:** a typed classifier could answer "is this task ambiguous", "is it bundling jobs" with probabilities, but Jev is an API, cannot read the repo, and no source shows it predicting agent success. A local 3B-active LLM with a fixed rubric reaches a similar interface without a new dependency. Test either against a set of past tasks first.
+
+---
+
+## 5. [ANALYSIS] What to take for our graph
+
+Ranked by evidence and cost. Items 1 to 3 are cheap and need no new model.
+
+1. **A triage node before the proposal, with a typed output.** Output: `size_class` (S/M/L), `ambiguities[]`, `jobs[]` (distinct deliverables the request names), `split: yes|no`, `discovery_needed: yes|no` (a read-only pass before planning), and `route` (local, strong, or human). Evidence: ambiguity handling is the one pre-work step with a measured gain (up to 74%; 69.4% vs 61.2%), the Anthropic research system encodes effort rules in the prompt because agents over-invest on simple work, and BMAD, Cursor and Claude Code all offer a fast lane or clarify step. Caveat: models misjudge their own ambiguity, so ask for the evidence (the lines of the brief that are unclear) and let the human gate see it. Sources in sections 2 and 3.
+2. **A plan reviewer that checks feasibility and claims against the repo.** Today's reviewer removes extras; add: (a) each claim about the code in the plan must cite a file and line and a read-only check confirms it (grep or open; deterministic where possible); (b) each task must have one verifiable outcome and one job; (c) the task names no method unless the claim behind it passed (a). Evidence: no benchmark exists, but the pilot is the failure case, LLM plan critiques give right labels with wrong reasons (so use mechanical checks first), and a verifier that "approves unless it finds a specific defect" is the published design. <https://arxiv.org/pdf/2402.08115>, <https://arxiv.org/pdf/2606.20629>
+3. **Task size counts difficulty, not only changed lines.** Score a task as lines plus: number of files, distinct jobs (fixture, loop, assertion, mutation check each count), new infrastructure, unverified claims, and an expected turn budget. Rule: a task that needs more than about 40% of the turn cap in reading, or has more than one job, is split. Evidence: Epoch and RealSWE show lines are a proxy for human time; METR shows success falls with time; OpenHands is the only vendor with a line rule (about 100) and Devin states "4-8 hours" for a junior; ADaPT shows the split should follow the executor's capability. The 40% figure is my choice, not sourced; tune it from ledgers.
+4. **Cheap probe, then escalate.** Run the implementer for a few turns with a "write something by turn N" check; if it has written nothing, stop and route to a split or a stronger model instead of spending 60 turns four times. Evidence: SWE-Router (partial trajectory), the timeout-cascade paper (up to 33% cost saved, a plain cascade near oracle), and the pilot (four identical stalls). A failed attempt that wrote nothing should not count as the same kind of failure as a failing test. **[EARLY / HYPE evidence; high expected value]**
+5. **Strong planner, small implementer, as the default.** Keep triage and plan review on a strong model or a rule-based check, and use the local model for implementation of well-sized tasks. Evidence: Aider architect/editor; AgentCARD reports hybrid teams at up to 12× lower cost. The pilot shows the reverse (local model planning) giving a bad plan, but one pilot is an anecdote.
+6. **Where a local model could do triage.** Candidate: Qwen3.6-35B-A3B at IQ4_XS (17.7 GB, fits) or gpt-oss-20b (11.6 GB, leaves room), with a fixed rubric and the typed output of item 1. Not evidenced: no benchmark measures planning or triage ability for any local model, so first run it against 20 to 30 past backlog items with known sizes and compare with a strong model's labels, using the factory's own experiment tooling. Accept only if it agrees on size class and on split decisions; keep the human gate regardless. Jev is an alternative for the yes/no questions only if TypeSafe documents local weights, which I could not find.
+7. **Scope the model, not just the prompt.** The pilot's quantised 35B overflowed 24 GB VRAM. Prefer a quant that fits in VRAM (Qwen3.6 IQ4_XS at 17.7 GB) over a larger one that spills to RAM; spilling raises latency per turn, which lowers what a 60-turn cap can do. No source measures this; it is a hypothesis to test.
+
+What I could not verify:
+
+- Any hard task-size limit for local quantised models. Not found.
+- Whether Qwen4-35B-A3B beats Qwen3.6-35B-A3B on coding; the card gives scores only in an image.
+- Pages for Amp, Cursor internals, Spec Kit `clarify`/`analyze`, FrugalGPT, and the pre-execution routing papers on SWE-bench Lite were not read in full.
+- "Clef" (not "Clev"): found; open weights, Jev-compatible, see 4.1.
