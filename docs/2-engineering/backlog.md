@@ -4837,7 +4837,7 @@ its brand check and template files were brought up to date by hand before the ch
 ### B-498: the dashboard's Approve answers "done" and the run fails a step later when the engine is out of reach
 
 - **Where:** `odin` `internal/graphserve/dashboard.go` and `write.go` (Approve and Reject), and the pointer move's
-  error text in `internal/engine`.
+  error text in `internal/pointer/pointer.go`.
 - **Problem:** the dashboard runs `ygg approve` in the run's project with the environment the dashboard process was
   started in. Started without the container engine's environment, it approved a guardrail stop and the run then failed
   at the next node, the pointer move, within a second: "pointer move refused (acceptance): the sandbox didn't start:
