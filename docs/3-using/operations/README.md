@@ -72,7 +72,7 @@ and cost nothing. This holds for a stop of any kind: a cap, a failed session or 
 
 - A screen whose session answers that it is blocked stops the run at `external-input`, and the stop names the screen
   and gives its reason. Give what the screen lacks, as the reason says, then `ygg resume`: the blocked screen is asked again and the screens already answered are kept.
-- A session ended for silence (no output for 5 minutes by default for an `opencode` role; a `claude-code` role has
+- A session ended for silence (no output for 5 minutes by default for an `opencode` or a `pi` role; a `claude-code` role has
   no guard unless its `inactivity` is set; `inactivity` in `factory.yaml` sets this time, from 30s to 1h) or for a cap on its tokens or turns fails that screen only, and it
   is asked again alone within `attempts`.
 - A rejection at the UI gate is different: it runs all three stages again, from `ui-outline`, with the reason as
@@ -109,6 +109,43 @@ cd yggdrasil/engine/odin
 - With `ygg` on `PATH`, `ygg approve …` replaces `go run ./cmd/ygg approve …`.
 
 The `ygg resume` and `ygg approve` lines that `ygg` prints on a stop do not carry this environment (B-096).
+
+## Choose an agent for a role
+
+Each role in `factory.yaml` names an `agent`. The agents are `claude-code`, `opencode`, `pi` and `scripted` (a script
+for tests and smoke runs). Roles are independent: one run may use a different agent for each role, such as
+`claude-code` for the planner, `pi` for the implementer and `opencode` for the reviewer.
+
+`pi` is the agent of the [pi coding agent](https://pi.dev). It runs only in a sandbox, as `opencode` does. Name it on a
+role, with the model `openrouter/<id>` or `local/<name>`:
+
+```yaml
+roles:
+  implementer: { agent: pi, model: openrouter/<id> }
+  reviewer: { agent: pi, model: local/<name>, images: true }
+```
+
+What a `pi` role reads from its settings and from `factory.yaml`:
+
+- `model`. For `openrouter/<id>` the run needs `OPENROUTER_API_KEY`, as for `opencode`, and the sandbox's firewall opens
+  `openrouter.ai`. For `local/<name>` the model is on the model server and the config needs `models.file`; see
+  [Local models](local-models.md). A local role sets no `reasoning`.
+- `inactivity`. A `pi` session that prints nothing for 5 minutes is ended and fails that attempt. Set `inactivity` on the
+  role, from `30s` to `1h`, to change the time. It does not lengthen pi's own wait for a model server that answers
+  nothing: pi gives up on a silent request after 5 minutes and retries it three times, whatever `inactivity` says. `pi` names a tool call when the call starts, so while a tool runs, such as
+  a long build or test, the guard is held and does not end the session; it counts again, from the full time, when the
+  last tool ends. A tool call that never returns is stopped by the task's time limit, not by this guard.
+- `images`. Set `images: true` when the model reads images, so that a task with pictures can use the role.
+- `reasoning`. `low`, `medium`, `high` or `off` for an OpenRouter model; `high` when unset. A local model does not take
+  it.
+- `privacy: strict`, set once in `factory.yaml` and not on the role. For an OpenRouter model, `pi` asks OpenRouter to deny data collection, to use only zero-data-retention
+  providers and not to fall back to another provider. A local model sends nothing outside the machine, so `strict` and
+  `standard` are the same for it.
+- `price`. Dollars per million tokens (`input`, `output`, and optionally `cache_read` and `cache_write`). A local model
+  takes its price from the model list. For an OpenRouter model, set it when OpenRouter reports a cost of 0, as it does for
+  Claude models, or the dollar caps cannot count its sessions.
+
+`pi` takes no `options:` key.
 
 ## A run stops at `finding-disputed`
 
