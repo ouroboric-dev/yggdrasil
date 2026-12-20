@@ -58,7 +58,7 @@ a long test runs.
 - A pi version that moves under a run. The version is pinned in the image and checked by a test.
 - A change to the shared session runner to suit pi.
 - A generic adapter kit, designed ahead of need. More adapters will follow, but pi is the only one seen so far that
-  needs config files and its own submit tool. Shared code is lifted out of the `pi` package when a second adapter
+  needs config files and a submit bridge. Shared code is lifted out of the `pi` package when a second adapter
   needs it, not before.
 
 ## 4. What is there today
@@ -127,21 +127,30 @@ of the research: `--no-context-files --no-extensions --no-skills --no-prompt-tem
 
 ### 5.3 The submit tool
 
-**Proposed (1a).** A TypeScript extension, `ygg-submit.ts`, is baked into the sandbox image next to `ygg-submit.mjs`.
-It registers one tool, `submit`, whose parameters are the contract's schema, which it reads from the same
-environment variable `ygg-submit` reads. It is a thin wrapper: the loading of the contract and the validation move
-out of `ygg-submit.mjs` into one shared module that both import, so a later adapter adds a wrapper and never a
-second copy of the rules. Its `execute` validates the document with that module and returns `terminate: true`, so the session ends in one call. If validation fails, it returns the errors as a normal tool
-result and the model can try again, as `ygg-submit` does.
+**Decided (B), after the founder's question about inference cost.** A small TypeScript extension, the bridge, is baked
+into the sandbox image. At startup it starts `ygg-submit` as a child process, asks it for its tools over stdio, and
+registers each one in pi with the same name, description and parameter schema. A call is forwarded to the child, and
+the child's answer goes back as the tool's result. When the `submit` call is answered "accepted", the bridge returns
+`terminate: true`, so the session ends without another model request. The child is stopped when the session ends.
 
-- **Why not the MCP server.** The MCP route is open issue #12238: a connected stdio server can keep `pi -p` from
-  exiting. A hang there would be a wall-clock timeout, and a wasted session, on every role that submits.
+- **One source of truth.** `ygg-submit.mjs` is 2,962 lines: two tools (`submit` and `check`), draft files under
+  `out/`, the OpenAPI and scenario forms, and the UI vocabulary checks. The bridge reimplements none of it, so a
+  change to a contract reaches pi and the other adapters together. Odin validates the document again after the
+  session, so the server only helps the model repair its output in the session.
+- **Why not pi's own MCP client.** Open issue #12238: a connected stdio server can keep `pi -p` from exiting, and the
+  research never ran pi with MCP. A hang would be a wall-clock timeout on every role that submits. The bridge keeps
+  the child under the extension's own control. It was not measured either, so step 4 has a test for it (§8).
+- **Why not a native extension.** Rewriting the validation in TypeScript would be a second copy of 2,962 lines, kept
+  in step by hand.
 - **Why not text.** A document parsed out of the final message has no schema check at submit time and no clear
   rule for where it starts.
+- **Cost of a session.** The two tool definitions go in the prompt once, and llama.cpp keeps that prefix cached across
+  the turns. Their size is estimated at several hundred tokens and is not measured. `terminate: true` saves the one
+  closing request that opencode makes after "accepted". Decoding speed does not change.
 - **`Finish` reads the submission** from the last `submit` call in the stream (`tool_execution_start.args`), as the
   other adapters read theirs. A session that never calls `submit` ends with plain text and `stopReason: "stop"`, and
   `Finish` reports that no document was submitted.
-- **The image.** The extension and a pinned pi go under `sandbox/`. That is a guarded path, so the pull request
+- **The image.** The bridge extension and a pinned pi go under `sandbox/`. That is a guarded path, so the pull request
   that touches it says so on its first line and stops for a person.
 
 ### 5.4 Reading the events
@@ -175,7 +184,7 @@ last as a separate pull request, or is dropped.
 
 | Decision | Chosen | Not chosen, and why |
 | --- | --- | --- |
-| Submit tool | **A TypeScript extension, baked into the image** | The `ygg-submit` MCP server: no new validation code, but it can keep `pi` from exiting (#12238). Text parsing: no check at submit time. |
+| Submit tool | **A bridge extension that forwards to the existing `ygg-submit` and ends the session on "accepted"** | pi's own MCP client: no new code, but it may keep `pi` from exiting (#12238), and it needs one more model request after "accepted". A native extension: a second copy of 2,962 lines of validation. Text parsing: no check at submit time. |
 | Where the session's config is written | **A `sh -c` script in the driver's command** | A runner that puts files into the sandbox: cleaner, but a change to shared code that every adapter then carries, and the goldens would need a second look. |
 | How much of the other adapters pi matches | **All of it: every role, local and OpenRouter** | A local-only pi for the implement loop first: smaller, but the founder wants to choose pi for any role, so the second half would be the same work later. |
 | Order | **Prerequisites, then slices of the adapter** | One large pull request: harder to review and a single point of failure. |
@@ -186,7 +195,7 @@ Stacked pull requests, one per task, in this order. The plan names the tasks and
 2. Odin: doctor passes `Models` and `ConfigDir` in `agent.Env`.
 3. Gleipnir and Gungnir: the sync test between `schematest.Adapters` and `adapters.All`.
 4. Gleipnir: the `pi` package for a local model, with the driver, the events and a stand-in server. The submit
-   tool in the first slice is the extension with its own test.
+   tool in the first slice is the bridge with its own test.
 5. Gleipnir: OpenRouter models, `reasoning`, `price`, `privacy: strict` and the hosts.
 6. Gleipnir: read-only roles and images.
 7. Gleipnir `sandbox/`: pi and the extension in the image, behind its guarded-path stop. Pinned, and with a test of
@@ -201,8 +210,9 @@ Each step is test first. Steps 1 to 3 change no adapter's output.
 
 - The exact `models.json` fields for the llama.cpp servers the sandbox runs. Step 4 starts with one small check
   against the running model server, with the operator's leave (§8).
-- The shape of the extension's parameters: it can copy the contract's schema whole, or take one `document` string
-  and validate it. The builder picks the one that gives a small model the fewest ways to fail.
+- Whether pi exposes `check` as well as `submit`. The bridge forwards whatever `ygg-submit` lists, which is what
+  opencode sees, so it starts with both. Dropping `check` would shrink the prompt for a small model and change the
+  behaviour against opencode. The builder measures the tool definitions in step 4 and proposes it with the number.
 - The names of the doctor warnings and their text, which follow the `<what>: <message>` rule.
 - Whether `Options` is empty or holds a thinking budget for a local model. It starts empty.
 
@@ -213,7 +223,9 @@ Each step is test first. Steps 1 to 3 change no adapter's output.
   requests, answers it. It needs the operator's leave, because the handover says the running model server is not to
   be touched.
 - **Does `terminate: true` hold when the model calls `submit` together with another tool in one message?** The loop
-  continues unless every result terminates. The extension's test runs it.
+  continues unless every result terminates. The bridge's test runs it.
+- **Does the bridge exit cleanly?** The child process must not keep `pi` alive after `terminate`, the failure of issue
+  #12238 in another form. The bridge's test runs a session to its end against a stand-in server and checks the exit.
 - **Does a prompt that closes stdin early stop pi from reading it all?** The prompt goes on stdin as in the research's
   recipe, with the stream closed. The first slice's test pins it.
 
@@ -222,4 +234,4 @@ Each step is test first. Steps 1 to 3 change no adapter's output.
 The nine steps land with every existing test unchanged and green, and the goldens of `opencode` and `claude-code`
 unchanged. A role with `agent: pi` runs in a graph on a local model and on an OpenRouter model, ends a silent session
 as stalled, holds the guard while a ten-minute test runs, and hands back a typed document through the submit
-extension. The founder can run a graph wholly on `pi`, and the smoke script shows it.
+bridge. The founder can run a graph wholly on `pi`, and the smoke script shows it.
