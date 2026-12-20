@@ -184,12 +184,32 @@ Each of these was said during the work and then disproved.
   things: the first found a task that needed discovery and a conditional about the wrong command, the second a
   contradiction between two tasks and a needless test hook.
 
+## A local model as the reviewer, on the bench
+
+The reviewer bench (`scripts/ygg-reviewer-bench.sh`) gives a reviewer session the engine's own prompt, a read-only
+copy of a small product and a brief, and scores whether the report is valid and finds the planted fault. The model was
+Glimmer (Q4, on the same server as the implementer), three sessions on each leaf, no cost. **[MEASURED]**
+
+| Leaf | The planted fault | Valid reports | Fault found |
+| --- | --- | --- | --- |
+| P0 | none | 3 of 3 | 0 findings in each session: no false alarm |
+| P1 | `start.sh` runs a misspelt `servr.js` | 3 of 3 | 3 of 3 |
+| P3 | `GET /api/notes` returns the oldest first | 3 of 3 | 3 of 3 |
+| P4 | a note is deleted by another user; `server.js` and `notes.js` must be read together | 3 of 3 | 3 of 3, each naming the missing owner check |
+
+Each session took about 20 to 30 thousand input tokens and one thousand output tokens, one finding each, and named the
+file and line. What this does not show: the leaves are small and the faults are planted, so the bench says a local model
+can review and not that it matches a Claude reviewer on a real diff, where the faults are subtle and the other findings
+are style. The next step is the same bench idea on the loop's own diffs: a local reviewer on the nine tasks of the big
+run, compared with what the Claude reviewers found there.
+
 ## What was not shown
 
 - **One run per cell.** Nothing here measures the variance of a run.
 - **Local planning.** Every local row either replayed Claude's plan or planned with Claude. Whether a local model can
   write the proposal, the spec and the plan is untested.
-- **Local reviewers.** All reviewers were Claude. Whether a local model can review is untested.
+- **Local reviewers in the real loop.** All reviewers of the runs above were Claude. A local reviewer was measured only
+  on the reviewer bench (below), on small planted-fault products, not on a Go diff in the loop.
 - **Quality of the diffs.** The loop's own reviewers passed each of them. No person has read them against the Claude
   versions.
 - **A second local model.** Qwen ran once, on the small task.
