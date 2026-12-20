@@ -197,8 +197,10 @@ The names are `ygg_submit` and `ygg_check`, the names opencode shows its model f
 `pi` is installed in the work image's tools stage with the same `npm install -g --prefix /opt/ygg` as the other CLIs,
 at an exact version (`Pi = "1.10.0"` next to `OpenCode` in `sandbox/images.go`), with `--ignore-scripts`, and
 `pi-bridge.js` is copied to `/opt/ygg/lib/pi/pi-bridge.js`. `Pi` and the bridge's bytes are inputs of the image tag, so
-a change to either is a new image. The pinned Node image must be at least 22.19.0, the version pi needs (READ); a
-test reads it from the image's `node --version` in the integration build, and a lower one stops the task.
+a change to either is a new image. The pinned Node image must be at least 22.19.0, the version pi needs (READ). PI-T07
+checked it by hand in a built image (`node --version` printed v22.23.3); no test pins it, so a bump of `NodeImage` to an
+older Node would not be caught. pi's own dependencies (about 120 packages) are not locked: only pi's version is pinned,
+as claude-code's and opencode's are, and `ygg-submit` is the one tool with a lockfile.
 
 ### 3.8 Egress
 
@@ -255,7 +257,13 @@ pi's TUI, skills, prompt templates, packages, MCP client and compaction; Anthrop
 
 ## 7. Open points
 
-- Whether the pinned Node image is at least 22.19.0 (§3.7); PI-T07 checks it in a built image.
+- Whether the pinned Node image is at least 22.19.0 (§3.7): true today (v22.23.3), checked by hand.
+- pi's own `httpIdleTimeoutMs` defaults to 300000 ms and the adapter does not set it. A role's `inactivity` cannot
+  lengthen a request that a model server leaves silent for more than 5 minutes (a long local prefill): pi gives up,
+  retries three times and fails as transient. opencode has the same default.
+- For an OpenRouter id outside pi's catalogue, pi copies another model's cost, inputs and limits and ignores
+  `modelOverrides` (found in the whole-branch review). `Doctor` warns of a role with no `price` and of one with
+  `images: true`; the smoke script (PI-T08) should run such an id.
 - Whether piped stdin together with `@path` image arguments behaves as pi's docs say (stdin is prepended to the first
   prompt and the files are added to it). It was read, not run; the smoke script and PI-T09 check it. A file named
   `.png` that is not a PNG is inlined as text, because `t.CheckImages` checks the suffix only; opencode has the same
