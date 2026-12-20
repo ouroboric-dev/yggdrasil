@@ -4733,6 +4733,61 @@ its brand check and template files were brought up to date by hand before the ch
   say it is a placeholder; for 6, name the page in one way and make the other agree. Failing test first for 4: the
   page's stylesheet sets `font-synthesis: none`.
 
+### B-491: `ygg doctor` matches containers to a run by its id alone, so one project's clean can stop another's live run
+
+- **Where:** Odin `internal/cli/doctor.go` (the sweep), Gleipnir `sandbox/leftover.go` (`Leftover` carries no project).
+- **Problem:** experiment cells copy a frozen task and keep its run id. `ygg runs rm X` in one cell, or `ygg doctor` in it, can
+  stop the containers of the same-id run that is live in another project. **Reasoned** from the code in the whole-feature
+  review of run cleaning (2026-12-20).
+- **Fix:** label each sandbox container with its project (`ygg.project=<absolute project folder>`) and match the doctor's
+  sweep on both the id and the project; leave an unlabelled container alone when its id is not provably this project's.
+  Then lift the interim guard of `internal/runclean` (a twin run id refuses levels `run` and `clone`). Failing test first:
+  two projects with one run id, one live, and the other's doctor leaves it running.
+- **Status:** reasoned.
+
+### B-492: the smoke and experiment scripts write to the operator's own run index
+
+- **Where:** `ouroboric` `scripts/ygg-smoke-*.sh`, `ygg-probe-services.sh`, `experiment-freeze-proof.sh`,
+  `experiment-frozen-task.sh`.
+- **Problem:** they isolate `XDG_STATE_HOME` and not `XDG_CONFIG_HOME`, so every scripted run appends to the operator's
+  `index.jsonl` under `unassigned`, and its temporary folder later shows as a run whose folder is gone. **Reasoned**
+  (the whole-stack review of the run dashboard, 2026-12-20).
+- **Fix:** export `XDG_CONFIG_HOME="$work/config"` beside `XDG_STATE_HOME` in each. Failing test first: a smoke script run
+  against a fake `ygg` leaves the real config folder untouched.
+- **Status:** reasoned.
+
+### B-493: CI has no node, so the run page's behavioural tests never run there
+
+- **Where:** Odin `.github/workflows/ci.yml` and its job image (the organisation's mirror of `golang:1.26.12-bookworm`);
+  `internal/graphserve` tests that call `nodeOrSkip` (14, among them `runs.test.js` and the delete flow `clean.test.js`).
+- **Problem:** every `nodeOrSkip` test skips in CI, so only the Go-side checks of the page run there. **Proved** (the image
+  has no node; the implementer of the delete listed 14 skipped tests, 2026-12-20).
+- **Fix:** put node in the job image or add a pinned setup step, and make the tests fail instead of skip when `CI` is set.
+  Failing test first: a CI run reports the node tests as run, not skipped.
+- **Status:** proved.
+
+## Done
+
+### B-490: the dashboard cannot clean runs, so a person pastes a command for each one
+
+- **Where:** Odin `internal/graphserve` (a route that starts `ygg runs rm`, as `write.go` starts `ygg approve`) and the
+  dashboard's run page. Design: the [run dashboard](../1-product/design/2026-12-20-run-dashboard-design.md) §5.6, slice 3.
+- **Problem:** after B-489 a run is cleaned from the command line. The page lists the runs, shows their state and cost, and
+  a person has to copy each id out of it.
+- **Fix:** a delete on a row that asks for the level, shows the refusals and the dry run of B-489, and asks to
+  confirm. The route is a POST that takes the key, the same-origin checks of the answer routes and a body of a run id
+  and a level, and it starts `ygg runs rm` in a process of its own. The server holds no deletion logic of its own.
+- **Failing tests first:** a request from another origin gets 403; a body with more than a run id and a level gets 422; a
+  run id the index does not hold gets 404; the process started is `ygg runs rm` with that id and no path; a run that is
+  running gets the engine's refusal on the page.
+- **Depends on:** B-489.
+- **Done:** `GET api/clean-plan` and `POST api/clean` under the key and the checks of the answer routes; the clean's output goes
+  to `clean-logs/<id>.log` in the config folder and `GET api/clean-log` serves it
+  ([odin#241](https://github.com/ouroboric-dev/odin/pull/241)). The run page has a delete with a level, the plan, the
+  refusals in words, a discard box for unpushed work and a confirm ([odin#242](https://github.com/ouroboric-dev/odin/pull/242)).
+- **Status:** done; the page's behavioural tests need node, which CI's image lacks (B-493).
+- **Fixed:** 2026-12-20.
+
 ### B-489: old runs cannot be cleaned, so their folders pile up and nothing frees their disk
 
 - **Where:** Odin `internal/cli` (a new `ygg runs rm`), `internal/runindex` (a `Forget` of one run), and
@@ -4754,22 +4809,17 @@ its brand check and template files were brought up to date by hand before the ch
   marker is never deleted, only its run folder; `--dry-run` changes nothing and prints sizes; the id of a run is the
   only input that reaches a delete.
 - **Depends on:** the dashboard's index (slice 1, run dashboard plan RD-T04).
-
-### B-490: the dashboard cannot clean runs, so a person pastes a command for each one
-
-- **Where:** Odin `internal/graphserve` (a route that starts `ygg runs rm`, as `write.go` starts `ygg approve`) and the
-  dashboard's run page. Design: the [run dashboard](../1-product/design/2026-12-20-run-dashboard-design.md) §5.6, slice 3.
-- **Problem:** after B-489 a run is cleaned from the command line. The page lists the runs, shows their state and cost, and
-  a person has to copy each id out of it.
-- **Fix:** a delete on a row that asks for the level, shows the refusals and the dry run of B-489, and asks to
-  confirm. The route is a POST that takes the key, the same-origin checks of the answer routes and a body of a run id
-  and a level, and it starts `ygg runs rm` in a process of its own. The server holds no deletion logic of its own.
-- **Failing tests first:** a request from another origin gets 403; a body with more than a run id and a level gets 422; a
-  run id the index does not hold gets 404; the process started is `ygg runs rm` with that id and no path; a run that is
-  running gets the engine's refusal on the page.
-- **Depends on:** B-489.
-
-## Done
+- **Done:** `ygg run --disposable-clone` marks a run whose project is a clone made for it, and `ygg-backlog-run.sh` passes it
+  ([odin#237](https://github.com/ouroboric-dev/odin/pull/237), [ouroboric#232](https://github.com/ouroboric-dev/ouroboric/pull/232)).
+  The engine `internal/runclean` plans and applies the three levels: it calls the doctor first, takes the run locks
+  without waiting, looks again under them, and removes through `os.Root` ([odin#238](https://github.com/ouroboric-dev/odin/pull/238)).
+  `ygg runs rm` selects by id, `--older-than`, `--state`, `--workspace` or `--project`, prints the plan, deletes nothing without
+  `--yes`, and needs a loadable sandbox config for levels `run` and `clone` unless `--no-containers`
+  ([odin#240](https://github.com/ouroboric-dev/odin/pull/240)). Also refused: a clone whose umbrella pull request waits, a
+  twin run id, and another engine ([odin#244](https://github.com/ouroboric-dev/odin/pull/244)). Spec:
+  [run cleaning](specs/2026-12-20-run-cleaning.md).
+- **Status:** done; the twin-run-id guard is interim (B-491).
+- **Fixed:** 2026-12-20.
 
 ### B-481: Retro A reads only the cell records, so it cannot find why a cell was slow or failed
 
