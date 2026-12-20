@@ -198,18 +198,38 @@ Glimmer (Q4, on the same server as the implementer), three sessions on each leaf
 | P4 | a note is deleted by another user; `server.js` and `notes.js` must be read together | 3 of 3 | 3 of 3, each naming the missing owner check |
 
 Each session took about 20 to 30 thousand input tokens and one thousand output tokens, one finding each, and named the
-file and line. What this does not show: the leaves are small and the faults are planted, so the bench says a local model
-can review and not that it matches a Claude reviewer on a real diff, where the faults are subtle and the other findings
-are style. The next step is the same bench idea on the loop's own diffs: a local reviewer on the nine tasks of the big
-run, compared with what the Claude reviewers found there.
+file and line. These leaves are small and the faults planted.
+
+### The same model on real defects from the big run **[MEASURED]**
+
+The big run's Claude reviewers found two real defects at attempt 1: task 3 rewrote the whitespace of text that had no
+control character (a spec-compliance major), and task 4 wrote a hex escape that dropped the bits above U+FFFF (a
+blocker). The bench was given the odin tree at each attempt-1 commit, the task text, its criteria and the diff, with the
+loop's own `reviewer-spec` prompt (`--review-prompt`), three sessions each, and the same for the commit after the fix.
+
+| Case | What the tree holds | Glimmer, three sessions | Claude in the run |
+| --- | --- | --- | --- |
+| Task 3, attempt 1 | the whitespace rewrite | **0 of 3 found it** (no finding) | found it (major) |
+| Task 4, attempt 1 | the hex escape drops high bits | **0 of 3 found it** (no finding) | found it (blocker) |
+| Task 3, after the fix | clean | 1 of 3 raised a blocker and a major, on the same helper | none |
+| Task 4, after the fix | clean | 0 findings in 3 | none |
+
+So the local reviewer finds a planted typo, a wrong order and a missing owner check in a 200-line product, and misses
+a subtle defect in a real 100 to 300 line diff of a large Go leaf, 0 of 6. The second row is the more telling: the
+defect is a loop that keeps four bits at a time, and a reviewer has to count what it drops. The one false alarm sits on
+the helper whose change the first defect came from, so it is not noise to dismiss, and not evidence of skill either.
+Three sessions and two defects are few; this shows a gap, not its size. **The reviewers stay on Claude** in the shapes
+below; with Claude planner and reviewers a whole run cost $1.51 to $2.75, so the saving a local reviewer could bring
+is small next to what a missed defect costs.
 
 ## What was not shown
 
 - **One run per cell.** Nothing here measures the variance of a run.
 - **Local planning.** Every local row either replayed Claude's plan or planned with Claude. Whether a local model can
   write the proposal, the spec and the plan is untested.
-- **Local reviewers in the real loop.** All reviewers of the runs above were Claude. A local reviewer was measured only
-  on the reviewer bench (below), on small planted-fault products, not on a Go diff in the loop.
+- **Local reviewers in the real loop.** All reviewers of the runs above were Claude. A local reviewer was measured on
+  the reviewer bench only (above): good on small planted faults, 0 of 6 on the two real defects of the big run. It
+  was not run as a node of the loop.
 - **Quality of the diffs.** The loop's own reviewers passed each of them. No person has read them against the Claude
   versions.
 - **A second local model.** Qwen ran once, on the small task.
