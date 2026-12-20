@@ -4834,6 +4834,21 @@ its brand check and template files were brought up to date by hand before the ch
   changes. Whichever it picks must keep a run from weakening the checks that judge its own work.
 - **Status:** proved.
 
+### B-498: the dashboard's Approve answers "done" and the run fails a step later when the engine is out of reach
+
+- **Where:** `odin` `internal/graphserve/dashboard.go` and `write.go` (Approve and Reject), and the pointer move's
+  error text in `internal/engine`.
+- **Problem:** the dashboard runs `ygg approve` in the run's project with the environment the dashboard process was
+  started in. Started without the container engine's environment, it approved a guardrail stop and the run then failed
+  at the next node, the pointer move, within a second: "pointer move refused (acceptance): the sandbox didn't start:
+  devcontainer up ... exit status 1:", with nothing after the colon. The person saw an approval that had worked, a run
+  that had failed, and no reason. **Proved** (2026-12-20, two runs approved from the dashboard for the first time).
+- **Fix:** before an approve or a reject that will start a sandbox, the dashboard checks that the engine the run's
+  configuration names answers, and refuses the button with a message naming the cause when it does not, so nothing is
+  approved that cannot run. The error of a sandbox that did not start carries the tool's own last lines, not an empty
+  tail.
+- **Status:** proved.
+
 ## Done
 
 ### B-490: the dashboard cannot clean runs, so a person pastes a command for each one
