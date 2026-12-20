@@ -1,6 +1,6 @@
 ---
 title: Scoped checks design doc
-status: proposed
+status: accepted
 date: 2026-12-20
 related: [../roadmap.md, ../../2-engineering/backlog.md, ../../5-research/2026-12-20-change-graph-shapes-by-task-size.md]
 style: direction
@@ -40,6 +40,9 @@ script that opens pull requests refuses a run without it.
   which a task in the middle of the run does not have.
 - **Decided:** the scoped form runs the guard packages of the leaf, and the leaf's own file lists them, never the
   realm's pack. Nothing org- or product-specific goes into a realm.
+- **Decided:** the scoped form is the same check script, told its form by an environment variable, and not a
+  second command in the pack. The code map showed that a check runs from one fixed command with no arguments, and
+  that a new check key would break the realm's pack test (§5.1).
 - **Proposed:** once per run is the default, and once per task is a setting for a leaf where late failures turn out
   to be common (§5.4).
 - **Proposed:** the scoped form runs the tests a change adds or changes, not the packages it touches. The data in §4
@@ -110,8 +113,9 @@ Packages run side by side, so the run takes as long as the slowest one: 7 to 8 m
 
 ### 5.1 A check has a scoped form and a full form
 
-A realm's check can name two commands: the full one, which is today's, and a scoped one. The scoped `unit` of a Go
-realm does three things:
+A check script has two forms. Odin tells it which one through the environment: `YGG_CHECK_SCOPE=changed` asks for the
+scoped form, and unset, or `full`, asks for the full one, which is today's. The pack and its schema do not change.
+A script that does not read the variable runs in full, as today. The scoped `unit` of a Go realm does three things:
 
 1. It compiles every test binary of the leaf without running them, which catches a change that breaks a package it
    does not touch.
@@ -125,7 +129,7 @@ A change with no Go code, such as one to the docs or the usage text, has no test
 the compile and the guards. A change to Go code with no changed test never reaches that case, because `tdd` refuses
 it.
 
-A realm that names no scoped form runs its full form on every attempt, as today.
+A check that has no scoped form, such as `static` or `tdd`, ignores the variable and runs the same on every attempt.
 
 ### 5.2 The graph says when the full form runs
 
@@ -138,12 +142,14 @@ The loop gets a rule for when each check runs in its full form:
 
 ### 5.3 The wrap-up step
 
-The wrap-up is a node after the tasks, with no agent while the suite is green.
+The wrap-up is a node in the body of each task, run only for the last task of a leaf in the run. It is a loop that
+runs its checks before its first agent session, so no agent runs while the suite is green.
 
 1. It runs the full forms. It runs no suite when a passing full-form record already exists for the head, the way a
    land with `recheck: changed` runs no check it already has. With the `task` setting, the last task's own full run is
    that record.
-2. If they pass, the node ends, and the run goes on to the grade and the retrospective.
+2. If they pass, the node ends, and the run goes on to the next task or, after the last, to the grade and the
+   retrospective.
 3. If a check fails, a fix loop starts with at most 2 attempts. Its implementer's brief is the failing tests, the
    commit that last changed each, the task that made that commit, and the whole diff of the run. Its checks are the
    full forms. The three reviewers run as in any loop.
@@ -162,7 +168,9 @@ late failure goes to the task that caused it, if the ledger shows late failures 
 
 ### 5.5 The record and the pull request
 
-The ledger records each full-form run with the commit it ran on. The script that opens pull requests refuses a run
+Each check record carries the form it ran in. A scoped pass never counts as a full pass: a land with
+`recheck: changed` keeps only full records, and a full record is kept for its commit, not dropped when the next
+commit is checked. The ledger records each full-form run with the commit it ran on. The script that opens pull requests refuses a run
 that holds no passing full-form record for the head it would push, in each leaf. CI stays as it is, and runs the
 whole suite again on the pull request.
 
@@ -177,14 +185,15 @@ decides whether `last` is enough.
 
 | Where | Change |
 | --- | --- |
-| Gungnir | the pack schema takes a scoped command beside a check's full one, the guard list's file, and the loop's `full:` setting |
-| Odin | the loop picks the form from the setting, the wrap-up node and its fix loop, the escalation brief, and the ledger record |
-| the Go realms | a scoped `unit` script and the pack line that names it |
+| Gungnir | the loop's `full:` setting, the `when: last-task` condition beside today's `ui-realm`, and a loop flag that runs the checks first; the pack schema does not change |
+| Jormungandr | the loop runs its checks before its first session when the flag is set, and a wrap-up loop part |
+| Odin | sets `YGG_CHECK_SCOPE`, records the form, picks it from the setting, decides the last task of a leaf, runs the wrap-up, builds its escalation brief, writes the ledger record |
+| the Go realms | the `unit` script reads the variable and the leaf's guard file |
 | the leaf | its own file of guard packages, as a guarded path |
 | Voluspa | the change graphs opt in and gain the wrap-up node |
 | Ouroboric | the pull-request script reads the record and lists the existing tests the wrap-up changed |
 
-Odin's land and loop code and the realms' packs are guarded paths, so the work stops at `guardrail-change`, and a
+Odin's land and loop code and the realms' check scripts are guarded paths, so the work stops at `guardrail-change`, and a
 person approves each pull request.
 
 ## 6. Approaches considered, and the order of work
@@ -207,22 +216,29 @@ Who fixes a late failure was also weighed:
 - **A person on every failure.** No context is lost, but every red suite interrupts one. Kept as the end of the
   wrap-up, when its fix loop gives up.
 
-The work goes in four steps, each green on its own, in this order:
+The work goes in four steps, each green on its own, in this order. A change to Gungnir needs a pin bump in the
+leaves that read it, so those steps wait for its merge.
 
-1. The ledger record and the report of what a scoped form let through, with the full form still on every attempt.
-   This measures before anything changes.
-2. The scoped `unit` script, the guard list and the pack line, behind the new schema fields. No loop uses them yet.
-3. The loop's `full:` setting and its schedule, the wrap-up node with its fix loop and escalation brief, and the
-   change graphs opting in.
+1. The form on the check record, the kept full-form records, and the report of what a scoped form let through, with
+   the full form still on every attempt. This measures before anything changes. The scoped `unit` script reads
+   `YGG_CHECK_SCOPE` and the guard file, and Gungnir takes the new loop and node fields. These three touch three
+   leaves and need none of each other.
+2. Odin sets `YGG_CHECK_SCOPE`, applies `full:` and decides the last task of a leaf. Jormungandr runs the checks
+   first when the flag is set.
+3. The wrap-up node, its fix loop and its escalation brief, and the change graphs opting in.
 4. The pull-request script's refusal and its list of changed tests.
 
 ## 7. Open questions
 
-1. **Can the graph run a loop only when a check fails?** The `merge` node's `back_to` is close, but the spec has to
-   confirm it. If it cannot, the fallback is to always run the wrap-up loop's implementer, at a cost of about 5
-   minutes and one round of reviewers per run.
-2. **Does the wrap-up know which task made a commit?** The ledger holds each landed commit and its task. The spec
-   confirms that the brief can name the task of a failing test's last commit.
+1. **A wrap-up that cannot give up quietly.** In an unattended run, an escalation in a task node gives the task up
+   and the run goes on, unless the config sets the escalation gate to stop. The wrap-up must stop for a person. The
+   spec decides between a field on the node and a rule that the wrap-up ignores the unattended setting.
+2. **The time limit of a check.** A check has 10 minutes, and the full suite takes 7 to 8 on an idle machine. Under
+   load the wrap-up's full run may time out, which looks like a failure. The spec decides whether the wrap-up gets a
+   longer limit.
+3. **Which task made a failing test's last commit.** The loop's own ledger events carry no task, only a node id
+   `<task>-implement` and the attempt's commit. The spec decides whether the brief reads those or the record gains
+   the task.
 
 ## 8. Success
 
