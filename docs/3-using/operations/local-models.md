@@ -216,7 +216,8 @@ swaps the model under the run. A request for the same model makes the run wait.
 
 The rules for a local role:
 
-- The agent is `opencode`, and the model is `local/NAME`.
+- The agent is `opencode` or `pi`, and the model is `local/NAME`. For `pi`, see
+  [Choose an agent for a role](README.md#choose-an-agent-for-a-role).
 - The role sets no `reasoning:`. The model list sets the effort.
 - A run names one local model. Two local roles may share it. A run whose roles name two local models is refused.
 - `models.file` is a clean absolute path.
