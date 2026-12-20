@@ -4766,6 +4766,60 @@ its brand check and template files were brought up to date by hand before the ch
   Failing test first: a CI run reports the node tests as run, not skipped.
 - **Status:** proved.
 
+### B-494: a check record has no form, so a scoped pass would stand for a full one
+
+- **Where:** `odin` `internal/run/state.go` (`CheckRecord`, `KeepPassed`), `internal/engine/loop.go` (`recordCheck`,
+  `passedRecord`) and `internal/engine/land.go` (`keptChecks`).
+- **Problem:** the [scoped checks design](../1-product/design/2026-12-20-scoped-checks-design.md) (§5.5) runs a check in
+  a scoped form on most attempts. A `CheckRecord` has no form, so a land with `recheck: changed` would take a scoped
+  pass for a full one. `KeepPassed` also drops the records of every other commit, so a full pass is lost when the next
+  commit is checked. Nothing reports how often a scoped pass was later refused by a full run. **Proved** by reading
+  (the code map of 2026-12-20).
+- **Fix:** add `form` (`full` or `scoped`; absent reads as `full`) to `CheckRecord`, written by the loop from the form
+  the check ran in (every check runs `full` until a later item sets the scope). `keptChecks` accepts only records of
+  form `full`. A record of form `full` is kept with its commit until the run ends, beside the latest record
+  `KeepPassed` keeps. The `check_result` event's note names the form. `ygg metrics` prints the number of attempts whose
+  check passed in a scoped form and was refused by a full run of the same leaf later in the run (0 with no scoped run).
+  Failing test first: a land with `recheck: changed` runs its checks when the only record is scoped, and a full record of
+  one commit survives the check of the next. A run with only full forms behaves as before.
+- **Status:** requirement.
+
+### B-495: the `unit` check has no scoped form
+
+- **Where:** `nidavellir-go` `devcontainer/checks/go-unit.sh`, its tests (`checks_test.go`, `checks_result_test.go`)
+  and `testdata/checks/unit/`.
+- **Problem:** the `unit` rung runs every test of the leaf after every attempt: 7 to 8 minutes on Odin, set by two
+  packages (`internal/engine` 441 s, `internal/cli` 325 s), so scoping by package saves nothing. The
+  [scoped checks design](../1-product/design/2026-12-20-scoped-checks-design.md) (§5.1) wants a scoped form. **Proved**
+  (the log of a lab run, 2026-12-20).
+- **Fix:** when `YGG_CHECK_SCOPE=changed`, the script (1) compiles every test binary of the leaf without running a
+  test; (2) runs, with the race detector and no cache, the tests the attempt added or changed, in their packages,
+  found from the diff against `git merge-base HEAD refs/heads/main` as `go-tdd.sh` finds them; (3) runs whole every
+  package the leaf lists in `.ygg/unit-guards`, one package path per line, relative to the leaf, `#` starts a comment,
+  a missing file lists none, and a listed package that does not exist fails the check. A change with no Go file passes
+  on the compile and the guards. Unset, empty or `full` is today's script with the same output; any other value fails
+  the check with a message that names the value. The typed result keeps its shape, and its notes name the form.
+  Failing test first, on fixtures: a scoped run does not run an unchanged failing test, does run a failing guard
+  package, and fails a change that breaks the compile of a package it does not touch. The realm's check scripts are a
+  guarded path, so the run stops at `guardrail-change`.
+- **Status:** requirement.
+
+### B-496: the loop has no `full:` setting, no `last-task` condition and no checks-first flag
+
+- **Where:** `gungnir` `schema` (`Node`, `Loop`, `loopFits`, `graph.schema.json`, `graph-part.schema.json`,
+  `loop.schema.json`) and `process` (`expand.go`).
+- **Problem:** the [scoped checks design](../1-product/design/2026-12-20-scoped-checks-design.md) (§5.2 to §5.4) needs
+  a loop that says when its checks run in full, a node that runs only for the last task of a leaf, and a loop that
+  runs its checks before its first agent session. The schema has none of the three, and `when` takes only the constant
+  `ui-realm`, on agent nodes. **Proved** by reading (the code map of 2026-12-20).
+- **Fix:** add (a) the loop field `full`, with the values `last` and `task`; absent means every attempt runs the full
+  form, as today; (b) the condition `when: last-task`, accepted on a loop node beside `ui-realm` on an agent node;
+  (c) the loop field `checks_first`, a boolean that is false when absent. Each one passes through the expansion to the
+  flat node. The schema only validates them; Odin gives them meaning. Failing test first: the loaders accept each field
+  and refuse a wrong value, a part graph with the three expands to a flat node that holds them, and a graph that uses
+  none loads as before.
+- **Status:** requirement.
+
 ## Done
 
 ### B-490: the dashboard cannot clean runs, so a person pastes a command for each one
