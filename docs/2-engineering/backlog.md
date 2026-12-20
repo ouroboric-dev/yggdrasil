@@ -4925,6 +4925,30 @@ its brand check and template files were brought up to date by hand before the ch
   pi's own wait.
 - **Status:** reasoned.
 
+### B-504: Gleipnir kills a podman client with SIGKILL when a call times out, and the container lock it held stays held
+
+- **Where:** `gleipnir/sandbox/driver.go` (`run`, which sets `cmd.Cancel` to a SIGKILL of the whole process group, and
+  the podman call near line 286, which cancels with the default SIGKILL; `Down` and its `DownTimeout`).
+- **Problem:** podman keeps each container's lock as a semaphore in shared memory that no one releases when its
+  holder dies. A podman client killed with SIGKILL while it holds one leaves it held, and every later call that needs
+  that container waits for ever: the API service answers a ping and nothing else. **Seen** (2026-12-20, twice in an
+  evening, podman 5.7.1 in the WSL machine, three runs at once): the container list and `version` timed out for over
+  30 minutes with load near zero, every podman process in a futex wait, memory, swap and disk free. A stack dump of
+  the API service (SIGABRT) showed 80 goroutines blocked 30 to 36 minutes in `lock_semaphore` on one lock id, all in
+  `ListContainers`, none of the service's own goroutines holding it, so a client held it. A third jam came within two
+  minutes of a restart, with a `podman rm -f -t 2 --depend` of `Down` stuck. B-494's run failed with `devcontainer up
+  timed out after 2m0s ... signal: killed`. The cause is **reasoned**, not proved: no dump of the holder was taken,
+  and the same wedge is reported upstream (podman issue 29646, open, no reproducer, no fix; the reporter's supervisor
+  sent SIGKILL on a timeout). A restart of the machine clears it; nothing else did.
+- **Fix:** write the failing test first: a fake podman that ignores SIGTERM for a moment and then exits, and one that
+  never exits. A call whose context ends is stopped with SIGTERM, given a grace period (30 seconds, the operator's to
+  change), and killed only after it; the test pins the order of signals and that a client that exits on SIGTERM is
+  never sent SIGKILL. Then look at `Down`: it runs a pod removal, a list and a removal of the containers one after
+  another, and several runs end together, so decide whether the engine should run one `Down` at a time (a lock file
+  in the factory folder) and say so in the change's proposal. Check on a newer podman release whether the wedge
+  occurs without the kills.
+- **Status:** reasoned.
+
 ## Done
 
 ### B-490: the dashboard cannot clean runs, so a person pastes a command for each one
