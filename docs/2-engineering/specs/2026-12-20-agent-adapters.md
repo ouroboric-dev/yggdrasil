@@ -96,7 +96,7 @@ func Run(ctx context.Context, t gungnir.Task, d Driver, o Options) (gungnir.Resu
    output past `MaxStream` gives `FailureAgent`; then `d.Finish` decides.
 7. On success it fills `TranscriptPath`; `Provider` and `CLIVersion` stay the driver's.
 
-Every error text begins `<name>: ` and is otherwise the text of today's adapters, character for character.
+Every error text begins with the adapter's name, a colon and a space (`<name>:`), and is otherwise the text of today's adapters, character for character.
 
 ### 3.3 The registry
 

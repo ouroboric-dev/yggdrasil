@@ -45,7 +45,7 @@ in its own pull request. AA-T05 has no code dependency on AA-T01 to AA-T04 and c
   `land.go`, `internal/{gate,ledger,lock,shrink,testguard}/**`). A step that must stops at a guardrail.
 - Every new `ygg` usage line is in odin's `README.md`.
 - No test or fixture names the operator or a real org but `ouroboric-dev`; made-up names are `example-studio`.
-- The error text of today's adapters is kept character for character, with the prefix `<name>: `.
+- The error text of today's adapters is kept character for character, with the adapter's name, a colon and a space (`<name>:`) as its prefix.
 
 ## Review focus
 
