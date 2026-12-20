@@ -222,6 +222,23 @@ Three sessions and two defects are few; this shows a gap, not its size. **The re
 below; with Claude planner and reviewers a whole run cost $1.51 to $2.75, so the saving a local reviewer could bring
 is small next to what a missed defect costs.
 
+## A local model as the planner **[MEASURED]**
+
+The proposal and plan stages of `change-small` were run once on each of two briefs with Glimmer (Q4) as the planner and
+Claude Sonnet for every other role, on the same backlog items as the big run.
+
+| Brief | Glimmer: proposal, plan | Glimmer's tasks | Claude's tasks, same brief |
+| --- | --- | --- | --- |
+| B-151 alone (the status watch) | about 1 minute, about 1.5 minutes | 2: tail reader, then the watch uses it | 2: the same split |
+| The five-item bundle of the big run | about 1.5 minutes, about 2 minutes | 5, one for each item | 6: the watch item as two tasks |
+
+Each plan named a layer, a size, four or five criteria and one named test for every task, and covered every item of the
+brief. Both were accepted by the engine, which went on to the next stage. **What this does not show:** that the plan is as good, since nobody scored the criteria or the test names, and no run was implemented from a
+local plan to its end. The single-item run reached its first task's reviewers with a Claude implementer and was stopped
+by me when the container engine jammed, so it shows that one task can be carried out from the plan and no more. Planning cost
+little next to a run, so a local planner saves little money, and a bad plan costs the whole run: the next test is a plan scored against the criteria Claude wrote, and a run that
+implements a local plan to the end.
+
 ## What was not shown
 
 - **One run per cell.** Nothing here measures the variance of a run.
