@@ -121,10 +121,14 @@ A local model:
 
 `<base>`, `<context>` and `<output>` come from `agent.ResolveLocal`. `input` is `["text","image"]` when the role's
 `images` is true. An OpenRouter model needs no provider entry unless the role sets `privacy: strict`, or an image or a
-price: then `models.json` holds an `openrouter` provider with a `models` entry for the id, `openRouterRouting`
-`{"data_collection":"deny","zdr":true,"allow_fallbacks":false}` for strict privacy (the same three settings as
-opencode's `strictProvider`), `input` as above, and `cost` set from the role's price (per million tokens) so pi's own
-`usage.cost` is not the figure the adapter reports (§3.5).
+price: then `models.json` holds an `openrouter` provider. For strict privacy its `compat.openRouterRouting` is
+`{"data_collection":"deny","zdr":true,"allow_fallbacks":false}` (the same three settings as opencode's
+`strictProvider`; pi 1.10.0 reads it under `compat`, at provider level). `input` as above and `cost` (from the role's
+price, per million tokens, so pi's own `usage.cost` is not the figure the adapter reports, §3.5) go in a
+`modelOverrides.<id>` entry, never a `models` entry: an override merges field by field, and a `models` entry replaces
+the catalogue's model and resets its reasoning flag, context window and output limit (false, 128000, 16384). pi builds
+a fallback model for an id its catalogue lacks and then ignores the override, so the adapter's own estimate holds; the
+smoke script (PI-T08) runs an id outside the catalogue to check it.
 
 ### 3.4 Reading the events
 
@@ -179,7 +183,12 @@ carries `terminate: true`. The child is killed on `session_shutdown` and when th
 child that exits early makes every later call return an error result. pi's guidance is to start session resources at
 `session_start`; the bridge cannot, because the tools' schemas come from the child and the tools must be registered
 before pi fixes its tool set (#10024: a changed tool set re-bills the cache). So it starts the child while it loads, in an
-async factory function, and PI-T06 proves that pi 1.10.0 waits for that function.
+async factory function. PI-T06 measured with the real pi 1.10.0 that pi waits for that function (the first request
+already lists the tools), that an accepted submit ends the session after one request, and that pi exits promptly with
+no child left. Two details came from the real pi only: the bridge must not `unref` the child or its pipes (pi ended
+the process while a `tools/call` was waiting), and `YGG_PI_SUBMIT_BIN` names the server's program for a test, with
+`/opt/ygg/bin/ygg-submit` the default. pi's docs say a factory should not start processes, because one may run in an
+invocation that starts no session; the bridge kills its child on process exit, so such an invocation leaves none.
 
 The names are `ygg_submit` and `ygg_check`, the names opencode shows its model for the same server.
 
@@ -188,8 +197,10 @@ The names are `ygg_submit` and `ygg_check`, the names opencode shows its model f
 `pi` is installed in the work image's tools stage with the same `npm install -g --prefix /opt/ygg` as the other CLIs,
 at an exact version (`Pi = "1.10.0"` next to `OpenCode` in `sandbox/images.go`), with `--ignore-scripts`, and
 `pi-bridge.js` is copied to `/opt/ygg/lib/pi/pi-bridge.js`. `Pi` and the bridge's bytes are inputs of the image tag, so
-a change to either is a new image. The pinned Node image must be at least 22.19.0, the version pi needs (READ); a
-test reads it from the image's `node --version` in the integration build, and a lower one stops the task.
+a change to either is a new image. The pinned Node image must be at least 22.19.0, the version pi needs (READ). PI-T07
+checked it by hand in a built image (`node --version` printed v22.23.3); no test pins it, so a bump of `NodeImage` to an
+older Node would not be caught. pi's own dependencies (about 120 packages) are not locked: only pi's version is pinned,
+as claude-code's and opencode's are, and `ygg-submit` is the one tool with a lockfile.
 
 ### 3.8 Egress
 
@@ -246,11 +257,17 @@ pi's TUI, skills, prompt templates, packages, MCP client and compaction; Anthrop
 
 ## 7. Open points
 
-- Whether pi 1.10.0 waits for an async extension factory function before it fixes the tool set. If it does not, the
-  bridge hard-codes the two tools' schemas, copied at build time from `ygg-submit` by the image's build.
-- Whether pi 1.10.0 exits cleanly when a loaded extension keeps a child process alive. The bridge kills its child on
-  `session_shutdown`; PI-T06's test and the smoke script (PI-T08) check the exit.
-- Whether the pinned Node image is at least 22.19.0 (§3.7).
+- Whether the pinned Node image is at least 22.19.0 (§3.7): true today (v22.23.3), checked by hand.
+- pi's own `httpIdleTimeoutMs` defaults to 300000 ms and the adapter does not set it. A role's `inactivity` cannot
+  lengthen a request that a model server leaves silent for more than 5 minutes (a long local prefill): pi gives up,
+  retries three times and fails as transient. opencode has the same default.
+- For an OpenRouter id outside pi's catalogue, pi copies another model's cost, inputs and limits and ignores
+  `modelOverrides` (found in the whole-branch review). `Doctor` warns of a role with no `price` and of one with
+  `images: true`; the smoke script (PI-T08) should run such an id.
+- Whether piped stdin together with `@path` image arguments behaves as pi's docs say (stdin is prepended to the first
+  prompt and the files are added to it). It was read, not run; the smoke script and PI-T09 check it. A file named
+  `.png` that is not a PNG is inlined as text, because `t.CheckImages` checks the suffix only; opencode has the same
+  limit.
 - Whether the real `llama-server` accepts what pi sends: `reasoning_content` on replay, `max_tokens`, and an
   assistant message with `content: null` (PI-T09; the model server is in use by another session at the time of
   writing, so this waits for its owner).
