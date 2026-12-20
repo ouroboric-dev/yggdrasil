@@ -46,11 +46,12 @@ holds the rule and the JSON schema repeats it. An absent key is `""`.
   `index.jsonl`.
 - `workspaces.yaml` is `workspaces: [{name, dir}]`, strict, names valid and unique, dirs absolute. It is written
   atomically (a temporary file in the folder, synced, renamed).
-- `ygg workspace add NAME DIR` creates `DIR` if missing, writes `DIR/factory.yaml` from the embedded example with
-  `workspace: NAME`, and adds the entry. It refuses (exit 2, nothing written) a name that is invalid or taken, a
-  relative `DIR`, and a `DIR` that already holds a `factory.yaml` (the config is never overwritten; the operator adds
-  the `workspace:` line by hand, and `add` says so). `ygg workspace list` prints `NAME<TAB>DIR` per line.
-  `ygg workspace remove NAME` removes the entry and the workspace's index lines; it deletes no folder.
+- `ygg workspace add NAME DIR` creates `DIR` if missing, adds the entry, and writes `DIR/factory.yaml` from the
+  embedded example with `workspace: NAME` when `DIR` holds none. When `DIR` already holds a `factory.yaml`, the file
+  is never touched: the entry is added, and the command prints the line `workspace: NAME` for the operator to add to
+  it (exit 0). It refuses (exit 2, nothing written) a name that is invalid or taken and a relative `DIR`.
+  `ygg workspace list` prints `NAME<TAB>DIR` per line. `ygg workspace remove NAME` removes the entry and the
+  workspace's index lines; it deletes no folder.
 - The example config has placeholder roles and caps and no credential. It passes `schema.ParseFactory`.
 
 ### 3.3 The index
@@ -115,7 +116,8 @@ run) is shared by all workspaces; no route of the table reads a path from the re
 ## 5. Acceptance criteria
 
 1. `ygg workspace add example-studio DIR` writes a config that loads, and `list` shows it; a second `add` of the
-   name, or of a `DIR` that holds a config, is refused and changes nothing.
+   name is refused and changes nothing; `add` of a `DIR` that holds a config registers it and leaves the file as it
+   was.
 2. A `ygg run` of that config, in a project, appends a `start` line, and an `end` line when it ends; a run stopped at a
    gate has no `end` line; a refused run has no line; `--workspace nope` is refused before the run folder exists.
 3. After `ygg workspace reindex example-studio`, an old run folder is listed by the workspace's page; a folder that was

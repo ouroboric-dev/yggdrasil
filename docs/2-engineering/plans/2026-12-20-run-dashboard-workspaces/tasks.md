@@ -102,10 +102,12 @@ func RotateKey(configDir string) (string, error)
   relative `HOME` is an error naming `HOME`. `TestListAddRemove`: add, list sorted, duplicate refused, relative dir
   refused, remove, remove unknown refused, the file is `workspaces.yaml` and survives a reopen, an unknown key in
   the file is refused. `TestWriteConfig`: the file parses with `schema.ParseFactory`, `Workspace` is the name, a
-  second call errors and leaves the file as it was, the text holds no `key` or `token`. `TestLoadKey`: 32 hex, mode
+  second call errors and leaves the file as it was, the text holds no `key` or `token`; `workspace.List.Add` never
+  touches `factory.yaml`. `TestLoadKey`: 32 hex, mode
   0600, the same on the second call, `RotateKey` differs. CLI: `TestWorkspaceCommands` runs `add`, `list` (prints
   `NAME<TAB>DIR`) and `remove` through `Main` with `XDG_CONFIG_HOME` set to a temp folder; a refusal exits 2 and
-  writes nothing; `add` of a `DIR` that holds a `factory.yaml` says the operator adds the `workspace:` line.
+  writes nothing; `add` of a `DIR` that holds a `factory.yaml` adds the entry, leaves the file byte-identical, prints
+  the line `workspace: NAME` to add, and exits 0.
 - [ ] **Step 2: run, see them fail.**
 - [ ] **Step 3: implement** the package (atomic write as `run.State.Save`: temp file in the folder, sync, rename;
   strict YAML; the key from `crypto/rand`) and `c.workspace(args)` for `add`, `list` and `remove`; `reindex` is
@@ -141,8 +143,7 @@ func (i *Index) Reindex(workspace, root string) (added int, err error) // spec 3
 func Chain(project string) (org, umbrella, product string)
 ```
 
-- [ ] **Step 1: tests.** `TestAppendAndFold`: start then end for a run folds to one `Ref` with `Ended`; a later `start`
-  of the same id does not clear `Ended`... (a resume writes none; assert only the last line's fields win). A torn
+- [ ] **Step 1: tests.** `TestAppendAndFold`: start then end for a run folds to one `Ref` with `Ended`; the last line of a run wins, and `Ended` is true when that line is an `end`. A torn
   last line and a non-JSON line are skipped. `TestConcurrentAppend`: 50 goroutines append, every line parses.
   `TestChain`: a temp project with `umbrella.yaml` (`owner: example-org`) and a git origin
   `git@example.com:example-org/example-studio.git` gives `example-org`, `example-studio`; no origin gives `""`.
