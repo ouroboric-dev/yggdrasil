@@ -413,12 +413,42 @@ Other points for small models:
 - The default `edit` tool requires `edits[].oldText` to match exactly and uniquely; small models often get
   that wrong. Same class of problem as opencode's edit tool. INFERRED, not measured.
 
+## 9. Check against the real llama-server (PI-T09)
+
+Setup. MEASURED on 2026-12-20: pi 1.10.0 (npm into a scratch folder, `--ignore-scripts`), run with
+`--mode json --no-session --tools ls` in a folder of two empty files, against the local model server's
+`llama-server` (`--jinja`, `--reasoning-effort low`, model `qwen4-35b-a3b`, build named `b1-59b7165` in
+`system_fingerprint`). The config was what the adapter writes for a local model: `api: openai-completions`,
+`compat.supportsDeveloperRole: false`, `compat.supportsReasoningEffort: false`, `compat.maxTokensField: max_tokens`,
+`reasoning: true`, compaction off, `maxTokens` 1024. A logging proxy on loopback sat between pi and the server and
+wrote each request and the head of each reply; it changed nothing. The run was one prompt that needs one tool call:
+two requests, nothing loaded or changed on the server.
+
+Result. Both requests came back `200` and pi ended with `agent_settled`; the first assistant message stopped on
+`toolUse`, the second on `stop`, no error, no retry. The three points of the spec's open question:
+
+- **`max_tokens`.** The first request holds exactly these keys: `max_tokens` (1024, the model's limit from the
+  config), `messages`, `model`, `store` (false), `stream` (true), `stream_options` (`include_usage`), `tools`. No
+  `max_completion_tokens`, no `reasoning_effort`, no `chat_template_kwargs`. The server accepted it and streamed.
+- **`content: null` on replay.** The second request replays the assistant turn with `content: null`, a
+  `tool_calls` array (one `ls` call) and the `tool` message with its `tool_call_id`. The server accepted it and
+  answered. The user message's content is an array (`[{"type":"text",...}]`), also accepted.
+- **`reasoning_content` on replay.** The replayed assistant message carries a `reasoning_content` field (139
+  characters of the model's thinking, as the server streamed it). The server accepted it. The replies stream
+  `reasoning_content` in the deltas, and the first delta has `content: null`; pi read both.
+
+Usage. The first message counted input 777 and output 43; the second input 16, output 11 and `cacheRead` 820
+(llama.cpp's prompt cache reused the prefix), so `usage.input` there is the new tokens only. `cost.total` is 0 for a
+model with no price, as the adapter expects.
+
+What this does not show. One short run with a 1024-token output limit, `--reasoning-effort low` and one tool call. A
+long output that ends on `length`, a model that answers without reasoning, a call to `ygg_submit` through the bridge
+and an image were not run against the real server (the stand-in smoke covers the bridge and `terminate`).
+
 ## What is not known
 
-- I never ran pi against a real `llama-server`, so I did not verify that the pinned build accepts
-  `reasoning_content` and `chat_template_kwargs` on input, that it reads `max_completion_tokens`, or how pi
-  copes with its tool-call streaming. Run the same command against the local model server and diff the
-  request/response, with at most a few tiny requests.
+- Section 9 ran pi against the real `llama-server` (one prompt, one tool call). Not run there: a long output that
+  ends on `length`, a model without reasoning, `chat_template_kwargs` (pi does not send it), and images.
 - RPC mode was read but not run.
 - I did not capture the exit code of print mode on failure (docs say nonzero) and did not prove there is zero
   outbound traffic with `PI_OFFLINE=1` (needs a network namespace).
