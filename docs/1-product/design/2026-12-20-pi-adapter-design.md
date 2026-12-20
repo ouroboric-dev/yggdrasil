@@ -57,6 +57,9 @@ a long test runs.
 - A pi session that reaches a network host the role did not declare.
 - A pi version that moves under a run. The version is pinned in the image and checked by a test.
 - A change to the shared session runner to suit pi.
+- A generic adapter kit, designed ahead of need. More adapters will follow, but pi is the only one seen so far that
+  needs config files and its own submit tool. Shared code is lifted out of the `pi` package when a second adapter
+  needs it, not before.
 
 ## 4. What is there today
 
@@ -106,6 +109,8 @@ of the research: `--no-context-files --no-extensions --no-skills --no-prompt-tem
 
 - **Why a script, not a runner change.** The runner's `Command` is `Argv, Env, Stdin`. A script that writes its own
   config needs nothing new in shared code, so the other adapters cannot change, and their goldens stay as they are.
+  The script is built by one small function in the `pi` package that takes a map of files and an argv and returns
+  the command, so it can move into `session` when a second adapter needs config files.
   The config file's content comes from Go, in an environment variable the script copies to a file, so the script
   holds no model data.
 - **Read-only role.** `--tools read,grep,find,ls` plus the submit tool. A role that may edit gets
@@ -124,8 +129,9 @@ of the research: `--no-context-files --no-extensions --no-skills --no-prompt-tem
 
 **Proposed (1a).** A TypeScript extension, `ygg-submit.ts`, is baked into the sandbox image next to `ygg-submit.mjs`.
 It registers one tool, `submit`, whose parameters are the contract's schema, which it reads from the same
-environment variable `ygg-submit` reads. Its `execute` validates the document with the same `ajv` and returns
-`terminate: true`, so the session ends in one call. If validation fails, it returns the errors as a normal tool
+environment variable `ygg-submit` reads. It is a thin wrapper: the loading of the contract and the validation move
+out of `ygg-submit.mjs` into one shared module that both import, so a later adapter adds a wrapper and never a
+second copy of the rules. Its `execute` validates the document with that module and returns `terminate: true`, so the session ends in one call. If validation fails, it returns the errors as a normal tool
 result and the model can try again, as `ygg-submit` does.
 
 - **Why not the MCP server.** The MCP route is open issue #12238: a connected stdio server can keep `pi -p` from
@@ -186,6 +192,8 @@ Stacked pull requests, one per task, in this order. The plan names the tasks and
 7. Gleipnir `sandbox/`: pi and the extension in the image, behind its guarded-path stop. Pinned, and with a test of
    the pin.
 8. Yggdrasil: a smoke script that runs a scripted graph and a real local session on `pi`, then the umbrella pins.
+9. Gleipnir: an "adding an adapter" section in `docs/architecture.md` that records what pi, the first adapter on the
+   registry and the runner, found hard, and what should be lifted into shared code when a second adapter needs it.
 
 Each step is test first. Steps 1 to 3 change no adapter's output.
 
@@ -211,7 +219,7 @@ Each step is test first. Steps 1 to 3 change no adapter's output.
 
 ## 9. Success
 
-The eight steps land with every existing test unchanged and green, and the goldens of `opencode` and `claude-code`
+The nine steps land with every existing test unchanged and green, and the goldens of `opencode` and `claude-code`
 unchanged. A role with `agent: pi` runs in a graph on a local model and on an OpenRouter model, ends a silent session
 as stalled, holds the guard while a ten-minute test runs, and hands back a typed document through the submit
 extension. The founder can run a graph wholly on `pi`, and the smoke script shows it.
