@@ -78,15 +78,29 @@ each one must be a folder the index holds, and a folder it does not hold is refu
 
 ### 3.4 The command
 
-`ygg runs rm RUN... [--level L] [--older-than DURATION] [--state STATE] [--workspace NAME] [--dry-run] [--yes] [--skip-refused] [--discard-unpushed]`
+`ygg runs rm RUN... [--level L] [--older-than DURATION] [--state STATE] [--workspace NAME] [--project DIR] [--config FILE | --no-containers] [--dry-run] [--yes] [--skip-refused] [--discard-unpushed]`
 
 - Runs are named by id, or selected by `--older-than` (the run's last update), `--state` (the state words of the run
   list) and `--workspace`. Selecting nothing is an error. `--older-than`, `--state` and `--workspace` together are
   an intersection.
+- `--project DIR` picks, of the run folders the index holds, those of that project: it tells apart an id that more
+  than one project holds, and with no id selects the project's runs. It never names a folder the index does not hold.
+- `--config FILE` is the factory config whose sandbox engine holds the runs' containers; the default is
+  `factory.yaml`, as for `ygg doctor`.
+- `--no-containers` removes the run folders and leaves their containers: the operator accepts that no doctor can tie
+  them to a run afterwards. It does not go with `--config`.
+- At levels `run` and `clone` a run's folder is the one thing that ties its containers to it, so the command removes
+  no folder before the engine of a config has stopped them. A config that is not there, does not load or has no
+  `sandbox:` section is refused (exit 2), and the message names the ways out: `--config FILE`, `--no-containers`,
+  and `--level forget`, which needs neither.
 - `--dry-run` prints the plan (run, level, decision, size) and changes nothing. Without `--yes` the command prints the
   plan and exits 3 asking for `--yes`; it never prompts.
-- Exit codes: 0 done, 2 refused (any run refused and no `--skip-refused`) or usage, 3 needs `--yes`, 1 a delete failed.
+- Exit codes: 0 done, 2 refused (any run refused and no `--skip-refused`, a dry run too) or usage, 3 needs `--yes`, 1 a
+  delete failed or the apply refused a run that changed after the plan (a lock another process took, a run that
+  moved): nothing of that run's project is removed.
 - Sizes are the bytes under the folders that would go.
+- Each id and path the command prints that holds a control or format character is printed quoted, so it cannot forge
+  a line of the plan.
 
 ### 3.5 The dashboard (slice 3)
 
