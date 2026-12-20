@@ -55,9 +55,54 @@ Every run below used Claude Sonnet on every role, in a scratch clone of the proj
 
 [MEASURED] The reuse review of the same big plan found different things (a task that contradicted itself, a needless test hook), so the two are complementary. A replay against a project that already holds the landed work is invalid: the checker correctly reports that everything exists. [MEASURED] Without a limit on looking, the checker became a second planner and ran out of turns on the bloated plan; a rule of two commands per claim, then report it as unverified, fixed that.
 
+## A local model on the implement loop
+
+[MEASURED] Muse Glimmer 30B (Q4_K_XL quant, a DFlash drafter, about 100 tokens a second on one RTX 4090), served by
+llama.cpp and run through opencode, wrote the code of every task below. The reviewers stayed Claude Sonnet. The planning
+stages were replayed from the recorded outputs of the Claude runs above, so each local run starts at the first task. The
+engine was Odin's `main` of 2026-12-19 and the realm prompt was the one with the change below. One run per cell.
+
+| Size | Graph | Item | Tasks | Wall time | Attempts | Implement time | Diff |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Small | `change-small` | B-127 | 1 | 18 min | 1 | 7 min | 2 files, +25/−5 |
+| Medium | `change` | B-076 | 4 | 78 min | 5 sessions (task 3 twice) | about 25 min | 8 files, +733/−5 |
+| Big | `change` | B-151 to B-154 | 6 | 110 min | 7 sessions (task 2 twice) | about 39 min | 16 files, +838/−53 |
+
+[MEASURED] Every run ended `done`. A retry came from the loop doing its job: a major simplicity finding on a redundant
+write path (medium, task 3), and the leaf's parallel-test rule on a new test (big, task 2). The model cleared each one
+on the next attempt.
+
+[MEASURED] The implementer is not where the time goes. Its sessions took 3 to 9 minutes each, which is what the Claude
+sessions took. The rest of a task is the leaf's checks, with the full unit suite at 6 to 8 minutes per attempt, and the
+reviewers. On the same items Claude alone took 73 minutes (medium, planning included) and 80 minutes (big).
+
+### What had stopped the local model before
+
+[MEASURED] Three attempts in a row on the medium task's first task ended with "no output for 5m0s: the session was ended
+as stalled". A capture of the sandbox's process table during one of them showed no stall: opencode was waiting for a
+`go test -race ./...` it had started, `go test` was working, and the model server was idle because it had nothing to
+answer. Two things combined:
+
+- The implementer prompt of the Go realm listed `go test -race ./...` among the commands to run. On this leaf that
+  command takes over five minutes, and the model obeyed.
+- opencode prints no event while a tool runs, and the adapter's silence guard counts printed events, so it ended the
+  session at five minutes.
+
+[ANALYSIS] The fix has two parts, and each is needed. The prompt now tells the session to run the packages it changed and
+says the factory runs the whole suite after every attempt (nidavellir-go #7). The role can also set `inactivity` up to an
+hour; the runs above used 30 minutes. With both, the medium task's first implement session took 5 minutes on attempt 1;
+with only the longer limit it took 14. A shared session runner that holds the guard while a tool is in flight would end
+the second cause for good; that is the agent adapters design.
+
+[MEASURED] Not causes: the model server (no request was slow or refused), idle connections through the firewall and the
+model gate (a probe after up to 310 seconds idle answered in under three seconds), opencode's permission prompts (the
+adapter passes `--auto`), the size of the leaf (the largest request was 23k tokens of a 102k window).
+
 ## What was not shown
 
-- No local model ran an implement loop here. Earlier pilot runs on a local model stalled or ran out of turns before writing code; that is a separate cause from the lint debt above.
+- The local-model runs below replay the plan and the spec of a Claude run, so a local model's own planning is not shown.
+  The reviewers were Claude in every run. Earlier pilot runs on a local model stalled before writing code; the cause is
+  in the section that follows.
 - Auto-routing is not built. The graph is chosen by the operator.
 - The `plan-check` step is not in any graph: its output would be labelled "Reuse review" by the engine, so it needs a contract or a view of its own.
 - One run per cell. Variance between runs was not measured.
