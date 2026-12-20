@@ -4868,6 +4868,63 @@ its brand check and template files were brought up to date by hand before the ch
   an operator's name) and what to do when two runs have the same reference.
 - **Status:** proved.
 
+### B-500: a proof run and the real-agent smoke cannot give a role to pi
+
+- **Where:** `ouroboric/scripts/ygg-proof-run.sh` (the usage text, and the `AGENT:MODEL` check that says "with AGENT
+  claude-code or opencode") and `ouroboric/scripts/ygg-smoke-real.sh` (the same words, and the `--implementer` check).
+- **Problem:** the pi adapter is in the registry, and a `factory.yaml` can name `agent: pi`, but the two scripts that
+  start a costed run from the command line refuse any agent but `claude-code` and `opencode`. A comparison of pi with
+  opencode on one real task needs a hand-written config, which skips the scripts' caps, credential handling and
+  reports. **Reasoned** (2026-12-20: the two checks were read, not run with `pi:`).
+- **Fix:** accept `pi` where they accept `opencode`, with the same two model forms (`openrouter/<model>`,
+  `local/<name>` with `--models FILE`). The OpenRouter key and the `usd` caps are asked for when a role is on
+  OpenRouter through either agent, as they are for opencode. Test first, in each script's own test: `pi:local/x` and
+  `pi:openrouter/x/y` pass the check, `pi:sonnet` is refused with the same message form, and `--dry-run` prints the
+  role as pi. The text of `docs/3-using/operations/proof-runs.md` follows.
+- **Status:** reasoned.
+
+### B-501: no test holds the Node image at the version pi needs
+
+- **Where:** `gleipnir/sandbox/images.go` (`NodeImage`), `gleipnir/sandbox/integration_test.go`.
+- **Problem:** pi 1.10.0 needs Node 22.19 or later (read in its package), and the work image installs it on the pinned
+  Node image. The pinned image prints `v22.23.3`, which was checked by hand when pi was added. Nothing in the tests
+  reads it: a later change of the pin to an older Node would pass every test and break pi in every work image.
+  **Reasoned** (2026-12-20: the integration tests were searched for the version, and none reads it).
+- **Fix:** in the integration build, a test that runs `node --version` in the built `tools` stage and fails below 22.19
+  with the pin's name in the message. Test first: lower the floor's constant above the image's version and see it
+  fail. When another adapter needs a Node version, the floor belongs to the adapter's spec, not to this test.
+- **Status:** reasoned.
+
+### B-502: the bridge and the submit tracker share no table for what an acceptance is
+
+- **Where:** `gleipnir/sandbox/assets/pi-bridge.js` (`isAcceptance`), `gleipnir/submit/submit.go`
+  (`Tracker.isAcceptance`), `gleipnir/sandbox/pibridge_test.go`.
+- **Problem:** the bridge ends pi's session when `ygg-submit` accepts a document, by one rule written in JavaScript,
+  and the Go tracker decides the same thing for every other adapter by the same rule written in Go. The spec says they
+  match byte for byte. One test covers an unknown contract only. Nothing runs both on a note, a newline inside the
+  note, a "want (" with no closing parenthesis, or another contract's acceptance. They can differ in whitespace: the
+  JavaScript `trim()` strips U+FEFF and keeps U+0085, Go's `TrimSpace` does the opposite; harmless with today's text.
+  **Reasoned** (2026-12-20, a whole-branch review; no probe was run on a difference).
+- **Fix:** one table of inputs and the wanted answer under `sandbox/testdata`, read by a Go test (the tracker) and by
+  the existing stub driver (the bridge), so a change to one rule fails until the other follows. Test first: add a row
+  that only one side gets right.
+- **Status:** reasoned.
+
+### B-503: the pi adapter does not set pi's own idle timeout, so a role's `inactivity` cannot lengthen a silent request
+
+- **Where:** `gleipnir/pi/config.go` (`settings.json`), `docs/3-using/operations/README.md` (the `inactivity` bullet
+  of the pi section).
+- **Problem:** pi gives up on a request whose server is silent for `httpIdleTimeoutMs`, 300000 ms by default (measured,
+  research §5), and retries it three times; a role with `inactivity: 30m` is cut at five minutes all the same. A local
+  model whose prompt processing takes longer than five minutes before the first token fails as transient, and the
+  attempt is retried as though the model had erred. The reviewer said opencode has the same default; that was not
+  checked here. **Reasoned** (2026-12-20: the default was measured, the failure was not run).
+- **Fix:** write `httpIdleTimeoutMs` (milliseconds, in `settings.json`; research §5) from the role's `inactivity` (at
+  least as long) into the generated settings. Test first: a golden of the settings for a role with
+  `inactivity: 30m`. The user docs then drop the sentence that says it does not lengthen
+  pi's own wait.
+- **Status:** reasoned.
+
 ## Done
 
 ### B-490: the dashboard cannot clean runs, so a person pastes a command for each one
