@@ -25,7 +25,8 @@ The dashboard shows runs and answers a gate (approve or reject). It does not cle
    no folder.
 
 The name is lowercase letters, digits and `-`, starts with a letter and has at most 32 characters. `a`, `api` and
-`unassigned` are reserved.
+`unassigned` are reserved. If the folder's `factory.yaml` already names another workspace, `add` still registers the
+folder, and runs of that config keep going to the name the file holds.
 
 ## 2. Start a run in the workspace
 
@@ -37,7 +38,8 @@ ygg run --config ~/work/example-studio/factory.yaml --graph software --brief bri
 
 The run takes its workspace from the config's `workspace:` line. `--workspace NAME` names another for one run. A name
 that is not in `ygg workspace list` is refused before the run starts. A run whose config has no `workspace:` line
-goes to `unassigned`.
+goes to `unassigned`. A run whose config names a workspace cannot be sent to `unassigned` with a flag; use a config
+without the line.
 
 ## 3. Open the dashboard
 
@@ -46,6 +48,11 @@ goes to `unassigned`.
 3. Pick a workspace. Its page lists the runs, grouped by what each needs: waiting for you, failed, running, paused,
    done. Open a run to see it on its graph, and approve or reject at a gate.
 4. Press Ctrl-C to stop the dashboard.
+5. Approve and reject start `ygg approve` and `ygg reject` as processes of the dashboard, with the environment of the
+   shell that started it. A run that needs provider credentials or the engine settings of its own folder (for example
+   `scripts/ygg-engine.sh env --folder DIR`) continues with the environment of the dashboard, not of the run's workspace.
+   Start `ygg dashboard` from a shell that has what your runs need, or approve from that workspace's folder with
+   `ygg approve`.
 
 The address holds a key. It is kept in `dashboard.key` beside the workspace list, so it is the same after a restart.
 `ygg dashboard rotate-key` makes a new one; a running dashboard keeps the old key until it restarts.

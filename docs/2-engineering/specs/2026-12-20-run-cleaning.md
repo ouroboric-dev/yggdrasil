@@ -1,0 +1,125 @@
+---
+title: Run dashboard spec, slices 2 and 3: cleaning runs
+status: draft
+date: 2026-12-20
+related: [../../1-product/design/2026-12-20-run-dashboard-design.md, 2026-12-20-run-dashboard-workspaces.md, ../plans/2026-12-20-run-cleaning/plan.md, ../backlog.md]
+style: spec
+---
+
+# Run dashboard spec, slices 2 and 3: cleaning runs
+
+The engineering spec of slices 2 and 3 of the [run dashboard design](../../1-product/design/2026-12-20-run-dashboard-design.md)
+(backlog items B-489 and B-490). It builds on the [slice 1 spec](2026-12-20-run-dashboard-workspaces.md): the index,
+the workspaces and the dashboard exist. Where this spec differs from the design, §7 says so.
+
+## 1. Summary
+
+`ygg runs rm` cleans old runs at three levels, with refusals that protect a running run, a change that no pull
+request holds, and a folder the operator made. One engine, `internal/runclean`, makes the plan and applies it. The
+command line is slice 2. The dashboard's delete is slice 3: it asks the same engine for a plan, and starts `ygg runs
+rm` the way `write.go` starts `ygg approve`.
+
+## 2. Components
+
+| Part | Where | Slice |
+| --- | --- | --- |
+| The marker of a disposable clone: `ygg run --disposable-clone`, and `disposable` in the index | odin `internal/cli`, `internal/runindex` | 2 |
+| The marker passed by the backlog script | umbrella `scripts/ygg-backlog-run.sh` and its test | 2 |
+| The plan and the apply | odin `internal/runclean` | 2 |
+| `ygg runs rm` | odin `internal/cli` | 2 |
+| The plan route and the delete route | odin `internal/graphserve` | 3 |
+| The delete on the run page | odin `internal/graphserve/runpage` | 3 |
+
+## 3. Behaviour
+
+### 3.1 The marker
+
+`ygg run --disposable-clone` says the run's project is a clone made for this run alone. The index `start` line holds
+`disposable: true`; a fold keeps it for the run's later lines. `scripts/ygg-backlog-run.sh` passes the flag.
+`workspace reindex` never writes it, and no other command does. A run with no marker is not disposable.
+
+### 3.2 The three levels
+
+| Level | Name | What goes |
+| --- | --- | --- |
+| 1 | `forget` | the run's lines of the index |
+| 2 | `run` | level 1, the folder `<project>/.factory/runs/<id>`, and the containers of its sandbox (as `ygg doctor` removes them) |
+| 3 | `clone` | level 2, and the whole project folder, and the work folder around it when the project is its only content besides `brief.md`, `run.txt`, `prs.txt` and `pr-*.md` |
+
+`ygg runs rm` takes `--level forget|run|clone`; the default is `run`.
+
+### 3.3 The refusals
+
+The plan gives each named run one decision: `ok`, or `refused` with a reason. Nothing is applied while any run of the
+request is refused, unless `--skip-refused` says the rest may go.
+
+1. **Running.** The run's lock is held (`run.Locked`), or `run.json` says `running` and the lock cannot be read. The
+   reason names `ygg status RUN`.
+2. **Unpushed work.** The run landed a commit (a leaf record of `run.json` with a landed commit) that no pull request
+   holds: `prs.txt` of the work folder (the parent of the project folder) does not name the commit, and the commit is
+   not an ancestor of the leaf's `origin/main`. Levels `run` and `clone` refuse it; `forget` does not. `--discard-unpushed`
+   lets it go.
+3. **Not a disposable clone.** Level `clone` refuses a run whose index line has no marker; the reason says the level
+   `run` is open to it.
+4. **A clone that another run needs.** Level `clone` refuses when the project holds a run that is not in the request,
+   or is running.
+5. **Not in the index, or not under the shape** `<project>/.factory/runs/<valid id>`: refused as unknown.
+
+A run is named by its id; the id is looked up in the index. No path reaches a delete.
+
+### 3.4 The command
+
+`ygg runs rm RUN... [--level L] [--older-than DURATION] [--state STATE] [--workspace NAME] [--dry-run] [--yes] [--skip-refused] [--discard-unpushed]`
+
+- Runs are named by id, or selected by `--older-than` (the run's last update), `--state` (the state words of the run
+  list) and `--workspace`. Selecting nothing is an error. `--older-than`, `--state` and `--workspace` together are
+  an intersection.
+- `--dry-run` prints the plan (run, level, decision, size) and changes nothing. Without `--yes` the command prints the
+  plan and exits 3 asking for `--yes`; it never prompts.
+- Exit codes: 0 done, 2 refused (any run refused and no `--skip-refused`) or usage, 3 needs `--yes`, 1 a delete failed.
+- Sizes are the bytes under the folders that would go.
+
+### 3.5 The dashboard (slice 3)
+
+Two routes under `<ws>/runs/`, both under the key and the checks of the answer routes:
+
+- `GET api/clean-plan?id=ID&level=L` answers the plan of that one run: `{decision, reason, bytes}`. It runs the plan
+  in the server and changes nothing.
+- `POST api/clean` takes `{id, level, discard_unpushed}` and starts `ygg runs rm ID --level L --yes
+  [--discard-unpushed]` in a process of its own, as `write.go` starts an answer, and answers 202. One clean at a time
+  for a run. The run's page then reads the result from the index (the run is gone) and from the process's output file.
+
+The run page shows a delete on the run's row (the list) with the level choice, the plan's refusal in words, the size,
+and a confirm. A run that is running shows the refusal and no confirm.
+
+## 4. Safety
+
+The rules of slice 1 hold. In addition: the engine never takes a path from a request or a command argument; a
+request names a run id the index holds; the folders it removes are the run folder and, at level 3, a project folder
+the index marked disposable and that still has the shape `<work>/project`; it refuses a symlink anywhere in what it
+would remove; it removes nothing when the plan has a refusal.
+
+## 5. Acceptance criteria
+
+1. A running run is refused with the command that stops it, at every level.
+2. A run with a landed commit no pull request holds is refused at levels `run` and `clone`; `--discard-unpushed` lets
+   it go; a commit named in `prs.txt` does not refuse.
+3. A clone that holds two runs goes only when both are in the request.
+4. A folder with no marker is never deleted by level `clone`.
+5. `--dry-run` changes nothing, and prints sizes.
+6. The dashboard's delete asks the engine: a request from another origin, a body with more than the three fields,
+   an id the index does not hold and a method the route does not take are each refused.
+7. After a clean, the run is gone from the dashboard's list without a restart.
+
+## 6. Out of scope
+
+Stopping a run, cleaning sandbox images, deleting a workspace's `factory.yaml`, and a bulk "clean all" button.
+
+## 7. Where this differs from the design
+
+1. The design's levels were named forget, delete the run and delete the clone; the command's are `forget`, `run`
+   and `clone`.
+2. The design said the marker is "in the index line" written by `ygg run`; this spec adds the flag `--disposable-clone`
+   that carries it.
+3. The design said the server "holds no deletion logic": the plan route does run the engine's read-only plan, since
+   the page needs the refusal before it asks to confirm; the deleting is only in `ygg runs rm`.
