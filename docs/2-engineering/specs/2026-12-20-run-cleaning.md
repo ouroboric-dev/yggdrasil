@@ -44,9 +44,13 @@ rm` the way `write.go` starts `ygg approve`.
 | --- | --- | --- |
 | 1 | `forget` | the run's lines of the index |
 | 2 | `run` | level 1, the folder `<project>/.factory/runs/<id>`, and the containers of its sandbox (as `ygg doctor` removes them) |
-| 3 | `clone` | level 2, and the whole project folder, and the work folder around it when the project is its only content besides `brief.md`, `run.txt`, `prs.txt` and `pr-*.md` |
+| 3 | `clone` | level 2, and the whole project folder, and the work folder around it when the project is its only content besides `brief.md`, `run.txt`, `prs.txt`, `pr-*.md` and `umbrella-pr.txt` |
 
 `ygg runs rm` takes `--level forget|run|clone`; the default is `run`.
+
+Each level holds the lock of each run it cleans while it does. Levels `forget` and `run` take no other lock: another
+run of the same project may be advancing, as it walks the shared leaves and never a stopped run's folder. Level
+`clone` also takes the project's runs lock, since the whole project goes.
 
 ### 3.3 The refusals
 
@@ -57,15 +61,20 @@ request is refused, unless `--skip-refused` says the rest may go.
    reason names `ygg status RUN`.
 2. **Unpushed work.** The run landed a commit (a leaf record of `run.json` with a landed commit) that no pull request
    holds: `prs.txt` of the work folder (the parent of the project folder) does not name the commit, and the commit is
-   not an ancestor of the leaf's `origin/main`. Levels `run` and `clone` refuse it; `forget` does not. `--discard-unpushed`
+   not an ancestor of the leaf's `origin/main`. `prs.txt` is read only for a run the index marks as a disposable
+   clone; for any other project the commit must be on `origin/main`. Levels `run` and `clone` refuse it; `forget` does not. `--discard-unpushed`
    lets it go.
 3. **Not a disposable clone.** Level `clone` refuses a run whose index line has no marker; the reason says the level
    `run` is open to it.
 4. **A clone that another run needs.** Level `clone` refuses when the project holds a run that is not in the request,
    or is running.
 5. **Not in the index, or not under the shape** `<project>/.factory/runs/<valid id>`: refused as unknown.
+6. **An id of more than one run.** The index holds runs by their folder, and two projects can hold a run of one id.
+   An id that names runs of more than one folder is refused, and the reason names their projects.
 
-A run is named by its id; the id is looked up in the index. No path reaches a delete.
+A run is named by its id; the id is looked up in the index. No path reaches a delete. The engine's request also
+takes run folders (`Request.Dirs`), for a caller that already picked a run of the index, such as the dashboard's row:
+each one must be a folder the index holds, and a folder it does not hold is refused as unknown.
 
 ### 3.4 The command
 
@@ -96,8 +105,22 @@ and a confirm. A run that is running shows the refusal and no confirm.
 
 The rules of slice 1 hold. In addition: the engine never takes a path from a request or a command argument; a
 request names a run id the index holds; the folders it removes are the run folder and, at level 3, a project folder
-the index marked disposable and that still has the shape `<work>/project`; it refuses a symlink anywhere in what it
+the index marked disposable and that still has the shape `<work>/project`, and the work folder when it holds nothing
+else but `brief.md`, `run.txt`, `prs.txt`, `pr-*.md` and `umbrella-pr.txt`; it refuses a symlink anywhere in what it
 would remove; it removes nothing when the plan has a refusal.
+
+The apply (`runclean.Apply`) takes only a plan the engine made, and looks at every run again before it removes
+anything. For each project it first calls the doctor it is given (`Apply`'s `doctor` parameter: the command passes
+the code of `ygg doctor`), while the run folders are there and no lock is held, since the doctor finds a run's
+containers through its folder and leaves those of a run whose lock is held. It then takes the lock of each run, and
+at level `clone` the project's runs lock, without waiting, looks again at each run, unpushed work too, and removes
+it. A lock another process holds refuses the project, with nothing of it removed. A lock is taken as a run takes it
+(flock), but no folder is made for it and no symlink is followed: a run folder another clean removed is not brought
+back, and a project with no runs lock file has nothing to lock. A run whose `run.json` or ledger changed between the
+doctor and the locks moved while ygg cleaned it (a resume that started and was killed may have left containers the
+doctor did not see): its project is refused, with nothing of it removed, and the reason says to run the clean again.
+Each run's lines leave the index once its folder is gone. A folder that cannot be removed for a permission error
+names `podman unshare rm -rf '<folder>'`, since a container's user may own files in it.
 
 ## 5. Acceptance criteria
 
