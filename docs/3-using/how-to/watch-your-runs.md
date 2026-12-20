@@ -100,8 +100,9 @@ The plan refuses a delete when:
   or tick the box in step 5.
 - At The run or The whole clone, the run did not run with the `factory.yaml` of the workspace's folder. Delete it
   from a shell, as below.
-- At The run or The whole clone, another run folder has the same run id, for example an experiment cell. Stop that
-  run first, then delete this one from a shell with `--no-containers`.
+- At The run or The whole clone, another run folder has the same run id, for example an experiment cell. Stopping
+  that run does not lift the refusal. Delete this run from a shell with `--no-containers`, or first forget the other
+  folder with `ygg runs rm RUN --project <its project> --level forget`.
 
 To delete a run from a shell:
 
