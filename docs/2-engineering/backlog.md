@@ -4849,6 +4849,25 @@ its brand check and template files were brought up to date by hand before the ch
   tail.
 - **Status:** proved.
 
+### B-499: a run has no name a person can find it by
+
+- **Where:** `odin` `internal/runindex` and `internal/graphserve` (the dashboard's run list), the run record
+  (`run.json`), and the factory configuration's schema; the proposal step's output (`proposal.json`) for the title.
+- **Problem:** the dashboard lists a run by its id (`20261220-185951-115fbd`), its graph and the first characters of
+  its brief, which for every run of the change graph begin the same way. With seven runs open a person could not tell
+  which two held the stops they had to approve. **Proved** (2026-12-20, the founder looking for B-494 and B-496). What
+  a person looks a run up by is theirs, and differs: the founder's backlog number and a short name, another team's
+  ticket key, another's branch.
+- **Fix:** a change proposal first, not code. The shape it should test: a run's name is a *reference* and a *title*.
+  The title is the agent's: the proposal step already writes one (`proposal.json` `title`, such as "Give a check record
+  a form"), so a name never has to be made by a rule from free text. The reference is deterministic and the operator's:
+  a pattern in the factory configuration (a field of the brief, or a regular expression over its first heading) that
+  yields `B-494`, `PROJ-1234` or nothing; nothing falls back to the date and the graph. The run list shows
+  `reference title` once the proposal ends and the first heading of the brief before that, `ygg status`, `ygg runs`
+  and the board show the same, and a person can rename a run. The proposal must say what stays out of a name (a path,
+  an operator's name) and what to do when two runs have the same reference.
+- **Status:** proved.
+
 ## Done
 
 ### B-490: the dashboard cannot clean runs, so a person pastes a command for each one
