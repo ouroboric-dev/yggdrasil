@@ -58,7 +58,8 @@ The plan gives each named run one decision: `ok`, or `refused` with a reason. No
 request is refused, unless `--skip-refused` says the rest may go.
 
 1. **Running.** The run's lock is held (`run.Locked`), or `run.json` says `running` and the lock cannot be read. The
-   reason names `ygg status RUN`.
+   reason names `ygg status RUN` and says to wait for the run to end or stop its process: ygg has no stop command.
+   Levels `run` and `clone` also refuse a run whose lock cannot be read, with `--no-containers` too.
 2. **Unpushed work.** The run landed a commit (a leaf record of `run.json` with a landed commit) that no pull request
    holds: `prs.txt` of the work folder (the parent of the project folder) does not name the commit, and the commit is
    not an ancestor of the leaf's `origin/main`. `prs.txt` is read only for a run the index marks as a disposable
@@ -71,6 +72,12 @@ request is refused, unless `--skip-refused` says the rest may go.
 5. **Not in the index, or not under the shape** `<project>/.factory/runs/<valid id>`: refused as unknown.
 6. **An id of more than one run.** The index holds runs by their folder, and two projects can hold a run of one id.
    An id that names runs of more than one folder is refused, and the reason names their projects.
+7. **A clone whose umbrella pull request waits.** Level `clone` refuses a clone whose `prs.txt` is not empty while
+   `umbrella-pr.txt` is missing or empty. `--discard-unpushed` lets it go.
+8. **A twin run id.** The doctor's sweep finds containers by run id alone. Levels `run` and `clone` refuse a project
+   that holds a run whose id another run folder of the index holds. `--no-containers` lets it go.
+9. **Another engine.** Levels `run` and `clone` refuse a run whose recorded config is not known, does not load, or
+   names another sandbox engine than `--config`. `--no-containers` lets it go.
 
 A run is named by its id; the id is looked up in the index. No path reaches a delete. The engine's request also
 takes run folders (`Request.Dirs`), for a caller that already picked a run of the index, such as the dashboard's row:
@@ -108,8 +115,9 @@ Three routes under `<ws>/runs/`, under the key and the checks of the answer rout
 fetch; the POST also its content type). A run is named by its id, looked up in the index of that workspace alone.
 
 - `GET api/clean-plan?id=ID&level=L[&discard_unpushed=true]` answers the plan of that one run: `{decision, reason,
-  bytes, level}`. It runs the plan in the server and changes nothing. `discard_unpushed` (default false) asks the plan
-  of a delete that lets unpushed work go, so the page can show its size.
+  bytes, level}`. It runs the plan in the server, with every run of the index (refusal 8), and changes nothing.
+  `discard_unpushed` (default false) asks the plan of a delete that lets unpushed work go, so the page can show its
+  size.
 - `POST api/clean` takes exactly `{id, level, discard_unpushed}` (another field, a field twice or missing: 422), asks
   the engine again, and starts `ygg runs rm ID --level L --yes [--discard-unpushed] --project P [--config C]` in a
   process of its own, as `write.go` starts an answer, and answers 202; a refusal is a 409 and starts nothing. `P` is the
@@ -156,7 +164,7 @@ names `podman unshare rm -rf '<folder>'`, since a container's user may own files
 
 ## 5. Acceptance criteria
 
-1. A running run is refused with the command that stops it, at every level.
+1. A running run is refused at every level. The reason says to wait for the run to end or stop its process.
 2. A run with a landed commit no pull request holds is refused at levels `run` and `clone`; `--discard-unpushed` lets
    it go; a commit named in `prs.txt` does not refuse.
 3. A clone that holds two runs goes only when both are in the request.
