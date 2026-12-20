@@ -50,7 +50,13 @@ type Driver interface {
 	// Usage reads what a stream used so far; it is called on a stream that may end mid-line, and on failures.
 	Usage(stream []byte) gungnir.Usage
 	// Finish turns a whole stream into the result. On failure it returns a *gungnir.SessionError with its Kind and Usage.
-	Finish(t gungnir.Task, stream []byte, exit int, stderr string) (gungnir.Result, error)
+	Finish(ctx context.Context, t gungnir.Task, stream []byte, exit int, stderr string) (gungnir.Result, error)
+}
+
+// Starter is optional. When a driver has it, the runner calls Start once, after the transcript opens and before the
+// session's command, with the context bound by t.Timeout. opencode runs its `--version` probe there.
+type Starter interface {
+	Start(ctx context.Context, t gungnir.Task)
 }
 
 type Command struct {
@@ -63,6 +69,7 @@ type Command struct {
 type Signal struct {
 	Tokens    int64 // input plus output tokens this line adds, for the token cap
 	Turn      bool  // the line ends one turn of the work, for the turn cap
+	TurnCap   bool  // the driver's own reading says the session is at its turn cap now
 	ToolStart bool  // a tool call began
 	ToolEnd   bool  // a tool call ended
 }
@@ -79,22 +86,25 @@ func Run(ctx context.Context, t gungnir.Task, d Driver, o Options) (gungnir.Resu
 ### 3.2 What `Run` does, in this order
 
 1. `t.Sandbox == nil` gives `gungnir.ErrNoSandbox`. A `t.Timeout` above zero bounds the context.
-2. It opens the transcript at `<TranscriptDir>/<role>-<node>-<attempt>.jsonl` (the path `transcriptPath` gives today),
-   and keeps at most `MaxStream` bytes of stream and of transcript.
-3. It calls `d.Command`, then `t.Sandbox.Run` with the standard output going to the stream buffer, the transcript and
-   a line watcher, and standard error to its own buffer.
-4. For each line the watcher calls `d.Observe`, then: it adds `Tokens`; when `t.MaxTokens > 0` and the sum passes it, it
-   stops the session once (**token cap**); it counts `Turn`, and when `t.MaxTurns > 0` and the count passes it, stops the
-   session once (**turn cap**); `ToolStart` and `ToolEnd` move an in-flight counter.
-5. **The silence guard.** With `Inactivity > 0` a timer resets on every output line. While the in-flight counter is
+2. It calls `d.Command` first. A refused task returns its error and leaves no transcript file, as before.
+3. It opens the transcript at `<TranscriptDir>/<node>-<attempt>.jsonl` (the path `transcriptPath` gives today) and
+   keeps at most `MaxStream` bytes of stream and of transcript. The folder is created with mode 0750. A transcript open
+   error is returned unwrapped. If the driver is a `Starter`, the runner then calls `Start`.
+4. It calls `t.Sandbox.Run` with the standard output going to the stream buffer, the transcript and a line watcher,
+   and standard error to its own buffer.
+5. For each line the watcher calls `d.Observe`, then: it adds `Tokens`; when `t.MaxTokens > 0` and the sum passes it, it
+   stops the session once (**token cap**); it counts `Turn`, and it stops the session once (**turn cap**) when
+   `Signal.TurnCap` is set, or when `t.MaxTurns > 0` and the `Turn` count passes it; `ToolStart` and `ToolEnd` move an
+   in-flight counter.
+6. **The silence guard.** With `Inactivity > 0` a timer resets on every write to standard output. While the in-flight counter is
    above zero the timer is held, and it starts again, from the full limit, when the counter returns to zero. When the
    timer fires, the session is stopped and marked idle.
-6. The failure order, which is the order opencode applies today and claude-code's subset of it: a token cap gives
+7. The failure order, which is the order opencode applies today and claude-code's subset of it: a token cap gives
    `FailureTokenLimit`; an idle stop with a live parent context gives `FailureAgent` with the text
    `<name>: no output for <limit>: the session was ended as stalled`; a turn-cap stop with a live parent context is not
    a failure; any other error from the sandbox gives `FailureInfra`, or `FailureAgent` when the parent context is done;
    output past `MaxStream` gives `FailureAgent`; then `d.Finish` decides.
-7. On success it fills `TranscriptPath`; `Provider` and `CLIVersion` stay the driver's.
+8. On success it fills `TranscriptPath`; `Provider` and `CLIVersion` stay the driver's.
 
 Every error text begins with the adapter's name, a colon and a space (`<name>:`), and is otherwise the text of today's adapters, character for character.
 
@@ -116,7 +126,7 @@ type Spec struct {
 }
 
 type Env struct {
-	Privacy   bool
+	Privacy   string // factory.yaml's privacy
 	Models    *schema.ModelList
 	Getenv    func(string) string
 	ConfigDir string
@@ -127,6 +137,11 @@ func (r Registry) Find(name string) (Spec, bool)
 func Hosts(r Registry, role schema.Role) []string // none for a local model, else the spec's
 func ResolveLocal(role schema.Role, list *schema.ModelList) (Local, error) // base URL, context, output limit, price
 ```
+
+`Doctor` returns each warning as `<what>: <message>`. The message holds the placeholder `{role}` for the role's name.
+Odin prints each warning at the step that owns `<what>`: `price` where the price check ran, `env` at the start of the
+sandbox check. An identical text prints once, so `ygg doctor`'s text is unchanged. `session.ParseInactivity`
+(gleipnir) holds the rule odin had: a limit from 30 seconds to 1 hour.
 
 `gleipnir/adapters.All` is the one list, in the order `claude-code`, `opencode`, `scripted`. Its tests assert the table
 of §4.1.
@@ -150,8 +165,11 @@ func LoadFactory(path string, ad Adapters) (*Factory, error)
 func ParseFactory(file string, data []byte, ad Adapters) (*Factory, error)
 ```
 
-`KnownAgent`, `PaidAPI` and `PaidModel` take an `Adapters`, or move to it. `factory.schema.json` drops the `enum` of
-agent names and the `script` rule, which Go checks through `Adapters`; the error text for an unknown agent is unchanged.
+`KnownAgent`, `PaidAPI` and `PaidModel` take an `Adapters`, or move to it: `PaysPerToken(ad)` and
+`PaidModel(ad, agent, model)` take the adapters. `factory.schema.json` drops the `enum` of
+agent names and the `script` rule, which Go checks through `Adapters`; the error text for an unknown agent is unchanged. `CheckOptions` arrived with `options:` (AA-T08), not with the
+registry (AA-T05). The `script` rule left `factory.schema.json` at the same time, so until then a scripted role
+without a script still loaded.
 Odin reaches the loader through one helper, `cli.loadFactory(path)`, which passes `adapters.Registry`. Tests of the
 schema pass a stub from `gungnir/schema/schematest`.
 
@@ -161,7 +179,7 @@ schema pass a stub from `gungnir/schema/schematest`.
 scripted adapter's options. `CheckOptions` validates the block against the spec's `Options` schema: an unknown key, a
 wrong type, or any `options:` on an adapter whose spec has none is an error that names the role and the key. The
 common fields `model`, `reasoning`, `price`, `inactivity` and `images` do not move. The graph editor and the dashboard
-show `options:` as a plain map.
+show `options:` as a plain map. `GraphStoreRole` carries `options` for the editor.
 
 ## 4. What does not change
 
@@ -217,3 +235,32 @@ the loader and Odin; (4) `options:`. The tasks and their repos are in the
   so far when it stops a session itself.
 - **The design's tool-in-flight guard depends on an adapter's events.** Whether opencode names a tool call before it
   ends is read in step 1 (task AA-T03). Until then the guard, as built in `session`, is exercised by the fake driver.
+
+### Decided while building (2026-12-20)
+
+- **`Finish` takes a context.** Both adapters read the submitted draft through the sandbox after the stream ends, which
+  needs a context. The runner passes the timeout-bound one, not the one it cancels at a cap.
+- **An optional `Starter`.** opencode's `--version` probe must run inside the transcript and the timeout, not before.
+- **`Signal.TurnCap`.** opencode's turn-cap rule is stateful: it ends a session at a step at or over the cap that called
+  a tool, and lets a closing answer or a compaction run. A plain count of `Turn` signals cannot say that, so opencode's
+  driver says when the cap is reached. claude-code sets neither: Claude Code stops at `--max-turns` itself.
+- **`Command` runs before the transcript opens.** A refused task must leave no transcript file, as before.
+- **The transcript path is `<node>-<attempt>.jsonl`.** It is the path `transcriptPath` gives today; the role was never
+  in it.
+- **The silence guard resets on every write to standard output**, as today's opencode guard did, not only on whole
+  lines.
+- **The transcript folder is created with mode 0750.** It was 0755; gosec refuses 0755 in new code.
+- **A transcript open error is returned unwrapped.** Callers read its text today.
+- **`Env.Privacy` is a string.** It is factory.yaml's `privacy` value, not a flag.
+- **`Doctor` warnings are `<what>: <message>`.** Odin must print each at the step that owns it, once, to keep
+  `ygg doctor`'s text unchanged. `session.ParseInactivity` holds the 30s to 1h rule odin had.
+- **`CheckOptions` came with `options:`, and the `script` rule left the JSON schema with it.** A scripted role without
+  a script therefore never loaded. `PaysPerToken(ad)` and `PaidModel(ad, agent, model)` take the adapters.
+  `GraphStoreRole` carries `options` for the editor.
+- **opencode never signals a tool start.** It prints a `tool_use` event only when a tool has ended: in 58 lab
+  transcripts, 1,644 events, all `completed` or `error`, each printed 1 to 3 ms after the tool ended. opencode keeps the
+  plain silence guard, so a long tool call there still needs the role's `inactivity`. Claude Code names a tool when it
+  starts, so its guard holds while a tool runs.
+- **The pins move together.** yggdrasil's `go.work` builds odin against the checked-out gungnir and gleipnir, so their
+  pins move with odin's once AA-T07 lands.
+- **`schema/pack.schema.json` still lists the agent names** for a pack's roles. It is left to the pi design.
