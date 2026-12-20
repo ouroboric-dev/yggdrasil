@@ -104,13 +104,31 @@ each one must be a folder the index holds, and a folder it does not hold is refu
 
 ### 3.5 The dashboard (slice 3)
 
-Two routes under `<ws>/runs/`, both under the key and the checks of the answer routes:
+Three routes under `<ws>/runs/`, under the key and the checks of the answer routes (Host, Origin and a cross-site
+fetch; the POST also its content type). A run is named by its id, looked up in the index of that workspace alone.
 
-- `GET api/clean-plan?id=ID&level=L` answers the plan of that one run: `{decision, reason, bytes}`. It runs the plan
-  in the server and changes nothing.
-- `POST api/clean` takes `{id, level, discard_unpushed}` and starts `ygg runs rm ID --level L --yes
-  [--discard-unpushed]` in a process of its own, as `write.go` starts an answer, and answers 202. One clean at a time
-  for a run. The run's page then reads the result from the index (the run is gone) and from the process's output file.
+- `GET api/clean-plan?id=ID&level=L[&discard_unpushed=true]` answers the plan of that one run: `{decision, reason,
+  bytes, level}`. It runs the plan in the server and changes nothing. `discard_unpushed` (default false) asks the plan
+  of a delete that lets unpushed work go, so the page can show its size.
+- `POST api/clean` takes exactly `{id, level, discard_unpushed}` (another field, a field twice or missing: 422), asks
+  the engine again, and starts `ygg runs rm ID --level L --yes [--discard-unpushed] --project P [--config C]` in a
+  process of its own, as `write.go` starts an answer, and answers 202; a refusal is a 409 and starts nothing. `P` is the
+  project of the index's run folder, `C` the config below; no path comes from the request. One process of the
+  dashboard's (a clean or an answer) at a time for a run, and one clean at a time for a run id.
+- `GET api/clean-log?id=ID` answers the last 16 KiB of the run's clean log, `{log}`, when that clean was started from
+  this workspace.
+
+At levels `run` and `clone` the process must stop the run's containers with the engine of the config the run ran
+with. The dashboard gives it `--config <workspace folder>/factory.yaml` only when the run's `run.json` records that
+path as its `config_path` (both cleaned) and the file loads with a `sandbox:` section. Otherwise (another config, none
+recorded, a run of no workspace) the plan says refused, with the command that cleans the run in a shell and the
+recorded config, quoted when it holds a control character. Level `forget` needs no config.
+
+What the process prints goes to `<config folder>/clean-logs/<id>.log` (folder 0700, file 0600, made by the dashboard,
+no link followed), outside anything a clean removes, so a delete that fails half way keeps its words. Each clean of the
+id begins the log again; it starts with a line naming the run, the level and the workspace, and ends with how the
+process ended: `exit 0`, `exit N`, or `start failed: ...`. The run's page reads the result from the index (the run is
+gone) and from the log.
 
 The run page shows a delete on the run's row (the list) with the level choice, the plan's refusal in words, the size,
 and a confirm. A run that is running shows the refusal and no confirm.
