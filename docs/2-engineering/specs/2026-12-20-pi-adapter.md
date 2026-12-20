@@ -51,7 +51,7 @@ func Spec() agent.Spec
 | --- | --- |
 | `Name` | `"pi"` |
 | `ReadsImages(role)` | `role.Images` |
-| `Paid(role)` | true unless the model is local |
+| `Paid(role)` | true, as opencode's is; `schema.PaidModel` already says a local model is not paid |
 | `RunsLocal` | true |
 | `SandboxOnly` | true |
 | `Hosts(role)` | `[]string{"openrouter.ai"}` for an OpenRouter model; `agent.Hosts` already returns none for a local one |
@@ -102,9 +102,9 @@ reaches end of file when it is read (research §2, pi#10415).
 | `-e` | the bridge, only when `t.Output != ""` |
 | images | one `@<path>` per `t.Images`, in order, after the flags; refused as opencode refuses them (`t.CheckImages`; the role's `images` must be true) |
 
-`Env`: `YGG_PI_MODELS` (the file's text, §3.3), `YGG_OUTPUT_CONTRACT` and the bridge's own variable when the task has an
-output (§3.6), `OPENROUTER_API_KEY` for an OpenRouter model (the value of the adapter's `KeyVar`, an error when unset),
-and the values of `t.EnvAllowlist` that the host has, refusing the names opencode refuses plus `PI_*`. Compaction is
+`Env`: `YGG_PI_MODELS` (the file's text, §3.3), `YGG_OUTPUT_CONTRACT` when the task has an
+output (the bridge reads it, §3.6), `OPENROUTER_API_KEY` for an OpenRouter model (the value of the adapter's `KeyVar`, an error when unset),
+and the values of `t.EnvAllowlist` that the host has, refusing the names opencode refuses plus `PI_*`, `YGG_PI_*` and `YGG_OUTPUT_CONTRACT`. Compaction is
 off through `settings.json` in the same folder: the script also writes `{"compaction":{"enabled":false},
 "retry":{"enabled":true,"maxRetries":3}}` from `YGG_PI_SETTINGS`.
 
@@ -132,7 +132,7 @@ opencode's `strictProvider`), `input` as above, and `cost` set from the role's p
 
 | Event | Signal |
 | --- | --- |
-| `message_end` with `message.role == "assistant"` | `Tokens`: `usage.input + usage.output + usage.cacheWrite`, plus `usage.reasoning` only when PI-T03's recorded stream shows pi reports it outside `output` |
+| `message_end` with `message.role == "assistant"` | `Tokens`: `usage.input + usage.output + usage.cacheWrite`; `usage.output` already holds the reasoning tokens (measured by PI-T03 against the stand-in), so `reasoning` is never added |
 | `turn_end` | `Turn: true`, and `TurnCap: true` when the count of `turn_end` reaches `t.MaxTurns` and that turn called a tool (its `toolResults` is not empty) |
 | `tool_execution_start` | `ToolStart: true` |
 | `tool_execution_end` | `ToolEnd: true` |
@@ -150,10 +150,11 @@ estimated; otherwise the sum of `usage.cost.total`, also marked estimated.
 `Finish` reads the whole stream. The session **succeeded** only when all of these hold; the first that does not is the
 failure:
 
-1. The stream holds an `agent_settled` record. If not: agent failure, "the session did not settle", or a transient one
+1. The stream holds an `agent_settled` record, unless the runner capped the session itself, which kills pi before it
+   prints one. If not: agent failure, "the session did not settle", or a transient one
    when the process exited non-zero before it printed any event, as opencode does.
 2. The last assistant `message_end` has a `stopReason` that is not `error`, `aborted` or `length`. For `error`, the
-   text is `errorMessage`, classified by `failure.Classify(0, errorMessage)` so a quota or rate error is a quota or
+   text is `errorMessage`, classified by `failure.Classify` with the leading HTTP status of the message (pi writes `500: {...}` or `429 ...`) so a quota or rate error is a quota or
    transient failure. For `aborted` and `length`: agent failure with that word.
 3. No `auto_retry_end` with `success: false`: its `finalError` is the failure text, classified the same way.
 4. The exit code is 0 (JSON mode exits 0 even on failure, so this checks only that pi itself did not crash).
@@ -236,13 +237,15 @@ pi's TUI, skills, prompt templates, packages, MCP client and compaction; Anthrop
 - **`Options` is nil.** The design said it starts empty. A local model's thinking format is left to the server (the
   model list's `args`), so no pi setting is needed; one is added when a model family needs it.
 - **Compaction is off through `settings.json`,** which the script writes beside `models.json`.
+- **Found building PI-T03:** `Paid` is true for every pi role; the status goes to `failure.Classify`; a session capped
+  by the runner has no `agent_settled`; assistant messages between `compaction_start` and `compaction_end` are not
+  turns; `Usage.Turns` counts every assistant `message_end`, retried error messages included; the goldens hold a
+  transcript as its length and SHA-256, not its text.
 - **The design counted three prerequisites, and the pack schema's is not an enum of a registry:** it becomes a name
   pattern, since the schema package cannot ask the registry.
 
 ## 7. Open points
 
-- Whether pi's `usage.output` already holds the reasoning tokens. PI-T03 records a stream from pi and decides by it
-  (§3.4). Until then the driver does not add `reasoning`.
 - Whether pi 1.10.0 waits for an async extension factory function before it fixes the tool set. If it does not, the
   bridge hard-codes the two tools' schemas, copied at build time from `ygg-submit` by the image's build.
 - Whether pi 1.10.0 exits cleanly when a loaded extension keeps a child process alive. The bridge kills its child on
