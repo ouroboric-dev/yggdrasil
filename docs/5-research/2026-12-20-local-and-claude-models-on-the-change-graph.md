@@ -163,6 +163,19 @@ Each of these was said during the work and then disproved.
   (`connection refused`, to a host the sandbox allows), the result listed no failure, and the loop raised a blocker
   and used an attempt. The engine has a category for a check that cannot run, which uses no attempt and stops as
   `check-unavailable` after two tries. This failure was not put in it. The next attempt's `deps` passed.
+- **The factory cannot change a realm [MEASURED].** A run's rules allow one leaf and no edit to a realm, and a realm is
+  not a leaf. The item that changed a realm's check script (B-495) stopped at the proposal, at a hard stop for external
+  input, before any work: the proposal agent said it could not be done as framed. The realm's prompt changes of this
+  work were hand-written pull requests for the same reason. Self-development through the change graph therefore
+  covers the engine and the libraries, and not the realms, their prompts or their checks.
+- **A day's turn cap stops parallel runs together [MEASURED].** Two runs started at the same time on a day that had
+  already used its turns both stopped at the first node, at 2,405 and 2,409 of 2,400. The cap is counted over the
+  whole day, not per run. Resuming also needs the partial work in the leaf stashed first, because the engine refuses
+  to continue over uncommitted changes.
+- **A change to a contract's files stops at a guardrail even when it is small [MEASURED].** Both items that touched
+  Gungnir's schema files or Odin's `land.go` stopped at `guardrail-change` after their first task passed its checks and
+  its reviewers. That is the design, and it means those runs need a person at the first land of every task that
+  touches such a path.
 - **Lint debt in the leaf can block the first rung [MEASURED].** 15 of the 37 minutes of the first small run went to
   ten findings already in Odin, which were cleared afterwards.
 - **A spec gate can stop a run for a person [MEASURED].** It did on two earlier medium runs, when the conformance
