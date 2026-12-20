@@ -148,7 +148,7 @@ The fields say what the node is and what each of its keys does.
 - **Each key** that the file writes is a row: the key, its value, and one sentence that says what the key does.
   The rows are in the order of the file.
 - **`role`** has rows of its own for what `factory.yaml` gives the role: `agent` and `model`, and `reasoning`,
-  `images` and `inactivity` where they are set. If `factory.yaml` does not define the role, the row says so.
+  `images` and `inactivity` where they are set, and `options` as a map. If `factory.yaml` does not define the role, the row says so.
 - **`input`** has one row for each entry. If an entry is an earlier node, the entry is a button: press it to pick
   that node. The row names the output of that node and says what that contract holds. If an entry is a built-in
   source, such as `brief` or `decisions`, the row says what the source gives.
