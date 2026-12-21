@@ -1,0 +1,81 @@
+{
+"title": "Pi adapter follow-ups: Node floor, shared acceptance table, idle timeout",
+"slug": "pi-adapter-follow-ups",
+"goal": "Three small gaps of the pi adapter close inside engine/gleipnir: a test of the work image's Node floor (22.19), one table of submit acceptances that both the Go tracker and the pi bridge are tested against, and pi's own idle timeout written into settings.json from the role's inactivity.",
+"decisions": [
+{"date":"2026-12-20","decision":"The idle timeout is written only when the role sets an inactivity above 0. Its value is the larger of the inactivity and DefaultInactivity (5m), in milliseconds, as httpIdleTimeoutMs. With no inactivity or inactivity 0 the field is left out and pi keeps its own default.","reason":"Open questions q2 and q3 are unanswered. Omitting the field keeps today's settings for sessions with no inactivity. 'At least as long' is met by equality, and never shortening pi's wait below its default changes nothing that works today. The adapter's own guard still ends a dead session."},
+{"date":"2026-12-20","decision":"Task order: the Node floor test, the settings change, then the table with the tracker test, then the bridge test on the same table.","reason":"The first two are independent and small. The bridge test needs the table file that the tracker task creates."},
+{"date":"2026-12-20","decision":"The bridge reads each table row through a fake submit server under sandbox/testdata/pi-stub that answers every tools/call of submit with the row's text, started through the existing YGG_PI_SUBMIT_BIN path of the bridge.","reason":"The real ygg-submit cannot be made to print an arbitrary text, and the bridge does not export its rule. The fake keeps pi-bridge.js and the tracker unchanged."},
+{"date":"2026-12-20","decision":"A table row that shows a real difference between the tracker and the bridge (U+FEFF, U+0085) is not fixed here. The table holds only rows both sides answer the same, and the task that finds a difference reports it in its final message and leaves the row out.","reason":"The proposal keeps both rules as they are and asks for no fix (open question q1)."}
+],
+"risks": [
+"engine/gleipnir/guardrails.yaml guards sandbox/**. The Node test, the table, the fake server and the stub driver change live there, so the run stops for a person at those tasks.",
+"The Node test needs a built image (podman), so it carries the sandbox build tag and runs only in the integration build. Its comparison logic has an untagged unit test that always runs.",
+"The settings text is pinned by exact string in pi/pi_test.go and in the golden files. Only the inactivity golden changes its settings text; the default text stays the same.",
+"The table may show a real difference between the two rules. The task then leaves that row out and reports it.",
+"A very long idle timeout can hold a dead server for a long time. The adapter's inactivity guard and the task's time limit still end the session.",
+"docs/3-using/operations/README.md still says inactivity does not lengthen pi's wait. It is outside the leaf and a later change drops that sentence."
+],
+"tasks": [
+{
+"id": "pi-adapter-follow-ups-T001",
+"title": "Test that the work image's Node meets pi's floor of 22.19",
+"criteria": [
+"nodeVersionBelow(\"v22.18.0\", \"22.19\") is true; nodeVersionBelow(\"v22.19.0\", \"22.19\") and nodeVersionBelow(\"v24.1.2\", \"22.19\") are false; a text that is not a node version is an error.",
+"The message of a failure names the pinned image: it contains the value of NodeImage and the floor.",
+"The integration test builds the tools stage of the work image (Containerfile target 'tools'), runs /opt/ygg/bin/node --version in it, and passes at floor 22.19.",
+"With the floor set above the image's version (for example 99.0), the integration test fails with the image's name in the message."
+],
+"named_test": "engine/gleipnir/sandbox/nodefloor_test.go: TestNodeFloorMessageNamesThePinnedImage",
+"layer": "engine/gleipnir",
+"size": "S",
+"depends_on": [],
+"text": "Work in engine/gleipnir/sandbox. Pi 1.10.0 needs Node 22.19 or later; nothing tests the Node of the pinned image (NodeImage in images.go, used as ARG NODE_IMAGE of assets/Containerfile, stage 'tools'). Add a test so a later older pin fails.\n\nNew file sandbox/nodefloor_test.go (no build tag, package sandbox). It holds: const piNodeFloor = \"22.19\" with a comment that the floor lives here until another adapter needs a Node version; func nodeVersionBelow(version, floor string) (bool, error), which reads 'v22.19.0' style output of node --version and a 'major.minor' floor and compares major then minor; func nodeFloorMessage(version, floor string) string, which returns a sentence that contains NodeImage, the version and the floor. Its test TestNodeFloorMessageNamesThePinnedImage is written first and tests both functions (the cases in the criteria, and that the message contains NodeImage).\n\nNew file sandbox/integration_node_test.go with the first line '//go:build sandbox' (as integration_images_test.go has). Test TestToolsStageNodeMeetsPisFloor: pull NodeImage and build the tools stage with the driver's own means (see Driver.Pull and Driver.build in images.go, and how integration_stack_test.go gets a Driver; use podman build --pull=never --target tools --build-arg NODE_IMAGE=<NodeImage> and the Containerfile text from the package, plus the other ARGs that images.go passes for the pinned CLI versions), run '/opt/ygg/bin/node --version' in the built image, and fail with nodeFloorMessage when nodeVersionBelow(version, piNodeFloor) is true. Remove the built image at the end (t.Cleanup). Skip with t.Skip when podman is not on PATH, as the other integration tests do. Change no other file: not the Containerfile, not NodeImage."
+},
+{
+"id": "pi-adapter-follow-ups-T002",
+"title": "Write pi's idle timeout into settings.json from the role's inactivity",
+"criteria": [
+"For a role with inactivity 30m the generated settings.json holds \"httpIdleTimeoutMs\":1800000, with compaction still off and retry enabled with maxRetries 3.",
+"For a role with inactivity 2m the value is 300000 (never below DefaultInactivity).",
+"For a role with no inactivity or inactivity 0 the settings text is exactly {\"compaction\":{\"enabled\":false},\"retry\":{\"enabled\":true,\"maxRetries\":3}}.",
+"A golden file pins the whole command, settings included, for a role with inactivity 30m."
+],
+"named_test": "engine/gleipnir/pi/golden_test.go: TestGoldenOutcomes/inactivity-30m",
+"layer": "engine/gleipnir",
+"size": "S",
+"depends_on": [],
+"text": "Work in engine/gleipnir/pi. Pi gives up on a silent model request after httpIdleTimeoutMs (default 300000 ms, in settings.json) whatever the role's inactivity says. Write that setting from the role's inactivity.\n\nIn config.go, add the field HTTPIdleTimeoutMs int `json:\"httpIdleTimeoutMs,omitempty\"` to settingsFile (after Retry; the compaction and retry fields and their order stay). Change settingsJSON() to settingsJSON(inactivity time.Duration) (string, error): when inactivity > 0, set HTTPIdleTimeoutMs to the milliseconds of max(inactivity, DefaultInactivity); when inactivity is 0 leave the field out. Update the comment of settingsFile: say why the field is there. In driver.go, Driver.Command calls settingsJSON(a.cfg-based value): pass the role's own inactivity, that is *a.cfg.Inactivity when it is set and above 0, and 0 when Config.Inactivity is nil (the default guard keeps pi's own default, so the settings stay as today) or points to 0. Do not use Agent.inactivity() for this, because it returns DefaultInactivity for nil. In openrouter_test.go the call settingsJSON() becomes settingsJSON(0).\n\nTests, written first: in pi_test.go keep wantSettings for the default case and add a table test of Command for inactivity nil, 0, 2m and 30m with their exact settings text (1800000 for 30m, 300000 for 2m). In golden_test.go add a case 'inactivity-30m' next to 'inactivity' that builds the same task with agentWith(t, dur(30*time.Minute)) but with a fake that ends at once with the stream of a normal success (see how the 'success' case is made), and add its file testdata/golden/inactivity-30m.json (written by the test's own update mode, then read by a person: its YGG_PI_SETTINGS holds httpIdleTimeoutMs 1800000). TestEveryGoldenFileHasACase must still pass. No other golden file changes."
+},
+{
+"id": "pi-adapter-follow-ups-T003",
+"title": "Add the shared acceptance table and check the submit tracker against every row",
+"criteria": [
+"sandbox/testdata/submit/acceptance/table.json holds rows of name, contract, text and accepted, covering: a bare acceptance, an acceptance with a note, a newline inside the note, an opening parenthesis with no closing one, another contract's acceptance, and an unknown contract's error text.",
+"The tracker test runs every row through NewTracker(contract), Call, Result with isError false, and passes when Last() is non-nil exactly where accepted is true.",
+"Changing one row's accepted value makes the test fail and names that row.",
+"The test fails when the table has no rows or a row has no name."
+],
+"named_test": "engine/gleipnir/submit/acceptance_test.go: TestTrackerAnswersTheSharedAcceptanceTable",
+"layer": "engine/gleipnir",
+"size": "S",
+"depends_on": [],
+"text": "Work in engine/gleipnir. The pi bridge (sandbox/assets/pi-bridge.js, isAcceptance) and submit.Tracker (submit/submit.go, isAcceptance) each decide what a submit acceptance is, and must agree. Add one table both are tested against. Neither rule changes.\n\nNew file sandbox/testdata/submit/acceptance/table.json: a JSON array of objects {\"name\": string, \"contract\": string, \"text\": string, \"accepted\": bool}. 'contract' is the session's contract; 'text' is the text of a submit tool result that is not an error. Rows (at least): 'bare' (contract ygg.review/v1, text 'accepted: the document is a valid ygg.review/v1', true); 'note' (the same text + ' (a note)', true); 'note-with-parentheses' (a note that itself holds a parenthesis pair, true); 'trailing-newline' (bare text + '\\n', true: both sides trim); 'newline-in-note' (' (a note\\nthe errors)', false); 'open-parenthesis' (bare text + ' (', false; and one with a note that never closes, false); 'text-after-note' (bare + ' (a note) and more', false); 'other-contract' (accepted text of ygg.plan/v1 under contract ygg.review/v1, false); 'unknown-contract' (contract ygg.nothing/v1, text the error line a server gives for an unknown contract, for example 'unknown contract ygg.nothing/v1', false). Keep every row's text to characters both rules treat the same: no U+FEFF, no U+0085 (a difference there is not fixed in this change; if you suspect one, say so in your final message). The existing files under sandbox/testdata/submit/parity are not touched.\n\nNew file submit/acceptance_test.go (package submit): TestTrackerAnswersTheSharedAcceptanceTable reads ../sandbox/testdata/submit/acceptance/table.json, fails when it holds no row or a row has no name, and for each row runs t.Run(name) with NewTracker(row.contract), Call('a', json {\"output\":{}}), Result('a', row.text, false), and compares Last() != nil with row.accepted. Write the test first with a row whose accepted value is wrong to see it fail for that row, then fix the row. Add a short comment that the table is also read by sandbox/pibridge_test.go. Change no other file."
+},
+{
+"id": "pi-adapter-follow-ups-T004",
+"title": "Check the pi bridge against the same acceptance table through the stub driver",
+"criteria": [
+"For every row of sandbox/testdata/submit/acceptance/table.json, the bridge run under the stub driver with that row's contract and a fake submit server that answers with that row's text returns terminate true exactly where accepted is true.",
+"The fake server's answer is not an error result, so only the text decides.",
+"A row the bridge answers differently from the table makes the test fail and names that row.",
+"The existing pibridge_test.go tests still pass."
+],
+"named_test": "engine/gleipnir/sandbox/pibridge_test.go: TestPiBridgeAnswersTheSharedAcceptanceTable",
+"layer": "engine/gleipnir",
+"size": "M",
+"depends_on": ["pi-adapter-follow-ups-T003"],
+"text": "Work in engine/gleipnir/sandbox. Run the bridge on the rows of testdata/submit/acceptance/table.json (created by the task before this one; fields name, contract, text, accepted). assets/pi-bridge.js does not change.\n\nThe bridge starts its server from the path in YGG_PI_SUBMIT_BIN (see piRunWith in pibridge_test.go). Add testdata/pi-stub/fake-submit.mjs (new): a node script that speaks the MCP lines the bridge sends over stdio, one JSON-RPC message per line, as the real server does (ygg-submit.mjs in assets shows the shapes): it answers 'initialize' with protocolVersion 2025-06-18, capabilities {tools:{}} and serverInfo; ignores notifications; answers 'tools/list' with one tool named 'submit' with inputSchema {type:'object'}; and answers 'tools/call' with {content:[{type:'text', text: process.env.YGG_FAKE_SUBMIT_TEXT}]} and no isError. It reads no other input. It needs no package.\n\nIn pibridge_test.go add TestPiBridgeAnswersTheSharedAcceptanceTable. It reads the table, fails when it is empty, and for each row runs t.Run(name): write a small shell wrapper like the one in piRun (exec node <path of testdata/pi-stub/fake-submit.mjs>) with YGG_FAKE_SUBMIT_TEXT set to row.text, which means piRun's environment needs the variable: add an optional way to pass extra environment to piRunWith (for example a variadic env ...string appended to cmd.Env) without changing the callers that exist. Run piRunWith(t, dir, row.contract, wrapper, pidfile, scenario) with one step piCall('ygg_submit', {output:{}}) and compare out.result(t,0).Terminate with row.accepted; also check IsError is false. Write the test first with the fake server missing, see it fail on that, then add the fake. Update the header comment of driver.mjs only if its usage text changes (it should not). Add one line to the comment of TestPiBridgeTerminatesByTheTrackersRule saying the table is the shared proof. Do not change assets/pi-bridge.js or submit/submit.go; if a row differs between the sides, remove that row from the table, keep the other test green, and say which row in the final message."
+}
+]
+}
