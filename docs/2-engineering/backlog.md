@@ -4927,6 +4927,11 @@ its brand check and template files were brought up to date by hand before the ch
   Odin's, then Voluspa's by hand after both merge). The proposal settles the brief of the fix loop (the failing tests,
   the commit that last changed each and its task, the whole diff of the run), the list in the pull request of the
   existing tests it changed, and what the ledger records (§5.6). Failing test first, in each leaf.
+- **Also to settle:** a land with `recheck: changed` keeps only full records (odin#251), so after a scoped attempt it
+  runs the leaf's checks in full. Each task then pays the scoped run and a full one, under `full: last` as much as under
+  `full: task`, and the design's saving (§6, approach 2) does not happen. **Proved** by reading (`keptChecks`,
+  2026-12-21). The proposal says when a land may accept a scoped record, such as when the wrap-up will run the full form
+  on the same branch. Until it does, no graph should set `full:`.
 - **Status:** requirement; needs B-508 and B-509.
 
 Source of items B-511 to B-513: the comparison with Robin, LangChain's software factory (2026-12-21,
@@ -5072,6 +5077,43 @@ and no run may take them.
 
   Until a design is approved nothing changes, and no gate, check or cap is loosened. The gates of our own tree stay.
 - **Status:** discovery needed (the founder's direction, 2026-12-21); no design yet.
+
+### B-517: the planner can write a task that only proves behaviour that already works, and `tdd` can never pass it
+
+- **Where:** `voluspa` (the planner's prompt of the change graphs, `jormungandr` for the plan's check if one is added).
+- **Problem:** the plan of a run may end with a task whose only deliverable is a test of behaviour that an earlier task,
+  or an earlier change, already made work. The `tdd` check refuses a test that passes on the commit the task started
+  from, so no implementer can finish it. In one attempt the implementer added production code to make the test fail
+  first, which the task had not asked for. **Seen** (2026-12-21, the fourth task of the B-508 run: four attempts, the
+  run stopped at `attempts-exhausted`).
+- **Fix:** tell the planner that a test belongs in the task that changes the behaviour it tests, and that a task must
+  change behaviour. Consider a plan check that refuses a task with no production change. Test first: a plan with a
+  proof-only task is refused, or its test is folded into the task before it.
+- **Status:** proved.
+
+### B-518: Odin's `internal/cli` tests take about nine minutes, so the `unit` check is near its time limit
+
+- **Where:** `odin` `internal/cli` (its tests).
+- **Problem:** the package's tests dominate the leaf's suite, so the `unit` check of a task takes 6 to 10 minutes and
+  can end as `timed out` at the 10-minute limit, which costs an attempt. **Seen** (2026-12-21: a task of the B-499 run
+  timed out; a full run of the suite with a cold cache was stopped at 550 seconds with `internal/cli` at 533 seconds and
+  every other finished package under 130).
+- **Fix:** find where the time goes (the slowest tests, waits and repeated set-up), then make the tests run in parallel
+  or cheaper, or split the package. Keep every assertion. Test first: a measured budget for the package.
+- **Status:** proved.
+
+### B-519: the dashboard's delete dialog hides Delete when the box is ticked and the plan is refused for another reason
+
+- **Where:** `odin` `internal/graphserve/runpage` (`clean.js` `offer`, `page.js` `drawDelete`).
+- **Problem:** a person picks "The whole clone" for a run with work no pull request holds, so the box to discard it
+  shows. Ticking it reads the plan again, which is now refused for another reason (the project is not a disposable
+  clone). The page hides Delete and changes only the text above, so the button seems to vanish, and nothing says that
+  another level would work. **Seen** (2026-12-21, the operator could not delete a run; a dry run at level `run` with
+  `--discard-unpushed` went through).
+- **Fix:** keep Delete on view and disabled when a plan is refused after the box was ticked, say the reason where the
+  person looks, and do not offer a level that cannot apply to the run, or say with it why it cannot. Test first: a
+  ticked box with a plan refused for another reason leaves Delete visible, disabled, with the reason shown.
+- **Status:** proved.
 
 ## Done
 
