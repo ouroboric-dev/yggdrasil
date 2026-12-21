@@ -4885,6 +4885,50 @@ its brand check and template files were brought up to date by hand before the ch
   that lacks one image stops at once with that image named, and no session has started.
 - **Status:** proved.
 
+### B-508: Odin gives no meaning to a loop's `full:`, `checks_first` or `when: last-task`, and sets no check scope
+
+- **Where:** `odin` `internal/engine/loop.go` (the check run and `recordCheck`), `internal/run` (the expanded node's
+  loop settings and the order of a leaf's tasks) and the environment of a check.
+- **Problem:** the [scoped checks design](../1-product/design/2026-12-20-scoped-checks-design.md) (§5.2 to §5.4, step 2)
+  has Odin run a loop's checks in the scoped form on every attempt and in the full form at the end. Gungnir accepts the
+  loop fields (B-496), the Go realm's `unit` script has the scoped form (B-495) and a check record has a form (B-494),
+  but Odin never sets `YGG_CHECK_SCOPE`, ignores the fields and never decides which task is the last of a leaf, so every
+  attempt still runs the full suite (about half of a run's wall time, 2026-12-20 retros). **Proved** by reading.
+- **Fix:** when a loop says `full: last`, run each attempt's checks with `YGG_CHECK_SCOPE=changed` and record the form
+  `scoped`; the full form of the checks is the wrap-up's (B-510), and a land with `recheck: changed` still refuses a
+  scoped record. When a loop says `full: task`, the first passing attempt of the task runs the full form as its final
+  rung. A loop with no `full:` runs as today. Evaluate `when: last-task` on a node: it runs only for the last task of
+  its leaf in the run's plan. Failing test first: a loop with `full: last` runs its first attempt's checks with the
+  variable set and records `scoped`; with `full: task` the passing attempt is followed by one full run; a loop with
+  neither is unchanged; `when: last-task` selects exactly the last task of each leaf in a plan with two leaves.
+- **Status:** proved.
+
+### B-509: Jormungandr's loop runs its checks only after an agent session, so a green suite still starts one
+
+- **Where:** `jormungandr` (the loop part, and its pin on Gungnir in `go.mod`).
+- **Problem:** the wrap-up of the scoped checks design (§5.3) runs the full checks before its first agent session, so
+  that no agent runs while the suite is green. Jormungandr's loop always starts with a session, and its pin on Gungnir
+  predates the loop field `checks_first` (B-496). **Reasoned** from the design and the code map of 2026-12-20.
+- **Fix:** first move the pin on Gungnir to its main in a task of its own, then run the checks before the first session
+  when the expanded node has `checks_first: true`, and end the loop when they pass. Failing test first: a loop with the
+  flag and a passing check ends with no session; with a failing check it starts the session with the failure; a loop
+  without the flag is unchanged.
+- **Status:** reasoned.
+
+### B-510: a late failure of the whole suite has no step to catch it, and the change graphs do not opt in
+
+- **Where:** `jormungandr` (a wrap-up loop part and its prompt), `odin` (the escalation brief and the ledger record of a
+  wrap-up) and `voluspa` `graphs/change` and `graphs/change-small` (the node, and `full: last` on the task loop).
+- **Problem:** with the scoped form on every attempt (B-508), a break outside the changed tests shows up only in the full
+  form. The design (§5.3) runs it once in a wrap-up after the last task of a leaf, with a fix loop of at most 2
+  attempts and then a person. Nothing builds it, and the graphs run the full suite on every attempt. **Proved** by
+  reading.
+- **Fix:** a change proposal first (it spans three places, which the multi-leaf design orders: Jormungandr's part, then
+  Odin's, then Voluspa's by hand after both merge). The proposal settles the brief of the fix loop (the failing tests,
+  the commit that last changed each and its task, the whole diff of the run), the list in the pull request of the
+  existing tests it changed, and what the ledger records (§5.6). Failing test first, in each leaf.
+- **Status:** requirement; needs B-508 and B-509.
+
 ## Done
 
 ### B-503: the pi adapter does not set pi's own idle timeout, so a role's `inactivity` cannot lengthen a silent request
