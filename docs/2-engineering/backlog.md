@@ -4795,25 +4795,6 @@ its brand check and template files were brought up to date by hand before the ch
   tail.
 - **Status:** proved.
 
-### B-499: a run has no name a person can find it by
-
-- **Where:** `odin` `internal/runindex` and `internal/graphserve` (the dashboard's run list), the run record
-  (`run.json`), and the factory configuration's schema; the proposal step's output (`proposal.json`) for the title.
-- **Problem:** the dashboard lists a run by its id (`20261220-185951-115fbd`), its graph and the first characters of
-  its brief, which for every run of the change graph begin the same way. With seven runs open a person could not tell
-  which two held the stops they had to approve. **Proved** (2026-12-20, the founder looking for B-494 and B-496). What
-  a person looks a run up by is theirs, and differs: the founder's backlog number and a short name, another team's
-  ticket key, another's branch.
-- **Fix:** a change proposal first, not code. The shape it should test: a run's name is a *reference* and a *title*.
-  The title is the agent's: the proposal step already writes one (`proposal.json` `title`, such as "Give a check record
-  a form"), so a name never has to be made by a rule from free text. The reference is deterministic and the operator's:
-  a pattern in the factory configuration (a field of the brief, or a regular expression over its first heading) that
-  yields `B-494`, `PROJ-1234` or nothing; nothing falls back to the date and the graph. The run list shows
-  `reference title` once the proposal ends and the first heading of the brief before that, `ygg status`, `ygg runs`
-  and the board show the same, and a person can rename a run. The proposal must say what stays out of a name (a path,
-  an operator's name) and what to do when two runs have the same reference.
-- **Status:** proved.
-
 ### B-504: Gleipnir kills a podman client with SIGKILL when a call times out, and the container lock it held stays held
 
 - **Where:** `gleipnir/sandbox/driver.go` (`run`, which sets `cmd.Cancel` to a SIGKILL of the whole process group, and
@@ -4884,36 +4865,6 @@ its brand check and template files were brought up to date by hand before the ch
   naming the images and the command that builds them; or build the missing ones then. Test first: a run on an engine
   that lacks one image stops at once with that image named, and no session has started.
 - **Status:** proved.
-
-### B-508: Odin gives no meaning to a loop's `full:`, `checks_first` or `when: last-task`, and sets no check scope
-
-- **Where:** `odin` `internal/engine/loop.go` (the check run and `recordCheck`), `internal/run` (the expanded node's
-  loop settings and the order of a leaf's tasks) and the environment of a check.
-- **Problem:** the [scoped checks design](../1-product/design/2026-12-20-scoped-checks-design.md) (§5.2 to §5.4, step 2)
-  has Odin run a loop's checks in the scoped form on every attempt and in the full form at the end. Gungnir accepts the
-  loop fields (B-496), the Go realm's `unit` script has the scoped form (B-495) and a check record has a form (B-494),
-  but Odin never sets `YGG_CHECK_SCOPE`, ignores the fields and never decides which task is the last of a leaf, so every
-  attempt still runs the full suite (about half of a run's wall time, 2026-12-20 retros). **Proved** by reading.
-- **Fix:** when a loop says `full: last`, run each attempt's checks with `YGG_CHECK_SCOPE=changed` and record the form
-  `scoped`; the full form of the checks is the wrap-up's (B-510), and a land with `recheck: changed` still refuses a
-  scoped record. When a loop says `full: task`, the first passing attempt of the task runs the full form as its final
-  rung. A loop with no `full:` runs as today. Evaluate `when: last-task` on a node: it runs only for the last task of
-  its leaf in the run's plan. Failing test first: a loop with `full: last` runs its first attempt's checks with the
-  variable set and records `scoped`; with `full: task` the passing attempt is followed by one full run; a loop with
-  neither is unchanged; `when: last-task` selects exactly the last task of each leaf in a plan with two leaves.
-- **Status:** proved.
-
-### B-509: Jormungandr's loop runs its checks only after an agent session, so a green suite still starts one
-
-- **Where:** `jormungandr` (the loop part, and its pin on Gungnir in `go.mod`).
-- **Problem:** the wrap-up of the scoped checks design (§5.3) runs the full checks before its first agent session, so
-  that no agent runs while the suite is green. Jormungandr's loop always starts with a session, and its pin on Gungnir
-  predates the loop field `checks_first` (B-496). **Reasoned** from the design and the code map of 2026-12-20.
-- **Fix:** first move the pin on Gungnir to its main in a task of its own, then run the checks before the first session
-  when the expanded node has `checks_first: true`, and end the loop when they pass. Failing test first: a loop with the
-  flag and a passing check ends with no session; with a failing check it starts the session with the failure; a loop
-  without the flag is unchanged.
-- **Status:** reasoned.
 
 ### B-510: a late failure of the whole suite has no step to catch it, and the change graphs do not opt in
 
@@ -5080,7 +5031,7 @@ and no run may take them.
 
 ### B-517: the planner can write a task that only proves behaviour that already works, and `tdd` can never pass it
 
-- **Where:** `voluspa` (the planner's prompt of the change graphs, `jormungandr` for the plan's check if one is added).
+- **Where:** `jormungandr` (the `change-plan` prompt, and a plan check if one is added).
 - **Problem:** the plan of a run may end with a task whose only deliverable is a test of behaviour that an earlier task,
   or an earlier change, already made work. The `tdd` check refuses a test that passes on the commit the task started
   from, so no implementer can finish it. In one attempt the implementer added production code to make the test fail
@@ -5089,17 +5040,22 @@ and no run may take them.
 - **Fix:** tell the planner that a test belongs in the task that changes the behaviour it tests, and that a task must
   change behaviour. Consider a plan check that refuses a task with no production change. Test first: a plan with a
   proof-only task is refused, or its test is folded into the task before it.
+- **So far:** [jormungandr#49](https://github.com/ouroboric-dev/jormungandr/pull/49) adds the rule to the prompt. It reaches a run
+  when Odin's pin on Jormungandr moves. No plan check refuses such a task.
 - **Status:** proved.
 
-### B-518: Odin's `internal/cli` tests take about nine minutes, so the `unit` check is near its time limit
+### B-518: Odin's `internal/cli` tests take about nine minutes under the race detector, near the `unit` time limit
 
 - **Where:** `odin` `internal/cli` (its tests).
-- **Problem:** the package's tests dominate the leaf's suite, so the `unit` check of a task takes 6 to 10 minutes and
-  can end as `timed out` at the 10-minute limit, which costs an attempt. **Seen** (2026-12-21: a task of the B-499 run
-  timed out; a full run of the suite with a cold cache was stopped at 550 seconds with `internal/cli` at 533 seconds and
-  every other finished package under 130).
-- **Fix:** find where the time goes (the slowest tests, waits and repeated set-up), then make the tests run in parallel
-  or cheaper, or split the package. Keep every assertion. Test first: a measured budget for the package.
+- **Problem:** the package dominates the leaf's suite, so the `unit` check of a task takes 6 to 10 minutes and can end as
+  `timed out` at the 10-minute limit, which costs an attempt. **Seen** (2026-12-21, a task of the B-499 run). Measured the
+  same day on 12 cores: the package takes 74 s alone without the race detector, 290 s alone with it, and 533 s inside a
+  full run of the suite with it (stopped there at 550 s). So the tests are not slow by themselves: the race detector
+  makes them about four times slower, and the packages competing for the machine nearly double that again. The slowest
+  single tests take 14, 13 and 12 s without the detector, and the top 60 of 262 hold most of the time.
+- **Fix:** decide what the loop's attempts run under the race detector (such as the changed tests, with the whole suite
+  under it once), or cut what the slow tests repeat, such as whole runs of the toy graph. Keep every assertion. Test
+  first: a measured budget for the package.
 - **Status:** proved.
 
 ### B-519: the dashboard's delete dialog hides Delete when the box is ticked and the plan is refused for another reason
@@ -5116,6 +5072,58 @@ and no run may take them.
 - **Status:** proved.
 
 ## Done
+
+### B-499: a run has no name a person can find it by
+
+- **Where:** `odin` `internal/runindex` and `internal/graphserve` (the dashboard's run list), the run record
+  (`run.json`), and the factory configuration's schema; the proposal step's output (`proposal.json`) for the title.
+- **Problem:** the dashboard lists a run by its id (`20261220-185951-115fbd`), its graph and the first characters of
+  its brief, which for every run of the change graph begin the same way. With seven runs open a person could not tell
+  which two held the stops they had to approve. **Proved** (2026-12-20, the founder looking for B-494 and B-496). What
+  a person looks a run up by is theirs, and differs: the founder's backlog number and a short name, another team's
+  ticket key, another's branch.
+- **Fix:** a change proposal first, not code. The shape it should test: a run's name is a *reference* and a *title*.
+  The title is the agent's: the proposal step already writes one (`proposal.json` `title`, such as "Give a check record
+  a form"), so a name never has to be made by a rule from free text. The reference is deterministic and the operator's:
+  a pattern in the factory configuration (a field of the brief, or a regular expression over its first heading) that
+  yields `B-494`, `PROJ-1234` or nothing; nothing falls back to the date and the graph. The run list shows
+  `reference title` once the proposal ends and the first heading of the brief before that, `ygg status`, `ygg runs`
+  and the board show the same, and a person can rename a run. The proposal must say what stays out of a name (a path,
+  an operator's name) and what to do when two runs have the same reference.
+- **Status:** proved.
+- **Fixed:** 2026-12-21, [gungnir#127](https://github.com/ouroboric-dev/gungnir/pull/127) and [odin#253](https://github.com/ouroboric-dev/odin/pull/253): an optional reference pattern, a title from the proposal, the name shown by the dashboard, `ygg status` and `ygg board`, and `ygg runs rename`.
+
+### B-508: Odin gives no meaning to a loop's `full:`, `checks_first` or `when: last-task`, and sets no check scope
+
+- **Where:** `odin` `internal/engine/loop.go` (the check run and `recordCheck`), `internal/run` (the expanded node's
+  loop settings and the order of a leaf's tasks) and the environment of a check.
+- **Problem:** the [scoped checks design](../1-product/design/2026-12-20-scoped-checks-design.md) (§5.2 to §5.4, step 2)
+  has Odin run a loop's checks in the scoped form on every attempt and in the full form at the end. Gungnir accepts the
+  loop fields (B-496), the Go realm's `unit` script has the scoped form (B-495) and a check record has a form (B-494),
+  but Odin never sets `YGG_CHECK_SCOPE`, ignores the fields and never decides which task is the last of a leaf, so every
+  attempt still runs the full suite (about half of a run's wall time, 2026-12-20 retros). **Proved** by reading.
+- **Fix:** when a loop says `full: last`, run each attempt's checks with `YGG_CHECK_SCOPE=changed` and record the form
+  `scoped`; the full form of the checks is the wrap-up's (B-510), and a land with `recheck: changed` still refuses a
+  scoped record. When a loop says `full: task`, the first passing attempt of the task runs the full form as its final
+  rung. A loop with no `full:` runs as today. Evaluate `when: last-task` on a node: it runs only for the last task of
+  its leaf in the run's plan. Failing test first: a loop with `full: last` runs its first attempt's checks with the
+  variable set and records `scoped`; with `full: task` the passing attempt is followed by one full run; a loop with
+  neither is unchanged; `when: last-task` selects exactly the last task of each leaf in a plan with two leaves.
+- **Status:** proved.
+- **Fixed:** 2026-12-21, [odin#254](https://github.com/ouroboric-dev/odin/pull/254): `full:` and `when: last-task` take effect and attempts run scoped checks. No graph sets `full:` yet (B-510).
+
+### B-509: Jormungandr's loop runs its checks only after an agent session, so a green suite still starts one
+
+- **Where:** `jormungandr` (the loop part, and its pin on Gungnir in `go.mod`).
+- **Problem:** the wrap-up of the scoped checks design (§5.3) runs the full checks before its first agent session, so
+  that no agent runs while the suite is green. Jormungandr's loop always starts with a session, and its pin on Gungnir
+  predates the loop field `checks_first` (B-496). **Reasoned** from the design and the code map of 2026-12-20.
+- **Fix:** first move the pin on Gungnir to its main in a task of its own, then run the checks before the first session
+  when the expanded node has `checks_first: true`, and end the loop when they pass. Failing test first: a loop with the
+  flag and a passing check ends with no session; with a failing check it starts the session with the failure; a loop
+  without the flag is unchanged.
+- **Status:** reasoned.
+- **Fixed:** 2026-12-21, [jormungandr#48](https://github.com/ouroboric-dev/jormungandr/pull/48): a loop with `checks_first` runs its checks before its first session.
 
 ### B-503: the pi adapter does not set pi's own idle timeout, so a role's `inactivity` cannot lengthen a silent request
 
