@@ -21,7 +21,7 @@ related: ["proposal.md"]
 
 Work in engine/gungnir. Give the flat loop node three settings, checked for form only. Nothing reads them at run time.
 
-1. schema/graph.go: next to the const WhenUIRealm ("ui-realm"), add const WhenLastTask = "last-task". Add consts for the two values of full: FullLast = "last" and FullTask = "task". In the struct Node, next to Scenarios and ScenariosTimeout, add `Full string `yaml:"full"`` (loop: when its checks run in full; empty means every attempt, as today) and `ChecksFirst bool `yaml:"checks_first"`` (loop: run the checks before the first agent session; false when absent). Update the comment of Node.When: agent: WhenUIRealm; loop: WhenLastTask. Do not change graph_types.go: its ui-realm rule is about agent nodes only.
+1. schema/graph.go: next to the const WhenUIRealm ("ui-realm"), add const WhenLastTask = "last-task". Add consts for the two values of full: FullLast = "last" and FullTask = "task". In the struct Node, next to Scenarios and ScenariosTimeout, add a `Full` string field tagged `yaml:"full"` (loop: when its checks run in full; empty means every attempt, as today) and a `ChecksFirst` bool field tagged `yaml:"checks_first"` (loop: run the checks before the first agent session; false when absent). Update the comment of Node.When: agent: WhenUIRealm; loop: WhenLastTask. Do not change graph_types.go: its ui-realm rule is about agent nodes only.
 
 2. schema/graph.schema.json, the loop node object (kind: loop, the one with scenarios and scenarios_timeout): add `"full": { "enum": ["last", "task"], "description": "..." }`, `"checks_first": { "type": "boolean", "description": "..." }` and `"when": { "const": "last-task", "description": "..." }`. Write the descriptions in one short sentence each, as the keys beside them do. Leave the agent node's `when` (const ui-realm) as it is. The node objects have additionalProperties false, so this is what makes the keys legal on a loop and nowhere else.
 
@@ -47,7 +47,7 @@ Work in engine/gungnir. The loop part file (loop.yaml) takes the two settings th
 
 1. schema/loop.schema.json: in properties, next to scenarios, add `"full": { "enum": ["last", "task"], ... }` and `"checks_first": { "type": "boolean", ... }`, each with a one-sentence description. Do not touch the dependentSchemas of scenarios_timeout.
 
-2. schema/loop_part.go: in the struct Loop add `Full string `yaml:"full"`` and `ChecksFirst bool `yaml:"checks_first"``, with a short comment each. Use the Full constants of schema/graph.go from the previous task if you need them. Do not add either to the map loopFits: the two settings are fixed values, not parameters, so checkParams refuses a parameter that sets them. ParseLoop needs no other change: parseYAML checks the form against loop.schema.json.
+2. schema/loop_part.go: in the struct Loop add a `Full` string field tagged `yaml:"full"` and a `ChecksFirst` bool field tagged `yaml:"checks_first"`, with a short comment each. Use the Full constants of schema/graph.go from the previous task if you need them. Do not add either to the map loopFits: the two settings are fixed values, not parameters, so checkParams refuses a parameter that sets them. ParseLoop needs no other change: parseYAML checks the form against loop.schema.json.
 
 Test first: schema/loop_settings_test.go (new). Use the helper that schema/loop_test.go uses to build loop.yaml text and call ParseLoop. Before the change the test fails because loop.schema.json has no such field. Cover each criterion in a table. Every existing test of the leaf must still pass.
 
