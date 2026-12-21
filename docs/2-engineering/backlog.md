@@ -5073,6 +5073,19 @@ and no run may take them.
   Until a design is approved nothing changes, and no gate, check or cap is loosened. The gates of our own tree stay.
 - **Status:** discovery needed (the founder's direction, 2026-12-21); no design yet.
 
+### B-517: the planner can write a task that only proves behaviour that already works, and `tdd` can never pass it
+
+- **Where:** `voluspa` (the planner's prompt of the change graphs, `jormungandr` for the plan's check if one is added).
+- **Problem:** the plan of a run may end with a task whose only deliverable is a test of behaviour that an earlier task,
+  or an earlier change, already made work. The `tdd` check refuses a test that passes on the commit the task started
+  from, so no implementer can finish it. In one attempt the implementer added production code to make the test fail
+  first, which the task had not asked for. **Seen** (2026-12-21, the fourth task of the B-508 run: four attempts, the
+  run stopped at `attempts-exhausted`).
+- **Fix:** tell the planner that a test belongs in the task that changes the behaviour it tests, and that a task must
+  change behaviour. Consider a plan check that refuses a task with no production change. Test first: a plan with a
+  proof-only task is refused, or its test is folded into the task before it.
+- **Status:** proved.
+
 ## Done
 
 ### B-503: the pi adapter does not set pi's own idle timeout, so a role's `inactivity` cannot lengthen a silent request
