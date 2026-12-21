@@ -4964,6 +4964,37 @@ its brand check and template files were brought up to date by hand before the ch
   documents and repair them in its session, so that the repair is the planner's and not a person's.
 - **Status:** proved.
 
+### B-506: a reviewer is given the output of the checks and does not know which checks run, so it reads what it need not and can contradict one
+
+- **Where:** `voluspa` `software/graph.yaml` (the `input:` list of each reviewer, which names `check_results`) and
+  `software/prompts/reviewer-*.md`; the change graphs that use them.
+- **Problem:** judging checks is the checks' job, but each reviewer gets `check_results` as an input and reads it:
+  in the two runs that tell it, the reviewers read only the first 392 and 393 of about 1,400 lines and said so, and
+  B-496's three reviewers used 285k input tokens for 9 sessions exploring. The reviewers also do not know what the
+  ladder requires, so one can ask for what a check forbids. **Proved** (2026-12-20, the retros of the B-496 run, the
+  B-501 to B-503 run and the B-504 run): the `tdd` check needs the new helpers in a non-test file so the new tests fail
+  on the base commit, and the simplicity reviewer asked to move them into the test files; the loop ran 8 attempts and
+  two escalations on that one task.
+- **Fix:** take `check_results` out of the reviewers' inputs and give each reviewer a short statement of the checks the
+  loop runs and the rule of each that a finding could cross (the `tdd` one: a test of new behaviour must fail before
+  its code exists, so a helper the new tests call lives outside the test files), and tell it that checks are not its
+  job. The statement comes from the realm's checks, not from a hand-written list in Voluspa, so a realm that adds a
+  check adds its line; decide in the change's proposal how the realm states it. Test first: a reviewer's session for a
+  task holds the statement and no check output.
+- **Status:** proved.
+
+### B-507: a missing sandbox image is found at the first implement node, after the planner has run
+
+- **Where:** `odin` (the start of a run) and `gleipnir` `sandbox` (the image check).
+- **Problem:** a run whose graph needs a sandbox image that the engine does not hold starts, runs its planner and
+  proposal, and stops at the first implement node ("a sandbox image is missing"), where a person must build the image
+  and resume. **Proved** (2026-12-20, the retro of the B-496 run: it stopped about two minutes at its first implement
+  node; a realm change had moved the image tag).
+- **Fix:** at the start of a run, check every sandbox image the graph's nodes need and stop before any session starts,
+  naming the images and the command that builds them; or build the missing ones then. Test first: a run on an engine
+  that lacks one image stops at once with that image named, and no session has started.
+- **Status:** proved.
+
 ## Done
 
 ### B-490: the dashboard cannot clean runs, so a person pastes a command for each one
