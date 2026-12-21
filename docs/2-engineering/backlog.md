@@ -5044,15 +5044,18 @@ and no run may take them.
   when Odin's pin on Jormungandr moves. No plan check refuses such a task.
 - **Status:** proved.
 
-### B-518: Odin's `internal/cli` tests take about nine minutes, so the `unit` check is near its time limit
+### B-518: Odin's `internal/cli` tests take about nine minutes under the race detector, near the `unit` time limit
 
 - **Where:** `odin` `internal/cli` (its tests).
-- **Problem:** the package's tests dominate the leaf's suite, so the `unit` check of a task takes 6 to 10 minutes and
-  can end as `timed out` at the 10-minute limit, which costs an attempt. **Seen** (2026-12-21: a task of the B-499 run
-  timed out; a full run of the suite with a cold cache was stopped at 550 seconds with `internal/cli` at 533 seconds and
-  every other finished package under 130).
-- **Fix:** find where the time goes (the slowest tests, waits and repeated set-up), then make the tests run in parallel
-  or cheaper, or split the package. Keep every assertion. Test first: a measured budget for the package.
+- **Problem:** the package dominates the leaf's suite, so the `unit` check of a task takes 6 to 10 minutes and can end as
+  `timed out` at the 10-minute limit, which costs an attempt. **Seen** (2026-12-21, a task of the B-499 run). Measured the
+  same day on 12 cores: the package takes 74 s alone without the race detector, 290 s alone with it, and 533 s inside a
+  full run of the suite with it (stopped there at 550 s). So the tests are not slow by themselves: the race detector
+  makes them about four times slower, and the packages competing for the machine nearly double that again. The slowest
+  single tests take 14, 13 and 12 s without the detector, and the top 60 of 262 hold most of the time.
+- **Fix:** decide what the loop's attempts run under the race detector (such as the changed tests, with the whole suite
+  under it once), or cut what the slow tests repeat, such as whole runs of the toy graph. Keep every assertion. Test
+  first: a measured budget for the package.
 - **Status:** proved.
 
 ### B-519: the dashboard's delete dialog hides Delete when the box is ticked and the plan is refused for another reason
