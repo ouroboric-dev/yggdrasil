@@ -4929,6 +4929,84 @@ its brand check and template files were brought up to date by hand before the ch
   existing tests it changed, and what the ledger records (§5.6). Failing test first, in each leaf.
 - **Status:** requirement; needs B-508 and B-509.
 
+Source of items B-511 to B-513: the comparison with Robin, LangChain's software factory (2026-12-21,
+[brief](../5-research/2026-12-21-robin-comparison.md)), and the founder's answer to it the same day. B-511 and B-512 need
+discovery: a brainstorm with the founder and a design doc come before any spec, and no run may take them.
+
+### B-511: a run ends when its pull request opens, so nobody follows the pull request until it merges (discovery needed)
+
+- **Where:** `ouroboric` `scripts/ygg-run-prs.sh` (which opens the pull request of a run that has ended), `odin` (a run
+  has no state after `done`, and the GitHub remote of spec §15.1 is not built) and `voluspa` `graphs/change` and
+  `graphs/change-small`.
+- **Problem:** what happens to a pull request after it opens is a person's work: a failed CI job, a review comment, a
+  conflict with a newer `main`. B-505 is a real case: the umbrella's pull request failed `lint` after the loop had passed.
+  **Proved** by reading, and by that case.
+- **Fix:** discovery first: a brainstorm, then a design doc. The founder's direction (2026-12-21) is that the factory
+  follows the pull request until it merges, and that the design also weighs his second idea: **run no full suite in the
+  run, and let the checks of the pull request be that step.** What the discovery must settle:
+  1. **Whether CI replaces the wrap-up.** This reverses the accepted
+     [scoped checks design](../1-product/design/2026-12-20-scoped-checks-design.md): §2 decides that CI is "a second check,
+     not the first", §3 names a pull request whose head never had a full run as an anti-goal, and §6 rejected "leave the
+     suite to CI alone" for that reason. The reason may no longer hold once the factory follows the pull request and
+     repairs what CI finds: a pull request could then be open and not yet ready, for example as a draft. B-510 builds the
+     wrap-up this would replace, so settle this question before B-510 is built. B-508's scoped form is needed either way.
+  2. **What stands in for CI where there is none.** A project on the local remote has no pull request and no CI, so it
+     still needs a full run on the operator's machine.
+  3. **Who repairs a failure, and what judges the repair.** A failure that the change caused should go back into the task
+     loop, so the ladder and the reviewers still decide. A run that is `done` cannot be entered again today.
+  4. **How a failure is sorted** (caused by the change, flaky, unclear, outside it), how many reruns and repairs are
+     allowed, and when a person is asked. Robin's `openswe/baby_sit.py` allows 3 reruns for each commit and spends no
+     tokens while nothing changes.
+  5. **What is untrusted.** CI logs and review comments are text from outside: data, never instructions.
+  6. **What each choice costs** in minutes: the full suite in the run (7 to 8 minutes on Odin) against CI's time and the
+     round trip of a repair.
+
+  What stays fixed: a person's approval is the merge decision, agents hold no GitHub credentials, and no required check
+  is weakened or skipped.
+- **Status:** discovery needed (the founder's direction, 2026-12-21); no design yet.
+
+### B-512: a person picks the graph of a run before anything has looked at the work (discovery needed)
+
+- **Where:** `odin` (`ygg run --graph`), `gungnir` `schema/graph.go`, `voluspa` `graphs/` and `ouroboric`
+  `scripts/ygg-backlog-run.sh`, which always runs `voluspa/change`.
+- **Problem:** the operator names the graph, and a wrong choice costs time or care: one small item took 37 minutes on
+  `change` and 15 on `change-small` ([measurements](../5-research/2026-12-20-change-graph-shapes-by-task-size.md)).
+  Nothing in a run says which process the work needs. **Proved** by those runs, one sample each.
+- **Fix:** discovery first: a brainstorm, then a design doc. Three shapes to weigh:
+  1. **A cheap step picks an existing graph** from the brief. Robin asks whether the agent has to find out what to do or
+     was told. The [triage brief](../5-research/research-task-triage-and-decomposition.md) (§5) has a typed output for such
+     a step.
+  2. **The proposal or the spec names the graph it needs** (the founder's option, 2026-12-21): an existing graph, chosen
+     by a stage that has read the code, and approved at the gate that approves the proposal.
+  3. **The proposal defines a new graph for the work** (the same option, "dynamic graphs"), built from the library's
+     steps and loops.
+
+  Questions for the discovery: which guardrails a graph written by an agent can never leave out (the gates that cannot be
+  switched off, the check ladder, the merge gate, the caps), and what enforces that outside the model; how a run moves
+  from the graph that planned to the graph that builds, since a resume refuses a graph that changed; whether the choice
+  is right often enough to be worth it; and how runs are compared when each may have its own graph.
+
+  A test that needs no code comes first: label finished backlog runs by hand with Robin's question and with their size,
+  and see which label predicts that `change-small` was enough.
+- **Status:** discovery needed (the founder's direction, 2026-12-21); no design yet.
+
+### B-513: a running loop takes no note from the operator until it stops at a gate
+
+- **Where:** `odin` `internal/cli` (`ygg approve --note` and `ygg reject --reason` need a run that has stopped) and
+  `internal/engine/loop.go` (`Implement`, which builds the prompt of each attempt).
+- **Problem:** an operator who sees a run go the wrong way can only wait for a gate or interrupt it, and an interrupt
+  throws away the session in progress. **Proved** by reading.
+- **Fix:** a [change proposal](changes/README.md), for spec §7.2 says when a person's words reach a session. A command
+  leaves a note for a run in progress; the next attempt of its loop reads it, and so do that attempt's reviewers, under
+  the heading "The operator's ruling" that a rejection's reason has today. The session in progress is not interrupted.
+  The running process holds the project's lock and is the ledger's only writer, so the command cannot open the run: it
+  leaves the note in a file of its own, and the run takes it in at the next attempt and logs it. The proposal decides
+  what becomes of a note that no attempt reads (the loop passed first, or the run is planning). A note never opens a
+  gate, waives a check or overrules a finding. Failing test first: a note left during attempt 1 is in the prompt of
+  attempt 2 and of its reviewers, and in the ledger once; a run with no note is unchanged; a note for a run that has
+  ended is refused.
+- **Status:** requirement (the founder, 2026-12-21).
+
 ## Done
 
 ### B-503: the pi adapter does not set pi's own idle timeout, so a role's `inactivity` cannot lengthen a silent request
