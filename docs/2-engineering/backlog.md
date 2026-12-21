@@ -4766,60 +4766,6 @@ its brand check and template files were brought up to date by hand before the ch
   Failing test first: a CI run reports the node tests as run, not skipped.
 - **Status:** proved.
 
-### B-494: a check record has no form, so a scoped pass would stand for a full one
-
-- **Where:** `odin` `internal/run/state.go` (`CheckRecord`, `KeepPassed`), `internal/engine/loop.go` (`recordCheck`,
-  `passedRecord`) and `internal/engine/land.go` (`keptChecks`).
-- **Problem:** the [scoped checks design](../1-product/design/2026-12-20-scoped-checks-design.md) (§5.5) runs a check in
-  a scoped form on most attempts. A `CheckRecord` has no form, so a land with `recheck: changed` would take a scoped
-  pass for a full one. `KeepPassed` also drops the records of every other commit, so a full pass is lost when the next
-  commit is checked. Nothing reports how often a scoped pass was later refused by a full run. **Proved** by reading
-  (the code map of 2026-12-20).
-- **Fix:** add `form` (`full` or `scoped`; absent reads as `full`) to `CheckRecord`, written by the loop from the form
-  the check ran in (every check runs `full` until a later item sets the scope). `keptChecks` accepts only records of
-  form `full`. A record of form `full` is kept with its commit until the run ends, beside the latest record
-  `KeepPassed` keeps. The `check_result` event's note names the form. `ygg metrics` prints the number of attempts whose
-  check passed in a scoped form and was refused by a full run of the same leaf later in the run (0 with no scoped run).
-  Failing test first: a land with `recheck: changed` runs its checks when the only record is scoped, and a full record of
-  one commit survives the check of the next. A run with only full forms behaves as before.
-- **Status:** requirement.
-
-### B-495: the `unit` check has no scoped form
-
-- **Where:** `nidavellir-go` `devcontainer/checks/go-unit.sh`, its tests (`checks_test.go`, `checks_result_test.go`)
-  and `testdata/checks/unit/`.
-- **Problem:** the `unit` rung runs every test of the leaf after every attempt: 7 to 8 minutes on Odin, set by two
-  packages (`internal/engine` 441 s, `internal/cli` 325 s), so scoping by package saves nothing. The
-  [scoped checks design](../1-product/design/2026-12-20-scoped-checks-design.md) (§5.1) wants a scoped form. **Proved**
-  (the log of a lab run, 2026-12-20).
-- **Fix:** when `YGG_CHECK_SCOPE=changed`, the script (1) compiles every test binary of the leaf without running a
-  test; (2) runs, with the race detector and no cache, the tests the attempt added or changed, in their packages,
-  found from the diff against `git merge-base HEAD refs/heads/main` as `go-tdd.sh` finds them; (3) runs whole every
-  package the leaf lists in `.ygg/unit-guards`, one package path per line, relative to the leaf, `#` starts a comment,
-  a missing file lists none, and a listed package that does not exist fails the check. A change with no Go file passes
-  on the compile and the guards. Unset, empty or `full` is today's script with the same output; any other value fails
-  the check with a message that names the value. The typed result keeps its shape, and its notes name the form.
-  Failing test first, on fixtures: a scoped run does not run an unchanged failing test, does run a failing guard
-  package, and fails a change that breaks the compile of a package it does not touch. The realm's check scripts are a
-  guarded path, so the run stops at `guardrail-change`.
-- **Status:** requirement.
-
-### B-496: the loop has no `full:` setting, no `last-task` condition and no checks-first flag
-
-- **Where:** `gungnir` `schema` (`Node`, `Loop`, `loopFits`, `graph.schema.json`, `graph-part.schema.json`,
-  `loop.schema.json`) and `process` (`expand.go`).
-- **Problem:** the [scoped checks design](../1-product/design/2026-12-20-scoped-checks-design.md) (§5.2 to §5.4) needs
-  a loop that says when its checks run in full, a node that runs only for the last task of a leaf, and a loop that
-  runs its checks before its first agent session. The schema has none of the three, and `when` takes only the constant
-  `ui-realm`, on agent nodes. **Proved** by reading (the code map of 2026-12-20).
-- **Fix:** add (a) the loop field `full`, with the values `last` and `task`; absent means every attempt runs the full
-  form, as today; (b) the condition `when: last-task`, accepted on a loop node beside `ui-realm` on an agent node;
-  (c) the loop field `checks_first`, a boolean that is false when absent. Each one passes through the expansion to the
-  flat node. The schema only validates them; Odin gives them meaning. Failing test first: the loaders accept each field
-  and refuse a wrong value, a part graph with the three expands to a flat node that holds them, and a graph that uses
-  none loads as before.
-- **Status:** requirement.
-
 ### B-497: a factory run cannot change a realm
 
 - **Where:** `ouroboric` `scripts/backlog-brief.py` (the rules a brief gives a run: one leaf, no edit to a realm) and
@@ -4868,63 +4814,6 @@ its brand check and template files were brought up to date by hand before the ch
   an operator's name) and what to do when two runs have the same reference.
 - **Status:** proved.
 
-### B-500: a proof run and the real-agent smoke cannot give a role to pi
-
-- **Where:** `ouroboric/scripts/ygg-proof-run.sh` (the usage text, and the `AGENT:MODEL` check that says "with AGENT
-  claude-code or opencode") and `ouroboric/scripts/ygg-smoke-real.sh` (the same words, and the `--implementer` check).
-- **Problem:** the pi adapter is in the registry, and a `factory.yaml` can name `agent: pi`, but the two scripts that
-  start a costed run from the command line refuse any agent but `claude-code` and `opencode`. A comparison of pi with
-  opencode on one real task needs a hand-written config, which skips the scripts' caps, credential handling and
-  reports. **Reasoned** (2026-12-20: the two checks were read, not run with `pi:`).
-- **Fix:** accept `pi` where they accept `opencode`, with the same two model forms (`openrouter/<model>`,
-  `local/<name>` with `--models FILE`). The OpenRouter key and the `usd` caps are asked for when a role is on
-  OpenRouter through either agent, as they are for opencode. Test first, in each script's own test: `pi:local/x` and
-  `pi:openrouter/x/y` pass the check, `pi:sonnet` is refused with the same message form, and `--dry-run` prints the
-  role as pi. The text of `docs/3-using/operations/proof-runs.md` follows.
-- **Status:** reasoned.
-
-### B-501: no test holds the Node image at the version pi needs
-
-- **Where:** `gleipnir/sandbox/images.go` (`NodeImage`), `gleipnir/sandbox/integration_test.go`.
-- **Problem:** pi 1.10.0 needs Node 22.19 or later (read in its package), and the work image installs it on the pinned
-  Node image. The pinned image prints `v22.23.3`, which was checked by hand when pi was added. Nothing in the tests
-  reads it: a later change of the pin to an older Node would pass every test and break pi in every work image.
-  **Reasoned** (2026-12-20: the integration tests were searched for the version, and none reads it).
-- **Fix:** in the integration build, a test that runs `node --version` in the built `tools` stage and fails below 22.19
-  with the pin's name in the message. Test first: lower the floor's constant above the image's version and see it
-  fail. When another adapter needs a Node version, the floor belongs to the adapter's spec, not to this test.
-- **Status:** reasoned.
-
-### B-502: the bridge and the submit tracker share no table for what an acceptance is
-
-- **Where:** `gleipnir/sandbox/assets/pi-bridge.js` (`isAcceptance`), `gleipnir/submit/submit.go`
-  (`Tracker.isAcceptance`), `gleipnir/sandbox/pibridge_test.go`.
-- **Problem:** the bridge ends pi's session when `ygg-submit` accepts a document, by one rule written in JavaScript,
-  and the Go tracker decides the same thing for every other adapter by the same rule written in Go. The spec says they
-  match byte for byte. One test covers an unknown contract only. Nothing runs both on a note, a newline inside the
-  note, a "want (" with no closing parenthesis, or another contract's acceptance. They can differ in whitespace: the
-  JavaScript `trim()` strips U+FEFF and keeps U+0085, Go's `TrimSpace` does the opposite; harmless with today's text.
-  **Reasoned** (2026-12-20, a whole-branch review; no probe was run on a difference).
-- **Fix:** one table of inputs and the wanted answer under `sandbox/testdata`, read by a Go test (the tracker) and by
-  the existing stub driver (the bridge), so a change to one rule fails until the other follows. Test first: add a row
-  that only one side gets right.
-- **Status:** reasoned.
-
-### B-503: the pi adapter does not set pi's own idle timeout, so a role's `inactivity` cannot lengthen a silent request
-
-- **Where:** `gleipnir/pi/config.go` (`settings.json`), `docs/3-using/operations/README.md` (the `inactivity` bullet
-  of the pi section).
-- **Problem:** pi gives up on a request whose server is silent for `httpIdleTimeoutMs`, 300000 ms by default (measured,
-  research §5), and retries it three times; a role with `inactivity: 30m` is cut at five minutes all the same. A local
-  model whose prompt processing takes longer than five minutes before the first token fails as transient, and the
-  attempt is retried as though the model had erred. The reviewer said opencode has the same default; that was not
-  checked here. **Reasoned** (2026-12-20: the default was measured, the failure was not run).
-- **Fix:** write `httpIdleTimeoutMs` (milliseconds, in `settings.json`; research §5) from the role's `inactivity` (at
-  least as long) into the generated settings. Test first: a golden of the settings for a role with
-  `inactivity: 30m`. The user docs then drop the sentence that says it does not lengthen
-  pi's own wait.
-- **Status:** reasoned.
-
 ### B-504: Gleipnir kills a podman client with SIGKILL when a call times out, and the container lock it held stays held
 
 - **Where:** `gleipnir/sandbox/driver.go` (`run`, which sets `cmd.Cancel` to a SIGKILL of the whole process group, and
@@ -4948,6 +4837,7 @@ its brand check and template files were brought up to date by hand before the ch
   in the factory folder) and say so in the change's proposal. Check on a newer podman release whether the wedge
   occurs without the kills.
 - **Status:** reasoned.
+- **Half fixed:** 2026-12-21, [gleipnir#96](https://github.com/ouroboric-dev/gleipnir/pull/96): a timed-out call is stopped with SIGTERM, a grace period and then SIGKILL. Open: one `Down` at a time across runs, and whether the jam is gone.
 
 ### B-505: the documents a run publishes are never linted, so the umbrella's pull request can fail `lint` after the loop passed
 
@@ -4996,6 +4886,124 @@ its brand check and template files were brought up to date by hand before the ch
 - **Status:** proved.
 
 ## Done
+
+### B-503: the pi adapter does not set pi's own idle timeout, so a role's `inactivity` cannot lengthen a silent request
+
+- **Where:** `gleipnir/pi/config.go` (`settings.json`), `docs/3-using/operations/README.md` (the `inactivity` bullet
+  of the pi section).
+- **Problem:** pi gives up on a request whose server is silent for `httpIdleTimeoutMs`, 300000 ms by default (measured,
+  research §5), and retries it three times; a role with `inactivity: 30m` is cut at five minutes all the same. A local
+  model whose prompt processing takes longer than five minutes before the first token fails as transient, and the
+  attempt is retried as though the model had erred. The reviewer said opencode has the same default; that was not
+  checked here. **Reasoned** (2026-12-20: the default was measured, the failure was not run).
+- **Fix:** write `httpIdleTimeoutMs` (milliseconds, in `settings.json`; research §5) from the role's `inactivity` (at
+  least as long) into the generated settings. Test first: a golden of the settings for a role with
+  `inactivity: 30m`. The user docs then drop the sentence that says it does not lengthen
+  pi's own wait.
+- **Status:** reasoned.
+- **Fixed:** 2026-12-21, [gleipnir#95](https://github.com/ouroboric-dev/gleipnir/pull/95): the pi adapter writes `httpIdleTimeoutMs` from the role's `inactivity`; the docs are in [yggdrasil#380](https://github.com/ouroboric-dev/yggdrasil/pull/380).
+
+### B-502: the bridge and the submit tracker share no table for what an acceptance is
+
+- **Where:** `gleipnir/sandbox/assets/pi-bridge.js` (`isAcceptance`), `gleipnir/submit/submit.go`
+  (`Tracker.isAcceptance`), `gleipnir/sandbox/pibridge_test.go`.
+- **Problem:** the bridge ends pi's session when `ygg-submit` accepts a document, by one rule written in JavaScript,
+  and the Go tracker decides the same thing for every other adapter by the same rule written in Go. The spec says they
+  match byte for byte. One test covers an unknown contract only. Nothing runs both on a note, a newline inside the
+  note, a "want (" with no closing parenthesis, or another contract's acceptance. They can differ in whitespace: the
+  JavaScript `trim()` strips U+FEFF and keeps U+0085, Go's `TrimSpace` does the opposite; harmless with today's text.
+  **Reasoned** (2026-12-20, a whole-branch review; no probe was run on a difference).
+- **Fix:** one table of inputs and the wanted answer under `sandbox/testdata`, read by a Go test (the tracker) and by
+  the existing stub driver (the bridge), so a change to one rule fails until the other follows. Test first: add a row
+  that only one side gets right.
+- **Status:** reasoned.
+- **Fixed:** 2026-12-21, [gleipnir#95](https://github.com/ouroboric-dev/gleipnir/pull/95): one acceptance table under `sandbox/testdata/submit/acceptance` that the submit tracker's test and the pi bridge's test (through the stub driver) both read.
+
+### B-501: no test holds the Node image at the version pi needs
+
+- **Where:** `gleipnir/sandbox/images.go` (`NodeImage`), `gleipnir/sandbox/integration_test.go`.
+- **Problem:** pi 1.10.0 needs Node 22.19 or later (read in its package), and the work image installs it on the pinned
+  Node image. The pinned image prints `v22.23.3`, which was checked by hand when pi was added. Nothing in the tests
+  reads it: a later change of the pin to an older Node would pass every test and break pi in every work image.
+  **Reasoned** (2026-12-20: the integration tests were searched for the version, and none reads it).
+- **Fix:** in the integration build, a test that runs `node --version` in the built `tools` stage and fails below 22.19
+  with the pin's name in the message. Test first: lower the floor's constant above the image's version and see it
+  fail. When another adapter needs a Node version, the floor belongs to the adapter's spec, not to this test.
+- **Status:** reasoned.
+- **Fixed:** 2026-12-21, [gleipnir#95](https://github.com/ouroboric-dev/gleipnir/pull/95): a test holds the work image's Node at pi's floor; the build-context lines of `Driver.build` moved into `writeBuildContext` and `buildArgs`.
+
+### B-500: a proof run and the real-agent smoke cannot give a role to pi
+
+- **Where:** `ouroboric/scripts/ygg-proof-run.sh` (the usage text, and the `AGENT:MODEL` check that says "with AGENT
+  claude-code or opencode") and `ouroboric/scripts/ygg-smoke-real.sh` (the same words, and the `--implementer` check).
+- **Problem:** the pi adapter is in the registry, and a `factory.yaml` can name `agent: pi`, but the two scripts that
+  start a costed run from the command line refuse any agent but `claude-code` and `opencode`. A comparison of pi with
+  opencode on one real task needs a hand-written config, which skips the scripts' caps, credential handling and
+  reports. **Reasoned** (2026-12-20: the two checks were read, not run with `pi:`).
+- **Fix:** accept `pi` where they accept `opencode`, with the same two model forms (`openrouter/<model>`,
+  `local/<name>` with `--models FILE`). The OpenRouter key and the `usd` caps are asked for when a role is on
+  OpenRouter through either agent, as they are for opencode. Test first, in each script's own test: `pi:local/x` and
+  `pi:openrouter/x/y` pass the check, `pi:sonnet` is refused with the same message form, and `--dry-run` prints the
+  role as pi. The text of `docs/3-using/operations/proof-runs.md` follows.
+- **Status:** reasoned.
+- **Fixed:** 2026-12-21, [ouroboric#241](https://github.com/ouroboric-dev/ouroboric/pull/241): a proof run and the real-agent smoke take `pi` where they take `opencode`; the docs are in [yggdrasil#380](https://github.com/ouroboric-dev/yggdrasil/pull/380).
+
+### B-496: the loop has no `full:` setting, no `last-task` condition and no checks-first flag
+
+- **Where:** `gungnir` `schema` (`Node`, `Loop`, `loopFits`, `graph.schema.json`, `graph-part.schema.json`,
+  `loop.schema.json`) and `process` (`expand.go`).
+- **Problem:** the [scoped checks design](../1-product/design/2026-12-20-scoped-checks-design.md) (§5.2 to §5.4) needs
+  a loop that says when its checks run in full, a node that runs only for the last task of a leaf, and a loop that
+  runs its checks before its first agent session. The schema has none of the three, and `when` takes only the constant
+  `ui-realm`, on agent nodes. **Proved** by reading (the code map of 2026-12-20).
+- **Fix:** add (a) the loop field `full`, with the values `last` and `task`; absent means every attempt runs the full
+  form, as today; (b) the condition `when: last-task`, accepted on a loop node beside `ui-realm` on an agent node;
+  (c) the loop field `checks_first`, a boolean that is false when absent. Each one passes through the expansion to the
+  flat node. The schema only validates them; Odin gives them meaning. Failing test first: the loaders accept each field
+  and refuse a wrong value, a part graph with the three expands to a flat node that holds them, and a graph that uses
+  none loads as before.
+- **Status:** requirement.
+- **Fixed:** 2026-12-21, [gungnir#126](https://github.com/ouroboric-dev/gungnir/pull/126): a loop node and a loop part accept `full:`, `when: last-task` and `checks_first`.
+
+### B-495: the `unit` check has no scoped form
+
+- **Where:** `nidavellir-go` `devcontainer/checks/go-unit.sh`, its tests (`checks_test.go`, `checks_result_test.go`)
+  and `testdata/checks/unit/`.
+- **Problem:** the `unit` rung runs every test of the leaf after every attempt: 7 to 8 minutes on Odin, set by two
+  packages (`internal/engine` 441 s, `internal/cli` 325 s), so scoping by package saves nothing. The
+  [scoped checks design](../1-product/design/2026-12-20-scoped-checks-design.md) (§5.1) wants a scoped form. **Proved**
+  (the log of a lab run, 2026-12-20).
+- **Fix:** when `YGG_CHECK_SCOPE=changed`, the script (1) compiles every test binary of the leaf without running a
+  test; (2) runs, with the race detector and no cache, the tests the attempt added or changed, in their packages,
+  found from the diff against `git merge-base HEAD refs/heads/main` as `go-tdd.sh` finds them; (3) runs whole every
+  package the leaf lists in `.ygg/unit-guards`, one package path per line, relative to the leaf, `#` starts a comment,
+  a missing file lists none, and a listed package that does not exist fails the check. A change with no Go file passes
+  on the compile and the guards. Unset, empty or `full` is today's script with the same output; any other value fails
+  the check with a message that names the value. The typed result keeps its shape, and its notes name the form.
+  Failing test first, on fixtures: a scoped run does not run an unchanged failing test, does run a failing guard
+  package, and fails a change that breaks the compile of a package it does not touch. The realm's check scripts are a
+  guarded path, so the run stops at `guardrail-change`.
+- **Status:** requirement.
+- **Fixed:** 2026-12-21, [nidavellir-go#8](https://github.com/ouroboric-dev/nidavellir-go/pull/8): the realm's `unit` check runs the packages a change touches when `YGG_CHECK_SCOPE=changed`.
+
+### B-494: a check record has no form, so a scoped pass would stand for a full one
+
+- **Where:** `odin` `internal/run/state.go` (`CheckRecord`, `KeepPassed`), `internal/engine/loop.go` (`recordCheck`,
+  `passedRecord`) and `internal/engine/land.go` (`keptChecks`).
+- **Problem:** the [scoped checks design](../1-product/design/2026-12-20-scoped-checks-design.md) (§5.5) runs a check in
+  a scoped form on most attempts. A `CheckRecord` has no form, so a land with `recheck: changed` would take a scoped
+  pass for a full one. `KeepPassed` also drops the records of every other commit, so a full pass is lost when the next
+  commit is checked. Nothing reports how often a scoped pass was later refused by a full run. **Proved** by reading
+  (the code map of 2026-12-20).
+- **Fix:** add `form` (`full` or `scoped`; absent reads as `full`) to `CheckRecord`, written by the loop from the form
+  the check ran in (every check runs `full` until a later item sets the scope). `keptChecks` accepts only records of
+  form `full`. A record of form `full` is kept with its commit until the run ends, beside the latest record
+  `KeepPassed` keeps. The `check_result` event's note names the form. `ygg metrics` prints the number of attempts whose
+  check passed in a scoped form and was refused by a full run of the same leaf later in the run (0 with no scoped run).
+  Failing test first: a land with `recheck: changed` runs its checks when the only record is scoped, and a full record of
+  one commit survives the check of the next. A run with only full forms behaves as before.
+- **Status:** requirement.
+- **Fixed:** 2026-12-21, [odin#251](https://github.com/ouroboric-dev/odin/pull/251): a check record has a form, the loop writes it and names it in the `check_result` note, a land with `recheck: changed` keeps only full records, and `ygg metrics` prints the scoped passes that a later full run refused (computed when it prints; no record field, which would need Gungnir's schema).
 
 ### B-490: the dashboard cannot clean runs, so a person pastes a command for each one
 
