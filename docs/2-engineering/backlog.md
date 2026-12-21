@@ -4942,7 +4942,7 @@ discovery: a brainstorm with the founder and a design doc come before any spec, 
   conflict with a newer `main`. B-505 is a real case: the umbrella's pull request failed `lint` after the loop had passed.
   **Proved** by reading, and by that case.
 - **Fix:** discovery first: a brainstorm, then a design doc. The founder's direction (2026-12-21) is that the factory
-  follows the pull request until it merges, and that the design also weighs his second idea: **run no full suite in the
+  follows the pull request until it merges, and that the design also weighs a second idea: **run no full suite in the
   run, and let the checks of the pull request be that step.** What the discovery must settle:
   1. **Whether CI replaces the wrap-up.** This reverses the accepted
      [scoped checks design](../1-product/design/2026-12-20-scoped-checks-design.md): §2 decides that CI is "a second check,
@@ -5006,6 +5006,72 @@ discovery: a brainstorm with the founder and a design doc come before any spec, 
   attempt 2 and of its reviewers, and in the ledger once; a run with no note is unchanged; a note for a run that has
   ended is refused.
 - **Status:** requirement (the founder, 2026-12-21).
+
+Source of items B-514 to B-516: the briefs on [task trackers](../5-research/2026-12-21-task-trackers.md) and on
+[proposals and triage](../5-research/2026-12-21-proposal-standards-and-triage.md), and the founder's answers to their
+questions (2026-12-21). All three need discovery: a brainstorm with the founder and a design doc come before any spec,
+and no run may take them.
+
+### B-514: the factory has no way to work with an operator's task tracker (discovery needed)
+
+- **Where:** no component yet, and which one is the first question. Today `ouroboric` `scripts/backlog-brief.py` and
+  `scripts/ygg-backlog-run.sh` read our own `backlog.md`, and `gungnir` `tracker.go` with `odin` `internal/tracker` draw
+  a local board.
+- **Problem:** operators keep their work in Jira, GitHub Issues, Linear, beads or a plain file, and the factory reads only
+  the last, in our own format, by a script. Spec §10.4 makes Odin the only writer of a tracker, which cannot hold where a
+  team already works in one. **Proved** by reading.
+- **Fix:** discovery first. The founder's direction: the factory is flexible about the tracker; this is probably **not Odin's
+  job**, for Odin is the engine, and may be a new component or product; moving an item may be a script or a tool call inside
+  a graph; a label approves work; an operator starts every run for now, and a factory that picks its own work is the end
+  goal. What the discovery must settle:
+  1. **Where it lives:** a component of its own, scripts, graph steps, or a mix. What Odin still has to offer it, such as a
+     reference to the item in the ledger and events it can read.
+  2. **Who holds the tracker's credential** when a step of a graph moves an item. Today an agent touches no issue and holds
+     no credential, and a command of a graph runs in the sandbox of its leaf.
+  3. **How a label counts as approval:** who may set it, how that is checked, and what happens when the item changes after.
+     It must be solid before any run starts without a person.
+  4. **How two runs do not take one item.** The brief found no safe claim in GitHub, Jira or Linear, and proposes a git ref.
+  5. **The item, the state map and the conformance cases** of the brief (§5), as the starting point.
+- **Status:** discovery needed (the founder's direction, 2026-12-21); no design yet.
+
+### B-515: the process for proposals is ours, and an operator cannot replace it (discovery needed)
+
+- **Where:** `ouroboric` `docs/4-ways-of-working/spec-driven-development.md` and `standards/docs.md` (both bind "every
+  product they build"), `gungnir` (the closed list of output types), `odin` `internal/engine/publish.go` (the folders) and
+  `internal/views/views.go` (every document gets `status: draft`, and nothing updates it on approval).
+- **Problem:** tiers, document types, statuses, folders and approvers are one fixed process. A team with RFCs, or a project
+  with other rules, cannot bring its own. Ours does not hold well either: 20 of 65 open change folders still say `draft`,
+  two or more of them for work that has shipped, and there is no status for a proposal that was declined or deferred.
+  **Proved** by reading and by count.
+- **Fix:** discovery first. The brief proposes one small process file for each project (kinds of proposal, thresholds,
+  templates, approvers, where proposals live), with ready-made profiles, and our tiers as one of them. What the discovery
+  must settle: what is left as a shared core when nothing is enforced on an operator (B-516); how a proposal approved in
+  another place is recognised; how an approved proposal names its graph (B-512) and becomes items (B-514); and what an agent
+  may do in triage. Its cheapest experiment needs no code: replay the last 20 changes against a process file written by hand.
+- **Status:** discovery needed (the founder's direction, 2026-12-21); no design yet.
+
+### B-516: an operator cannot choose to run without a hard gate or a budget cap (discovery needed)
+
+- **Where:** `gungnir` `gate.go` (nine hard gates) and `schema/factory.go` (`CheckGates` refuses an override of a hard gate,
+  and allows `design: auto` and `ui: auto` in unattended mode only; `checkCaps` refuses a config without caps for a run and
+  a day); `odin` `internal/engine` (which raises the hard stops); spec §7.1, §7.2 and §7.4; the process library's
+  design §7.4.
+- **Problem:** the factory enforces what the founder wants it to support. The direction (2026-12-21): it is up to every
+  operator whether they want gates, checks or a budget; the founder's own are the founder's choice. **Proved** by reading.
+- **Fix:** discovery first, for this reverses an approved direction: spec §7.2 ("a config that tries to override a hard
+  approval point MUST be rejected"), the design doc's "some approval points can never be switched off", and the charter's
+  "hard budget caps on every run". What the discovery must settle:
+  1. **Who may switch one off.** The operator, in their own config outside the project. Never a run, an agent or a file that a
+     run can change, or an agent could remove its own gate.
+  2. **What "off" means** for each: a gate that passes and is logged, a check that does not run, a cap that is not set.
+  3. **The defaults.** On unless the operator says otherwise is the likely answer, so nobody runs without a cap by accident.
+  4. **What is not a gate, a check or a budget,** and so is not covered by the direction: the sandbox, the handling of
+     credentials, the ledger's integrity, and `policy-violation`, which reports a broken sandbox rule. Ask the founder.
+  5. **What the record says.** The ledger, the pull request and the benchmark name what was off, so no result reads as checked
+     when it was not.
+
+  Until a design is approved nothing changes, and no gate, check or cap is loosened. The gates of our own tree stay.
+- **Status:** discovery needed (the founder's direction, 2026-12-21); no design yet.
 
 ## Done
 
