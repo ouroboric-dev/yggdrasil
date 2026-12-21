@@ -1,0 +1,82 @@
+{
+"title": "Check records carry their form",
+"slug": "check-record-form",
+"goal": "In the odin leaf, a check record names the form it ran in (full or scoped; none reads as full). The loop writes the form and names it in the check_result note. A land with recheck: changed keeps only full records. A full record stays with its commit until the run ends. ygg metrics prints how many scoped passes a later full run of the same leaf refused. A run with only full forms behaves as before.",
+"decisions": [
+{"date":"2026-12-20","decision":"Four tasks, all in engine/odin: record and retention, loop writes the form, land accepts full only, metrics figure.","reason":"Each is under 100 lines and has its own first test. The land task comes last among the engine tasks so that it touches the guarded file once."},
+{"date":"2026-12-20","decision":"Older full records are kept in LeafRecord.Checked beside the latest commit's records. A record is dropped when the run ends with the run record. A failed check drops only the records of that check that are scoped or are on the commit that failed.","reason":"The proposal asks that the next commit's check not drop a full record. A failure on the same commit must still remove the pass, so a land cannot keep a record the last run contradicts."},
+{"date":"2026-12-20","decision":"The new metrics figure is a new JSON field scoped_refused on the run record and a line in the text output. It is not added to the comparison between runs.","reason":"Open question q3 is unanswered. This leaves the other figures and their JSON as they are, and adds one field that is easy to move later."},
+{"date":"2026-12-20","decision":"The check_result note names the form as 'form: full' or 'form: scoped', after any note the event already has, joined by '; '.","reason":"The metrics task reads the form from the note, as the ledger has no other field for it."}
+],
+"risks": [
+"internal/engine/land.go is a guarded path (guardrails.yaml): the land task stops the run at the guardrail for a person to approve. Open question q1.",
+"Existing tests may pin an empty or exact check_result note. The note task changes those tests to the new text only, and weakens none of what they guard.",
+"Tests that pin 'only the latest commit's records are kept' must change to say that full records of older commits stay, while scoped ones still go.",
+"Held full records grow the run record by up to one per check per commit checked. Open question q2. An old run.json has no form and must still load.",
+"A land must still require the record's commit to be the head and its main, realm, design, contract and bound to match. A full record of an older commit must never be accepted.",
+"The metrics figure is tested only with hand-made ledger lines until a real scoped form exists, so it may need change then."
+],
+"tasks": [
+{
+"id":"check-record-form-T001",
+"title":"A check record has a form, and full records stay with their commit",
+"criteria":[
+"A CheckRecord with no form reads as full (Full() is true); a record written by an old run.json loads and reads as full.",
+"KeepPassed of a record of commit B leaves a full record of commit A in Checked, beside B's record, and drops a scoped record of A.",
+"KeepPassed of a second record of the same check on the same commit replaces the first.",
+"DropPassedOn(check, commit) drops the check's scoped records and its records of that commit, and keeps a full record of another commit."
+],
+"named_test":"internal/run/checked_test.go: TestCheckedFullRecordSurvivesNextCommit",
+"layer":"engine/odin",
+"size":"S",
+"depends_on":[],
+"text":"Change internal/run/state.go. Add constants FormFull = \"full\" and FormScoped = \"scoped\". Add to CheckRecord the field `Form string `json:\"form,omitempty\"`` (the form the check ran in; empty means full) and a method `(c CheckRecord) Full() bool` that is true when Form is empty or FormFull. Change `(*LeafRecord).KeepPassed(c)`: it drops every record of the same check and the same commit as c, and every record of another commit that is not Full(). Full records of other commits stay. Add `(*LeafRecord).DropPassedOn(check, commit string)`: it drops the records of check that are not Full() or whose Commit is commit, and sets Checked to nil when none are left. Keep `DropPassed(check)` as it is. Update the doc comments of Checked, CheckRecord and KeepPassed to say so. No other file changes. Write the test first in internal/run/checked_test.go (the file exists: add to it; the test calls t.Parallel() first). Old run.json without `form` must load: add a case that unmarshals a record with no form and checks Full()."
+},
+{
+"id":"check-record-form-T002",
+"title":"The loop writes each record's form and names it in the check_result note",
+"criteria":[
+"Every record the loop keeps for a passed check has Form full.",
+"The check_result event of a check names the form: the note ends with 'form: full', joined to any other note with '; '.",
+"A check that fails or whose service did not answer drops its record with DropPassedOn on the head commit, and a full record of an earlier commit stays.",
+"The check of the next commit does not drop the full record of the earlier commit."
+],
+"named_test":"internal/engine/checked_test.go: TestCheckedFullRecordHeldAfterNextCommit",
+"layer":"engine/odin",
+"size":"S",
+"depends_on":["check-record-form-T001"],
+"text":"Change internal/engine/loop.go. In `(*loopSteps).judge`, add the form to the event note: with a form `form` (the constant run.FormFull, since every check runs full until a later item sets the scope), set ev.Note to `form: full` when the note is empty, otherwise to the note + \"; form: full\". Do this after the typed-result and service notes are set. In `passedRecord`, set `c.Form = run.FormFull`. In `recordCheck`, when the check did not pass, read the head with `lf.Head(ctx)` (the leaf from r.Leaf(n.Repo)) and call `rec.DropPassedOn(name, head)`; when the head cannot be read, call `rec.DropPassed(name)` as before. Do not change the scenarios rung, which has no record. Update the tests in internal/engine that pin an exact check_result note or only the latest commit's records (for example in checked_test.go and loop_test.go) to the new note and to the new retention, without weakening what they guard. Write the new test first in internal/engine/checked_test.go: check commit A (full record kept), make commit B and check it, assert rec.Checked still holds A's full record beside B's. The test calls t.Parallel() first."
+},
+{
+"id":"check-record-form-T003",
+"title":"A land with recheck: changed keeps only full records",
+"criteria":[
+"With recheck: changed, a land whose only record of a check is scoped runs the checks.",
+"With recheck: changed, a land whose records are full, of the head commit, with the same main, realm, design, contract, bound variables and under 24 hours old, runs no check, as before.",
+"A full record of an older commit is never kept: the land runs the checks.",
+"A record with no form is kept as full."
+],
+"named_test":"internal/engine/landkept_test.go: TestLandRunsChecksWhenOnlyRecordIsScoped",
+"layer":"engine/odin",
+"size":"S",
+"depends_on":["check-record-form-T001","check-record-form-T002"],
+"text":"Change internal/engine/land.go, a guarded path: the guardrail stops the run for a person to approve this change; the code must not weaken any hard stop. In `keptChecks`, pick for each check name the record with `c.Check == name && c.Commit == head && c.Full()` (use slices.IndexFunc with that predicate instead of the check name alone), so a scoped record, or a record of another commit, is a no. Leave every other condition as it is (main, realm hash, design hash, contract commit, bound key, ended time, recheckBound). In `landedNote`, the loop over rec.Checked already filters on rec.Landed; also skip records that are not Full(). Write the test first in internal/engine/landkept_test.go, as the existing tests there do: a record with Form run.FormScoped and no other; assert the gate runs the checks. It must fail before the change because the scoped record is kept. Add a case where the full record is of an older commit. The test calls t.Parallel() first."
+},
+{
+"id":"check-record-form-T004",
+"title":"ygg metrics prints the scoped passes that a later full run refused",
+"criteria":[
+"The text output has a line that gives the number of attempts whose check passed in form scoped and was refused by a later check_result of form full in the same leaf.",
+"The count is 0 for a run with no scoped check_result.",
+"The run record's JSON has one new field scoped_refused with the count; every other figure and its JSON stay as they are.",
+"A scoped pass that no later full run refuses, and a full failure before the scoped pass, are not counted."
+],
+"named_test":"internal/metrics/scoped_test.go: TestScopedRefusedCount",
+"layer":"engine/odin",
+"size":"M",
+"depends_on":["check-record-form-T002"],
+"text":"Create internal/metrics/scoped.go (new) with `func (r *Run) scopedRefused(state *record, events []gungnir.Event)`. Read the check_result events in ledger order. A scoped pass is an event whose Result ends in ': exit 0' and whose Note contains 'form: scoped'. A refusal is a later event of the same leaf whose Note contains 'form: full' and whose Result does not end in ': exit 0' (a failure or a timeout; a skipped rung says 'skipped' and is not a refusal). Map an event's Node to its leaf the way the other measures do (see internal/metrics/measures.go and the Leaves Group). Count each (node, attempt) of a scoped pass once, whatever the number of refusals after it. Add `ScopedRefused int `json:\"scoped_refused\"`` to `Run` in internal/metrics/types.go. Call scopedRefused from `Collect` in internal/metrics/collect.go after r.measure. In `(*Run).WriteText` in internal/metrics/render.go add a line `line(w, \"scoped:\", \"%d scoped passes were refused by a later full run of the same leaf\", r.ScopedRefused)` after the review line; it prints 0 when there is no scoped run. Do not add it to compare.go. Write the test first in internal/metrics/scoped_test.go with hand-made ledger lines (use the helpers in helpers_test.go): one scoped pass then a full failure in the same leaf gives 1; a run with only full lines gives 0. Existing render and JSON tests that pin the whole text or JSON change only by the new line and field."
+}
+],
+"notes":["The spec input is empty: the proposal's success criteria are the requirements. All tasks are in engine/odin, which none of the realm rules files cover (they are api, web and tool realms), so no task has a contract.","The open questions q1 (who approves the guarded land.go change), q2 (bound on held full records) and q3 (where metrics prints the figure) are not answered. The plan assumes: approval by the guardrail stop, no bound, text and run JSON only."]
+}
