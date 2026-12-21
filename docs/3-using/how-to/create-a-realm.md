@@ -180,13 +180,13 @@ Run every `ygg` command that touches a sandbox inside the engine environment, fr
 
 ```zsh
 cd yggdrasil/engine/odin
-../../../ouroboric/scripts/ygg-engine.sh run --folder ~/ygg-it/content -- \
-  go run ./cmd/ygg sandbox build --config ~/ygg-it/content/factory.yaml --realm <repo>
+../../../ouroboric/scripts/ygg-engine.sh run --folder $WORK/content -- \
+  go run ./cmd/ygg sandbox build --config $WORK/content/factory.yaml --realm <repo>
 ```
 
 Then:
 
-1. **Check the realm loads:** `ygg doctor --config ~/ygg-it/content/factory.yaml` lists it on its
+1. **Check the realm loads:** `ygg doctor --config $WORK/content/factory.yaml` lists it on its
    `realms:` line.
 2. **Run a smoke run** with a brief that needs the new realm. Follow
    [Operations, Name a graph](../operations/README.md#name-a-graph), with `--build` the first time.

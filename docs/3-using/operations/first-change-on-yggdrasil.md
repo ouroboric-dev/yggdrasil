@@ -46,8 +46,8 @@ you.
 2. **founder:** Read the pull request. It changes the guarded path `products/yggdrasil`, and nothing else.
 3. **founder:** Approve and merge it. That commit is the release.
 4. In your clone, run `git pull`, then `git submodule update --init --recursive`.
-5. Run `scripts/ygg-build.sh --out ~/ygg-it/bin-release/ygg --beside-path`.
-6. Open `~/ygg-it/bin-release/ygg.build.txt`. Copy the full commit ids of `yggdrasil` and of `odin`. Give them to the
+5. Run `scripts/ygg-build.sh --out $WORK/bin-release/ygg --beside-path`.
+6. Open `$WORK/bin-release/ygg.build.txt`. Copy the full commit ids of `yggdrasil` and of `odin`. Give them to the
    agent: they go into CG-T19.
 
 If `ygg-build.sh` refuses, it names the module that is dirty or behind. Fix that module, then run it again.
@@ -124,7 +124,7 @@ suite, if you ask. It cannot write the scenarios: they are the hidden part.
    - `sandbox.engine` and its mount, from `ygg-engine.sh env`;
    - `realms.dir` and `libraries:` at the release's checkout, never the clone's.
 5. Run `scripts/ygg-engine.sh check`. It must print that the engine answers.
-6. Run `YGG_CMD=~/ygg-it/bin-release/ygg scripts/ygg-smoke-change.sh --guard` (the path `ygg-build.sh` printed). It
+6. Run `YGG_CMD=$WORK/bin-release/ygg scripts/ygg-smoke-change.sh --guard` (the path `ygg-build.sh` printed). It
    must print `smoke-change: PASS`.
 
 ### The run

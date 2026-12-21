@@ -97,9 +97,9 @@ run on the real realms.
 
 ```zsh
 cd yggdrasil/engine/odin
-../../../ouroboric/scripts/ygg-engine.sh run --folder ~/ygg-it/content -- \
+../../../ouroboric/scripts/ygg-engine.sh run --folder $WORK/content -- \
   go run ./cmd/ygg approve <run-id> <gate> --project <project> --note "..."
-../../../ouroboric/scripts/ygg-engine.sh run --folder ~/ygg-it/content -- \
+../../../ouroboric/scripts/ygg-engine.sh run --folder $WORK/content -- \
   go run ./cmd/ygg resume <run-id> --project <project>
 ```
 

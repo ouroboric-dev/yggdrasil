@@ -113,5 +113,5 @@ To delete a run from a shell:
 
 ## Files
 
-The list, the key and the index are in `${XDG_CONFIG_HOME:-~/.config}/ygg/`: `workspaces.yaml`, `dashboard.key` and
+The list, the key and the index are in `~/.ygg/` (`$YGG_HOME`): `workspaces.yaml`, `dashboard.key` and
 `index.jsonl`.
