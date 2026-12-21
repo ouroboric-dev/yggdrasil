@@ -5102,6 +5102,19 @@ and no run may take them.
   or cheaper, or split the package. Keep every assertion. Test first: a measured budget for the package.
 - **Status:** proved.
 
+### B-519: the dashboard's delete dialog hides Delete when the box is ticked and the plan is refused for another reason
+
+- **Where:** `odin` `internal/graphserve/runpage` (`clean.js` `offer`, `page.js` `drawDelete`).
+- **Problem:** a person picks "The whole clone" for a run with work no pull request holds, so the box to discard it
+  shows. Ticking it reads the plan again, which is now refused for another reason (the project is not a disposable
+  clone). The page hides Delete and changes only the text above, so the button seems to vanish, and nothing says that
+  another level would work. **Seen** (2026-12-21, the operator could not delete a run; a dry run at level `run` with
+  `--discard-unpushed` went through).
+- **Fix:** keep Delete on view and disabled when a plan is refused after the box was ticked, say the reason where the
+  person looks, and do not offer a level that cannot apply to the run, or say with it why it cannot. Test first: a
+  ticked box with a plan refused for another reason leaves Delete visible, disabled, with the reason shown.
+- **Status:** proved.
+
 ## Done
 
 ### B-503: the pi adapter does not set pi's own idle timeout, so a role's `inactivity` cannot lengthen a silent request
