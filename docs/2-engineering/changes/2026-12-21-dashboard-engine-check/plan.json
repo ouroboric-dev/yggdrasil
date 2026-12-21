@@ -1,0 +1,55 @@
+{
+  "title": "Dashboard checks the engine before Approve or Reject",
+  "slug": "dashboard-engine-check",
+  "goal": "Before the dashboard starts ygg approve or ygg reject for a run whose project config has a sandbox section, it checks that the container engine named there answers. If it does not, the button is refused with a message that names the engine and says it did not answer. The gate stays pending and no process starts. With an engine that answers, nothing changes.",
+  "decisions": [
+    {"date": "2026-12-21", "decision": "Check the engine on every approve and reject of a run whose config has a sandbox section, not by gate.", "reason": "Open question q3 is unanswered. Every approval point moves the run on toward stages that open a sandbox, so a per-gate list could refuse too little. A run with no sandbox section is never checked, so an answer that needs no sandbox is never refused."},
+    {"date": "2026-12-21", "decision": "Refuse only an engine that does not answer; do not refuse a rootful engine.", "reason": "Open question q4 is unanswered, and the proposal asks only for the answering check. A rootful engine is still reported by ygg doctor."},
+    {"date": "2026-12-21", "decision": "Run the check after the existing refusals (reserve and lock) and before the output file is opened. Refuse with 503 and release the reserved run.", "reason": "The order of the existing refusals stays as it is. The check costs a call to the engine, so it comes last and no file or process is made before it."},
+    {"date": "2026-12-21", "decision": "Probe the engine in the dashboard's own process environment, the one startYgg gives the spawned process, which sets no cmd.Env.", "reason": "The check and the process then see the same environment, as the proposal's risk requires."},
+    {"date": "2026-12-21", "decision": "Take the engine name from the run's recorded config through the existing cleanConfig lookup in clean.go. When it names no engine (no recorded config, other config, no sandbox section), do not check.", "reason": "The dashboard has no other source of the run's project configuration. It reuses the rule that already limits which config file the dashboard reads."},
+    {"date": "2026-12-21", "decision": "Leave the sandbox error's empty tail and the pointer package out of this plan.", "reason": "Open questions q1 and q2: the tail comes from engine/gleipnir and the pointer package is guarded. Both are outside this change."}
+  ],
+  "risks": [
+    "A run whose recorded config is not the workspace's factory.yaml is not checked, because cleanConfig gives no engine for it. The old failure remains for such a run.",
+    "The probe adds the time of one engine call to each click. The probe has a 10-second limit and then refuses.",
+    "Existing graphserve tests use a fake Starter and no engine. They keep passing because a server with no probe and no engine name does not check.",
+    "The default probe is not run in unit tests; tests pass a fake probe."
+  ],
+  "tasks": [
+    {
+      "id": "dashboard-engine-check-T001",
+      "title": "serveAnswer refuses an approve or reject when the engine does not answer",
+      "criteria": [
+        "With a Server whose engine is \"unix:///x.sock\" and a probe that returns an error, a valid approve POST for a run pending at its gate answers 503 and the error text contains the engine name and \"doesn't answer\".",
+        "After that refusal the fake Starter was not called, the run's state still has the same Pending gate, no answer log file was opened, and a second POST is not refused as \"being answered\".",
+        "With a probe that returns nil, the same POST answers 202 with {run, gate, started: true} and the Starter is called once; the same holds for reject.",
+        "With an empty engine name, the probe is never called and the POST is accepted as before.",
+        "The refusals before the check (403, 404, 400, 422, 409) keep their order and answers, and the probe is not called for them."
+      ],
+      "named_test": "internal/graphserve/write_test.go: TestAnswerRefusedWhenEngineDoesNotAnswer",
+      "layer": "engine/odin",
+      "size": "M",
+      "depends_on": [],
+      "text": "Work in internal/graphserve.\n\nIn write.go add a type `EngineProbe func(ctx context.Context, engine string) error`: nil when the engine answers. Document it like Starter.\n\nIn server.go add `Probe EngineProbe` to `Options`, and the fields `engine string` and `probe EngineProbe` to `Server`. `NewServer` sets `engine` to `o.Config.Sandbox.Engine` when `o.Config.Sandbox` is not nil, and `probe` to `o.Probe`. The struct `Server` keeps the other fields.\n\nIn write.go change `serveAnswer`. After the `run.Locked(dir)` check and before `s.openOutput`, add: when `s.engine != \"\"` and `s.probe != nil`, call `s.probe(ctx, s.engine)` with `context.WithTimeout(r.Context(), 10*time.Second)`. When it returns an error, call `s.release(dir)` and `fail(w, http.StatusServiceUnavailable, fmt.Errorf(\"the container engine %s doesn't answer, so run %s was not answered and is still waiting at %s: %v\", s.engine, id, b.Gate, err))`, then return. The text must name the engine and say it doesn't answer, as ygg doctor does. Do not log or show a path other than the engine name. Do not change the command, its arguments, the detached start or the answer log.\n\nSecurity: the engine name comes from the operator's config, never from the request. The route keeps sameOrigin first.\n\nTest first, in write_test.go (use the existing helpers and fake Starter there): TestAnswerRefusedWhenEngineDoesNotAnswer for approve and reject, plus the accepted case with a nil-returning probe and the case with no engine name. Existing tests in the package must still pass."
+    },
+    {
+      "id": "dashboard-engine-check-T002",
+      "title": "The dashboard finds each run's engine and probes it with the real engine driver",
+      "criteria": [
+        "A Dashboard built with a fake Probe, a workspace whose factory.yaml has a sandbox section, and a run whose run.json records that file as its config: an approve POST is refused with 503 naming the engine when the probe fails, and the fake Starter is not called.",
+        "The same POST, with a probe that succeeds, answers 202 and starts the process.",
+        "A run whose recorded config is not the workspace's factory.yaml, or whose config has no sandbox section, is never probed and is accepted as before.",
+        "The default probe, used when DashboardOptions.Probe is nil, opens the engine with sandbox.New and calls Info; it returns the Info error and does not check rootless."
+      ],
+      "named_test": "internal/graphserve/dashboard_test.go: TestDashboardAnswerRefusedWhenEngineDoesNotAnswer",
+      "layer": "engine/odin",
+      "size": "M",
+      "depends_on": ["dashboard-engine-check-T001"],
+      "text": "Work in internal/graphserve and internal/cli.\n\nIn dashboard.go add `Probe EngineProbe` to `DashboardOptions`, and a `probe EngineProbe` field to `Dashboard`. `NewDashboard` sets it to `o.Probe`, or to `ProbeEngine` (below) when `o.Probe` is nil.\n\nIn dashboard.go change `Dashboard.server(project)` to a form that also takes the engine, or add a step in the `case \"api/approve\", \"api/reject\"` branch of the handler: after `d.runServer(...)` returns a server `s`, find the run's engine and set `s.engine` and `s.probe = d.probe` on that server. The engine is the second result of `cleanConfig(ws, dir)` in clean.go, where `dir` is the run's folder from `d.runRef(ws, id).Dir`. `runServer` already calls runRef; return the folder from it or call runRef again. When `cleanConfig` gives `why != \"\"`, leave `s.engine` empty: no check. Do not change cleanConfig. The other routes and `d.server` callers keep an empty engine.\n\nCreate internal/graphserve/engineprobe.go (new): `func ProbeEngine(ctx context.Context, engine string) error`. It makes a temporary folder with os.MkdirTemp, removes it on return, calls `sandbox.New(engine, sandbox.Config{}, work)` (package github.com/ouroboric-dev/gleipnir/sandbox, as internal/cli/doctor.go `engine` does) and returns the error of `d.Info(ctx)`. It reads the process's own environment: it sets none, because startYgg sets no cmd.Env. It does not check Info.Rootless: ygg doctor reports that.\n\nIn internal/cli/dashboard.go the call to `graphserve.NewDashboard` needs no change: the default probe applies. Do not touch the text of ygg doctor.\n\nTest first, in dashboard_test.go: TestDashboardAnswerRefusedWhenEngineDoesNotAnswer. Follow the existing dashboard answer tests for the workspace, index and run.json set-up (ConfigPath = the workspace's factory.yaml, with a sandbox section whose engine is a made-up socket). Add the accepted case, and the case of a recorded config that is not the workspace's, which is not probed. The existing dashboard tests pass no Probe and their runs have no sandbox engine, so they must still pass; the default probe is not called in tests."
+    }
+  ],
+  "notes": [
+    "Open questions q1 and q2 (the empty tail of the sandbox error; the guarded pointer package) are not part of this plan: they need engine/gleipnir or the guarded pointer package."
+  ]
+}
