@@ -27,6 +27,7 @@ Why: on a btrfs subvolume, stat gives the lock file device 0:3c while /proc/lock
 Add beside `procLocks` a package variable `procRoot = "/proc"` with a comment that tests point it at a fake folder. The holder's open files are the entries of `<procRoot>/<pid>/fd`.
 
 New behaviour of HeldOrUnknown, in order:
+
 1. Stat path (syscall.Stat, never open it). Not there: return false, true (as now).
 2. Open procLocks. Cannot open: return false, false (as now).
 3. Scan lines. Only lines with at least 6 fields and fields[1] == "FLOCK" count; `1: -> FLOCK ...` waiter lines and POSIX lines are ignored (as now). fields[4] is the pid, fields[5] is `<major>:<minor>:<inode>`.
@@ -39,9 +40,10 @@ New behaviour of HeldOrUnknown, in order:
 
 HeldOrUnknown and Held never take the lock, never open the lock file, and never create it or its directory. They only read /proc/locks, read fd folders and stat paths. Take, ErrHeld and the release function do not change.
 
-Update the doc comment of HeldOrUnknown to say this contract: known is false when /proc/locks cannot be opened, and held is then false; a lock file that is not there is not held, and that is known; it stats path and never opens it; a FLOCK line whose device and inode both match the stat is held; a FLOCK line whose inode matches but whose device differs (a btrfs subvolume: stat gives 0:3c, /proc/locks shows 00:23) is decided by its holder: the pid of the line (its fifth field, such as 4242 in `1: FLOCK  ADVISORY  WRITE 4242 00:23:12345 0 EOF`), whose open files /proc/<pid>/fd/<n> are stat'ed (following the link, never opened), and the lock is held when one has the device and inode of path; when no line is held this way and the open files of such a holder cannot be read, held false and known false; when every such holder's files were read and none is the lock file, held false and known true.
+Update the doc comment of HeldOrUnknown to say this contract: known is false when /proc/locks cannot be opened, and held is then false; a lock file that is not there is not held, and that is known; it stats path and never opens it; a FLOCK line whose device and inode both match the stat is held; a FLOCK line whose inode matches but whose device differs (a btrfs subvolume: stat gives 0:3c, /proc/locks shows 00:23) is decided by its holder: the pid of the line (its fifth field, such as 4242 in `1: FLOCK  ADVISORY  WRITE 4242 00:23:12345 0 EOF`), whose open files /proc/\<pid\>/fd/\<n\> are stat'ed (following the link, never opened), and the lock is held when one has the device and inode of path; when no line is held this way and the open files of such a holder cannot be read, held false and known false; when every such holder's files were read and none is the lock file, held false and known true.
 
 Tests, written first, in `internal/lock/lock_test.go` (new tests; existing tests stay unchanged). Each saves and restores procLocks and procRoot. Build a fake line `1: FLOCK  ADVISORY  WRITE <pid> <dev>:<ino> 0 EOF` where `<ino>` is the lock file's st.Ino and `<dev>` is a device other than the stat's (for example take the stat's major:minor in %02x:%02x form and use a different pair such as major+1).
+
 - TestHeldOrUnknownFindsHolderOnOtherDevice: Take a lock in t.TempDir(), write the fake line with os.Getpid(), procRoot left as "/proc". Want true, true, and Held true. Fails on the parent commit (false, true).
 - TestHeldOrUnknownHolderWithoutLockFile: create the lock file with os.WriteFile (no Take, not held open), same line with os.Getpid(). Want false, true; Held false.
 - TestHeldOrUnknownHolderUnreadable: same line with a pid whose fd folder is missing: point procRoot at a t.TempDir() with no `<pid>` folder. Want false, false; Held false.
