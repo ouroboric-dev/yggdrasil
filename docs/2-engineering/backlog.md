@@ -5071,6 +5071,24 @@ and no run may take them.
   ticked box with a plan refused for another reason leaves Delete visible, disabled, with the reason shown.
 - **Status:** proved.
 
+### B-520: most of what an operator runs is a script of the umbrella, and the commands are scattered
+
+- **Where:** `odin` `internal/cli` (the command tree, `ygg doctor`, `ygg run`, `ygg models`), and its README.
+- **Problem:** a person who has only Yggdrasil cannot check their machine, run the local model server, or clean up after
+  runs without the umbrella's scripts, and the `ygg` commands that exist have grown as about 25 top-level names with no
+  rule to remember them by. The accepted change
+  [ygg-commands-from-scripts](changes/2026-12-21-ygg-commands-from-scripts/proposal.md) decides the command tree,
+  which scripts become commands, and in what order. **Seen** (2026-12-21, setting up a new machine).
+- **Fix:** build the accepted change, as one run and one pull request, in the proposal's order: `ygg doctor` with
+  `--host`, `--gpu`, `--models` and `--project` (read-only, every check unless some are named), then `ygg run clean`
+  and `--apply` on `ygg run rm`, then the `ygg models` lifecycle, then `ygg run report --redact`, `ygg project sync`,
+  `ygg project guardrails`, and the regrouping with the old names kept as aliases for one release. The proposal is
+  the design: the run restates it and decides nothing new, and a decision it cannot take from the proposal is a stop.
+  The scripts the change ports are in its `reference/` folder, with their tests. Test first: each command's tests are
+  written before it, and keep every behaviour that a reference test pins. Only `odin` changes: the umbrella's scripts
+  and their wrappers, the `reference/` folder and the proposal's status are changed afterwards, not by the run.
+- **Status:** open.
+
 ## Done
 
 ### B-499: a run has no name a person can find it by
