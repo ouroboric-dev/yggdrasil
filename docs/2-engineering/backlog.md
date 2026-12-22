@@ -6893,8 +6893,10 @@ Small, and worth doing soon: one word in each script, and one test per rung.
   `MainWithInput`, `runs rm --yes`) and its README.
 - **Problem:** the operator decided on 2026-12-22 that the old names go immediately, not after a release. The table's
   own comment says the removal is "deleting it, and the old entries of the table of commands".
-- **Fix:** delete them. Test first: `ygg status`, `ygg approve`, `ygg pin` and the other old names answer
-  `unknown command` and exit 2, and the command-schema test of B-535 still passes. Bare `ygg run --graph …` still
+- **Fix:** delete them, and replace the old names in odin's own help, messages, README and docs
+  (`docs/architecture.md`, `DESIGN.md`, `PRODUCT.md`) and its tests with the new ones: odin's part of B-542. Test first:
+  `ygg status`, `ygg approve`, `ygg pin` and the other old names answer `unknown command` and exit 2, no message
+  names an old command, and the command-schema test of B-535 still passes. Bare `ygg run --graph …` still
   starts a run. Needs B-538 done and the umbrella's pin moved, or the scripts fail.
 - **Status:** open. Depends on B-538.
 
@@ -6919,4 +6921,32 @@ Small, and worth doing soon: one word in each script, and one test per rung.
   umbrella in one pull request there, and replace their rows in the umbrella's `AGENTS.md` table with one row that
   points here. It spans two repos, so decide first whether a run can take the yggdrasil half (the umbrella half is by
   hand).
+- **Status:** open.
+
+### B-542: the leaves still say the old command names in their own help, messages, docs and graph text
+
+- **Where:** `odin` (`internal/cli` messages and help, `docs/architecture.md`, `DESIGN.md`, `PRODUCT.md`, the README),
+  `gungnir` (`event.go`, the schema's decisions and run view text, `docs/architecture.md`), `voluspa` (the
+  `ui-design` and `software` graph text and its architecture doc) and `niflheim-local` (its architecture doc). One item
+  per leaf, since a run changes one leaf.
+- **Problem:** B-538 moved the callers in the umbrella and in this repo's guides; the leaves say `ygg approve`,
+  `ygg status`, `ygg metrics` and the rest in messages a person reads, in text an agent reads (voluspa's graph files
+  tell sessions which command to run) and in tests. With the aliases gone (B-539) those messages name commands that do
+  not exist.
+- **Fix:** replace each old name with its new one in the leaf's own text, tests first where a test pins a message
+  (the test fails on the old name), and run the leaf's checks. Do odin's together with B-539, since the notice and
+  the messages go in one change. Dated records under `.impeccable/records` and plans are history and stay.
+- **Status:** open. Depends on B-538; the odin part goes with B-539.
+
+### B-543: three umbrella tests fail on main and nothing runs them
+
+- **Where:** the umbrella's `scripts/tests/ygg-smoke-grade.test.sh`, `ygg-smoke-real.test.sh` and
+  `ygg-proof-run.test.sh`.
+- **Problem:** all three failed on main before B-538 (`ygg-proof-run.test.sh` with 35 failures: its fake `ygg` counts
+  the calls of the evidence wrapper, which B-522 made `ygg run report --redact` and `ygg view metrics --ledger`, and
+  the test still expects only `doctor,run,metrics,report,record`). The umbrella's CI runs no `scripts/tests`, so
+  they went stale unseen (friction F42).
+- **Fix:** make each pass again (update the expected calls and the stubs, test first where a behaviour is wrong), then
+  decide whether the umbrella's CI runs the fast tests of `scripts/tests` so this cannot recur. The decision to run
+  them in CI is the operator's.
 - **Status:** open.
