@@ -5224,7 +5224,8 @@ moved.
 - **Problem:** design §5.4 and §5.5. **Depends on** B-525 and B-526.
 - **Fix:** `ygg backlog list|show|create|report|conformance`, the operator's `trackers` entries tied to a project by its
   `origin` (or folder), the `tracker` block of `umbrella.yaml` (a Gungnir change if the schema needs it: split it out
-  first), the small environment with the one named credential, the refusal of a `factory.yaml` inside the project, and
+  first), the small environment with the one named credential (under one fixed variable name, so an
+  adapter need not know the operator's name for it), the `target` of B-533, the refusal of a `factory.yaml` inside the project, and
   the timeout.
 - **Status:** open.
 
@@ -5262,6 +5263,17 @@ moved.
 - **Where:** `gungnir`, `odin`, `voluspa`: split in three before a run.
 - **Problem:** design §5.7. **Depends on** B-528.
 - **Fix:** the finds output, filed as `triage` at the end of a run, with the limits of §5.7.
+- **Status:** open.
+
+### B-533: a tracker request cannot carry the operator's scope and URL
+
+- **Where:** `gungnir` `tracker_protocol.go` and `schema/tracker-protocol.schema.json`.
+- **Problem:** design §5.2 says a request carries everything the adapter needs, and §5.4 puts the board, repository or
+  path (`scope`) and the URL in the operator's config. B-525's text left them out, so no request can pass them.
+  **Depends on** B-525. Run it before B-526.
+- **Fix:** every request (`describe`, `get`, `list`, `report`, `create`) takes an optional object `target` with the
+  optional strings `scope` and `url`, and no other property, in the schema and the Go type, test first. The credential is
+  never part of a request. The protocol version stays 1: no adapter exists yet.
 - **Status:** open.
 
 ## Done
