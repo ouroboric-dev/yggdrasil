@@ -5089,6 +5089,23 @@ and no run may take them.
   and their wrappers, the `reference/` folder and the proposal's status are changed afterwards, not by the run.
 - **Status:** done in odin (one run, one pull request); the umbrella's scripts become thin wrappers of the commands in a later change.
 
+### B-524: `ygg doctor --gpu` cannot stand in for `ygg-gpu.sh`: it has no setup, needs a models list and does not say what is missing
+
+- **Where:** `odin` `internal/cli` (`ygg doctor --gpu`) and the GPU check it runs.
+- **Problem:** B-520 named `ygg doctor --gpu` as the command for `scripts/ygg-gpu.sh`, but the script does more.
+  `ygg-gpu.sh check` reports `missing: toolkit` (with the install guide), `missing: spec` or `missing: stale spec`
+  (exit 3), runs the pinned CUDA image and prints `gpu: <name> <memory>`, and exits 2 when the engine does not
+  answer. `ygg-gpu.sh setup` runs the one `sudo nvidia-ctk cdi generate` that a missing or stale spec needs, and prints
+  the command to run as root when sudo fails. `ygg doctor --gpu` has no setup, stops with "no models are configured"
+  on a config with no model list (the GPU check does not need one), and has no exit code for "not ready". So
+  `ygg-gpu.sh` cannot become a wrapper (B-522) and `ygg-models.sh` still calls it.
+- **Fix:** `ygg doctor --gpu` runs without a models list; names what is missing (toolkit, spec, stale spec) as
+  `ygg-gpu.sh check` does, with its exit codes; a `--fix` (or `ygg gpu setup`) writes the spec as `setup` does,
+  with `sudo` named on the output and the command printed when it fails. Test first, from
+  `scripts/tests/ygg-gpu.test.sh`, which pins the output and the exit codes with a fake `nvidia-ctk` and `sudo`; keep
+  every line it pins. Only `odin` changes.
+- **Status:** open.
+
 ### B-523: `ygg view metrics` cannot stand in for `ygg-cost.sh` and `ygg-repair-path.sh`: it takes a run, not a ledger file, and says nothing of the repair path
 
 - **Where:** `odin` `internal/cli` (`ygg view metrics`, the metrics it prints), and the metrics package it reads.
@@ -5108,7 +5125,7 @@ and no run may take them.
 - **Where:** the umbrella's `scripts/` (not a leaf: a run cannot change it, so this is done by hand until it can).
 - **Problem:** the accepted change [ygg-commands-from-scripts](changes/2026-12-21-ygg-commands-from-scripts/proposal.md)
   is built (B-520). The scripts it ports are still what the docs, `AGENTS.md` and the operators call, so two ways
-  exist for each job and they drift: `ygg-gpu.sh`, `ygg-models.sh`, `ygg-evidence.sh`, `ygg-clean.sh`, `ygg-cost.sh`,
+  exist for each job and they drift: `ygg-gpu.sh` (waits for B-524), `ygg-models.sh`, `ygg-evidence.sh`, `ygg-clean.sh`, `ygg-cost.sh`,
   `ygg-repair-path.sh`, `guardrails-map.sh`, and the sync part of `sync-submodules.sh` (`make sync` stays for the
   company umbrella). `ygg-clean.sh` also still has the btrfs lock fault that B-521 fixed in `ygg`.
 - **Order:** `ygg-cost.sh` and `ygg-repair-path.sh` wait for B-523, since the command cannot take their input yet;
