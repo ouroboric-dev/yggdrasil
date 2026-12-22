@@ -4822,14 +4822,13 @@ its brand check and template files were brought up to date by hand before the ch
 
 ### B-505: the documents a run publishes are never linted, so the umbrella's pull request can fail `lint` after the loop passed
 
-- **Where:** `scripts/ygg-run-prs.sh` of the umbrella (phase 2, which copies the run's documents into the umbrella),
-  and the change graph in Voluspa (the nodes that write `proposal.md` and `tasks.md`).
+- **Where:** `odin`.
 - **Problem:** the loop's checks run on a leaf's code and its own docs. The documents of the change itself (`proposal.md`,
   `tasks.md`, `plan.json`) are written by the planner in a scratch copy and published into the umbrella by
   `ygg-run-prs.sh`, and no check reads them on the way. **Proved** (2026-12-21): the umbrella's pull request for B-496
   failed `lint` on four markdownlint errors (MD038, spaces inside code spans, from a Go struct tag written in a code
   span) in the planner's `tasks.md`; the founder expected the loop to have caught it.
-- **Fix:** write the failing test first. `ygg-run-prs.sh --after-merge` runs the umbrella's markdown lint (the pinned
+- **First proposed:** write the failing test first. `ygg-run-prs.sh --after-merge` runs the umbrella's markdown lint (the pinned
   `markdownlint-cli2` of its pre-commit configuration) on the documents it is about to commit and stops, before any
   push, with the findings when there are some; then decide whether the planner's node should also lint its own
   documents and repair them in its session, so that the repair is the planner's and not a person's.
