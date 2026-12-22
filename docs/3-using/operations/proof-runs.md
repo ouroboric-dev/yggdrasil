@@ -88,7 +88,7 @@ The order is the table's order, with these gates between runs:
 | --- | --- | --- |
 | `--name NAME` | the run's name: `a-z`, `0-9` and `-` | every run |
 | `--mode MODE` | `key-points` (the default), `unattended` or `step-by-step` | rehearsal, `r1u` |
-| `--implementer AGENT:MODEL` | the implementer; `AGENT` is `claude-code` or `opencode`, and an OpenCode `MODEL` is `openrouter/<model>` | `r2` |
+| `--implementer AGENT:MODEL` | the implementer; `AGENT` is `claude-code`, `opencode` or `pi`, and an `opencode` or `pi` `MODEL` is `openrouter/<model>`, or `local/<name>` of the model list given with `--models FILE` | `r2` |
 | `--baseline RUN_ID` | also prints `ygg metrics --compare RUN_ID <this run>`; the baseline may be in any earlier proof folder under `--folder` (exactly one must hold it, or the script refuses before it starts anything) | `r1b`, `r2`, `r3` |
 | `--continue RUN_ID` with `--approve GATE` (and `--note TEXT` or `--decisions FILE`), `--reject GATE` (with `--reason TEXT` or `--decisions FILE`) or `--resume` | continues a stopped or paused run (see "Continue a stopped run") | after any stop |
 | `--continue RUN_ID` with `--retry TASK` (and `--reason TEXT`) | takes up again a task that the run gave up (see "Take up a given-up task") | after exit 5 |

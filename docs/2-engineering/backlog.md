@@ -4766,23 +4766,442 @@ its brand check and template files were brought up to date by hand before the ch
   Failing test first: a CI run reports the node tests as run, not skipped.
 - **Status:** proved.
 
-### B-494: a check record has no form, so a scoped pass would stand for a full one
+### B-497: a factory run cannot change a realm
 
-- **Where:** `odin` `internal/run/state.go` (`CheckRecord`, `KeepPassed`), `internal/engine/loop.go` (`recordCheck`,
-  `passedRecord`) and `internal/engine/land.go` (`keptChecks`).
-- **Problem:** the [scoped checks design](../1-product/design/2026-12-20-scoped-checks-design.md) (§5.5) runs a check in
-  a scoped form on most attempts. A `CheckRecord` has no form, so a land with `recheck: changed` would take a scoped
-  pass for a full one. `KeepPassed` also drops the records of every other commit, so a full pass is lost when the next
-  commit is checked. Nothing reports how often a scoped pass was later refused by a full run. **Proved** by reading
-  (the code map of 2026-12-20).
-- **Fix:** add `form` (`full` or `scoped`; absent reads as `full`) to `CheckRecord`, written by the loop from the form
-  the check ran in (every check runs `full` until a later item sets the scope). `keptChecks` accepts only records of
-  form `full`. A record of form `full` is kept with its commit until the run ends, beside the latest record
-  `KeepPassed` keeps. The `check_result` event's note names the form. `ygg metrics` prints the number of attempts whose
-  check passed in a scoped form and was refused by a full run of the same leaf later in the run (0 with no scoped run).
-  Failing test first: a land with `recheck: changed` runs its checks when the only record is scoped, and a full record of
-  one commit survives the check of the next. A run with only full forms behaves as before.
+- **Where:** `ouroboric` `scripts/backlog-brief.py` (the rules a brief gives a run: one leaf, no edit to a realm) and
+  the change graph's proposal step.
+- **Problem:** a realm holds the check scripts, the prompts and the pack that every leaf of it is built and judged by,
+  and it is not a leaf, so a run that must change one is refused at the proposal. **Proved** (B-495, the scoped `unit`
+  script of `nidavellir-go`, stopped at `external-input` with nothing written, 2026-12-20). The realm changes of that
+  day were pull requests written by hand. The factory can therefore change the engine and the libraries and not what
+  judges them.
+- **Fix:** a change proposal first, not code. It decides between making a realm's folder a leaf a run may change, with
+  its own checks and a guarded list that keeps the check scripts and the pack for a person, and a graph for realm
+  changes. Whichever it picks must keep a run from weakening the checks that judge its own work.
+- **Status:** proved.
+
+### B-498: the dashboard's Approve answers "done" and the run fails a step later when the engine is out of reach
+
+- **Where:** `odin` `internal/graphserve/dashboard.go` and `write.go` (Approve and Reject), and the pointer move's
+  error text in `internal/pointer/pointer.go`.
+- **Problem:** the dashboard runs `ygg approve` in the run's project with the environment the dashboard process was
+  started in. Started without the container engine's environment, it approved a guardrail stop and the run then failed
+  at the next node, the pointer move, within a second: "pointer move refused (acceptance): the sandbox didn't start:
+  devcontainer up ... exit status 1:", with nothing after the colon. The person saw an approval that had worked, a run
+  that had failed, and no reason. **Proved** (2026-12-20, two runs approved from the dashboard for the first time).
+- **Fix:** before an approve or a reject that will start a sandbox, the dashboard checks that the engine the run's
+  configuration names answers, and refuses the button with a message naming the cause when it does not, so nothing is
+  approved that cannot run. The error of a sandbox that did not start carries the tool's own last lines, not an empty
+  tail.
+- **Status:** proved.
+
+### B-504: Gleipnir kills a podman client with SIGKILL when a call times out, and the container lock it held stays held
+
+- **Where:** `gleipnir/sandbox/driver.go` (`run`, which sets `cmd.Cancel` to a SIGKILL of the whole process group, and
+  the podman call near line 286, which cancels with the default SIGKILL; `Down` and its `DownTimeout`).
+- **Problem:** podman keeps each container's lock as a semaphore in shared memory that no one releases when its
+  holder dies. A podman client killed with SIGKILL while it holds one leaves it held, and every later call that needs
+  that container waits for ever: the API service answers a ping and nothing else. **Seen** (2026-12-20, twice in an
+  evening, podman 5.7.1 in the WSL machine, three runs at once): the container list and `version` timed out for over
+  30 minutes with load near zero, every podman process in a futex wait, memory, swap and disk free. A stack dump of
+  the API service (SIGABRT) showed 80 goroutines blocked 30 to 36 minutes in `lock_semaphore` on one lock id, all in
+  `ListContainers`, none of the service's own goroutines holding it, so a client held it. A third jam came within two
+  minutes of a restart, with a `podman rm -f -t 2 --depend` of `Down` stuck. B-494's run failed with `devcontainer up
+  timed out after 2m0s ... signal: killed`. The cause is **reasoned**, not proved: no dump of the holder was taken,
+  and the same wedge is reported upstream (podman issue 29646, open, no reproducer, no fix; the reporter's supervisor
+  sent SIGKILL on a timeout). A restart of the machine clears it; nothing else did.
+- **Fix:** write the failing test first: a fake podman that ignores SIGTERM for a moment and then exits, and one that
+  never exits. A call whose context ends is stopped with SIGTERM, given a grace period (30 seconds, the operator's to
+  change), and killed only after it; the test pins the order of signals and that a client that exits on SIGTERM is
+  never sent SIGKILL. Then look at `Down`: it runs a pod removal, a list and a removal of the containers one after
+  another, and several runs end together, so decide whether the engine should run one `Down` at a time (a lock file
+  in the factory folder) and say so in the change's proposal. Check on a newer podman release whether the wedge
+  occurs without the kills.
+- **Status:** reasoned.
+- **Half fixed:** 2026-12-21, [gleipnir#96](https://github.com/ouroboric-dev/gleipnir/pull/96): a timed-out call is stopped with SIGTERM, a grace period and then SIGKILL. Open: one `Down` at a time across runs, and whether the jam is gone.
+
+### B-505: the documents a run publishes are never linted, so the umbrella's pull request can fail `lint` after the loop passed
+
+- **Where:** `scripts/ygg-run-prs.sh` of the umbrella (phase 2, which copies the run's documents into the umbrella),
+  and the change graph in Voluspa (the nodes that write `proposal.md` and `tasks.md`).
+- **Problem:** the loop's checks run on a leaf's code and its own docs. The documents of the change itself (`proposal.md`,
+  `tasks.md`, `plan.json`) are written by the planner in a scratch copy and published into the umbrella by
+  `ygg-run-prs.sh`, and no check reads them on the way. **Proved** (2026-12-21): the umbrella's pull request for B-496
+  failed `lint` on four markdownlint errors (MD038, spaces inside code spans, from a Go struct tag written in a code
+  span) in the planner's `tasks.md`; the founder expected the loop to have caught it.
+- **Fix:** write the failing test first. `ygg-run-prs.sh --after-merge` runs the umbrella's markdown lint (the pinned
+  `markdownlint-cli2` of its pre-commit configuration) on the documents it is about to commit and stops, before any
+  push, with the findings when there are some; then decide whether the planner's node should also lint its own
+  documents and repair them in its session, so that the repair is the planner's and not a person's.
+- **Status:** proved.
+
+### B-506: a reviewer is given the output of the checks and does not know which checks run, so it reads what it need not and can contradict one
+
+- **Where:** `voluspa` `software/graph.yaml` (the `input:` list of each reviewer, which names `check_results`) and
+  `software/prompts/reviewer-*.md`; the change graphs that use them.
+- **Problem:** judging checks is the checks' job, but each reviewer gets `check_results` as an input and reads it:
+  in the two runs that tell it, the reviewers read only the first 392 and 393 of about 1,400 lines and said so, and
+  B-496's three reviewers used 285k input tokens for 9 sessions exploring. The reviewers also do not know what the
+  ladder requires, so one can ask for what a check forbids. **Proved** (2026-12-20, the retros of the B-496 run, the
+  B-501 to B-503 run and the B-504 run): the `tdd` check needs the new helpers in a non-test file so the new tests fail
+  on the base commit, and the simplicity reviewer asked to move them into the test files; the loop ran 8 attempts and
+  two escalations on that one task.
+- **Fix:** take `check_results` out of the reviewers' inputs and give each reviewer a short statement of the checks the
+  loop runs and the rule of each that a finding could cross (the `tdd` one: a test of new behaviour must fail before
+  its code exists, so a helper the new tests call lives outside the test files), and tell it that checks are not its
+  job. The statement comes from the realm's checks, not from a hand-written list in Voluspa, so a realm that adds a
+  check adds its line; decide in the change's proposal how the realm states it. Test first: a reviewer's session for a
+  task holds the statement and no check output.
+- **Status:** proved.
+
+### B-507: a missing sandbox image is found at the first implement node, after the planner has run
+
+- **Where:** `odin` (the start of a run) and `gleipnir` `sandbox` (the image check).
+- **Problem:** a run whose graph needs a sandbox image that the engine does not hold starts, runs its planner and
+  proposal, and stops at the first implement node ("a sandbox image is missing"), where a person must build the image
+  and resume. **Proved** (2026-12-20, the retro of the B-496 run: it stopped about two minutes at its first implement
+  node; a realm change had moved the image tag).
+- **Fix:** at the start of a run, check every sandbox image the graph's nodes need and stop before any session starts,
+  naming the images and the command that builds them; or build the missing ones then. Test first: a run on an engine
+  that lacks one image stops at once with that image named, and no session has started.
+- **Status:** proved.
+
+### B-510: a late failure of the whole suite has no step to catch it, and the change graphs do not opt in
+
+- **Where:** `jormungandr` (a wrap-up loop part and its prompt), `odin` (the escalation brief and the ledger record of a
+  wrap-up) and `voluspa` `graphs/change` and `graphs/change-small` (the node, and `full: last` on the task loop).
+- **Problem:** with the scoped form on every attempt (B-508), a break outside the changed tests shows up only in the full
+  form. The design (§5.3) runs it once in a wrap-up after the last task of a leaf, with a fix loop of at most 2
+  attempts and then a person. Nothing builds it, and the graphs run the full suite on every attempt. **Proved** by
+  reading.
+- **Fix:** a change proposal first (it spans three places, which the multi-leaf design orders: Jormungandr's part, then
+  Odin's, then Voluspa's by hand after both merge). The proposal settles the brief of the fix loop (the failing tests,
+  the commit that last changed each and its task, the whole diff of the run), the list in the pull request of the
+  existing tests it changed, and what the ledger records (§5.6). Failing test first, in each leaf.
+- **Also to settle:** a land with `recheck: changed` keeps only full records (odin#251), so after a scoped attempt it
+  runs the leaf's checks in full. Each task then pays the scoped run and a full one, under `full: last` as much as under
+  `full: task`, and the design's saving (§6, approach 2) does not happen. **Proved** by reading (`keptChecks`,
+  2026-12-21). The proposal says when a land may accept a scoped record, such as when the wrap-up will run the full form
+  on the same branch. Until it does, no graph should set `full:`.
+- **Status:** requirement; needs B-508 and B-509.
+
+Source of items B-511 to B-513: the comparison with Robin, LangChain's software factory (2026-12-21,
+[brief](../5-research/2026-12-21-robin-comparison.md)), and the founder's answer to it the same day. B-511 and B-512 need
+discovery: a brainstorm with the founder and a design doc come before any spec, and no run may take them.
+
+### B-511: a run ends when its pull request opens, so nobody follows the pull request until it merges (discovery needed)
+
+- **Where:** `ouroboric` `scripts/ygg-run-prs.sh` (which opens the pull request of a run that has ended), `odin` (a run
+  has no state after `done`, and the GitHub remote of spec §15.1 is not built) and `voluspa` `graphs/change` and
+  `graphs/change-small`.
+- **Problem:** what happens to a pull request after it opens is a person's work: a failed CI job, a review comment, a
+  conflict with a newer `main`. B-505 is a real case: the umbrella's pull request failed `lint` after the loop had passed.
+  **Proved** by reading, and by that case.
+- **Fix:** discovery first: a brainstorm, then a design doc. The founder's direction (2026-12-21) is that the factory
+  follows the pull request until it merges, and that the design also weighs a second idea: **run no full suite in the
+  run, and let the checks of the pull request be that step.** What the discovery must settle:
+  1. **Whether CI replaces the wrap-up.** This reverses the accepted
+     [scoped checks design](../1-product/design/2026-12-20-scoped-checks-design.md): §2 decides that CI is "a second check,
+     not the first", §3 names a pull request whose head never had a full run as an anti-goal, and §6 rejected "leave the
+     suite to CI alone" for that reason. The reason may no longer hold once the factory follows the pull request and
+     repairs what CI finds: a pull request could then be open and not yet ready, for example as a draft. B-510 builds the
+     wrap-up this would replace, so settle this question before B-510 is built. B-508's scoped form is needed either way.
+  2. **What stands in for CI where there is none.** A project on the local remote has no pull request and no CI, so it
+     still needs a full run on the operator's machine.
+  3. **Who repairs a failure, and what judges the repair.** A failure that the change caused should go back into the task
+     loop, so the ladder and the reviewers still decide. A run that is `done` cannot be entered again today.
+  4. **How a failure is sorted** (caused by the change, flaky, unclear, outside it), how many reruns and repairs are
+     allowed, and when a person is asked. Robin's `openswe/baby_sit.py` allows 3 reruns for each commit and spends no
+     tokens while nothing changes.
+  5. **What is untrusted.** CI logs and review comments are text from outside: data, never instructions.
+  6. **What each choice costs** in minutes: the full suite in the run (7 to 8 minutes on Odin) against CI's time and the
+     round trip of a repair.
+
+  What stays fixed: a person's approval is the merge decision, agents hold no GitHub credentials, and no required check
+  is weakened or skipped.
+- **Status:** discovery needed (the founder's direction, 2026-12-21); no design yet.
+
+### B-512: a person picks the graph of a run before anything has looked at the work (discovery needed)
+
+- **Where:** `odin` (`ygg run --graph`), `gungnir` `schema/graph.go`, `voluspa` `graphs/` and `ouroboric`
+  `scripts/ygg-backlog-run.sh`, which always runs `voluspa/change`.
+- **Problem:** the operator names the graph, and a wrong choice costs time or care: one small item took 37 minutes on
+  `change` and 15 on `change-small` ([measurements](../5-research/2026-12-20-change-graph-shapes-by-task-size.md)).
+  Nothing in a run says which process the work needs. **Proved** by those runs, one sample each.
+- **Fix:** discovery first: a brainstorm, then a design doc. Three shapes to weigh:
+  1. **A cheap step picks an existing graph** from the brief. Robin asks whether the agent has to find out what to do or
+     was told. The [triage brief](../5-research/research-task-triage-and-decomposition.md) (§5) has a typed output for such
+     a step.
+  2. **The proposal or the spec names the graph it needs** (the founder's option, 2026-12-21): an existing graph, chosen
+     by a stage that has read the code, and approved at the gate that approves the proposal.
+  3. **The proposal defines a new graph for the work** (the same option, "dynamic graphs"), built from the library's
+     steps and loops.
+
+  Questions for the discovery: which guardrails a graph written by an agent can never leave out (the gates that cannot be
+  switched off, the check ladder, the merge gate, the caps), and what enforces that outside the model; how a run moves
+  from the graph that planned to the graph that builds, since a resume refuses a graph that changed; whether the choice
+  is right often enough to be worth it; and how runs are compared when each may have its own graph.
+
+  A test that needs no code comes first: label finished backlog runs by hand with Robin's question and with their size,
+  and see which label predicts that `change-small` was enough.
+- **Status:** discovery needed (the founder's direction, 2026-12-21); no design yet.
+
+### B-513: a running loop takes no note from the operator until it stops at a gate
+
+- **Where:** `odin` `internal/cli` (`ygg approve --note` and `ygg reject --reason` need a run that has stopped) and
+  `internal/engine/loop.go` (`Implement`, which builds the prompt of each attempt).
+- **Problem:** an operator who sees a run go the wrong way can only wait for a gate or interrupt it, and an interrupt
+  throws away the session in progress. **Proved** by reading.
+- **Fix:** a [change proposal](changes/README.md), for spec §7.2 says when a person's words reach a session. A command
+  leaves a note for a run in progress; the next attempt of its loop reads it, and so do that attempt's reviewers, under
+  the heading "The operator's ruling" that a rejection's reason has today. The session in progress is not interrupted.
+  The running process holds the project's lock and is the ledger's only writer, so the command cannot open the run: it
+  leaves the note in a file of its own, and the run takes it in at the next attempt and logs it. The proposal decides
+  what becomes of a note that no attempt reads (the loop passed first, or the run is planning). A note never opens a
+  gate, waives a check or overrules a finding. Failing test first: a note left during attempt 1 is in the prompt of
+  attempt 2 and of its reviewers, and in the ledger once; a run with no note is unchanged; a note for a run that has
+  ended is refused.
+- **Status:** requirement (the founder, 2026-12-21).
+
+Source of items B-514 to B-516: the briefs on [task trackers](../5-research/2026-12-21-task-trackers.md) and on
+[proposals and triage](../5-research/2026-12-21-proposal-standards-and-triage.md), and the founder's answers to their
+questions (2026-12-21). All three need discovery: a brainstorm with the founder and a design doc come before any spec,
+and no run may take them.
+
+### B-514: the factory has no way to work with an operator's task tracker (discovery needed)
+
+- **Where:** no component yet, and which one is the first question. Today `ouroboric` `scripts/backlog-brief.py` and
+  `scripts/ygg-backlog-run.sh` read our own `backlog.md`, and `gungnir` `tracker.go` with `odin` `internal/tracker` draw
+  a local board.
+- **Problem:** operators keep their work in Jira, GitHub Issues, Linear, beads or a plain file, and the factory reads only
+  the last, in our own format, by a script. Spec §10.4 makes Odin the only writer of a tracker, which cannot hold where a
+  team already works in one. **Proved** by reading.
+- **Fix:** discovery first. The founder's direction: the factory is flexible about the tracker; this is probably **not Odin's
+  job**, for Odin is the engine, and may be a new component or product; moving an item may be a script or a tool call inside
+  a graph; a label approves work; an operator starts every run for now, and a factory that picks its own work is the end
+  goal. What the discovery must settle:
+  1. **Where it lives:** a component of its own, scripts, graph steps, or a mix. What Odin still has to offer it, such as a
+     reference to the item in the ledger and events it can read.
+  2. **Who holds the tracker's credential** when a step of a graph moves an item. Today an agent touches no issue and holds
+     no credential, and a command of a graph runs in the sandbox of its leaf.
+  3. **How a label counts as approval:** who may set it, how that is checked, and what happens when the item changes after.
+     It must be solid before any run starts without a person.
+  4. **How two runs do not take one item.** The brief found no safe claim in GitHub, Jira or Linear, and proposes a git ref.
+  5. **The item, the state map and the conformance cases** of the brief (§5), as the starting point.
+- **Status:** discovery needed (the founder's direction, 2026-12-21); no design yet.
+
+### B-515: the process for proposals is ours, and an operator cannot replace it (discovery needed)
+
+- **Where:** `ouroboric` `docs/4-ways-of-working/spec-driven-development.md` and `standards/docs.md` (both bind "every
+  product they build"), `gungnir` (the closed list of output types), `odin` `internal/engine/publish.go` (the folders) and
+  `internal/views/views.go` (every document gets `status: draft`, and nothing updates it on approval).
+- **Problem:** tiers, document types, statuses, folders and approvers are one fixed process. A team with RFCs, or a project
+  with other rules, cannot bring its own. Ours does not hold well either: 20 of 65 open change folders still say `draft`,
+  two or more of them for work that has shipped, and there is no status for a proposal that was declined or deferred.
+  **Proved** by reading and by count.
+- **Fix:** discovery first. The brief proposes one small process file for each project (kinds of proposal, thresholds,
+  templates, approvers, where proposals live), with ready-made profiles, and our tiers as one of them. What the discovery
+  must settle: what is left as a shared core when nothing is enforced on an operator (B-516); how a proposal approved in
+  another place is recognised; how an approved proposal names its graph (B-512) and becomes items (B-514); and what an agent
+  may do in triage. Its cheapest experiment needs no code: replay the last 20 changes against a process file written by hand.
+- **Status:** discovery needed (the founder's direction, 2026-12-21); no design yet.
+
+### B-516: an operator cannot choose to run without a hard gate or a budget cap (discovery needed)
+
+- **Where:** `gungnir` `gate.go` (nine hard gates) and `schema/factory.go` (`CheckGates` refuses an override of a hard gate,
+  and allows `design: auto` and `ui: auto` in unattended mode only; `checkCaps` refuses a config without caps for a run and
+  a day); `odin` `internal/engine` (which raises the hard stops); spec §7.1, §7.2 and §7.4; the process library's
+  design §7.4.
+- **Problem:** the factory enforces what the founder wants it to support. The direction (2026-12-21): it is up to every
+  operator whether they want gates, checks or a budget; the founder's own are the founder's choice. **Proved** by reading.
+- **Fix:** discovery first, for this reverses an approved direction: spec §7.2 ("a config that tries to override a hard
+  approval point MUST be rejected"), the design doc's "some approval points can never be switched off", and the charter's
+  "hard budget caps on every run". What the discovery must settle:
+  1. **Who may switch one off.** The operator, in their own config outside the project. Never a run, an agent or a file that a
+     run can change, or an agent could remove its own gate.
+  2. **What "off" means** for each: a gate that passes and is logged, a check that does not run, a cap that is not set.
+  3. **The defaults.** On unless the operator says otherwise is the likely answer, so nobody runs without a cap by accident.
+  4. **What is not a gate, a check or a budget,** and so is not covered by the direction: the sandbox, the handling of
+     credentials, the ledger's integrity, and `policy-violation`, which reports a broken sandbox rule. Ask the founder.
+  5. **What the record says.** The ledger, the pull request and the benchmark name what was off, so no result reads as checked
+     when it was not.
+
+  Until a design is approved nothing changes, and no gate, check or cap is loosened. The gates of our own tree stay.
+- **Status:** discovery needed (the founder's direction, 2026-12-21); no design yet.
+
+### B-517: the planner can write a task that only proves behaviour that already works, and `tdd` can never pass it
+
+- **Where:** `jormungandr` (the `change-plan` prompt, and a plan check if one is added).
+- **Problem:** the plan of a run may end with a task whose only deliverable is a test of behaviour that an earlier task,
+  or an earlier change, already made work. The `tdd` check refuses a test that passes on the commit the task started
+  from, so no implementer can finish it. In one attempt the implementer added production code to make the test fail
+  first, which the task had not asked for. **Seen** (2026-12-21, the fourth task of the B-508 run: four attempts, the
+  run stopped at `attempts-exhausted`).
+- **Fix:** tell the planner that a test belongs in the task that changes the behaviour it tests, and that a task must
+  change behaviour. Consider a plan check that refuses a task with no production change. Test first: a plan with a
+  proof-only task is refused, or its test is folded into the task before it.
+- **So far:** [jormungandr#49](https://github.com/ouroboric-dev/jormungandr/pull/49) adds the rule to the prompt. It reaches a run
+  when Odin's pin on Jormungandr moves. No plan check refuses such a task.
+- **Status:** proved.
+
+### B-518: Odin's `internal/cli` tests take about nine minutes under the race detector, near the `unit` time limit
+
+- **Where:** `odin` `internal/cli` (its tests).
+- **Problem:** the package dominates the leaf's suite, so the `unit` check of a task takes 6 to 10 minutes and can end as
+  `timed out` at the 10-minute limit, which costs an attempt. **Seen** (2026-12-21, a task of the B-499 run). Measured the
+  same day on 12 cores: the package takes 74 s alone without the race detector, 290 s alone with it, and 533 s inside a
+  full run of the suite with it (stopped there at 550 s). So the tests are not slow by themselves: the race detector
+  makes them about four times slower, and the packages competing for the machine nearly double that again. The slowest
+  single tests take 14, 13 and 12 s without the detector, and the top 60 of 262 hold most of the time.
+- **Fix:** decide what the loop's attempts run under the race detector (such as the changed tests, with the whole suite
+  under it once), or cut what the slow tests repeat, such as whole runs of the toy graph. Keep every assertion. Test
+  first: a measured budget for the package.
+- **Status:** proved.
+
+### B-519: the dashboard's delete dialog hides Delete when the box is ticked and the plan is refused for another reason
+
+- **Where:** `odin` `internal/graphserve/runpage` (`clean.js` `offer`, `page.js` `drawDelete`).
+- **Problem:** a person picks "The whole clone" for a run with work no pull request holds, so the box to discard it
+  shows. Ticking it reads the plan again, which is now refused for another reason (the project is not a disposable
+  clone). The page hides Delete and changes only the text above, so the button seems to vanish, and nothing says that
+  another level would work. **Seen** (2026-12-21, the operator could not delete a run; a dry run at level `run` with
+  `--discard-unpushed` went through).
+- **Fix:** keep Delete on view and disabled when a plan is refused after the box was ticked, say the reason where the
+  person looks, and do not offer a level that cannot apply to the run, or say with it why it cannot. Test first: a
+  ticked box with a plan refused for another reason leaves Delete visible, disabled, with the reason shown.
+- **Status:** proved.
+
+## Done
+
+### B-499: a run has no name a person can find it by
+
+- **Where:** `odin` `internal/runindex` and `internal/graphserve` (the dashboard's run list), the run record
+  (`run.json`), and the factory configuration's schema; the proposal step's output (`proposal.json`) for the title.
+- **Problem:** the dashboard lists a run by its id (`20261220-185951-115fbd`), its graph and the first characters of
+  its brief, which for every run of the change graph begin the same way. With seven runs open a person could not tell
+  which two held the stops they had to approve. **Proved** (2026-12-20, the founder looking for B-494 and B-496). What
+  a person looks a run up by is theirs, and differs: the founder's backlog number and a short name, another team's
+  ticket key, another's branch.
+- **Fix:** a change proposal first, not code. The shape it should test: a run's name is a *reference* and a *title*.
+  The title is the agent's: the proposal step already writes one (`proposal.json` `title`, such as "Give a check record
+  a form"), so a name never has to be made by a rule from free text. The reference is deterministic and the operator's:
+  a pattern in the factory configuration (a field of the brief, or a regular expression over its first heading) that
+  yields `B-494`, `PROJ-1234` or nothing; nothing falls back to the date and the graph. The run list shows
+  `reference title` once the proposal ends and the first heading of the brief before that, `ygg status`, `ygg runs`
+  and the board show the same, and a person can rename a run. The proposal must say what stays out of a name (a path,
+  an operator's name) and what to do when two runs have the same reference.
+- **Status:** proved.
+- **Fixed:** 2026-12-21, [gungnir#127](https://github.com/ouroboric-dev/gungnir/pull/127) and [odin#253](https://github.com/ouroboric-dev/odin/pull/253): an optional reference pattern, a title from the proposal, the name shown by the dashboard, `ygg status` and `ygg board`, and `ygg runs rename`.
+
+### B-508: Odin gives no meaning to a loop's `full:`, `checks_first` or `when: last-task`, and sets no check scope
+
+- **Where:** `odin` `internal/engine/loop.go` (the check run and `recordCheck`), `internal/run` (the expanded node's
+  loop settings and the order of a leaf's tasks) and the environment of a check.
+- **Problem:** the [scoped checks design](../1-product/design/2026-12-20-scoped-checks-design.md) (§5.2 to §5.4, step 2)
+  has Odin run a loop's checks in the scoped form on every attempt and in the full form at the end. Gungnir accepts the
+  loop fields (B-496), the Go realm's `unit` script has the scoped form (B-495) and a check record has a form (B-494),
+  but Odin never sets `YGG_CHECK_SCOPE`, ignores the fields and never decides which task is the last of a leaf, so every
+  attempt still runs the full suite (about half of a run's wall time, 2026-12-20 retros). **Proved** by reading.
+- **Fix:** when a loop says `full: last`, run each attempt's checks with `YGG_CHECK_SCOPE=changed` and record the form
+  `scoped`; the full form of the checks is the wrap-up's (B-510), and a land with `recheck: changed` still refuses a
+  scoped record. When a loop says `full: task`, the first passing attempt of the task runs the full form as its final
+  rung. A loop with no `full:` runs as today. Evaluate `when: last-task` on a node: it runs only for the last task of
+  its leaf in the run's plan. Failing test first: a loop with `full: last` runs its first attempt's checks with the
+  variable set and records `scoped`; with `full: task` the passing attempt is followed by one full run; a loop with
+  neither is unchanged; `when: last-task` selects exactly the last task of each leaf in a plan with two leaves.
+- **Status:** proved.
+- **Fixed:** 2026-12-21, [odin#254](https://github.com/ouroboric-dev/odin/pull/254): `full:` and `when: last-task` take effect and attempts run scoped checks. No graph sets `full:` yet (B-510).
+
+### B-509: Jormungandr's loop runs its checks only after an agent session, so a green suite still starts one
+
+- **Where:** `jormungandr` (the loop part, and its pin on Gungnir in `go.mod`).
+- **Problem:** the wrap-up of the scoped checks design (§5.3) runs the full checks before its first agent session, so
+  that no agent runs while the suite is green. Jormungandr's loop always starts with a session, and its pin on Gungnir
+  predates the loop field `checks_first` (B-496). **Reasoned** from the design and the code map of 2026-12-20.
+- **Fix:** first move the pin on Gungnir to its main in a task of its own, then run the checks before the first session
+  when the expanded node has `checks_first: true`, and end the loop when they pass. Failing test first: a loop with the
+  flag and a passing check ends with no session; with a failing check it starts the session with the failure; a loop
+  without the flag is unchanged.
+- **Status:** reasoned.
+- **Fixed:** 2026-12-21, [jormungandr#48](https://github.com/ouroboric-dev/jormungandr/pull/48): a loop with `checks_first` runs its checks before its first session.
+
+### B-503: the pi adapter does not set pi's own idle timeout, so a role's `inactivity` cannot lengthen a silent request
+
+- **Where:** `gleipnir/pi/config.go` (`settings.json`), `docs/3-using/operations/README.md` (the `inactivity` bullet
+  of the pi section).
+- **Problem:** pi gives up on a request whose server is silent for `httpIdleTimeoutMs`, 300000 ms by default (measured,
+  research §5), and retries it three times; a role with `inactivity: 30m` is cut at five minutes all the same. A local
+  model whose prompt processing takes longer than five minutes before the first token fails as transient, and the
+  attempt is retried as though the model had erred. The reviewer said opencode has the same default; that was not
+  checked here. **Reasoned** (2026-12-20: the default was measured, the failure was not run).
+- **Fix:** write `httpIdleTimeoutMs` (milliseconds, in `settings.json`; research §5) from the role's `inactivity` (at
+  least as long) into the generated settings. Test first: a golden of the settings for a role with
+  `inactivity: 30m`. The user docs then drop the sentence that says it does not lengthen
+  pi's own wait.
+- **Status:** reasoned.
+- **Fixed:** 2026-12-21, [gleipnir#95](https://github.com/ouroboric-dev/gleipnir/pull/95): the pi adapter writes `httpIdleTimeoutMs` from the role's `inactivity`; the docs are in [yggdrasil#380](https://github.com/ouroboric-dev/yggdrasil/pull/380).
+
+### B-502: the bridge and the submit tracker share no table for what an acceptance is
+
+- **Where:** `gleipnir/sandbox/assets/pi-bridge.js` (`isAcceptance`), `gleipnir/submit/submit.go`
+  (`Tracker.isAcceptance`), `gleipnir/sandbox/pibridge_test.go`.
+- **Problem:** the bridge ends pi's session when `ygg-submit` accepts a document, by one rule written in JavaScript,
+  and the Go tracker decides the same thing for every other adapter by the same rule written in Go. The spec says they
+  match byte for byte. One test covers an unknown contract only. Nothing runs both on a note, a newline inside the
+  note, a "want (" with no closing parenthesis, or another contract's acceptance. They can differ in whitespace: the
+  JavaScript `trim()` strips U+FEFF and keeps U+0085, Go's `TrimSpace` does the opposite; harmless with today's text.
+  **Reasoned** (2026-12-20, a whole-branch review; no probe was run on a difference).
+- **Fix:** one table of inputs and the wanted answer under `sandbox/testdata`, read by a Go test (the tracker) and by
+  the existing stub driver (the bridge), so a change to one rule fails until the other follows. Test first: add a row
+  that only one side gets right.
+- **Status:** reasoned.
+- **Fixed:** 2026-12-21, [gleipnir#95](https://github.com/ouroboric-dev/gleipnir/pull/95): one acceptance table under `sandbox/testdata/submit/acceptance` that the submit tracker's test and the pi bridge's test (through the stub driver) both read.
+
+### B-501: no test holds the Node image at the version pi needs
+
+- **Where:** `gleipnir/sandbox/images.go` (`NodeImage`), `gleipnir/sandbox/integration_test.go`.
+- **Problem:** pi 1.10.0 needs Node 22.19 or later (read in its package), and the work image installs it on the pinned
+  Node image. The pinned image prints `v22.23.3`, which was checked by hand when pi was added. Nothing in the tests
+  reads it: a later change of the pin to an older Node would pass every test and break pi in every work image.
+  **Reasoned** (2026-12-20: the integration tests were searched for the version, and none reads it).
+- **Fix:** in the integration build, a test that runs `node --version` in the built `tools` stage and fails below 22.19
+  with the pin's name in the message. Test first: lower the floor's constant above the image's version and see it
+  fail. When another adapter needs a Node version, the floor belongs to the adapter's spec, not to this test.
+- **Status:** reasoned.
+- **Fixed:** 2026-12-21, [gleipnir#95](https://github.com/ouroboric-dev/gleipnir/pull/95): a test holds the work image's Node at pi's floor; the build-context lines of `Driver.build` moved into `writeBuildContext` and `buildArgs`.
+
+### B-500: a proof run and the real-agent smoke cannot give a role to pi
+
+- **Where:** `ouroboric/scripts/ygg-proof-run.sh` (the usage text, and the `AGENT:MODEL` check that says "with AGENT
+  claude-code or opencode") and `ouroboric/scripts/ygg-smoke-real.sh` (the same words, and the `--implementer` check).
+- **Problem:** the pi adapter is in the registry, and a `factory.yaml` can name `agent: pi`, but the two scripts that
+  start a costed run from the command line refuse any agent but `claude-code` and `opencode`. A comparison of pi with
+  opencode on one real task needs a hand-written config, which skips the scripts' caps, credential handling and
+  reports. **Reasoned** (2026-12-20: the two checks were read, not run with `pi:`).
+- **Fix:** accept `pi` where they accept `opencode`, with the same two model forms (`openrouter/<model>`,
+  `local/<name>` with `--models FILE`). The OpenRouter key and the `usd` caps are asked for when a role is on
+  OpenRouter through either agent, as they are for opencode. Test first, in each script's own test: `pi:local/x` and
+  `pi:openrouter/x/y` pass the check, `pi:sonnet` is refused with the same message form, and `--dry-run` prints the
+  role as pi. The text of `docs/3-using/operations/proof-runs.md` follows.
+- **Status:** reasoned.
+- **Fixed:** 2026-12-21, [ouroboric#241](https://github.com/ouroboric-dev/ouroboric/pull/241): a proof run and the real-agent smoke take `pi` where they take `opencode`; the docs are in [yggdrasil#380](https://github.com/ouroboric-dev/yggdrasil/pull/380).
+
+### B-496: the loop has no `full:` setting, no `last-task` condition and no checks-first flag
+
+- **Where:** `gungnir` `schema` (`Node`, `Loop`, `loopFits`, `graph.schema.json`, `graph-part.schema.json`,
+  `loop.schema.json`) and `process` (`expand.go`).
+- **Problem:** the [scoped checks design](../1-product/design/2026-12-20-scoped-checks-design.md) (§5.2 to §5.4) needs
+  a loop that says when its checks run in full, a node that runs only for the last task of a leaf, and a loop that
+  runs its checks before its first agent session. The schema has none of the three, and `when` takes only the constant
+  `ui-realm`, on agent nodes. **Proved** by reading (the code map of 2026-12-20).
+- **Fix:** add (a) the loop field `full`, with the values `last` and `task`; absent means every attempt runs the full
+  form, as today; (b) the condition `when: last-task`, accepted on a loop node beside `ui-realm` on an agent node;
+  (c) the loop field `checks_first`, a boolean that is false when absent. Each one passes through the expansion to the
+  flat node. The schema only validates them; Odin gives them meaning. Failing test first: the loaders accept each field
+  and refuse a wrong value, a part graph with the three expands to a flat node that holds them, and a graph that uses
+  none loads as before.
 - **Status:** requirement.
+- **Fixed:** 2026-12-21, [gungnir#126](https://github.com/ouroboric-dev/gungnir/pull/126): a loop node and a loop part accept `full:`, `when: last-task` and `checks_first`.
 
 ### B-495: the `unit` check has no scoped form
 
@@ -4803,38 +5222,26 @@ its brand check and template files were brought up to date by hand before the ch
   package, and fails a change that breaks the compile of a package it does not touch. The realm's check scripts are a
   guarded path, so the run stops at `guardrail-change`.
 - **Status:** requirement.
+- **Fixed:** 2026-12-21, [nidavellir-go#8](https://github.com/ouroboric-dev/nidavellir-go/pull/8): the realm's `unit` check runs the packages a change touches when `YGG_CHECK_SCOPE=changed`.
 
-### B-496: the loop has no `full:` setting, no `last-task` condition and no checks-first flag
+### B-494: a check record has no form, so a scoped pass would stand for a full one
 
-- **Where:** `gungnir` `schema` (`Node`, `Loop`, `loopFits`, `graph.schema.json`, `graph-part.schema.json`,
-  `loop.schema.json`) and `process` (`expand.go`).
-- **Problem:** the [scoped checks design](../1-product/design/2026-12-20-scoped-checks-design.md) (§5.2 to §5.4) needs
-  a loop that says when its checks run in full, a node that runs only for the last task of a leaf, and a loop that
-  runs its checks before its first agent session. The schema has none of the three, and `when` takes only the constant
-  `ui-realm`, on agent nodes. **Proved** by reading (the code map of 2026-12-20).
-- **Fix:** add (a) the loop field `full`, with the values `last` and `task`; absent means every attempt runs the full
-  form, as today; (b) the condition `when: last-task`, accepted on a loop node beside `ui-realm` on an agent node;
-  (c) the loop field `checks_first`, a boolean that is false when absent. Each one passes through the expansion to the
-  flat node. The schema only validates them; Odin gives them meaning. Failing test first: the loaders accept each field
-  and refuse a wrong value, a part graph with the three expands to a flat node that holds them, and a graph that uses
-  none loads as before.
+- **Where:** `odin` `internal/run/state.go` (`CheckRecord`, `KeepPassed`), `internal/engine/loop.go` (`recordCheck`,
+  `passedRecord`) and `internal/engine/land.go` (`keptChecks`).
+- **Problem:** the [scoped checks design](../1-product/design/2026-12-20-scoped-checks-design.md) (§5.5) runs a check in
+  a scoped form on most attempts. A `CheckRecord` has no form, so a land with `recheck: changed` would take a scoped
+  pass for a full one. `KeepPassed` also drops the records of every other commit, so a full pass is lost when the next
+  commit is checked. Nothing reports how often a scoped pass was later refused by a full run. **Proved** by reading
+  (the code map of 2026-12-20).
+- **Fix:** add `form` (`full` or `scoped`; absent reads as `full`) to `CheckRecord`, written by the loop from the form
+  the check ran in (every check runs `full` until a later item sets the scope). `keptChecks` accepts only records of
+  form `full`. A record of form `full` is kept with its commit until the run ends, beside the latest record
+  `KeepPassed` keeps. The `check_result` event's note names the form. `ygg metrics` prints the number of attempts whose
+  check passed in a scoped form and was refused by a full run of the same leaf later in the run (0 with no scoped run).
+  Failing test first: a land with `recheck: changed` runs its checks when the only record is scoped, and a full record of
+  one commit survives the check of the next. A run with only full forms behaves as before.
 - **Status:** requirement.
-
-### B-497: a factory run cannot change a realm
-
-- **Where:** `ouroboric` `scripts/backlog-brief.py` (the rules a brief gives a run: one leaf, no edit to a realm) and
-  the change graph's proposal step.
-- **Problem:** a realm holds the check scripts, the prompts and the pack that every leaf of it is built and judged by,
-  and it is not a leaf, so a run that must change one is refused at the proposal. **Proved** (B-495, the scoped `unit`
-  script of `nidavellir-go`, stopped at `external-input` with nothing written, 2026-12-20). The realm changes of that
-  day were pull requests written by hand. The factory can therefore change the engine and the libraries and not what
-  judges them.
-- **Fix:** a change proposal first, not code. It decides between making a realm's folder a leaf a run may change, with
-  its own checks and a guarded list that keeps the check scripts and the pack for a person, and a graph for realm
-  changes. Whichever it picks must keep a run from weakening the checks that judge its own work.
-- **Status:** proved.
-
-## Done
+- **Fixed:** 2026-12-21, [odin#251](https://github.com/ouroboric-dev/odin/pull/251): a check record has a form, the loop writes it and names it in the `check_result` note, a land with `recheck: changed` keeps only full records, and `ygg metrics` prints the scoped passes that a later full run refused (computed when it prints; no record field, which would need Gungnir's schema).
 
 ### B-490: the dashboard cannot clean runs, so a person pastes a command for each one
 

@@ -1,0 +1,50 @@
+{
+  "title": "Jormungandr loop runs checks before the first session",
+  "slug": "loop-checks-first",
+  "goal": "A Jormungandr loop whose Config has ChecksFirst true runs its checks before its first implementer session. It ends as passed with no session when they pass, and starts its first session with the failure when one fails. A loop without the flag runs as today.",
+  "decisions": [
+    {"date": "2026-12-21", "decision": "Move the Gungnir pin in its own task, first, then change the loop.", "reason": "The proposal asks for the pin as a commit of its own before the loop change."},
+    {"date": "2026-12-21", "decision": "When the early checks all pass, the loop ends as passed at once. No reviewer looks.", "reason": "The proposal says to end the loop when the checks pass (open question q1); this reads as no reviewers."},
+    {"date": "2026-12-21", "decision": "The early check run is not an attempt. Attempt 1 stays the first session, and Limit is unchanged.", "reason": "Keeps attempt counts as before (open question q3) and the saved state simple."},
+    {"date": "2026-12-21", "decision": "The early run is a new Phase value, 'checks', set by NewState only when Config.ChecksFirst is true and Config.Checks is not empty.", "reason": "A phase is saved in run.json at each rung, so a resume goes on in the early run and loses no finding. Old saved states hold only implement or ladder and read back unchanged."},
+    {"date": "2026-12-21", "decision": "Only the leaf engine/jormungandr changes. Odin is not edited, so a real run behaves as before until Odin passes the flag.", "reason": "The proposal forbids changes outside the leaf (open question q2)."}
+  ],
+  "risks": [
+    "The pin move may pull in Gungnir changes since 2026-12-17 that break the build or tests of the leaf.",
+    "A present test may pin the rule that a loop always starts with a session.",
+    "A stop and resume inside the early run must not lose a finding. Checks of the rung in progress run again, as in the ladder today.",
+    "Odin does not pass checks_first yet, so no real run changes until Odin does."
+  ],
+  "tasks": [
+    {
+      "id": "loop-checks-first-T001",
+      "title": "Move the Gungnir pin to Gungnir main",
+      "criteria": [
+        "go.mod requires github.com/ouroboric-dev/gungnir at a pseudo-version of Gungnir main that has the ChecksFirst field of the loop node.",
+        "go.sum matches go.mod.",
+        "go build ./..., go vet ./... and go test ./... pass in the leaf.",
+        "Only go.mod, go.sum and the test file change."
+      ],
+      "named_test": "gungnir_pin_test.go: TestGungnirPinHasChecksFirst",
+      "layer": "engine/jormungandr",
+      "size": "S",
+      "depends_on": [],
+      "text": "In engine/jormungandr, move the require of github.com/ouroboric-dev/gungnir in go.mod (now v0.0.0-20261217020245-0920516bbabe) to the pseudo-version of Gungnir's main head. Run go get github.com/ouroboric-dev/gungnir@main and go mod tidy so go.sum is right. Add no other dependency. Create the test file gungnir_pin_test.go (new). TestGungnirPinHasChecksFirst builds a gungnir.Node (the type that process.Expand returns for a loop node; find the exact type in the new Gungnir version) with ChecksFirst set to true and reads the field back. It fails to compile before the pin moves. If other Gungnir changes break the build or tests of the leaf, fix only what the new Gungnir API forces, with the least change, and say so in the commit message. Do not change loop behaviour in this task. This is its own commit."
+    },
+    {
+      "id": "loop-checks-first-T002",
+      "title": "Run the checks before the first session when ChecksFirst is set",
+      "criteria": [
+        "With ChecksFirst true and every check passing, Run returns Outcome Kind Passed with Attempts 1, calls Implement and Review never, and State.Passed is true.",
+        "With ChecksFirst true and a check failing, Run calls Implement for attempt 1, and its Input.Open holds the findings of that check. Checks after the failed one did not run in the early run.",
+        "A loop with ChecksFirst false calls Check, Implement and Review in the same order as before this change.",
+        "A State saved by the early run (Phase 'checks') resumed by Run does not lose a finding of a rung already saved. A State saved with Phase 'implement' or 'ladder' reads back and runs as before."
+      ],
+      "named_test": "checks_first_test.go: TestChecksFirstPassedStartsNoSession",
+      "layer": "engine/jormungandr",
+      "size": "M",
+      "depends_on": ["loop-checks-first-T001"],
+      "text": "Files: loop.go (change) and checks_first_test.go (new). Write the tests first; use the fake Steps of loop_test.go for the calls. Tests: TestChecksFirstPassedStartsNoSession, TestChecksFirstFailureReachesFirstSession, TestChecksFirstOffKeepsOrder, TestChecksFirstResume (save the State after the first rung of an early run, with the second failing, then run again from the saved copy). Search the existing tests for one that pins 'a loop always starts with a session' and change it only if it must.\n\nChanges in loop.go:\n1. Config gets a field ChecksFirst bool, with a comment: run the checks before the first implementer session (scoped checks design 5.3).\n2. Add const PhaseChecks Phase = \"checks\": the early run of the checks, before any session.\n3. NewState(cfg): when cfg.ChecksFirst is true and len(cfg.Checks) > 0, Phase is PhaseChecks, else PhaseImplement as now. Attempt is 1 and Limit is cfg.Attempts as now. Reopen and Extend do not change: they never set PhaseChecks.\n4. Run: before the PhaseImplement block, if st.Phase == PhaseChecks, call ladder with a new parameter early=true (add the bool parameter to ladder; the existing call passes false). In early mode ladder runs the checks in order with the same recording and saving per rung, the same unavailable handling and the same stop at the first failed check. Then it skips settleDisputes and round. If every check passed and the book has no blocking finding, it sets st.Passed, saves, and returns Outcome{Kind: Passed, Attempts: st.Attempt}, done true. Otherwise it returns not done. In Run, when the early ladder is not done, set st.Phase = PhaseImplement, leave st.Attempt as it is (1), and go on to the session: Input.Open carries the failed check's findings from st.Book.Open(). The next boundary saves as today.\n5. When the early run ends as check-unavailable, the State stays in PhaseChecks, so a person who sends it back runs the checks again and no session starts.\n\nDo not change Steps, State json tags or any other leaf. A State from before this change has Phase 'implement' or 'ladder' and must run as before. Odin does not pass ChecksFirst yet and is not edited."
+    }
+  ]
+}

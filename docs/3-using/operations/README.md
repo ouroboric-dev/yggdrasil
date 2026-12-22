@@ -131,8 +131,9 @@ What a `pi` role reads from its settings and from `factory.yaml`:
   `openrouter.ai`. For `local/<name>` the model is on the model server and the config needs `models.file`; see
   [Local models](local-models.md). A local role sets no `reasoning`.
 - `inactivity`. A `pi` session that prints nothing for 5 minutes is ended and fails that attempt. Set `inactivity` on the
-  role, from `30s` to `1h`, to change the time. It does not lengthen pi's own wait for a model server that answers
-  nothing: pi gives up on a silent request after 5 minutes and retries it three times, whatever `inactivity` says. `pi` names a tool call when the call starts, so while a tool runs, such as
+  role, from `30s` to `1h`, to change the time. It also sets pi's own wait for a model server that answers
+  nothing (`httpIdleTimeoutMs` in pi's settings, never below pi's 5 minutes), so a slow first token no longer fails the
+  request before the guard does; pi still retries a failed request three times. `pi` names a tool call when the call starts, so while a tool runs, such as
   a long build or test, the guard is held and does not end the session; it counts again, from the full time, when the
   last tool ends. A tool call that never returns is stopped by the task's time limit, not by this guard.
 - `images`. Set `images: true` when the model reads images, so that a task with pictures can use the role.
