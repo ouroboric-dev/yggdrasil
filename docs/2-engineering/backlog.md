@@ -5259,7 +5259,7 @@ moved.
 
 - **Where:** `odin`.
 - **Problem:** design §5.4 and §5.5. **Depends on** B-525 and B-526.
-- **Fix:** `ygg backlog list|show|create|report|conformance`, the operator's `trackers` entries tied to a project by its
+- **Fix:** `ygg backlog list|show|create|report`, the operator's `trackers` entries tied to a project by its
   `origin` (or folder), the `tracker` block of `umbrella.yaml` (a Gungnir change if the schema needs it: split it out
   first), the small environment with the one named credential (under one fixed variable name, so an
   adapter need not know the operator's name for it), the `target` of B-533, the refusal of a `factory.yaml` inside the project, and

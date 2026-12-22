@@ -47,7 +47,7 @@ and can change later without changing the factory.
 
 - List, read, report on and create items through one layer, whatever the tracker.
 - Three adapters: `backlog.md`, GitHub Issues and beads.
-- A person or a third party can write an adapter for any other tracker, in any language, without changing Odin.
+- A person or a third party can write an adapter for any other tracker, in Go, without changing Odin.
 - A run can start from an item and report its progress with no script between.
 - What agents find is not lost.
 
@@ -320,9 +320,11 @@ credential goes to the operator's host only and appears nowhere, hostile body te
 has a passing case. The map's cases (an unknown state, two states) are Gungnir's own tests, since adapters do not
 apply it.
 
-**Proposed:** the suite is a command, `ygg backlog conformance <name>`, so an adapter in any language can be tested. The
-adapter's author supplies a setup program that seeds a scratch tracker and, where it can, provokes a fault such as a
-rate limit. A case the setup cannot provoke is reported as skipped, never as passed.
+**Decided** (2026-12-22, when the suite was planned): adapters are written in Go. The suite is a Go package that an
+adapter's author runs with `go test`. The author implements a Go interface that seeds a scratch tracker, reads an item's
+state and comments back, and where it can provokes a fault. A case that setup cannot provoke is reported as skipped,
+never as passed. The suite still runs the adapter as a program, over the protocol. There is no `ygg` command for it,
+since `ygg` cannot load an author's Go code.
 
 ### What changes in the spec
 
