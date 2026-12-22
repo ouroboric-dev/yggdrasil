@@ -5146,7 +5146,7 @@ and no run may take them.
   first. Mark the change folder of B-524 as superseded by this one. Only `odin` and these documents change.
 - **After:** `scripts/ygg-gpu.sh` stays a script and goes with `ygg-models.sh` (B-522): its `check` is `ygg doctor
   --gpu`, its `setup` is `ygg models setup`.
-- **Status:** open.
+- **Status:** done by a run (odin #260); the B-524 change folder is marked superseded.
 
 ### B-524: `ygg doctor --gpu` cannot stand in for `ygg-gpu.sh`: it has no setup, needs a models list and does not say what is missing
 
