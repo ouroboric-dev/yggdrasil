@@ -25,16 +25,19 @@ Add the tracker work item to package gungnir, beside tracker.go. Do not change t
 New file tracker_item.go, new test file tracker_item_test.go. Write the tests first.
 
 Types:
+
 - type TrackerStage string, with constants TrackerStageTriage = "triage", TrackerStageReady = "ready", TrackerStageActive = "active", TrackerStageReview = "review", TrackerStageDone = "done", TrackerStageDropped = "dropped". func AllTrackerStages() []TrackerStage returns a new slice of the six in that order.
 - type TrackerApproval struct { By string `json:"by"`; At string `json:"at"` }: by is the tracker's account name, at an RFC 3339 timestamp such as "2026-12-22T10:30:00Z".
 - type TrackerWireItem struct, the item as an adapter sends it, with these JSON fields: ref, key, title, body, state (strings, always written); url, parent, priority, type (strings, omitempty); depends_on, labels ([]string, omitempty); approved (*TrackerApproval, omitempty). Go field names: Ref, Key, Title, Body, State, URL, Parent, DependsOn, Priority, Labels, Type, Approved. It has no stage field.
 - type TrackerItem struct { TrackerWireItem; Stage TrackerStage `json:"stage"` }. The embedded struct has no JSON tag, so its fields are flattened: the item's JSON is the wire item's fields plus stage.
 
 func (w TrackerWireItem) Check() error returns an error that names the field for the first fault it finds, nil otherwise:
+
 - ref, key, title or state is the empty string (body may be empty);
 - title holds a NUL byte (U+0000), a line feed or a carriage return (the body may hold them);
 - an element of depends_on or labels is the empty string;
 - approved is set and by is empty, or time.Parse(time.RFC3339, at) fails.
+
 func (i TrackerItem) Check() error runs i.TrackerWireItem.Check(), then refuses a stage that is not one of AllTrackerStages(), naming the field stage and the value.
 
 No function changes the text of state, priority, labels or type: no trimming, no change of case, no fixed set of values. Check never mutates the item.
@@ -82,14 +85,16 @@ Tests: the pinned value of the criteria; two items differing in every field but 
 
 Add the item's JSON Schema to package schema. This touches schema/, which guardrails.yaml guards: the run stops for a person to approve it. Do not change any existing schema file or any existing test.
 
-New file schema/tracker-item.schema.json, $schema https://json-schema.org/draft/2020-12/schema, $id https://github.com/ouroboric-dev/gungnir/schema/tracker-item.schema.json, title ygg.tracker-item/v1, and a description in plain words (the tracker work item: an item of any task tracker, with its stage). Use only the shared keywords listed in schema/contract_test.go (sharedKeywords): no format, no allOf, no anyOf. Every object with properties sets additionalProperties to false.
+New file schema/tracker-item.schema.json, $schema https://json-schema.org/draft/2020-12/schema, $id <https://github.com/ouroboric-dev/gungnir/schema/tracker-item.schema.json>, title ygg.tracker-item/v1, and a description in plain words (the tracker work item: an item of any task tracker, with its stage). Use only the shared keywords listed in schema/contract_test.go (sharedKeywords): no format, no allOf, no anyOf. Every object with properties sets additionalProperties to false.
 
-Shape: an object with required ref, key, title, body, state, stage and optional url, parent, depends_on, priority, labels, type, approved; no other field. Put the reusable shapes in $defs so that T007 can refer to them by file name (tracker-item.schema.json#/$defs/<name>), and refer to each from this file's properties so each $def is used:
+Shape: an object with required ref, key, title, body, state, stage and optional url, parent, depends_on, priority, labels, type, approved; no other field. Put the reusable shapes in `$defs` so that T007 can refer to them by file name (`tracker-item.schema.json#/$defs/<name>`), and refer to each from this file's properties so each `$def` is used:
+
 - $defs/text: a string with minLength 1 (ref, key, state);
 - $defs/title: a string with minLength 1 and the pattern ^[^\x00\n\r]+$ (no NUL, line feed or carriage return; spell the classes out, no \s, \S or dot, as TestSchemaPatternsMeanTheSameInGoAndJS asks);
 - $defs/words: an array of $defs/text (depends_on, labels);
-- $defs/approved: an object with required by ($defs/text) and at, a string with the pattern ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})$, no other field;
+- $defs/approved: an object with required by ($defs/text) and at, a string with the pattern `^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})$`, no other field;
 - $defs/stage: a string with enum triage, ready, active, review, done, dropped.
+
 body, url, parent, priority and type are plain strings (body may be empty). state, priority, labels and type are not limited to a set of values.
 
 Register the schema as a contract in schema/contract.go: a constant ContractTrackerItem Contract = "ygg.tracker-item/v1", an entry in schemaNames (tracker-item.schema.json) and in Contracts() (append it at the end). Do not add it to agentOutputs: no session returns it. The existing test TestEveryContractHasItsSchema needs this, since every embedded schema must belong to a contract.
@@ -114,11 +119,12 @@ New test file schema/tracker_item_test.go, written first: the valid item of the 
 
 Add the stage map to package gungnir. New file tracker_stages.go, new test file tracker_stages_test.go. Write the tests first.
 
-type TrackerStages map[TrackerStage][]string: for each stage, the tracker's state words that belong to it. A stage may be left out. The first state listed is the one a move to that stage sets.
+`type TrackerStages map[TrackerStage][]string`: for each stage, the tracker's state words that belong to it. A stage may be left out. The first state listed is the one a move to that stage sets.
 
 var ErrTrackerUnknownState = errors.New("the stage map does not name the state") (exported sentinel).
 
 func (m TrackerStages) Check() error refuses, with an error that says which and where:
+
 - a key that is not one of AllTrackerStages();
 - a listed stage with no states;
 - an empty state;
@@ -147,7 +153,7 @@ Tests: the duplicate-across-stages case and each Check fault; the State cases of
 
 Add the stage map's JSON Schema. This touches schema/, which guardrails.yaml guards: the run stops for a person to approve it. Do not change any existing schema file or any existing test.
 
-New file schema/tracker-stages.schema.json, $schema https://json-schema.org/draft/2020-12/schema, $id https://github.com/ouroboric-dev/gungnir/schema/tracker-stages.schema.json, title ygg.tracker-stages/v1, and a plain-words description (the stage map: for each stage, the tracker states that belong to it; the first is the one a move sets). Shared keywords only. Shape: an object with properties triage, ready, active, review, done and dropped, none required, additionalProperties false. Each is an array with minItems 1 and uniqueItems true of strings with minLength 1 (one $def for that array, referred to by each property).
+New file schema/tracker-stages.schema.json, $schema https://json-schema.org/draft/2020-12/schema, $id <https://github.com/ouroboric-dev/gungnir/schema/tracker-stages.schema.json>, title ygg.tracker-stages/v1, and a plain-words description (the stage map: for each stage, the tracker states that belong to it; the first is the one a move sets). Shared keywords only. Shape: an object with properties triage, ready, active, review, done and dropped, none required, additionalProperties false. Each is an array with minItems 1 and uniqueItems true of strings with minLength 1 (one $def for that array, referred to by each property).
 
 Register it in schema/contract.go: ContractTrackerStages Contract = "ygg.tracker-stages/v1", in schemaNames and appended to Contracts(); not in agentOutputs.
 
@@ -177,8 +183,8 @@ Add the Go types of the tracker adapter protocol to package gungnir. They are no
 - type TrackerError struct { Kind TrackerErrorKind `json:"kind"`; Message string `json:"message"`; State string `json:"state,omitempty"` }, with func (e *TrackerError) Error() string returning kind and message. State is the state the item is in now: required for moved, optional otherwise (the schema in T008 enforces it).
 - type TrackerMove struct { To string `json:"to"`; Expected string `json:"expected"` }.
 - type TrackerCan struct { Comment bool `json:"comment"`; Move bool `json:"move"`; Create bool `json:"create"` }.
-- type TrackerRequest struct: Version int `json:"version"`, Op TrackerOp `json:"op"`, then the operation fields, each omitempty (strings, slices, pointers): key (get, report), states []string (list), id, comment, move *TrackerMove (report), id, title, body, state, labels, depends_on, type, parent (create). create's body is required on the wire even when empty: make it Body *string `json:"body,omitempty"` so an empty body is written as "".
-- type TrackerAnswer struct: Version int `json:"version"`, Op TrackerOp `json:"op"`, Error *TrackerError `json:"error,omitempty"`, and the results, each omitted when unset: versions []int, tracker string, fields []string, can *TrackerCan, public string (yes, no or unknown) for describe; item *TrackerWireItem for get and create; items []TrackerWireItem with `json:"items,omitzero"` for list, so a nil slice is left out and an empty one is written as [].
+- type TrackerRequest struct: `` Version int `json:"version"` ``, `` Op TrackerOp `json:"op"` ``, then the operation fields, each omitempty (strings, slices, pointers): key (get, report), states []string (list), id, comment, move *TrackerMove (report), id, title, body, state, labels, depends_on, type, parent (create). create's body is required on the wire even when empty: make it `` Body *string `json:"body,omitempty"` `` so an empty body is written as "".
+- type TrackerAnswer struct: `` Version int `json:"version"` ``, `` Op TrackerOp `json:"op"` ``, `` Error *TrackerError `json:"error,omitempty"` ``, and the results, each omitted when unset: versions []int, tracker string, fields []string, can `*TrackerCan`, public string (yes, no or unknown) for describe; item `*TrackerWireItem` for get and create; items `` []TrackerWireItem `json:"items,omitzero"` `` for list, so a nil slice is left out and an empty one is written as [].
 
 No Go validation of the protocol is asked for: the schemas of T007 and T008 check it. The item on the wire is TrackerWireItem (no stage).
 
@@ -201,11 +207,12 @@ Tests: one request and one answer for each operation and one error answer, marsh
 
 Add the tracker adapter protocol's schema, with its requests and the wire item. This touches schema/, which guardrails.yaml guards: the run stops for a person to approve it. Do not change any existing schema file or any existing test.
 
-New file schema/tracker-protocol.schema.json, $schema https://json-schema.org/draft/2020-12/schema, $id https://github.com/ouroboric-dev/gungnir/schema/tracker-protocol.schema.json, title ygg.tracker-protocol/v1, and a plain-words description (the tracker adapter protocol, version 1: one request and one answer for each of describe, get, list, report and create). Shared keywords only; every object with properties sets additionalProperties false; every $def is referred to somewhere (TestSchemasDefineOnlyWhatTheyUse).
+New file schema/tracker-protocol.schema.json, $schema https://json-schema.org/draft/2020-12/schema, $id <https://github.com/ouroboric-dev/gungnir/schema/tracker-protocol.schema.json>, title ygg.tracker-protocol/v1, and a plain-words description (the tracker adapter protocol, version 1: one request and one answer for each of describe, get, list, report and create). Shared keywords only; every object with properties sets additionalProperties false; every $def is referred to somewhere (TestSchemasDefineOnlyWhatTheyUse).
 
 Top level: oneOf [{"$ref":"#/$defs/request"}] in this task (T008 adds the answer to the same oneOf).
 
 $defs:
+
 - version: an integer with const 1.
 - request: oneOf the five request shapes below.
 - request-describe: required version, op; op const describe; no other field.
@@ -213,6 +220,7 @@ $defs:
 - request-list: required version, op (const list), states: an array of text, minItems 1, uniqueItems true.
 - request-report: required version, op (const report), id (text), key (text), comment (text); optional move: an object with required to and expected (both text), no other field.
 - request-create: required version, op (const create), id (text), title (tracker-item title), body (string, may be empty), state (text); optional labels and depends_on (tracker-item words), type and parent (strings).
+
 Every request shape sets additionalProperties false and version {"$ref":"#/$defs/version"}. Use the shapes of tracker-item.schema.json by file name: "$ref":"tracker-item.schema.json#/$defs/text", #/$defs/title and #/$defs/words. No request carries a whole item, so the wire item's $def comes in T008 with the answers that use it.
 
 Register it in schema/contract.go: ContractTrackerProtocol Contract = "ygg.tracker-protocol/v1", in schemaNames and appended to Contracts(); not in agentOutputs.
@@ -239,6 +247,7 @@ New test file schema/tracker_protocol_test.go, written first: the valid requests
 Add the answers, the wire item and the errors to schema/tracker-protocol.schema.json (from T007). This touches schema/, which guardrails.yaml guards: the run stops for a person to approve it. Keep the shared keywords only, additionalProperties false on every object with properties, and every $def referred to.
 
 Add to the top-level oneOf {"$ref":"#/$defs/answer"}. Add $defs:
+
 - item, the wire item: an object with required ref, key, title, body, state and optional url, parent, depends_on, priority, labels, type, approved, and no other field, so stage is refused. Refer to tracker-item.schema.json by file name: #/$defs/text for ref, key and state, #/$defs/title, #/$defs/words for depends_on and labels, #/$defs/approved; body, url, parent, priority and type are strings.
 - answer: oneOf the six shapes below. Each sets additionalProperties false, so an answer has either error or its result, never both.
 - answer-describe: required version, op (const describe), versions (array of integers, minimum 1, minItems 1, uniqueItems true), tracker (text), fields (array, uniqueItems true, items enum url, parent, depends_on, priority, labels, type, approved; may be empty), can (object with required booleans comment, move, create, no other field), public (enum yes, no, unknown).
