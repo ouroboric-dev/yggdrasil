@@ -11,7 +11,7 @@ style: direction
 | | |
 | --- | --- |
 | **Author** | the founder, with Claude Code (Sonnet 5.6), from a conversation held 2026-12-22 |
-| **Within** | Gungnir holds the item and the adapter contract, Odin holds the item layer and `ygg item`, a new repo (Bifrost) holds our adapters |
+| **Within** | Gungnir holds the item and the adapter contract, Odin holds the item layer and `ygg backlog`, a new repo (Bifrost) holds our adapters |
 | **Engineering specs** | none yet. A change proposal and a plan follow once this design is approved |
 | **Process** | tier 3, [spec-driven development](https://github.com/ouroboric-dev/ouroboric/blob/main/docs/4-ways-of-working/spec-driven-development.md) |
 
@@ -29,7 +29,7 @@ names the adapter and holds the credential.
 ```text
 ygg  ──►  item layer  ──►  adapter  ──►  tracker system
           (our words,       (a client,      (the operator's: hosting,
-           `ygg item`)       ours or theirs)  URL, credentials)
+           `ygg backlog`)       ours or theirs)  URL, credentials)
 ```
 
 `ygg run --item <key>` starts a run from an item and reports progress back. Items that agents find during a run are
@@ -154,33 +154,46 @@ all `ygg` sees, so a move changes nothing for an operator. Only the founder crea
 | Part | Where |
 | --- | --- |
 | The item, the protocol's schemas and the conformance suite | Gungnir (**proposed**: third parties need them without Odin) |
-| The item layer, `ygg item`, `ygg run --item`, unsent reports | Odin |
+| The item layer, `ygg backlog`, `ygg run --item`, unsent reports | Odin |
 | Our adapters | Bifrost |
 | The note to agents about what they find | Voluspa's prompts |
 
 ### 5.4 Configuration
 
-**Decided.** Two places, so a committed file can never say what runs or where a credential goes.
+**Decided.** Two places, and the operator's config ties each project to its tracker. So two projects can use the same
+kind of tracker with different credentials and paths, and a committed file can never say what runs, where a credential
+goes or what it writes to.
 
 | Where | Holds |
 | --- | --- |
-| **The project**, committed (`umbrella.yaml`) | The name of its tracker, the scope there (a repository, a file), the map from the tracker's state words to stages, and which moves are on |
-| **The operator**, private (`factory.yaml`) | For that name: the program, the URL, and the name of the environment variable that holds the credential |
+| **The project**, committed (`umbrella.yaml`) | What the team shares: the type of tracker, the map from its state words to stages, and which moves are on |
+| **The operator**, private (`factory.yaml`) | One entry for each project: the program, the board, repository or path there, the URL, and the name of the environment variable that holds the credential |
 
 The shape, to be settled in the change proposal:
 
 ```yaml
 # umbrella.yaml
 tracker:
-  name: github
-  scope: owner/repo
+  type: github
   stages: {triage: [open], ready: ["ygg:ready"], done: ["closed:completed"], dropped: ["closed:not_planned"]}
   moves: false
 # factory.yaml
 trackers:
-  github: {kind: command, command: bifrost-github, url: https://api.github.com, token_env: GITHUB_TOKEN}
+  - project: github.com/acme/shop
+    kind: command
+    command: bifrost-github
+    scope: acme/shop
+    url: https://api.github.com
+    token_env: ACME_GITHUB_TOKEN
 ```
 
+- **Proposed:** an entry matches a project by the URL of its git remote `origin`, or by its folder when it has none. A
+  project with a `tracker` and no matching entry is refused, and the message shows the entry to add.
+- **Proposed:** the adapter's `describe` says its tracker type, and `ygg` refuses one that differs from the project's.
+- For a tracker that is a file or a local database, the entry's `scope` names the folder of the operator's working copy,
+  because a run may work in a clone that is thrown away.
+- **Proposed:** `ygg` gives the adapter a small environment with the one named credential, and refuses a `factory.yaml`
+  that lies inside the project, since a run could change it.
 - **Proposed:** `ygg` alone applies the map. An adapter speaks only in the tracker's state words, so no adapter rebuilds
   it. The map lists the states of each stage, and the first one listed is the one a move sets. A state belongs to one
   stage.
@@ -195,7 +208,8 @@ trackers:
 
 ### 5.5 Commands and the run
 
-**Decided.** `ygg item` lists, shows, creates and reports items. `ygg run --item <key>` does this:
+**Decided.** `ygg backlog` lists, shows, creates and reports items. The word names what every tracker holds: `task` is
+already one step of a run's plan, and `Tracker` is the run's board. `ygg run --item <key>` does this:
 
 1. Reads the item and keeps a copy in the run, with its hash in the ledger. An item that is not in `ready` is refused,
    as is a tracker that cannot be read. Naming the item is the person's approval.
@@ -225,7 +239,7 @@ trackers:
 A new run takes only a `ready` item. A run that died without a report leaves it `active`, and a person moves it back.
 
 **Proposed**, on the moments: a run that ends done without a pull request of its own reports `delivered`, and whatever
-opens the pull request adds its link with `ygg item report`. So does whatever follows it, for `ended` after a merge.
+opens the pull request adds its link with `ygg backlog report`. So does whatever follows it, for `ended` after a merge.
 
 - **Proposed:** `--brief` may be given with `--item`, as the operator's own notes added to the item. Ouroboric's rules
   of a run ("change one leaf") come in that way.
@@ -282,7 +296,7 @@ only the moment and the run's id: no task titles, reasons, paths or costs.
 
 | Where the adapters live | Trade | Verdict |
 | --- | --- | --- |
-| A component with a command of its own (`bifrost list`) | Outside the engine, but a second command to learn | Rejected: the founder wants `ygg item` |
+| A component with a command of its own (`bifrost list`) | Outside the engine, but a second command to learn | Rejected: the founder wants `ygg backlog` |
 | Built into `ygg`, adapters included | One install, but the engine carries every tracker's code and credential | Rejected |
 | A protocol only, with no layer in `ygg` | Small, but each adapter rebuilds the status map and the safety rules | Rejected |
 | **The layer in `ygg`, every adapter outside it** | One install for the layer and one for each adapter used | **Chosen** |
@@ -295,7 +309,7 @@ Order of work, each step usable without the next:
 
 1. Gungnir: the item, the protocol and the conformance suite.
 2. Bifrost: `bifrost-backlog`, and the `Stage:` lines.
-3. Odin: `ygg item`, then `ygg run --item` and the reports.
+3. Odin: `ygg backlog`, then `ygg run --item` and the reports.
 4. Bifrost: `bifrost-github`, then `bifrost-beads` through the same suite.
 5. Odin and Voluspa: what agents find.
 
@@ -310,7 +324,7 @@ credential goes to the operator's host only and appears nowhere, hostile body te
 has a passing case. The map's cases (an unknown state, two states) are Gungnir's own tests, since adapters do not
 apply it.
 
-**Proposed:** the suite is a command, `ygg item conformance <name>`, so an adapter in any language can be tested. The
+**Proposed:** the suite is a command, `ygg backlog conformance <name>`, so an adapter in any language can be tested. The
 adapter's author supplies a setup program that seeds a scratch tracker and, where it can, provokes a fault such as a
 rate limit. A case the setup cannot provoke is reported as skipped, never as passed.
 
