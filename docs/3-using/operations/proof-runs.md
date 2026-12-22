@@ -1,5 +1,7 @@
 # Proof runs
 
+> **Work folder and WSL.** `$WORK` is your work folder: the `folder:` of `~/.ygg/config.yaml`, which `ygg init` writes. The umbrella's scripts now target a native Linux host with rootless Podman: they need no bind mount and no Podman machine. The sections of this page about WSL2, the bind mount `/mnt/wsl/ygg-bind` and the Podman machine describe the old setup and are kept until this runbook is rewritten; the current host requirements are in the umbrella's `docs/2-engineering/host-setup.md`.
+
 This page is for the founder, who runs the paid proof runs of Yggdrasil v0. It gives the order of the runs, the
 command of each, what to look at while a run goes, what stops a run and how to continue, and what to write down
 afterwards. The same page serves the next operator.
@@ -32,7 +34,7 @@ scripts/ygg-engine.sh check
 If the machine restarted since the last run, redo what a restart undoes, in a normal terminal tab (`sudo` needs one):
 
 ```zsh
-sudo mkdir -p /mnt/wsl/ygg-bind && sudo mount --bind "$HOME/ygg-it" /mnt/wsl/ygg-bind
+sudo mkdir -p /mnt/wsl/ygg-bind && sudo mount --bind "$WORK" /mnt/wsl/ygg-bind
 sudo mkdir -p "/run/user/$(id -u)" && sudo chown "$(id -u):$(id -g)" "/run/user/$(id -u)" && sudo chmod 700 "/run/user/$(id -u)"
 ```
 
@@ -42,8 +44,8 @@ Check what the runs need and nothing more. Both lines print only a fact and a nu
 suites folder or the credentials file:
 
 ```zsh
-test -d ~/ygg-it/hidden-suites/client-gallery-lite/v2 && echo "the v2 suite folder is there"
-grep -c -E '^(export[[:space:]]+)?(CLAUDE_CODE_OAUTH_TOKEN|OPENROUTER_API_KEY)=.' ~/.config/ouroboric/factory.env   # 2
+test -d $WORK/hidden-suites/client-gallery-lite/v2 && echo "the v2 suite folder is there"
+grep -c -E '^(export[[:space:]]+)?(CLAUDE_CODE_OAUTH_TOKEN|OPENROUTER_API_KEY)=.' ~/.ygg/factory.env   # 2
 ```
 
 Then do the dry run of the run you are about to start. It spends nothing and loads no credential. Expect
@@ -104,9 +106,9 @@ The flags that no run in the table changes keep their defaults. They exist for a
   is `--reviewer-reasoning`, in the table above; leave it at `medium` for every run of a comparison.
 - Caps: `--run-turns`, `--run-tokens`, `--run-usd`, `--day-turns`, `--day-tokens` and `--day-usd`.
 - Time: `--wall TIME` is a number and `s`, `m` or `h` (default `8h`).
-- Places: `--folder DIR` (default `~/ygg-it`), `--env FILE` (the credentials file; default
-  `~/.config/ouroboric/factory.env`), `--tasks DIR` (default `../mimir`), `--suites DIR` (default
-  `~/ygg-it/hidden-suites`) and `--yggdrasil DIR`.
+- Places: `--folder DIR` (default `$WORK`), `--env FILE` (the credentials file; default
+  `~/.ygg/factory.env`), `--tasks DIR` (default `../mimir`), `--suites DIR` (default
+  `$WORK/hidden-suites`) and `--yggdrasil DIR`.
 
 A run has a project and a folder: `DIR/proof-NAME-TIME/project` holds the project and the run, and
 `DIR/proof-NAME-TIME/` holds `factory.yaml`, `run.txt` (the run's output with the credentials removed) and `report.txt`
@@ -192,8 +194,8 @@ A run is long. Use three terminals.
   that:
 
 ```zsh
-mkdir -p ~/.config/ouroboric
-printf 'projects:\n  - %s\n' "PROJECT" >> ~/.config/ouroboric/projects.yaml
+mkdir -p ~/.ygg
+printf 'projects:\n  - %s\n' "PROJECT" >> ~/.ygg/projects.yaml
 ygg board --all
 ```
 
@@ -272,7 +274,7 @@ Then the credentials must be in the shell that runs it, and nowhere else. Open a
 them, run the printed raw command, and close the shell:
 
 ```zsh
-set -a; . ~/.config/ouroboric/factory.env; set +a
+set -a; . ~/.ygg/factory.env; set +a
 ```
 
 The script's `--reject` is the way to reject. If the script cannot, run this raw command (`ygg reject` takes `--reason`,
@@ -280,7 +282,7 @@ not `--note`), then read the run, or continue it with
 `scripts/ygg-proof-run.sh --continue RUN --resume` if the rejection left it paused:
 
 ```zsh
-scripts/ygg-engine.sh run --folder ~/ygg-it -- ygg reject RUN GATE --reason "..." --project PROJECT
+scripts/ygg-engine.sh run --folder $WORK -- ygg reject RUN GATE --reason "..." --project PROJECT
 ```
 
 Never pass `--mode` to a raw `ygg approve`, `ygg reject`, `ygg resume` or `ygg retry` on a scored run: the run keeps
@@ -335,7 +337,7 @@ tokens and $10 billed. The dollar caps count what a paid API billed, not the est
 subscription. The OpenRouter key's $25 a month is the backstop.
 
 A stop at `budget-cap` (exit 3) is a gate. Read `ygg metrics` and decide. To continue, raise the cap in that run's own
-`factory.yaml` (the one in `DIR/proof-NAME-TIME`, never your `~/ygg-it/factory.yaml`) while the run is stopped. Then run
+`factory.yaml` (the one in `DIR/proof-NAME-TIME`, never your `$WORK/factory.yaml`) while the run is stopped. Then run
 the printed `ygg-proof-run.sh --continue RUN --approve GATE` command.
 
 Run 1's final size (turns, tokens and billed dollars) is written in the journal and sets the caps of `r1b`, `r2`, `r3` and

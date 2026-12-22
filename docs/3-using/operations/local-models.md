@@ -8,6 +8,8 @@ style: procedure
 
 # Local models
 
+> **Work folder and WSL.** `$WORK` is your work folder: the `folder:` of `~/.ygg/config.yaml`, which `ygg init` writes. The umbrella's scripts now target a native Linux host with rootless Podman: they need no bind mount and no Podman machine. The sections of this page about WSL2, the bind mount `/mnt/wsl/ygg-bind` and the Podman machine describe the old setup and are kept until this runbook is rewritten; the current host requirements are in the umbrella's `docs/2-engineering/host-setup.md`.
+
 This page is for the operator who runs a model on their own GPU and uses it from the factory. It gives the setup,
 the daily commands, how runs and the interactive tools use the server, and what to do when something fails.
 
@@ -24,10 +26,10 @@ The defaults that this page uses:
 
 | What | Default | Flag that changes it |
 | --- | --- | --- |
-| The factory folder, which holds `factory.yaml` | `~/ygg-it` | `--folder DIR` |
-| The model list | `${XDG_CONFIG_HOME:-$HOME/.config}/ygg/models.yaml` | `--models FILE` |
-| The weights (the model files) | `~/ygg-it/models/weights` | `setup --weights DIR`, for a new list only |
-| The state (the preset and the allow file) | `~/ygg-it/models/state` | `setup --state DIR`, for a new list only |
+| The factory folder, which holds `factory.yaml` | `$WORK` | `--folder DIR` |
+| The model list | `~/.ygg/models.yaml` | `--models FILE` |
+| The weights (the model files) | `$WORK/models/weights` | `setup --weights DIR`, for a new list only |
+| The state (the preset and the allow file) | `$WORK/models/state` | `setup --state DIR`, for a new list only |
 | The server on the host | `http://127.0.0.1:8088` | `server.host_port` in the list |
 
 `--models` and `--folder` go before the command, such as `scripts/ygg-models.sh --folder DIR status`.
@@ -36,10 +38,10 @@ The placeholders on this page:
 
 | Placeholder | What to write |
 | --- | --- |
-| `<user>` | your user name, in a path such as `/home/<user>/ygg-it` |
+| `<user>` | your user name, in a path such as `$WORK` |
 | `NAME` | a model's name in the list, such as `qwen3.8-27b`; for a proof run, the run's name |
-| `PROJECT` | the project folder of a run, such as `~/ygg-it/proof-NAME-TIME/project` |
-| `FACTORY_YAML` | the run's `factory.yaml`, such as `~/ygg-it/proof-NAME-TIME/factory.yaml` |
+| `PROJECT` | the project folder of a run, such as `$WORK/proof-NAME-TIME/project` |
+| `FACTORY_YAML` | the run's `factory.yaml`, such as `$WORK/proof-NAME-TIME/factory.yaml` |
 | `proof-NAME-TIME` | the folder that `ygg-proof-run.sh` made for a proof run, such as `proof-r1-20261024-101500` |
 | `RUN` | the run id, such as `20261024-101500-a1b2c3`: the proof script prints it, and it is the folder name under `PROJECT/.factory/runs/` |
 
@@ -54,13 +56,13 @@ You need:
   checks and the steps after a restart.
 - A `factory.yaml` in the factory folder with `sandbox.engine` and `sandbox.mounts`. The engine sees your files only
   through `sandbox.mounts`, so the weights and the state must be under a mounted folder. The default folders are under
-  `~/ygg-it`, which this mount covers:
+  `$WORK`, which this mount covers:
 
   ```yaml
   sandbox:
     engine: unix:///mnt/wsl/podman-sockets/<machine>/podman-user.sock
     mounts:
-      - { host: /home/<user>/ygg-it, engine: /mnt/wsl/ygg-bind }
+      - { host: $WORK, engine: /mnt/wsl/ygg-bind }
   ```
 
 - Your `yggdrasil` clone beside your `ouroboric` clone, as `../yggdrasil`. For another place, add
@@ -156,7 +158,7 @@ place):
 | Line | Step |
 | --- | --- |
 | `gpu: already in place (NVIDIA ...)`, or `gpu: set up` | the GPU check; when a step is missing, `ygg-gpu.sh setup` runs |
-| `model list: written /home/<user>/.config/ygg/models.yaml (weights ..., state ...)` | the list, made from the example with your folders and price |
+| `model list: written ~/.ygg/models.yaml (weights ..., state ...)` | the list, made from the example with your folders and price |
 | `download: Qwen3.8-27B-UD-Q4_K_M.gguf: done` and `download: MTP/mtp-Qwen3.8-27B-Q4_0.gguf: done` | the weights, with `hf download` |
 | `ygg-models: building the image ... (the first build takes a long time: CUDA)` | the image build starts |
 | `image: built ...` | the image build is done |
@@ -167,10 +169,10 @@ place):
 
 What the setup made:
 
-- The model list, `${XDG_CONFIG_HOME:-$HOME/.config}/ygg/models.yaml`. It is your file. Never commit it.
-- The weights, in `~/ygg-it/models/weights`: the two model files, `chat-template.jinja`, and `.cache/huggingface`
+- The model list, `~/.ygg/models.yaml`. It is your file. Never commit it.
+- The weights, in `$WORK/models/weights`: the two model files, `chat-template.jinja`, and `.cache/huggingface`
   (the download's own state).
-- The state, in `~/ygg-it/models/state`: `preset.ini`, and the allow file `allowed` when a run has used the server.
+- The state, in `$WORK/models/state`: `preset.ini`, and the allow file `allowed` when a run has used the server.
 - The image (`ygg models image` prints its tag), the container `ygg-models` and the internal network `ygg-models`.
 
 `--price`, `--weights` and `--state` count for a new list only. When the list exists, `setup` uses it as it is.
@@ -234,7 +236,7 @@ The rules for a local role:
 
    ```yaml
    models:
-     file: /home/<user>/.config/ygg/models.yaml
+     file: ~/.ygg/models.yaml
    ```
 
 4. Check the config:
@@ -285,7 +287,7 @@ For a proof run with a local reviewer:
 
    ```zsh
    scripts/ygg-proof-run.sh --name NAME --reviewer opencode:local/qwen3.8-27b \
-     --models "${XDG_CONFIG_HOME:-$HOME/.config}/ygg/models.yaml" --dry-run
+     --models "~/.ygg/models.yaml" --dry-run
    ```
 
 2. In the plan, find `the reviewer is a local model, so its reasoning is left out of the config`.
@@ -298,7 +300,7 @@ For the real-agent smoke with a local implementer:
 
    ```zsh
    scripts/ygg-smoke-real.sh --dry-run --implementer opencode:local/qwen3.8-27b \
-     --models "${XDG_CONFIG_HOME:-$HOME/.config}/ygg/models.yaml"
+     --models "~/.ygg/models.yaml"
    ```
 
 2. In the plan, find `smoke-real: the implementer: { agent: opencode, model: local/qwen3.8-27b }`.
@@ -321,7 +323,7 @@ To build a second `ygg` beside the one on `PATH`, run `scripts/ygg-build.sh --ou
 3. Set `W` to the run's proof folder:
 
    ```zsh
-   W=~/ygg-it/proof-NAME-TIME
+   W=$WORK/proof-NAME-TIME
    ```
 
 4. Back up the two files you will change:
@@ -341,7 +343,7 @@ To build a second `ygg` beside the one on `PATH`, run `scripts/ygg-build.sh --ou
 
    ```yaml
    models:
-     file: /home/<user>/.config/ygg/models.yaml
+     file: ~/.ygg/models.yaml
    ```
 
 7. In `$W/proof.meta`, change the `reviewer` line to `reviewer opencode:local/qwen3.8-27b`.
@@ -428,8 +430,8 @@ these variables when your setup is not the default:
 
 | Variable | When | Value |
 | --- | --- | --- |
-| `QWEN_MODELS` | the list is not `${XDG_CONFIG_HOME:-$HOME/.config}/ygg/models.yaml` | the list's path |
-| `QWEN_FOLDER` | the factory folder is not `~/ygg-it` | the factory folder |
+| `QWEN_MODELS` | the list is not `~/.ygg/models.yaml` | the list's path |
+| `QWEN_FOLDER` | the factory folder is not `$WORK` | the factory folder |
 | `QWEN_ALIAS` | the model is not `qwen3.8-27b` | the model's name in the list |
 | `QWEN_CTX` | the model's `context` is not 102400 | the model's `context` |
 | `QWEN_PERSONAL_DIR` | the personal Claude Code folder is not `~/.claude-personal` | that folder |
