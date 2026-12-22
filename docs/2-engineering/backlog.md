@@ -5161,6 +5161,88 @@ and no run may take them.
   same inode is not; a matching device is still held. Keep `Held` free of side effects on the lock.
 - **Status:** done.
 
+Source of items B-525 to B-532: the [tracker adapters design](../1-product/design/2026-12-22-tracker-adapters-design.md)
+(accepted 2026-12-22), cut to one leaf each. Run them in order: each needs the ones it names merged and their pins
+moved.
+
+### B-525: Gungnir has no work item and no contract for a tracker adapter
+
+- **Where:** `gungnir` (new files beside `tracker.go`, and `schema/`). `Tracker.Board()` stays as it is.
+- **Problem:** the accepted [tracker adapters design](../1-product/design/2026-12-22-tracker-adapters-design.md) (§5.1,
+  §5.2, §5.4) puts every tracker behind one item and one protocol, and Gungnir has neither.
+- **Fix:** add, with JSON Schemas and Go types, test first:
+  1. The **item**: required `ref`, `key`, `title`, `body`, `state`, `stage`; optional `url`, `parent`, `depends_on`,
+     `priority`, `labels`, `type`, `approved` (who and when). `stage` is one of `triage`, `ready`, `active`, `review`,
+     `done`, `dropped`. `state`, `priority`, `labels` and `type` are the tracker's own words.
+  2. The item's **revision**: a hash of `title` and `body` only, computed here.
+  3. The **protocol**, one request and one answer, each with a protocol version: `describe` (versions, the tracker's
+     type, which optional fields, whether it can comment, move and create, whether it is public: yes, no or unknown),
+     `get`, `list` (the states wanted; it fails whole when it cannot be completed), `report` (an id of its own, a
+     comment, an optional state to move to and the state expected) and `create` (an id of its own, title, body,
+     optional labels, type, parent, depends_on, and the state). An item on the wire has no `stage`: an adapter speaks
+     only in state words.
+  4. The **errors**, part of the answer: not found, credential refused, rate limited, unreachable, unsupported, moved,
+     invalid.
+  5. The **stage map**: the states of each stage, where the first listed is the one a move sets and a state belongs to
+     one stage. Applying it to a wire item gives an item; a state the map does not name is an error, never `ready`.
+- **Not in this item:** the conformance suite (B-526), config, commands, adapters.
+- **Status:** open; from the accepted design.
+
+### B-526: there is no conformance suite for a tracker adapter
+
+- **Where:** `gungnir`.
+- **Problem:** design §6 wants every adapter, ours or a third party's, tested by one suite. **Depends on** B-525.
+- **Fix:** the suite of design §6, "The conformance suite", as a Go package that drives any adapter program, with a
+  setup program that the adapter's author supplies to seed a tracker and provoke faults. A case the setup cannot
+  provoke is skipped and named, never passed.
+- **Status:** open.
+
+### B-527: Odin has no `ygg backlog`
+
+- **Where:** `odin`.
+- **Problem:** design §5.4 and §5.5. **Depends on** B-525 and B-526.
+- **Fix:** `ygg backlog list|show|create|report|conformance`, the operator's `trackers` entries tied to a project by its
+  `origin` (or folder), the `tracker` block of `umbrella.yaml` (a Gungnir change if the schema needs it: split it out
+  first), the small environment with the one named credential, the refusal of a `factory.yaml` inside the project, and
+  the timeout.
+- **Status:** open.
+
+### B-528: `ygg run` cannot start from an item or report on it
+
+- **Where:** `odin`.
+- **Problem:** design §5.5. **Depends on** B-527.
+- **Fix:** `ygg run --item <key>` (with `--brief` as the operator's notes), the item copy and its hash in the ledger, the
+  reports and moves of §5.5, unsent reports kept and sent again, the privacy rule of §5.7, and the key as the run's
+  reference.
+- **Status:** open.
+
+### B-529: our backlog has no adapter
+
+- **Where:** `bifrost`, a new repo. **Not runnable until** the founder creates it, it is a submodule at
+  `integrations/bifrost` with its realm pinned, and `go.work` names it.
+- **Problem:** design §5.3 and §5.6. **Depends on** B-525 and B-526. It can be built before B-527.
+- **Fix:** `bifrost-backlog` in `trackers/backlog/`. The `Stage:` lines of this file are a change of their own, by hand.
+- **Status:** open.
+
+### B-530: there is no GitHub adapter
+
+- **Where:** `bifrost`. **Depends on** B-529.
+- **Fix:** `bifrost-github`, design §5.6 and §5.4.
+- **Status:** open.
+
+### B-531: there is no beads adapter
+
+- **Where:** `bifrost`. **Depends on** B-529.
+- **Fix:** `bifrost-beads`, design §5.6.
+- **Status:** open.
+
+### B-532: what an agent finds outside its task is lost
+
+- **Where:** `gungnir`, `odin`, `voluspa`: split in three before a run.
+- **Problem:** design §5.7. **Depends on** B-528.
+- **Fix:** the finds output, filed as `triage` at the end of a run, with the limits of §5.7.
+- **Status:** open.
+
 ## Done
 
 ### B-499: a run has no name a person can find it by
