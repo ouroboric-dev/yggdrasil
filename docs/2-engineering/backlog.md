@@ -5090,6 +5090,27 @@ and no run may take them.
   and their wrappers, the `reference/` folder and the proposal's status are changed afterwards, not by the run.
 - **Status:** done in odin (one run, one pull request); the umbrella's scripts become thin wrappers of the commands in a later change.
 
+### B-533: B-524 added `ygg gpu`, which the accepted proposal rules out: `ygg doctor` checks and `ygg models setup` repairs
+
+- **Where:** `odin` `internal/cli` (`ygg gpu`, `ygg doctor --gpu`, `ygg models setup`) and its README; the change
+  folder `docs/2-engineering/changes/2026-12-22-doctor-gpu-setup/` of this repo.
+- **Problem:** the accepted change [ygg-commands-from-scripts](changes/2026-12-21-ygg-commands-from-scripts/proposal.md)
+  says of `ygg-gpu.sh`: `ygg doctor --gpu` is the check and `ygg models setup` the repair, "No `ygg gpu` command and
+  no `--fix`", and `doctor` never repairs. B-524 was written without that line and its run built a command `ygg gpu
+  check|setup` (odin #259) that runs `sudo` without asking, where the proposal leans to showing the command and
+  waiting for a yes. It also made `ygg doctor --gpu` run with no models list, where the proposal says a named check
+  that cannot run is an error (exit 2), and gave it exit code 3. The operator did not approve any of it: the design
+  gate was answered by the agent that wrote B-524 (friction F34).
+- **Fix:** undo B-524 in `odin`: remove `ygg gpu` (the command, its tests, its README text and its help line) and
+  restore `ygg doctor --gpu` and `ygg models setup` as the proposal describes them (a revert of odin #259 is the
+  start; keep nothing that the proposal's `ygg-gpu.sh` row does not allow). Check that `ygg doctor --gpu` names
+  what is missing (toolkit, spec, stale spec) in `fix:` lines that name `ygg models setup`, and that `ygg models
+  setup` shows the `sudo` command and waits for a yes (`--yes` skips it); add only what is missing from that, test
+  first. Mark the change folder of B-524 as superseded by this one. Only `odin` and these documents change.
+- **After:** `scripts/ygg-gpu.sh` stays a script and goes with `ygg-models.sh` (B-522): its `check` is `ygg doctor
+  --gpu`, its `setup` is `ygg models setup`.
+- **Status:** open.
+
 ### B-524: `ygg doctor --gpu` cannot stand in for `ygg-gpu.sh`: it has no setup, needs a models list and does not say what is missing
 
 - **Where:** `odin` `internal/cli` (`ygg doctor --gpu`) and the GPU check it runs.
@@ -5105,7 +5126,7 @@ and no run may take them.
   with `sudo` named on the output and the command printed when it fails. Test first, from
   `scripts/tests/ygg-gpu.test.sh`, which pins the output and the exit codes with a fake `nvidia-ctk` and `sudo`; keep
   every line it pins. Only `odin` changes.
-- **Status:** open.
+- **Status:** done by a run (odin #259), then found to contradict the proposal; undone by B-533.
 
 ### B-523: `ygg view metrics` cannot stand in for `ygg-cost.sh` and `ygg-repair-path.sh`: it takes a run, not a ledger file, and says nothing of the repair path
 
@@ -5126,7 +5147,7 @@ and no run may take them.
 - **Where:** the umbrella's `scripts/` (not a leaf: a run cannot change it, so this is done by hand until it can).
 - **Problem:** the accepted change [ygg-commands-from-scripts](changes/2026-12-21-ygg-commands-from-scripts/proposal.md)
   is built (B-520). The scripts it ports are still what the docs, `AGENTS.md` and the operators call, so two ways
-  exist for each job and they drift: `ygg-gpu.sh` (waits for B-524), `ygg-models.sh`, `ygg-evidence.sh`, `ygg-clean.sh`, `ygg-cost.sh`,
+  exist for each job and they drift: `ygg-gpu.sh` (no wrapper: it goes with `ygg-models.sh`, see B-533), `ygg-models.sh`, `ygg-evidence.sh`, `ygg-clean.sh`, `ygg-cost.sh`,
   `ygg-repair-path.sh`, `guardrails-map.sh`, and the sync part of `sync-submodules.sh` (`make sync` stays for the
   company umbrella). `ygg-clean.sh` also still has the btrfs lock fault that B-521 fixed in `ygg`.
 - **Order:** `ygg-cost.sh` and `ygg-repair-path.sh` wait for B-523, since the command cannot take their input yet;
