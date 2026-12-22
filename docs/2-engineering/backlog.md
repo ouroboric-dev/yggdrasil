@@ -5089,6 +5089,20 @@ and no run may take them.
   and their wrappers, the `reference/` folder and the proposal's status are changed afterwards, not by the run.
 - **Status:** done in odin (one run, one pull request); the umbrella's scripts become thin wrappers of the commands in a later change.
 
+### B-523: `ygg view metrics` cannot stand in for `ygg-cost.sh` and `ygg-repair-path.sh`: it takes a run, not a ledger file, and says nothing of the repair path
+
+- **Where:** `odin` `internal/cli` (`ygg view metrics`, the metrics it prints), and the metrics package it reads.
+- **Problem:** B-520 made `ygg view metrics RUN` the command for what `ygg-cost.sh` and `ygg-repair-path.sh` do, but
+  both scripts take a ledger file (`ygg-smoke-real.sh` and `ygg-proof-run.sh` pass one, from a run in another work
+  folder), and `ygg view metrics` takes a run id and a project. It prints a cost and the tokens, but not the loop's
+  repair path (a finding raised, fixed and closed, B-109) and not the per_run cap beside the spend. So those two
+  scripts cannot become wrappers (B-522) and stay the only way to ask.
+- **Fix:** `ygg view metrics` takes `--ledger FILE` as well as a run, prints the repair path verdict with its exit
+  code (0 a finding took the whole path, 1 none did), and the per_run cap when `--config` is given. Test first, from
+  the tests of the two scripts (`scripts/tests/ygg-cost.test.sh` if present and `ygg-repair-path.test.sh`, which pin
+  the output); keep every line they pin. Only `odin` changes.
+- **Status:** open.
+
 ### B-522: the umbrella's scripts that `ygg` commands now replace are still the way in
 
 - **Where:** the umbrella's `scripts/` (not a leaf: a run cannot change it, so this is done by hand until it can).
@@ -5097,6 +5111,9 @@ and no run may take them.
   exist for each job and they drift: `ygg-gpu.sh`, `ygg-models.sh`, `ygg-evidence.sh`, `ygg-clean.sh`, `ygg-cost.sh`,
   `ygg-repair-path.sh`, `guardrails-map.sh`, and the sync part of `sync-submodules.sh` (`make sync` stays for the
   company umbrella). `ygg-clean.sh` also still has the btrfs lock fault that B-521 fixed in `ygg`.
+- **Order:** `ygg-cost.sh` and `ygg-repair-path.sh` wait for B-523, since the command cannot take their input yet;
+  `guardrails-map.sh` takes several repos while `ygg project guardrails` acts on one project, so it stays as a way to
+  map repos that are not in one tree. The rest can go first.
 - **Fix:** each script becomes a wrapper that runs its command (`ygg doctor --gpu`, `ygg models`, `ygg run report
   --redact`, `ygg run clean`, `ygg view metrics`, `ygg project guardrails`) and says so on standard error; the tests
   of the scripts keep what they pin until the script goes; `AGENTS.md`'s table names the commands first. Retire a
