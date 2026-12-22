@@ -1,0 +1,153 @@
+{
+  "title": "Tracker item and adapter protocol in Gungnir",
+  "requirements": [
+    {
+      "id": "R1",
+      "kind": "added",
+      "where": "Gungnir architecture (engine/gungnir/docs/architecture.md) §Responsibilities: tracker item",
+      "text": "Package gungnir defines a tracker work item as the Go type TrackerItem, beside tracker.go, and as the JSON Schema schema/tracker-item.schema.json with $id https://github.com/ouroboric-dev/gungnir/schema/tracker-item.schema.json. Its JSON fields are: required ref, key, title, body, state and stage; optional url, parent, depends_on, priority, labels, type and approved. ref, key, title and state are non-empty strings. body is a string (Markdown) and may be empty. url, parent, priority and type are strings. depends_on and labels are arrays of non-empty strings. Any other field is refused (additionalProperties: false). Example: {\"ref\":\"gh:1234567\",\"key\":\"acme/shop#12\",\"title\":\"Add login\",\"body\":\"Users sign in with email.\",\"state\":\"open\",\"stage\":\"triage\"} is valid."
+    },
+    {
+      "id": "R2",
+      "kind": "added",
+      "where": "Gungnir architecture (engine/gungnir/docs/architecture.md) §Responsibilities: tracker item",
+      "text": "TrackerItem has a method Check() error. Check returns an error naming the field for an item that lacks any one of ref, key, title, body, state or stage, where a lacking string field is the empty string, except body, which may be empty. Validating the JSON of such an item against tracker-item.schema.json (through schema.ValidateTrackerItem, R16) is refused with an error at the missing field. A test removes each of the six fields in turn and sees both the schema and Check refuse."
+    },
+    {
+      "id": "R3",
+      "kind": "added",
+      "where": "Gungnir architecture (engine/gungnir/docs/architecture.md) §Responsibilities: tracker item",
+      "text": "An item's stage is a TrackerStage, one of the constants for triage, ready, active, review, done and dropped, whose JSON values are exactly \"triage\", \"ready\", \"active\", \"review\", \"done\" and \"dropped\". The function AllTrackerStages() returns the six in that order. Any other value, such as \"Ready\", \"in-progress\" or \"\", is refused by tracker-item.schema.json and by TrackerItem.Check."
+    },
+    {
+      "id": "R4",
+      "kind": "added",
+      "where": "Gungnir architecture (engine/gungnir/docs/architecture.md) §Responsibilities: tracker item",
+      "text": "state, priority, labels and type hold the tracker's own words. Neither the schema nor Check limits them to a fixed set, and neither Check nor any Gungnir function changes their text (no trimming, no change of case). Example: an item with state \"closed:not_planned\", priority \"P1\", labels [\"ygg:ready\",\"Bug\"] and type \"Epic\" is valid and keeps those exact values after a JSON round trip."
+    },
+    {
+      "id": "R5",
+      "kind": "added",
+      "where": "Gungnir architecture (engine/gungnir/docs/architecture.md) §Responsibilities: tracker item",
+      "text": "approved, when present, is an object with two required fields: by, the tracker's account name, a non-empty string, and at, an RFC 3339 timestamp such as \"2026-12-22T10:30:00Z\". No other field is allowed in it. The schema refuses approved without by, without at, with an empty by, or with an at such as \"2026-12-22\" or \"yesterday\"; TrackerItem.Check refuses the same, checking at with time.Parse(time.RFC3339, at)."
+    },
+    {
+      "id": "R6",
+      "kind": "added",
+      "where": "Gungnir architecture (engine/gungnir/docs/architecture.md) §Responsibilities: tracker item",
+      "text": "A title holding a NUL byte (U+0000), a line feed (\\n) or a carriage return (\\r) is invalid: tracker-item.schema.json refuses it, and so do TrackerItem.Check and TrackerWireItem.Check (R9). The body may hold any of them. Example: title \"Add\\nlogin\" is refused."
+    },
+    {
+      "id": "R7",
+      "kind": "added",
+      "where": "Gungnir architecture (engine/gungnir/docs/architecture.md) §Responsibilities: tracker item revision",
+      "text": "Gungnir computes an item's revision with TrackerRevision(title, body string) string, and TrackerItem has a method Revision() string that returns TrackerRevision(item.Title, item.Body). The revision is \"sha256:\" followed by the 64 lower-case hex digits of the SHA-256 of the title's bytes, one NUL byte (0x00), then the body's bytes, with no normalisation (no trimming, no Unicode or line-ending change). Pinned value: TrackerRevision(\"Add login\", \"Users sign in with email.\") is \"sha256:b8f61e994080ab78b20d40b43f3a16bbf76333728f36d35549eadec819bcc194\". The revision is not a field of the item or of the protocol: no adapter sends it."
+    },
+    {
+      "id": "R8",
+      "kind": "added",
+      "where": "Gungnir architecture (engine/gungnir/docs/architecture.md) §Responsibilities: tracker item revision",
+      "text": "The revision depends on title and body only. A test shows that two items with the same title and body and different ref, key, state, stage, url, parent, depends_on, priority, labels, type and approved have the same revision. A test shows that changing the title alone changes the revision, that changing the body alone changes the revision, and that moving text between them changes it: title \"Add login\" with body \"x\" differs from title \"Add\" with body \" login\\nx\" or any other split."
+    },
+    {
+      "id": "R9",
+      "kind": "added",
+      "where": "Gungnir architecture (engine/gungnir/docs/architecture.md) §Responsibilities: tracker adapter protocol",
+      "text": "An item on the wire is the Go type TrackerWireItem: the fields of R1 except stage, with the same rules (R1, R2, R4, R5, R6) and a method Check() error. tracker-protocol.schema.json defines it in its $defs. A wire item that carries stage, with any value such as \"ready\", is refused by the schema, and decoding it into TrackerWireItem with unknown fields refused fails. An adapter speaks only in the tracker's state words."
+    },
+    {
+      "id": "R10",
+      "kind": "added",
+      "where": "Gungnir architecture (engine/gungnir/docs/architecture.md) §Responsibilities: tracker adapter protocol",
+      "text": "Gungnir defines the tracker adapter protocol as the JSON Schema schema/tracker-protocol.schema.json, with $id https://github.com/ouroboric-dev/gungnir/schema/tracker-protocol.schema.json, and the Go types TrackerRequest and TrackerAnswer in package gungnir. Every request and every answer has the field version, the integer 1 (Go constant TrackerProtocolVersion = 1), and the field op, one of \"describe\", \"get\", \"list\", \"report\" and \"create\". A request or answer without version, or with version 2, \"1\" or 1.5, is refused by the schema; a test shows this for a request and an answer of each of the five operations. Any field the operation does not name is refused."
+    },
+    {
+      "id": "R11",
+      "kind": "added",
+      "where": "Gungnir architecture (engine/gungnir/docs/architecture.md) §Responsibilities: tracker adapter protocol",
+      "text": "describe: the request has only version and op. A successful answer has: versions, an array of at least one protocol version (integers, each once), such as [1]; tracker, the tracker's type, a non-empty string such as \"github\"; fields, the optional item fields the adapter supports, each once, each one of url, parent, depends_on, priority, labels, type and approved (may be empty); can, an object with three required booleans comment, move and create; and public, exactly one of \"yes\", \"no\" or \"unknown\". A test shows that public true, \"true\", \"maybe\" or a missing public is refused, and that each of yes, no and unknown is accepted."
+    },
+    {
+      "id": "R12",
+      "kind": "added",
+      "where": "Gungnir architecture (engine/gungnir/docs/architecture.md) §Responsibilities: tracker adapter protocol",
+      "text": "get: the request has key, a non-empty string such as \"B-525\". A successful answer has item, one wire item (R9). list: the request has states, an array of at least one non-empty string, each once, such as [\"open\",\"ygg:ready\"]. A successful answer has items, an array of wire items, which may be empty. A list that cannot be completed is an error answer (R15) and carries no items: an answer with both error and items is refused."
+    },
+    {
+      "id": "R13",
+      "kind": "added",
+      "where": "Gungnir architecture (engine/gungnir/docs/architecture.md) §Responsibilities: tracker adapter protocol",
+      "text": "report: the request has id, the request's own id, a non-empty string; key, the item reported on, a non-empty string; comment, a non-empty string; and optionally move, an object with two required non-empty strings: to, the state to move to, and expected, the state the item is expected to be in. A move with only to or only expected is refused. A successful answer has only version and op."
+    },
+    {
+      "id": "R14",
+      "kind": "added",
+      "where": "Gungnir architecture (engine/gungnir/docs/architecture.md) §Responsibilities: tracker adapter protocol",
+      "text": "create: the request has id, the request's own id, a non-empty string; title, a non-empty string that holds no NUL, line feed or carriage return; body, a string; state, the state to create the item in, a non-empty string; and optionally labels and depends_on (arrays of non-empty strings), type and parent (strings). A successful answer has item, the created wire item, carrying the key the tracker assigned."
+    },
+    {
+      "id": "R15",
+      "kind": "added",
+      "where": "Gungnir architecture (engine/gungnir/docs/architecture.md) §Responsibilities: tracker adapter protocol errors",
+      "text": "An answer that fails carries error instead of its result: an answer has either error or the result fields of its operation, never both. error is an object (Go type TrackerError) with kind, one of exactly seven values: \"not_found\", \"credential_refused\", \"rate_limited\", \"unreachable\", \"unsupported\", \"moved\" and \"invalid\"; message, a non-empty string; and state, the state the item is in now. state is required when kind is \"moved\" and optional for the other kinds. A test shows that each of the seven kinds is accepted, that a kind outside them (such as \"timeout\" or \"moved_by_someone_else\") is refused, and that a moved error without state is refused."
+    },
+    {
+      "id": "R16",
+      "kind": "added",
+      "where": "Gungnir architecture (engine/gungnir/docs/architecture.md) §Contracts",
+      "text": "Package schema exports one function for each new schema, taking a JSON document's bytes and returning nil or a *ValidationError: ValidateTrackerItem (tracker-item.schema.json), ValidateTrackerRequest and ValidateTrackerAnswer (tracker-protocol.schema.json, against its request and answer definitions) and ValidateTrackerStages (tracker-stages.schema.json). The three new schema files are embedded like the others and compile with every existing schema; the tests that compile every embedded schema pass."
+    },
+    {
+      "id": "R17",
+      "kind": "added",
+      "where": "Gungnir architecture (engine/gungnir/docs/architecture.md) §Responsibilities: tracker stage map",
+      "text": "Gungnir defines the stage map as the Go type TrackerStages (a map from TrackerStage to a list of state words) and the JSON Schema schema/tracker-stages.schema.json, with $id https://github.com/ouroboric-dev/gungnir/schema/tracker-stages.schema.json. It is an object whose keys are stages (R3); any other key is refused. Each listed stage has an array of at least one non-empty state, each once. A stage may be left out. Example: {\"triage\":[\"open\"],\"ready\":[\"ygg:ready\"],\"done\":[\"closed:completed\"],\"dropped\":[\"closed:not_planned\"]} is valid."
+    },
+    {
+      "id": "R18",
+      "kind": "added",
+      "where": "Gungnir architecture (engine/gungnir/docs/architecture.md) §Responsibilities: tracker stage map",
+      "text": "TrackerStages has a method Check() error. It refuses a map that lists one state under two stages, with an error that names the state and both stages, such as {\"ready\":[\"open\"],\"triage\":[\"open\"]}. It also refuses what the schema refuses (an unknown stage, a listed stage with no states, an empty state, a state twice under one stage)."
+    },
+    {
+      "id": "R19",
+      "kind": "added",
+      "where": "Gungnir architecture (engine/gungnir/docs/architecture.md) §Responsibilities: tracker stage map",
+      "text": "TrackerStages has a method State(stage TrackerStage) (string, error) that returns the state a move to that stage sets: the first state listed for it. Example: with {\"done\":[\"closed:completed\",\"merged\"]}, State(done) returns \"closed:completed\". For a stage the map leaves out, or a value that is not a stage, it returns \"\" and an error."
+    },
+    {
+      "id": "R20",
+      "kind": "added",
+      "where": "Gungnir architecture (engine/gungnir/docs/architecture.md) §Responsibilities: tracker stage map",
+      "text": "TrackerStages has a method Apply(w TrackerWireItem) (TrackerItem, error). When the map names w.State, Apply returns a TrackerItem with every field of w and stage set to the stage that lists that state, and a nil error. Example: with {\"ready\":[\"ygg:ready\"]}, a wire item in state \"ygg:ready\" gives stage ready. When the map does not name w.State, Apply returns the zero TrackerItem and an error that wraps the exported ErrTrackerUnknownState (errors.Is holds) and names the state; it never gives the ready stage. Apply works on one item only; leaving such items out of a list and counting them is the caller's rule, not Gungnir's."
+    },
+    {
+      "id": "R21",
+      "kind": "added",
+      "where": "Gungnir architecture (engine/gungnir/docs/architecture.md) §Responsibilities",
+      "text": "docs/architecture.md gains one Responsibilities bullet, after the bullet on Tracker, that says Gungnir defines the tracker work item (TrackerItem, tracker-item.schema.json) and its revision, the tracker adapter protocol (TrackerRequest, TrackerAnswer, TrackerError, tracker-protocol.schema.json, version 1, operations describe, get, list, report and create, seven error kinds) and the stage map (TrackerStages, tracker-stages.schema.json, Apply and State), and that these are not the agent adapters of schema.Adapters and package agent. The bullet on Tracker stays word for word."
+    },
+    {
+      "id": "R22",
+      "kind": "added",
+      "where": "Gungnir architecture (engine/gungnir/docs/architecture.md) §Responsibilities",
+      "text": "Every new name for this change starts with Tracker (Go) or tracker- (schema files); no new type is named Adapter or with the word adapter alone. Tracker, Board, Card, Column, Columns, Validate, Counts and Summary, schema.Adapters, adapters.go and package agent keep their names and behaviour. Every existing file in schema/ keeps its content and its $id. go.mod and go.sum gain no new module. No file outside engine/gungnir changes. The tests in tracker_test.go and every other existing test of the leaf pass unchanged under go test ./... and go vet ./... is clean."
+    },
+    {
+      "id": "R23",
+      "kind": "added",
+      "where": "Gungnir architecture (engine/gungnir/docs/architecture.md) §Responsibilities",
+      "text": "Each new behaviour of R1 to R20 comes with a test written first, which fails on the parent commit for the reason the requirement gives (for example, TrackerRevision is undefined, or the schema does not refuse a stage on a wire item), and passes after the change."
+    }
+  ],
+  "leaves": ["engine/gungnir"],
+  "notes": [
+    "Decisions applied: revision-hash (R6, R7, R8), protocol-version (R10), approved-shape (R5), unknown-state (R20), stage-map-schema (R17, R18, R19), architecture-doc (R21), tracker-names (R1, R9, R10, R16, R17, R22), moved-carries-state (R15). The proposal's decisions of 2026-12-22 place the Go types beside tracker.go and the schemas in schema/.",
+    "Package schema imports package gungnir, so the Go types' Check methods cannot call the schemas. The schema checks are reached through the exported schema.ValidateTracker* functions (R16); the Go checks are the types' own Check methods. Both are tested.",
+    "report carries key (R13) although the proposal names only id, comment and the move: without it the request cannot name its item. The create answer carries the created item (R14) because design §5.2 says the tracker assigns the key.",
+    "The error kinds are written in snake_case on the wire (not_found, credential_refused, rate_limited); the proposal names them in prose. 'moved' follows the proposal, not the design's 'moved by someone else'.",
+    "The schemas are not added to schema.Contracts(): they are not session answers and the protocol is versioned by its integer version field (decision protocol-version), not by a ygg.*/v1 id. The planner may still register them if the leaf's tests require every embedded schema to be a contract.",
+    "The new files under schema/ are guarded by guardrails.yaml (schema/**): the run stops for a person to approve them. This is expected.",
+    "Left out as the proposal says: the conformance suite (B-526), the 60-second limit, the idempotency of report and create ids (the protocol only carries the id), configuration in umbrella.yaml and factory.yaml, commands and adapters."
+  ]
+}
