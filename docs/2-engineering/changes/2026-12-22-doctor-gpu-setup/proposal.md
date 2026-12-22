@@ -1,9 +1,11 @@
 ---
 title: "ygg doctor --gpu stands in for ygg-gpu.sh proposal"
-status: draft
+status: superseded
 date: 2026-12-22
 related: []
 ---
+
+> Superseded by the change `2026-12-22-undo-ygg-gpu` (B-534): the accepted proposal `2026-12-21-ygg-commands-from-scripts` rules out `ygg gpu` and `--fix`; `ygg doctor --gpu` checks and `ygg models setup` repairs.
 
 ## Why
 
