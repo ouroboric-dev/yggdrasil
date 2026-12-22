@@ -274,6 +274,10 @@ Review findings, fixed or overruled, are not finds: they belong to the run.
 
 This needs a new kind of output in the engine and a line in the graph's prompts.
 
+**Proposed**, the same care for reports. A project is private when its umbrella or any leaf of it is. A tracker whose
+adapter cannot tell whether it is public counts as public. From a private project to a public tracker, a report carries
+only the moment and the run's id: no task titles, reasons, paths or costs.
+
 ## 6. Approaches considered, and the order of work
 
 | Where the adapters live | Trade | Verdict |
