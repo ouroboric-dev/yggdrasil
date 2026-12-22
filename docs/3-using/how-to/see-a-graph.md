@@ -255,7 +255,7 @@ Notes on the command:
 
 - With no argument, the command needs a `graphs` section in `factory.yaml` or a folder `.factory/runs`. Else it
   refuses.
-- `--run` takes a run id, as `ygg status` does. If the project has no such run, the command refuses.
+- `--run` takes a run id, as `ygg view status` does. If the project has no such run, the command refuses.
 - The page shows the pack that the run pinned. If the pack on disk changed since, a notice says so.
 
 ### The list of runs
@@ -319,19 +319,19 @@ state (section 4).
   The page drops no name.
 
 If lines of the ledger do not parse, a notice gives their count. It says that the page leaves them out. Run
-`ygg metrics` to verify the ledger.
+`ygg view metrics` to verify the ledger.
 
 ### A gate that waits
 
 If the run waits at a gate, pick the gate. The side panel shows the text that a person reads there, with the name of
-its file. The page shows the text and does not act on it: decide the gate with `ygg approve` or `ygg reject`, as
+its file. The page shows the text and does not act on it: decide the gate with `ygg run approve` or `ygg run reject`, as
 before.
 
 ### How often the page asks again
 
 - While the run runs, the page asks every 3 seconds.
 - While the run waits for a person, is paused or interrupted, or the page cannot tell, it asks every 15 seconds.
-- While the run has failed, it also asks every 15 seconds, since `ygg resume` can start it again.
+- While the run has failed, it also asks every 15 seconds, since `ygg run resume` can start it again.
 - When the run is done, the page stops asking. The top line says so.
 - The list of runs is asked again every 15 seconds while it shows.
 

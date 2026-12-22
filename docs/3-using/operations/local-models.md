@@ -257,7 +257,7 @@ What the run does and what it counts:
 - A config whose roles are all local or Claude Code needs no `usd` line in `budget`. A config with an OpenRouter
   role still needs one, and the dollar caps count what OpenRouter billed.
 - The ledger records a local session with provider `local` and a cost at the list's price, marked as estimated.
-  `ygg metrics` and the report show it beside the real costs.
+  `ygg view metrics` and the report show it beside the real costs.
 
 ### The `designer` role
 
