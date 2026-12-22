@@ -1,6 +1,6 @@
 ---
 title: Tracker adapters design doc
-status: draft
+status: accepted
 date: 2026-12-22
 related: [../roadmap.md, ../../2-engineering/backlog.md, ../../5-research/2026-12-21-task-trackers.md, ../../2-engineering/specs/2026-10-11-yggdrasil-v0-spec.md, 2026-12-21-multi-leaf-changes-design.md]
 style: direction

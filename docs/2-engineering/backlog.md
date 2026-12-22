@@ -4988,7 +4988,8 @@ and no run may take them.
      It must be solid before any run starts without a person.
   4. **How two runs do not take one item.** The brief found no safe claim in GitHub, Jira or Linear, and proposes a git ref.
   5. **The item, the state map and the conformance cases** of the brief (§5), as the starting point.
-- **Status:** discovery needed (the founder's direction, 2026-12-21); no design yet.
+- **Status:** design accepted 2026-12-22 ([tracker adapters](../1-product/design/2026-12-22-tracker-adapters-design.md));
+  no change proposal or plan yet. Approval by label and claiming an item are left for later.
 
 ### B-515: the process for proposals is ours, and an operator cannot replace it (discovery needed)
 
