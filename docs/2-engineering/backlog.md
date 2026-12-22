@@ -5123,7 +5123,7 @@ and no run may take them.
   `--root`; `project init|sync|deps bump|guardrails`; `library pin`; `run start|resume|approve|reject|retry|review|
   grade|score|record|report|rm|clean`; `view status|metrics|board`; `graph`; `dashboard serve|url|rotate-key|
   workspace add|list|remove|reindex`; `models setup|start|stop|status|load|template|clean` and the advanced `preset|
-  server|sources|image|build`; `sandbox build`; and `backlog list|show|create|report`, which the later accepted
+  server|sources|image|build`; `sandbox build`; and `backlog list|get|add|update|delete`, which the later accepted
   [tracker adapters design](../1-product/design/2026-12-22-tracker-adapters-design.md) adds (B-527). The old names are
   aliases and are not listed. Adding a command is
   then a change to the file, which a reviewer sees. Test first: the test fails with the file missing one line.
@@ -5279,11 +5279,23 @@ moved.
   `trackertest.TokenEnv` use it, so that Odin need not import the test package.
 - **Status:** open.
 
+### B-544: the tracker protocol has `report` and no update or delete
+
+- **Where:** `gungnir` (`tracker_protocol.go`, `schema/tracker-protocol.schema.json` and `trackertest`).
+- **Problem:** the accepted [tracker adapters design](../1-product/design/2026-12-22-tracker-adapters-design.md) (§5.2)
+  now has the operations `describe`, `get`, `list`, `add`, `update` and `delete`. Gungnir has `report` and `create`.
+- **Fix:** rename `create` to `add`; replace `report` with `update` (the key, and any of title, body, state with an
+  optional expected state, and a comment with an id of its own; at least one of them); add `delete` (the key); add the
+  errors `unknown_state` (with the states there are, when known) and `transition_refused`; let `describe` say whether
+  the adapter can comment, edit, change state, add and delete; and hold the conformance suite to these, with the cases
+  of design §6. The protocol version stays 1: no adapter exists. Test first.
+- **Status:** open.
+
 ### B-527: Odin has no `ygg backlog`
 
 - **Where:** `odin`.
-- **Problem:** design §5.4 and §5.5. **Depends on** B-525, B-526 and B-537.
-- **Fix:** `ygg backlog list|show|create|report`, the operator's `trackers` entries tied to a project by its
+- **Problem:** design §5.4 and §5.5. **Depends on** B-525, B-526, B-537 and B-544.
+- **Fix:** the commands `ygg backlog list|get|add|update|delete` of design §5.5, the operator's `trackers` entries tied to a project by its
   `origin` (or folder), the `tracker` block of `umbrella.yaml` (a Gungnir change if the schema needs it: split it out
   first), the small environment with the one named credential (under one fixed variable name, so an
   adapter need not know the operator's name for it), the `target` of B-533, the refusal of a `factory.yaml` inside the project, and
@@ -5295,7 +5307,7 @@ moved.
 - **Where:** `odin`.
 - **Problem:** design §5.5. **Depends on** B-527.
 - **Fix:** `ygg run --item <key>` (with `--brief` as the operator's notes), the item copy and its hash in the ledger, the
-  reports and moves of §5.5, unsent reports kept and sent again, the privacy rule of §5.7, and the key as the run's
+  updates of §5.5, unsent updates kept and sent again, the privacy rule of §5.7, and the key as the run's
   reference.
 - **Status:** open.
 
