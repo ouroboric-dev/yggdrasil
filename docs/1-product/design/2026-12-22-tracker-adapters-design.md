@@ -201,10 +201,6 @@ trackers:
   and a closed issue is `closed:completed` or `closed:not_planned`. An issue with two mapped labels is invalid.
 - A state that the map does not name is an error, never `ready`. `get` refuses the item. **Proposed:** `list` leaves it
   out and says how many it left out, so one odd item does not break the list.
-- **Proposed:** `ygg` gives the adapter a small environment with the one named credential, and refuses a `factory.yaml`
-  that lies inside the project, since a run could change it.
-- For a tracker that is a file, the operator's entry also names the folder of their working copy, because a run may work
-  in a clone that is thrown away. The project's scope is a path inside it, and the adapter refuses a path outside it.
 
 ### 5.5 Commands and the run
 
