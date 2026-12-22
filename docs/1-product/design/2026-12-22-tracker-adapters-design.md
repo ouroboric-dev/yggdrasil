@@ -1,0 +1,314 @@
+---
+title: Tracker adapters design doc
+status: draft
+date: 2026-12-22
+related: [../roadmap.md, ../../2-engineering/backlog.md, ../../5-research/2026-12-21-task-trackers.md, ../../2-engineering/specs/2026-10-11-yggdrasil-v0-spec.md, 2026-12-21-multi-leaf-changes-design.md]
+style: direction
+---
+
+# Tracker adapters design doc
+
+| | |
+| --- | --- |
+| **Author** | the founder, with Claude Code (Sonnet 5.6), from a conversation held 2026-12-22 |
+| **Within** | Gungnir holds the item and the adapter contract, Odin holds the item layer and `ygg item`, a new repo (Bifrost) holds our adapters |
+| **Engineering specs** | none yet. A change proposal and a plan follow once this design is approved |
+| **Process** | tier 3, [spec-driven development](https://github.com/ouroboric-dev/ouroboric/blob/main/docs/4-ways-of-working/spec-driven-development.md) |
+
+**Decided** is the founder's, said in the conversation. **Proposed** is the author's call, with its reason.
+
+This design answers [B-514](../../2-engineering/backlog.md#b-514-the-factory-has-no-way-to-work-with-an-operators-task-tracker-discovery-needed).
+The research behind it is the [task trackers brief](../../5-research/2026-12-21-task-trackers.md).
+
+## 1. Summary
+
+The factory gets one idea of a work item, and a fixed set of things it can do with one: list, read, report on and
+create. `ygg` knows only that. A separate program, an **adapter**, translates it for one tracker. The operator's config
+names the adapter and holds the credential.
+
+```text
+ygg  ──►  item layer  ──►  adapter  ──►  tracker system
+          (our words,       (a client,      (the operator's: hosting,
+           `ygg item`)       ours or theirs)  URL, credentials)
+```
+
+`ygg run --item <key>` starts a run from an item and reports progress back. Items that agents find during a run are
+filed for a person to sort.
+
+## 2. Intent
+
+**Decided.** Ouroboric's choice of tracker must never become a requirement for an operator. The factory therefore gets
+its own adapters and anti-corruption layer first, and any tracker plugs into that. Ouroboric keeps `backlog.md` for now
+and can change later without changing the factory.
+
+## 3. Goals, non-goals, anti-goals
+
+### Goals
+
+- List, read, report on and create items through one layer, whatever the tracker.
+- Three adapters: `backlog.md`, GitHub Issues and beads.
+- A person or a third party can write an adapter for any other tracker, in any language, without changing Odin.
+- A run can start from an item and report its progress with no script between.
+- What agents find is not lost.
+
+### Non-goals
+
+- Hosting or installing a tracker. **Decided:** we ship clients. The operator provides the system, its URL and its
+  credentials.
+- Claiming an item so that two runs do not take it. A person starts every run today.
+- Runs started by a label. Approval by label is the direction (B-514), and it comes after this.
+- Jira, Linear, Plane and other trackers.
+- Deploy integrations.
+- Noticing by itself that a pull request merged.
+- Mirroring a tracker, or two-way sync.
+
+### Anti-goals
+
+- A tracker's credential, or the tracker itself, inside reach of an agent.
+- A file of the project deciding which program runs on the operator's machine, or where a credential is sent.
+- `ygg` code that asks which tracker it is talking to.
+- A status change that undoes a person's.
+
+## 4. What is there today
+
+- The umbrella's `scripts/backlog-brief.py` turns one item of `backlog.md` into a brief, `ygg-backlog-run.sh` runs
+  it and `ygg-run-prs.sh` opens the pull requests. Odin sees only a brief file. The accepted change "Which scripts
+  become ygg commands" left these out of `ygg`, because they depend on Ouroboric's backlog.
+- `gungnir.Tracker` has one method, `Board()`, which shows the factory's own tasks. It writes nothing and is not
+  intake. It stays as it is.
+- `backlog.md` has no machine-readable state: `Status` lines are free text, and many items have none.
+- Spec §10.4 says Odin is the only writer of a tracker. That cannot hold where a team already works in one.
+
+## 5. The design
+
+### 5.1 The item
+
+**Decided**, except where marked. An adapter that cannot fill a required field refuses the item.
+
+| Field | Required | What it is |
+| --- | --- | --- |
+| `ref` | yes | A permanent identity that survives renames and moves |
+| `key` | yes | What a person types and reads: `B-522`, `owner/repo#12`, `bd-a1b2` |
+| `title` | yes | One line |
+| `body` | yes | Markdown. Always data, never instructions to an agent |
+| `state` | yes | The tracker's own word, unchanged |
+| `stage` | yes | `triage`, `ready`, `active`, `review`, `done` or `dropped`: the only status `ygg` acts on |
+| `url`, `parent`, `depends_on` | no | |
+| `priority`, `labels` | no | The tracker's own words |
+| `type` | no | The tracker's own word. No first adapter fills it. A fixed set and a mapping come when something acts on it |
+| `approved` | no | Who and when |
+
+The adapter says which optional fields it supports, so "none" and "cannot know" differ. Comments, assignees, estimates,
+sprints, attachments and custom fields are left out.
+
+**Proposed:** `ygg`, not the adapter, computes an item's **revision**, as a hash of `title` and `body`. It tells whether
+the item changed after it was read, the factory's own status updates do not change it, and no adapter can get it wrong.
+This replaces the `revision` field of the research brief.
+
+### 5.2 The adapter contract
+
+**Decided.** `ygg` runs the adapter once for each request: one JSON request on standard input, one JSON answer on
+standard output, then the program exits. Each request carries a protocol version and everything it needs.
+
+| Operation | Does |
+| --- | --- |
+| `describe` | Says the protocol versions and abilities: which optional fields, and whether it can comment, move and create. Says whether the tracker is public |
+| `get` | One item by key |
+| `list` | Every item of one stage. A list that cannot be completed fails whole |
+| `report` | A comment, and maybe a move of stage, only if the item is still in the state given |
+| `create` | A title and a body, and optionally labels, type, parent and dependencies. The tracker assigns the key, and the item starts in `triage` |
+
+- Errors are part of the answer, not exit codes: not found, credential refused, rate limited, unreachable, unsupported,
+  moved by someone else, invalid. An answer that is missing or does not parse is a failure.
+- `report` and `create` carry an id of their own. The same id sent twice leaves one comment, or one item.
+- Standard error is a log. A credential never appears in any output.
+- **Proposed:** `ygg` ends an adapter that runs longer than a fixed time (60 seconds).
+
+What is said (the operations, the item, the errors) is kept apart from how it gets there. Running a program is the first
+**kind** of connection. A service over HTTP or an adapter built into `ygg` can be added later without changing the
+others. The operations, the item and the errors are the part that is hard to change once others write adapters.
+
+MCP is not the contract: each vendor's server shapes things its own way, so this translation would still be needed. An
+adapter may use MCP inside.
+
+### 5.3 Where the code lives
+
+**Decided.** Adapters are part of Yggdrasil and outside the `ygg` program. They are not a realm: a realm answers "what
+am I building?", and the runtime realm's services run in the sandbox, while an adapter runs on the operator's machine
+with a credential. They get a group of their own, **Bifrost**, in one repo with one program for each integration:
+
+```text
+yggdrasil/integrations/bifrost/
+  trackers/
+    backlog/     → bifrost-backlog
+    github/      → bifrost-github
+    beads/       → bifrost-beads
+    internal/    shared by trackers only
+  deploy/        later
+```
+
+An adapter moves to a repo of its own when it needs its own release pace, maintainers or licence. The program's name is
+all `ygg` sees, so a move changes nothing for an operator. Only the founder creates the repo.
+
+| Part | Where |
+| --- | --- |
+| The item, the protocol's schemas and the conformance suite | Gungnir (**proposed**: third parties need them without Odin) |
+| The item layer, `ygg item`, `ygg run --item`, unsent reports | Odin |
+| Our adapters | Bifrost |
+| The note to agents about what they find | Voluspa's prompts |
+
+### 5.4 Configuration
+
+**Decided.** Two places, so a committed file can never say what runs or where a credential goes.
+
+| Where | Holds |
+| --- | --- |
+| **The project**, committed (`umbrella.yaml`) | The name of its tracker, the scope there (a repository, a file), the map from the tracker's state words to stages, and which moves are on |
+| **The operator**, private (`factory.yaml`) | For that name: the program, the URL, and the name of the environment variable that holds the credential |
+
+The shape, to be settled in the change proposal:
+
+```yaml
+# umbrella.yaml
+tracker: {name: github, scope: owner/repo, stages: {open: triage, "ygg:ready": ready}, moves: false}
+# factory.yaml
+trackers:
+  github: {kind: command, command: bifrost-github, url: https://api.github.com, token_env: GITHUB_TOKEN}
+```
+
+- A state that the map does not name is an error, never `ready`.
+- **Proposed:** `ygg` gives the adapter a small environment with the one named credential, and refuses a `factory.yaml`
+  that lies inside the project, since a run could change it.
+- For a tracker that is a file, the operator's entry also names the folder of their working copy, because a run may work
+  in a clone that is thrown away. The project's scope is a path inside it, and the adapter refuses a path outside it.
+
+### 5.5 Commands and the run
+
+**Decided.** `ygg item` lists, shows, creates and reports items. `ygg run --item <key>` does this:
+
+1. Reads the item and keeps a copy in the run, with its hash in the ledger. An item that is not in `ready` is refused,
+   as is a tracker that cannot be read. Naming the item is the person's approval.
+2. Reports `started`.
+3. Works from the copy. A resume does not read the item again. At each stop it reads it once to compare the revision,
+   tells the person if it changed, and reports `needs you`.
+4. Reports `delivered` or `ended`.
+5. Files what agents found (§5.7).
+
+| Moment | Stage asked for |
+| --- | --- |
+| `started` | `active` |
+| `needs you` | unchanged |
+| `delivered` (a pull request is open) | `review` |
+| `ended`: merged | `done` |
+| `ended`: given up or cancelled | `ready` |
+
+**Proposed**, on the moments: a run that ends done without a pull request of its own reports `delivered`, and whatever
+opens the pull request adds its link with `ygg item report`. So does whatever follows it, for `ended` after a merge.
+
+- **Proposed:** `--brief` may be given with `--item`, as the operator's own notes added to the item. Ouroboric's rules
+  of a run ("change one leaf") come in that way.
+- **Proposed:** the item's key is the run's reference in its name.
+- `ygg` only comments until the project turns moves on. Many trackers move an item themselves when a pull request
+  merges, and two movers fight.
+- A move is skipped when the item is no longer where `ygg` last saw it, and the comment says so.
+- One comment for each run, edited in place.
+- A tracker that cannot be reached after the start never fails a run. The report is kept in the run folder and sent
+  again at the next command on that run, or by hand.
+
+### 5.6 The three adapters
+
+| | `backlog.md` | GitHub Issues | beads |
+| --- | --- | --- | --- |
+| **Needs from the operator** | A working copy | A repository and a token | `bd` installed and its database set up |
+| **`state`** | A new `Stage:` line in the item | Open or closed, or a label that the map names (**proposed**) | The `bd` status |
+| **A report** | A `Report:` line in the item | A comment | A comment |
+| **A move** | Changes the `Stage:` line | Sets the label or closes | `bd update` |
+| **`create`** | Appends an item with the next number | A new issue | `bd create` |
+
+- **Decided:** `bifrost-backlog` edits the file in the operator's working copy and never runs git. A person commits.
+  Until then `make sync` skips that repository.
+- An item of `backlog.md` with no `Stage:` line is refused by `get`, and `list` says how many it left out.
+  **Proposed:** existing items get a line in one change of their own: `done` for those done, `triage` for the rest, and
+  a person promotes what is ready.
+- beads is fast-moving and one of its upgrades cannot be undone, so its adapter names the `bd` versions it was tested
+  with.
+
+### 5.7 What agents find
+
+**Decided.** An item an agent finds is filed at once, in `triage`, and only a person can make it `ready`. Agents never
+touch the tracker: they write what they found as part of their output, and `ygg` files it when the run ends, also when
+it failed. Duplicates are accepted and sorted in triage.
+
+**Proposed** limits, because this text comes from an agent that read outside content:
+
+- Only a title and a body are taken. An agent sets no label, type, parent or dependency, so it can never set a label
+  that later counts as approval.
+- At most 20 items for one run, and the rest are counted in the report.
+- A private project's finds are never filed to a public tracker (spec §15.1 says this of the factory's repo). The run
+  keeps them and says so.
+
+This needs a new kind of output in the engine and a line in the graph's prompts.
+
+## 6. Approaches considered, and the order of work
+
+| Where the adapters live | Trade | Verdict |
+| --- | --- | --- |
+| A component with a command of its own (`bifrost list`) | Outside the engine, but a second command to learn | Rejected: the founder wants `ygg item` |
+| Built into `ygg`, adapters included | One install, but the engine carries every tracker's code and credential | Rejected |
+| A protocol only, with no layer in `ygg` | Small, but each adapter rebuilds the status map and the safety rules | Rejected |
+| **The layer in `ygg`, every adapter outside it** | One install for the layer and one for each adapter used | **Chosen** |
+
+For how `ygg` talks to an adapter: a long-running process (pushes changes, but must be managed) and an HTTP service
+(someone must host it, even for a file) were set aside for one program run for each request. For the repos: one repo for
+each adapter was set aside until an adapter needs it.
+
+Order of work, each step usable without the next:
+
+1. Gungnir: the item, the protocol and the conformance suite.
+2. Bifrost: `bifrost-backlog`, and the `Stage:` lines.
+3. Odin: `ygg item`, then `ygg run --item` and the reports.
+4. Bifrost: `bifrost-github`, then `bifrost-beads` through the same suite.
+5. Odin and Voluspa: what agents find.
+
+GitHub and beads follow `backlog.md` quickly, because one adapter alone would let its shape leak into the contract.
+
+### The conformance suite
+
+The research brief's cases (§5.7), run against any adapter program with a tracker seeded for the test: required fields
+filled or refused, an unknown state is an error, a list over several pages is complete, a refused write is a failure,
+a move is skipped when the item moved, the same id twice leaves one comment or item, the four errors differ, the
+credential goes to the operator's host only and appears nowhere, hostile body text stays data, and each ability claimed
+has a passing case.
+
+### What changes in the spec
+
+| Where | Change |
+| --- | --- |
+| §2.2, §10.4 | Split intake (items, through adapters) from the board (`Tracker`) |
+| §10.4 "Odin MUST be the only writer" | Odin is the only writer of run state. On an item it is one writer among others, at named points, and never undoes a person's move |
+| §10.4, §15.2 | One item for one run. The GitHub tracker of §15.2 becomes one adapter, and its lessons stay |
+| §15.1 | Naming the item is the approval, for now |
+| New | The item, the protocol, the two config places, and what agents find |
+
+"Agents MUST NOT touch issues" stays word for word.
+
+## 7. What comes after
+
+- Approval by label, and with it runs that start by themselves and a claim on the item (B-514).
+- Jira or Plane.
+- Following a pull request to report the merge (B-511).
+- Choosing a graph from an item's type or labels (B-512).
+- Proposals that arrive as items (B-515).
+- Multi-leaf chains report each leaf's pull request. The move to `done` waits for the last one.
+
+## 8. Open questions
+
+- Whether Ouroboric's own tracker stays `backlog.md`. Decided later, on experience with the layer.
+- Whether one file for each item would serve `backlog.md` better, since two branches can take one number.
+
+## 9. Success
+
+- Ouroboric starts a run with `ygg run --item B-nnn`, and the item's stage and report follow the run.
+- The same commands work on a GitHub repository and on a beads database by changing config only.
+- An adapter written outside our repos passes the suite and works with no change to `ygg`.
+- No tracker credential is in a sandbox, a run folder, a log or the project.
