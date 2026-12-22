@@ -1,0 +1,88 @@
+{
+  "title": "ygg view metrics reads a ledger file and gives the repair path verdict",
+  "requirements": [
+    {
+      "id": "R1",
+      "kind": "modified",
+      "where": "odin README §Usage (the usage block, and the usage text `ygg` prints from internal/cli/cli.go)",
+      "was": "ygg view       metrics <run-id|first..last> [--json] [--project <dir>]",
+      "text": "ygg view       metrics <run-id|first..last> [--json] [--repair-path] [--config <factory.yaml>] [--project <dir>]\nygg view       metrics --ledger <file> [--config <factory.yaml>]\nThe usage text that `ygg` prints (`ygg --help`, and after bad usage) holds these same two lines, word for word. The line `ygg view       metrics --compare <run-id> <run-id> [--json] [--project <dir>]` stays as it is."
+    },
+    {
+      "id": "R2",
+      "kind": "added",
+      "where": "odin README §Usage, `ygg view metrics`",
+      "text": "`ygg view metrics --ledger FILE` reads the ledger file FILE, at any path, in place of a run. It needs no project, no `.factory/runs/<id>` folder and no `run.json`. Example: `ygg view metrics --ledger /tmp/other-work/.factory/runs/R1/ledger.jsonl` run from `/` prints the lines of R4 and R6. It reads FILE and, with `--config`, the config file, and writes nothing anywhere."
+    },
+    {
+      "id": "R3",
+      "kind": "added",
+      "where": "odin README §Usage, `ygg view metrics`",
+      "text": "`--ledger FILE` reads the file as it is. It does not check the hash chain and needs no anchor. It reads the file line by line, and skips a line that is not a JSON object without an error. The README says, in the paragraph on `ygg view metrics`: \"`--ledger` does not verify the ledger: it reads the file's lines as they are, with no hash-chain check.\" The text that `ygg view metrics <run-id>` checks the ledger's hash chain against the anchor in `run.json`, and refuses a changed ledger, stays. (owner-q2)"
+    },
+    {
+      "id": "R4",
+      "kind": "added",
+      "where": "odin README §Usage, `ygg view metrics`",
+      "text": "With `--ledger FILE`, the cost lines are those of `ygg-cost.sh`. A session line is a line that carries at least one of `gen_ai.usage.input_tokens`, `gen_ai.usage.output_tokens`, `ygg.usage.turns` or `ygg.usage.cost_usd`, and whose `event` is not `run_finished`, `run_paused` or `run_failed` (the run's own totals repeat the sessions and are left out). Over the session lines, X sums `gen_ai.usage.input_tokens`, Y sums `gen_ai.usage.output_tokens`, Z sums `gen_ai.usage.cache_read.input_tokens`, T sums `ygg.usage.turns`, and C sums `ygg.usage.cost_usd`. The output starts with these two lines:\n`ygg-cost: N session line(s): X tokens in, Y out, Z cache read, T turns`\n`ygg-cost: cost $C` with C to four decimals (`$0.0000` when no line has a cost), followed by ` (at least one session's cost is an estimate)` on the same line when any session line has `ygg.usage.cost_estimated` set to true.\nExample: two session lines with 100 and 50 input tokens, 10 and 5 output tokens, 0 and 20 cache read, 1 and 2 turns, cost 0.01 and 0.02 (the second estimated), and a `run_finished` line with 150 input tokens, print `ygg-cost: 2 session line(s): 150 tokens in, 15 out, 20 cache read, 3 turns` and `ygg-cost: cost $0.0300 (at least one session's cost is an estimate)`. (owner-q1)"
+    },
+    {
+      "id": "R5",
+      "kind": "added",
+      "where": "odin README §Usage, `ygg view metrics`",
+      "text": "`ygg view metrics --config <factory.yaml>` prints the per_run dollar cap of that file beside the spend. With `--ledger`, the line comes right after the `ygg-cost: cost` line and reads `ygg-cost: per_run cap $U` (U is `budget.per_run.usd`, to two decimals, for example `ygg-cost: per_run cap $5.00`), or `ygg-cost: per_run cap unknown` when the file sets no `budget.per_run.usd`. With a run id (not a range, not `--compare`), the text output gets one line labelled `cap:` right after its `cost:` line, reading `per_run $U` or `per_run unknown`, in the same format. A config file that does not exist or is not YAML is refused: exit 2 and a message on standard error that names the file. Without `--config`, no cap line is printed. The caps and how a run spends against them do not change. (owner-q1)"
+    },
+    {
+      "id": "R6",
+      "kind": "added",
+      "where": "odin docs/architecture.md §Metrics",
+      "text": "The repair path (B-109) of a finding F is three steps, in ledger order: (1) raised: a `finding_raised` line with `ygg.finding.id` F on the loop's node N (`ygg.node.id`); (2) fixed: a `node_finished` line with `ygg.node.id` exactly N after that line (a reviewer's line on `N-<reviewer id>` does not count); (3) closed: a `finding_closed` line with `ygg.finding.id` F after that `node_finished` line. A `finding_overruled` line does not close F, so an overruled finding does not take the whole path. Findings are keyed by `ygg.finding.id` alone, as `ygg-repair-path.sh` does: the fixes of B-132 (key by node and id, follow a `finding_reopened`, prefer the reviewer's finding) are not part of this change. The repair path is read from the ledger lines alone. It is not the harness's `repaired` count, which counts outputs a repair mended, and the harness line keeps its wording. (owner-q1)"
+    },
+    {
+      "id": "R7",
+      "kind": "added",
+      "where": "odin README §Usage, `ygg view metrics`",
+      "text": "The repair path report is printed when `--ledger` is given or when `--repair-path` is named with a run id, and only then. It is two lines, after the cost lines (and after the cap line, with `--config`); with a run id, after the whole text output. The first line is one of:\n- `repair path: finding raised, fixed, closed (finding F on node N)` when at least one finding took the whole path; F and N are those of the first such finding raised.\n- `repair path: missing step raised: no finding_raised line` when the ledger has no `finding_raised` line.\n- `repair path: missing step fixed: no node_finished on node N after finding F was raised` when the finding that came furthest stopped after step 1.\n- `repair path: missing step closed: no finding_closed for finding F after node N finished` when it stopped after step 2.\nThe finding that came furthest is the one that reached the latest step; on a tie, the first raised. The second line is `repair path: R finding(s) raised, X fixed, C closed`: R the findings raised, X those of them that reached step 2, C those that reached step 3. Example: a ledger with `finding_raised` F1 on `implement`, then `node_finished` on `implement-security`, then `node_finished` on `implement`, then `finding_closed` F1 prints `repair path: finding raised, fixed, closed (finding F1 on node implement)` and `repair path: 1 finding(s) raised, 1 fixed, 1 closed`. (owner-q1, owner-q3)"
+    },
+    {
+      "id": "R8",
+      "kind": "added",
+      "where": "odin README §Usage, `ygg view metrics`",
+      "text": "When the repair path report is printed, it sets the exit code: 0 when a finding took the whole path, 1 when none did. Without `--ledger` and without `--repair-path`, `ygg view metrics <run-id>` exits 0 as today, whether or not a finding took the path. The README states these exit codes in the paragraph on `ygg view metrics`, and says that 1 there means \"no finding took the repair path\", not \"a node failed\". (owner-q1, owner-q3)"
+    },
+    {
+      "id": "R9",
+      "kind": "added",
+      "where": "odin README §Usage, `ygg view metrics`",
+      "text": "`ygg view metrics` refuses, with exit 2 and a message on standard error, and prints nothing on standard output: `--ledger` with a file that does not exist or cannot be read (the message names the path); `--ledger` with no value; `--ledger` with a run id or a range argument; `--ledger` with `--compare`, `--json`, `--repair-path` or `--project`; `--repair-path` with a range (`first..last`), with `--compare` or with `--json`. (owner-q1: 2 for a refusal)"
+    },
+    {
+      "id": "R10",
+      "kind": "added",
+      "where": "odin README §Usage, `ygg view metrics`",
+      "text": "What stays: `ygg view metrics <run-id>`, `<first..last>` and `--compare <run-id> <run-id>` take a run id or a range and `--project`, and print every line they print today, unchanged, when neither `--config` nor `--repair-path` is given. `ygg view metrics <run-id> --json` prints the experiment record, the same document `ygg run record` writes, with no verdict and no cap. `ygg metrics` stays an alias of `ygg view metrics` and takes the new options too. For a run id, the hash chain is still checked against the anchor in `run.json`, and a changed or cut ledger still gives an error, exit 2 and no numbers, with `--repair-path` and `--config` as well. `ygg view metrics` writes nothing in the run folder, the project or beside a `--ledger` file. The existing tests of `ygg view metrics` and of the metrics text pass without being changed."
+    },
+    {
+      "id": "R11",
+      "kind": "added",
+      "where": "odin docs/architecture.md §Metrics",
+      "text": "Reading a ledger file without its anchor is done outside the guarded paths of `guardrails.yaml`: no file under `internal/ledger/`, `internal/gate/`, `internal/lock/`, `internal/shrink/`, `internal/testguard/` or `internal/guardrail/` changes, and `guardrails.yaml` does not change. If the change cannot be built without changing one of them, the run stops and says so. The section §Metrics says that `--ledger` reads a ledger file with no chain check, as the scripts did, and that a run id is still verified against `run.json`."
+    },
+    {
+      "id": "R12",
+      "kind": "added",
+      "where": "odin tests of `ygg view metrics` (internal/cli, internal/metrics)",
+      "text": "Each line and exit code that R4, R5, R7, R8 and R9 name has a test in `odin` that pins it for `ygg view metrics`, with made-up ledger files under a test's temporary folder and outside any project: the two `ygg-cost:` lines with and without the estimate suffix and with a `run_finished` line left out; the cap line with a config that sets `budget.per_run.usd` and with one that does not; a ledger whose finding was raised, fixed and closed (exit 0); one with no `finding_raised` line, one with only a reviewer's `node_finished` after the finding, one with no `finding_closed`, and one whose finding was overruled (each exit 1, with its `missing step` line); a line that is not JSON, skipped; a missing file (exit 2); and `<run-id>` with and without `--repair-path` (exit 0 for a run with no finding when `--repair-path` is not named). These tests are written first and fail on the parent commit, because `ygg view metrics` takes no `--ledger`, `--config` or `--repair-path` and prints no repair path verdict. (decision 3 of the proposal; owner-q1)"
+    }
+  ],
+  "leaves": ["engine/odin"],
+  "notes": [
+    "Sources: the proposal's decisions (only odin changes; tests first from the scripts' tests) and the owner's decisions owner-q1 (the scripts' behaviour and lines), owner-q2 (no chain check for --ledger, said in the README) and owner-q3 (exit 0/1 only with --ledger or --repair-path; a plain run id keeps exit 0).",
+    "The scripts and their tests are not in the copy (open question q1). owner-q1 gives their behaviour as text, so R12 takes the tests from that text. owner-q1 gives the two `ygg-cost:` lines and the two `repair path:` line starts word for word. It does not give the wording of the cap line, the text inside the parentheses, the STEP names, the reason after `missing step STEP:` or the counts line. R5 and R7 fix that wording here. When B-522 turns the scripts into wrappers, someone must compare it against the real script tests.",
+    "Open question q4 (B-132) was not answered. R6 copies the script's behaviour (keyed by finding id alone, a reopen ignored, the first raised on a tie) and leaves the B-132 fixes out, as the proposal's risks ask.",
+    "Open questions q5 and q6 were not answered. These are choices made here: --ledger prints only the cost lines, the cap line and the repair path lines (no run, mode, graph or config lines, because those need run.json); the cap shows only dollars (budget.per_run.usd), as owner-q1 says the script does; --ledger is refused with a run id, a range, --compare, --json, --repair-path and --project (R9). A person may want --json for --ledger later; it is not part of this change.",
+    "owner-q3 names a `--repair-path` option for a run id, which the proposal's changes do not list. It is added in R1, R7 and R9 because the owner's decision names it.",
+    "B-088 (a number that arrives as a string) is left open. A usage field that is not a JSON number is not required to be summed; the proposal does not ask for it.",
+    "The README's general exit codes line (0 done, 1 a node failed, ...) is for `ygg run` and is not changed. R8 adds the meaning of 1 for the repair path report in the `ygg view metrics` paragraph, as other commands with their own exit codes do."
+  ]
+}

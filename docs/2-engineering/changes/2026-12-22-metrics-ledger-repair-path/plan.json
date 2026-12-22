@@ -1,0 +1,124 @@
+{
+  "title": "ygg view metrics reads a ledger file and gives the repair path verdict",
+  "slug": "metrics-ledger-repair-path",
+  "goal": "`ygg view metrics --ledger FILE` reads a ledger file at any path, with no chain check, and prints the `ygg-cost:` lines of `ygg-cost.sh` and the repair path verdict of `ygg-repair-path.sh`. The verdict sets exit 0 or 1. `--repair-path` gives the same verdict for a run id, and `--config` prints the per_run dollar cap beside the spend. The usage text, the README and docs/architecture.md show it. Every existing output and exit code of `ygg view metrics` stays as it is. Only the leaf engine/odin changes.",
+  "decisions": [
+    {
+      "date": "2026-12-22",
+      "decision": "The first task builds `--ledger FILE` with the two `ygg-cost:` lines and the `--ledger` refusals. Later tasks add the repair path, then `--repair-path` for a run id, then `--config`, and last the usage text and docs.",
+      "reason": "The first task ends with a command a person can run on a ledger file. Each later task adds one option on top of it."
+    },
+    {
+      "date": "2026-12-22",
+      "decision": "The lenient reader and the repair path live in new files of internal/metrics (`ledgerfile.go`, `repairpath.go`), outside every guarded path. internal/ledger is not touched.",
+      "reason": "R11 keeps the guarded paths of guardrails.yaml unchanged. A reader with no chain check needs nothing from the ledger package."
+    },
+    {
+      "date": "2026-12-22",
+      "decision": "With a run id, `Collect` stores the repair path of the verified events in a new field of `Run` that is left out of JSON (`json:\"-\"`). The cap line comes from a new render function, so `WriteText` and the experiment record stay unchanged.",
+      "reason": "R10 says `--json` prints the experiment record with no verdict and no cap, and that the existing render tests pass unchanged."
+    },
+    {
+      "date": "2026-12-22",
+      "decision": "`--config` is read with go.yaml.in/yaml/v3 into a struct that holds only `budget.per_run.usd`. It is not read with `loadFactory`.",
+      "reason": "R5 asks only for the dollar cap, and refuses only a missing file or one that is not YAML. A full factory validation would refuse a small config that sets only the budget.",
+      "cites": ["owner-q1"]
+    },
+    {
+      "date": "2026-12-22",
+      "decision": "The usage text in cli.go, the README and docs/architecture.md change together in the last task.",
+      "reason": "docs_test.go checks that the README shows every usage line. Both must change in one commit, after the options exist."
+    }
+  ],
+  "risks": [
+    "The real script tests are not in the copy. The wording of the cap line, the `missing step` reasons and the counts line comes from the spec (R5, R7). When B-522 turns the scripts into wrappers, someone must compare these lines with the real script tests.",
+    "The flag parser of `ygg view metrics` sends `--compare` to `compare` before it parses anything. If the `--ledger` and `--repair-path` refusals are not checked before that branch, `--ledger` with `--compare` would reach `compare` and give the wrong message.",
+    "Exit code 1 means \"a node failed\" for `ygg run`. Here it means \"no finding took the repair path\". The README must say so in the paragraph on `ygg view metrics`.",
+    "The harness's `repaired` count and the repair path are two different things. The code and the output must keep them apart: the harness line keeps its wording.",
+    "If `--repair-path` or the exit code leaked into a plain `ygg view metrics <run-id>`, most runs would exit 1. Tests pin exit 0 for a run with no finding when `--repair-path` is not named."
+  ],
+  "tasks": [
+    {
+      "id": "metrics-ledger-repair-path-T001",
+      "title": "`ygg view metrics --ledger FILE` prints the ygg-cost lines of a ledger file outside any project",
+      "criteria": [
+        "A ledger file in a temp folder, with two session lines (100 and 50 in, 10 and 5 out, 0 and 20 cache read, 1 and 2 turns, cost 0.01 and 0.02, the second with `ygg.usage.cost_estimated` true) and a `run_finished` line with 150 input tokens, prints `ygg-cost: 2 session line(s): 150 tokens in, 15 out, 20 cache read, 3 turns` and `ygg-cost: cost $0.0300 (at least one session's cost is an estimate)` as its first two lines, and exits 0.",
+        "With no estimated cost, the second line is `ygg-cost: cost $0.0300` with no suffix. With no cost at all, it is `ygg-cost: cost $0.0000`.",
+        "A line that is not a JSON object (for example `not json`, `[1]` or `null`) is skipped with no error.",
+        "A missing file, `--ledger` with no value, `--ledger` with a run id or a range, and `--ledger` with `--compare`, `--json`, `--repair-path` or `--project` each exit 2, print a message on standard error (for a missing file, it names the path) and print nothing on standard output.",
+        "The command writes nothing in the ledger's folder, and the existing tests in internal/cli/metrics_test.go and internal/metrics pass unchanged."
+      ],
+      "named_test": "internal/cli/metrics_ledger_test.go: TestYggMetricsLedgerPrintsTheCostLinesOfAFileOutsideAnyProject",
+      "layer": "engine/odin",
+      "size": "M",
+      "depends_on": [],
+      "text": "Add `--ledger FILE` to `ygg view metrics` (and to its alias `ygg metrics`). `--ledger` reads the ledger file at any path in place of a run. It needs no project, no `.factory/runs/<id>` folder and no `run.json`. It does not check the hash chain and needs no anchor. It writes nothing anywhere.\n\nNew file `internal/metrics/ledgerfile.go`:\n- `ReadLedgerFile(path string) ([]LedgerLine, error)` opens the file and reads it line by line, with a `bufio.Scanner` sized like `readEvents` in collect.go (`maxLine`). Decode each line into `map[string]json.RawMessage`. Skip the line, with no error, when that fails or the map is nil (a line that is not a JSON object, including `null`). Then decode the same bytes into `gungnir.Event`, and skip the line when that fails too (for example a number given as a string; B-088 stays open). `LedgerLine` holds the `gungnir.Event` and the set of top-level keys the object carries. Return an error only when the file cannot be opened or read.\n- `WriteCost(w io.Writer, lines []LedgerLine)` writes the two `ygg-cost:` lines. A session line is a line that carries at least one of the keys `gen_ai.usage.input_tokens`, `gen_ai.usage.output_tokens`, `ygg.usage.turns` or `ygg.usage.cost_usd`, and whose `event` is not `run_finished`, `run_paused` or `run_failed`. These lines repeat the sessions as the run's own totals, so they are left out. Do not reuse `sessionUsage`: it also counts lines that carry only compactions. Over the session lines, X sums `InputTokens`, Y sums `OutputTokens`, Z sums `CacheReadTokens`, T sums `Turns` and C sums `CostUSD`. Print exactly:\n  `ygg-cost: N session line(s): X tokens in, Y out, Z cache read, T turns`\n  `ygg-cost: cost $C`, with C as `%.4f`. Add ` (at least one session's cost is an estimate)` on the same line when any session line has `CostEstimated` true.\n\nIn `internal/cli/metrics.go`, function `metrics`:\n- Before the `--compare` branch, look for `--ledger` (as `--ledger`, `-ledger`, `--ledger=…` or `-ledger=…`) in args. When it is there together with `--compare`, refuse with exit 2 (`c.refuse`).\n- Add a string flag `ledger` in the `parse` define function, kept in a new field `ledger` of `flags` in cli.go. Call `parse` with `want` -1 and check the count yourself. With `--ledger`, there must be no positional argument. Without it, there must be exactly one, with the same message and exit 2 as today (`ygg metrics: want 1 argument(s), got N` and the usage).\n- With `--ledger`, refuse with exit 2 and a message on standard error, writing nothing to standard output, when: the value is empty (`--ledger` with no value is already a flag error, exit 2); a run id or a range is given; `f.set` holds `json` or `project`; or the args hold `--repair-path` (also check the raw args here, because that flag comes in T003). If `ReadLedgerFile` fails, refuse with a message that names the path, for example `ygg: cannot read the ledger /x/ledger.jsonl: …`.\n- Otherwise call `metrics.WriteCost(c.out, lines)` and return `ExitDone`.\n- Without `--ledger`, everything runs as today.\n\nTests come first, in the new file `internal/cli/metrics_ledger_test.go`. Use the `ygg(t, args...)` helper of the package. Make the ledger files under `t.TempDir()`, outside any project, by hand as JSON lines (`{\"event\":\"node_finished\",\"ygg.node.id\":\"implement\",\"gen_ai.usage.input_tokens\":100,...}`). Cover the example of the criteria, the line with no estimate, a file with no cost, a non-JSON line, a missing file and each refusal. Check that the temp folder holds the same files after the call."
+    },
+    {
+      "id": "metrics-ledger-repair-path-T002",
+      "title": "`--ledger` prints the repair path verdict and exits 0 or 1",
+      "criteria": [
+        "A ledger with `finding_raised` F1 on `implement`, then `node_finished` on `implement-security`, then `node_finished` on `implement`, then `finding_closed` F1 prints, after the cost lines, `repair path: finding raised, fixed, closed (finding F1 on node implement)` and `repair path: 1 finding(s) raised, 1 fixed, 1 closed`, and exits 0.",
+        "A ledger with no `finding_raised` line prints `repair path: missing step raised: no finding_raised line` and `repair path: 0 finding(s) raised, 0 fixed, 0 closed`, and exits 1.",
+        "A ledger whose only `node_finished` after the finding is a reviewer's (`implement-security`) prints `repair path: missing step fixed: no node_finished on node implement after finding F1 was raised` and exits 1.",
+        "A ledger with no `finding_closed`, and one whose finding got `finding_overruled` instead of `finding_closed`, each print `repair path: missing step closed: no finding_closed for finding F1 after node implement finished` and exit 1."
+      ],
+      "named_test": "internal/cli/metrics_ledger_test.go: TestYggMetricsLedgerRepairPathVerdictAndExitCode",
+      "layer": "engine/odin",
+      "size": "M",
+      "depends_on": ["metrics-ledger-repair-path-T001"],
+      "text": "New file `internal/metrics/repairpath.go`. This is the repair path of B-109. It is read from ledger lines alone. It is not the harness's `repaired` count in harness.go, which counts outputs a repair mended: do not touch harness.go or its line.\n\n`RepairPath(events []gungnir.Event) RepairVerdict` walks the events in ledger order. A finding F has three steps:\n1. raised: a `finding_raised` line (`gungnir.EventFindingRaised`) with `FindingID` F, on node N = its `Node` (`ygg.node.id`).\n2. fixed: a `node_finished` line whose `Node` is exactly N, after that raised line. A reviewer logs on `N-<reviewer id>`, and that line does not count.\n3. closed: a `finding_closed` line with `FindingID` F, after that `node_finished` line.\n\n`finding_overruled` does not close F. Key findings by `FindingID` alone. The first `finding_raised` of an id sets its node and its place. A later `finding_raised` or `finding_reopened` of the same id is ignored. Do not key by node, follow reopens or prefer the reviewer's finding (B-132 is not part of this change).\n\n`RepairVerdict` holds R (the findings raised), X (those that reached step 2) and C (those that reached step 3), and the finding the first line names, with its id, its node and the step it reached. When at least one finding reached step 3, the verdict names the first such finding raised. Otherwise it names the finding that came furthest (the latest step reached; on a tie, the first raised). `Complete()` is true when one finding reached step 3.\n\n`WriteRepairPath(w io.Writer, v RepairVerdict)` prints two lines. The first is exactly one of:\n- `repair path: finding raised, fixed, closed (finding F on node N)`\n- `repair path: missing step raised: no finding_raised line` (no `finding_raised` line at all)\n- `repair path: missing step fixed: no node_finished on node N after finding F was raised`\n- `repair path: missing step closed: no finding_closed for finding F after node N finished`\nThe second is `repair path: R finding(s) raised, X fixed, C closed`.\n\nIn `internal/cli/metrics.go`, in the `--ledger` branch of `metrics` from T001, after `metrics.WriteCost`: take the `Event` of each `LedgerLine`, call `metrics.RepairPath` and `metrics.WriteRepairPath`, and return `ExitDone` (0) when `Complete()`, else `ExitFailed` (1). Skipped non-JSON lines play no part.\n\nTests come first: add `TestYggMetricsLedgerRepairPathVerdictAndExitCode` to `internal/cli/metrics_ledger_test.go`, with one temp ledger file for each case of the criteria. Check the exact lines and the exit code. Also add `internal/metrics/repairpath_test.go`: `TestRepairPathNamesTheFindingThatCameFurthest`, with two findings where the second goes further, and two that tie."
+    },
+    {
+      "id": "metrics-ledger-repair-path-T003",
+      "title": "`ygg view metrics <run-id> --repair-path` prints the verdict for a verified run",
+      "criteria": [
+        "`ygg view metrics <run-id> --repair-path` on a run with no finding prints the whole text output as today, then `repair path: missing step raised: no finding_raised line` and `repair path: 0 finding(s) raised, 0 fixed, 0 closed`, and exits 1.",
+        "`ygg view metrics <run-id>` without `--repair-path` on the same run prints no `repair path:` line and exits 0.",
+        "`--repair-path` with a range (`first..last`), with `--compare` or with `--json` exits 2, writes a message on standard error and prints nothing on standard output.",
+        "A run whose ledger was changed, given with `--repair-path`, still exits 2 with `can't be trusted` and prints no numbers.",
+        "`ygg view metrics <run-id> --json` prints the same record as before, with no repair path field."
+      ],
+      "named_test": "internal/cli/metrics_ledger_test.go: TestYggMetricsRepairPathOfARunIDOnlyWhenNamed",
+      "layer": "engine/odin",
+      "size": "S",
+      "depends_on": ["metrics-ledger-repair-path-T002"],
+      "text": "Add the bool flag `--repair-path` to `ygg view metrics`, in the `parse` define function of `metrics` in `internal/cli/metrics.go`, kept in a new field `repairPath` of `flags` in cli.go.\n\nIn `internal/metrics/collect.go`, function `Collect`: after the events are cut to the verified `head.Seq`, set a new field of `Run` (types.go), `RepairPath RepairVerdict` with the tag `json:\"-\"`, to `RepairPath(events)`. Do this for an empty ledger too. The experiment record (`Encode`) must not change.\n\nIn `metrics`:\n- If the raw args hold `--repair-path` together with `--compare`, refuse with exit 2 before the `--compare` branch.\n- With `--repair-path`, refuse with exit 2 when the argument holds `..` (a range) or `--json` is set.\n- For a single run id with `--repair-path`, write the text output as today, then `metrics.WriteRepairPath(c.out, runs[0].RepairPath)`, and return 0 when the verdict is complete and `ExitFailed` (1) when not.\n- Without `--repair-path`, the exit code and the output stay as today.\n- The hash chain check in `Collect` still runs first, so a changed ledger is refused (exit 2, no numbers) with `--repair-path` too.\n- Remove the raw-args `--repair-path` check of the `--ledger` branch from T001 in favour of `f.set[\"repair-path\"]`. `--ledger` with `--repair-path` stays refused.\n\nTests come first: `TestYggMetricsRepairPathOfARunIDOnlyWhenNamed` in `internal/cli/metrics_ledger_test.go`. Use the package's `project` and `walk` helpers, as `TestYggMetricsPrintsTheFiguresOfARealRunAsTextAndAsJSON` does, to make a real run with no finding. Check exit 1 with the two `repair path:` lines after the `cost:` line, exit 0 without the flag, the three refusals, and the refusal of a changed ledger (edit the ledger as `TestYggMetricsRefusesWhatItCannotTrustOrReadAndWritesNothing` does)."
+    },
+    {
+      "id": "metrics-ledger-repair-path-T004",
+      "title": "`--config <factory.yaml>` prints the per_run dollar cap beside the spend",
+      "criteria": [
+        "With `--ledger` and a config that sets `budget.per_run.usd: 5`, the third line is `ygg-cost: per_run cap $5.00`, right after the `ygg-cost: cost` line and before the `repair path:` lines.",
+        "With a config that sets no `budget.per_run.usd`, the line is `ygg-cost: per_run cap unknown`.",
+        "With a run id and `--config`, a line labelled `cap:` reading `per_run $5.00` (or `per_run unknown`) comes right after the `cost:` line. A range or `--compare` prints no cap line.",
+        "A config file that does not exist, or is not YAML, exits 2 with a message on standard error that names the file, and prints nothing on standard output.",
+        "Without `--config`, no cap line is printed, and the existing render tests pass unchanged."
+      ],
+      "named_test": "internal/cli/metrics_ledger_test.go: TestYggMetricsConfigPrintsThePerRunCap",
+      "layer": "engine/odin",
+      "size": "M",
+      "depends_on": ["metrics-ledger-repair-path-T003"],
+      "text": "Add the string flag `--config` to `ygg view metrics`, in the `parse` define function of `metrics` in `internal/cli/metrics.go`. It reuses the existing field `config` of `flags`, with no default (empty means not given). Only the dollar cap is shown. The caps, and how a run spends against them, do not change.\n\nNew in `internal/metrics/ledgerfile.go` (or a new file `internal/metrics/cap.go`):\n- `type PerRunCap struct { USD float64; Known bool }`.\n- `ReadPerRunCap(path string) (PerRunCap, error)` reads the file and decodes it with `go.yaml.in/yaml/v3` into a struct that holds only `budget.per_run.usd` as `*float64`. A file that cannot be read, or that is not YAML, is an error that names the path. A missing `usd` gives `Known` false. Do not use `loadFactory`: it validates the whole config.\n- `WriteCapLine(w io.Writer, c PerRunCap)` prints `ygg-cost: per_run cap $U` with U as `%.2f`, or `ygg-cost: per_run cap unknown`.\n- In `internal/metrics/render.go`, add `func (r *Run) WriteTextWithCap(w io.Writer, c PerRunCap)`. It prints the same lines as `WriteText`, plus `line(w, \"cap:\", \"per_run $%.2f\", …)` (or `per_run unknown`) right after the `cost:` line. Move the body of `WriteText` into a private function that takes `*PerRunCap`, so `WriteText` keeps its output byte for byte.\n\nIn `metrics`:\n- When `--config` is given, read the cap first, before any output. On an error, `c.refuse` (exit 2).\n- With `--ledger`, write the cap line between `WriteCost` and `WriteRepairPath`.\n- With a single run id and no `--json`, use `WriteTextWithCap`. The `repair path:` lines of `--repair-path` still come after the whole text.\n- With a range or `--json`, print no cap.\n- `--compare` keeps its own flag parsing in metrics_compare.go and is not changed.\n\nTests come first: `TestYggMetricsConfigPrintsThePerRunCap` in `internal/cli/metrics_ledger_test.go`. Write the config files under `t.TempDir()`: `budget:\\n  per_run: { usd: 5 }\\n`, `budget:\\n  per_run: { tokens: 1 }\\n`, a missing path and the text `: : [` (not YAML). Check the line order with `--ledger`, the `cap:` line after `cost:` for a run made with the `project` and `walk` helpers, and the refusals."
+    },
+    {
+      "id": "metrics-ledger-repair-path-T005",
+      "title": "Usage text, README and architecture page show --ledger, --config and --repair-path",
+      "criteria": [
+        "The usage text in internal/cli/cli.go and the README usage block both hold the two lines `ygg view       metrics <run-id|first..last> [--json] [--repair-path] [--config <factory.yaml>] [--project <dir>]` and `ygg view       metrics --ledger <file> [--config <factory.yaml>]`, word for word. The `--compare` line is unchanged.",
+        "The README paragraph on `ygg view metrics` holds the sentence \"`--ledger` does not verify the ledger: it reads the file's lines as they are, with no hash-chain check.\" It states exit 0 when a finding took the repair path, 1 when none did (\"no finding took the repair path\", not \"a node failed\") and 2 for a refusal. It also says that a plain run id exits 0.",
+        "docs/architecture.md §Metrics says that `--ledger` reads a ledger file with no chain check, as the scripts did, that a run id is still verified against `run.json`, and that the repair path is not the harness's `repaired` count.",
+        "The existing docs tests in internal/cli/docs_test.go pass."
+      ],
+      "named_test": "internal/cli/docs_test.go: TestReadmeShowsTheLedgerAndRepairPathOfMetrics",
+      "layer": "engine/odin",
+      "size": "S",
+      "depends_on": ["metrics-ledger-repair-path-T004"],
+      "text": "Change the usage text, the constant `usage` in `internal/cli/cli.go` (line 59 today). Replace the line `  ygg view       metrics <run-id|first..last> [--json] [--project <dir>]` with the two lines\n`  ygg view       metrics <run-id|first..last> [--json] [--repair-path] [--config <factory.yaml>] [--project <dir>]`\n`  ygg view       metrics --ledger <file> [--config <factory.yaml>]`\nKeep the `--compare` line as it is. If `subHelp` in `internal/cli/groups.go` has an entry for metrics, add the new options there in the same words.\n\nIn `README.md` §Usage, make the same change to the usage block (line 40 today, without the two leading spaces). Extend the paragraph that starts \"`ygg view metrics` reads a run's ledger\":\n- `--ledger FILE` reads a ledger file at any path in place of a run, with no project. It prints the two `ygg-cost:` lines, the cap line with `--config` and the repair path lines. Quote this sentence: \"`--ledger` does not verify the ledger: it reads the file's lines as they are, with no hash-chain check.\"\n- A run id is still checked against the anchor in `run.json`, and a changed ledger is refused.\n- `--repair-path` prints the repair path verdict (raised, fixed, closed) for a run id.\n- `--config` prints the per_run dollar cap.\n- The exit codes: when the repair path report is printed, exit 0 means a finding took the whole path, and 1 means \"no finding took the repair path\", not \"a node failed\". 2 is a refusal. Without `--ledger` and `--repair-path`, `ygg view metrics <run-id>` exits 0 as before.\nLeave the README's general exit codes line for `ygg run` unchanged.\n\nIn `docs/architecture.md` §Metrics, add a short paragraph. `--ledger` reads a ledger file with no chain check, as `ygg-cost.sh` and `ygg-repair-path.sh` did, outside the guarded ledger package. A run id is still verified against `run.json`. The repair path is three steps: `finding_raised` on node N, `node_finished` on exactly N, then `finding_closed`, keyed by finding id. It is read from the ledger lines and is not the harness's `repaired` count.\n\nTests come first: `TestReadmeShowsTheLedgerAndRepairPathOfMetrics` in `internal/cli/docs_test.go`. It checks that the usage text and README.md both hold the two lines word for word, that README.md holds the quoted `--ledger` sentence and the phrase \"no finding took the repair path\", and that docs/architecture.md mentions `--ledger`. Read the files the way the existing tests of docs_test.go do."
+    }
+  ],
+  "notes": [
+    "All tasks are in engine/odin and run in order: each one edits internal/cli/metrics.go, so they depend on each other in a chain.",
+    "No task touches internal/ledger, internal/gate, internal/lock, internal/shrink, internal/testguard, internal/guardrail or guardrails.yaml (R11)."
+  ]
+}
