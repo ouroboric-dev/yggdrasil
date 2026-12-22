@@ -5090,7 +5090,37 @@ and no run may take them.
   and their wrappers, the `reference/` folder and the proposal's status are changed afterwards, not by the run.
 - **Status:** done in odin (one run, one pull request); the umbrella's scripts become thin wrappers of the commands in a later change.
 
-### B-533: B-524 added `ygg gpu`, which the accepted proposal rules out: `ygg doctor` checks and `ygg models setup` repairs
+### B-536: nothing stops two backlog items from taking the same id, or says which id is next
+
+- **Where:** the umbrella's `scripts/backlog-brief.py` and its test (not a leaf: by hand until a run can change the
+  umbrella, friction F26).
+- **Problem:** the item that undoes `ygg gpu` was first numbered B-525, an id the tracker-adapter items already held,
+  because the backlog's highest id was not looked at (friction F35). No check refuses a duplicate id or an id that is
+  not the next one, and `backlog-brief.py` only reads the file.
+- **Fix:** `backlog-brief.py --check` exits 1 and names the id when two items have the same `### B-nnn` heading, and
+  `--next-id` prints the first id above the highest one. Test first. The yggdrasil `lint` runs the check (a hook or a
+  step beside the existing ones), so a pull request that adds a duplicate fails.
+- **Status:** open.
+
+### B-535: nothing holds the command tree of the accepted proposal, so a command can be added without anyone seeing it
+
+- **Where:** `odin` `internal/cli` (a test and one data file). Depends on B-534, which removes `ygg gpu`.
+- **Problem:** the accepted change [ygg-commands-from-scripts](changes/2026-12-21-ygg-commands-from-scripts/proposal.md)
+  fixes the tree of commands, and B-524 added `ygg gpu`, which the tree does not have, without any test failing
+  (friction F34). The tree only exists in a document that a run cannot read.
+- **Fix:** a data file `internal/cli/testdata/command-schema.txt` that holds the tree, one command per line, and a test
+  that reads the output of `ygg help` and fails, naming the command, when `ygg help` has a command that the file lacks
+  or the file has one that `ygg help` lacks. The tree is this, from the proposal (and `project guardrails` from its
+  "Port, later" table): `init`; `doctor` with the flags `--host`, `--gpu`, `--models`, `--project`, `--config`,
+  `--root`; `project init|sync|deps bump|guardrails`; `library pin`; `run start|resume|approve|reject|retry|review|
+  grade|score|record|report|rm|clean`; `view status|metrics|board`; `graph`; `dashboard serve|url|rotate-key|
+  workspace add|list|remove|reindex`; `models setup|start|stop|status|load|template|clean` and the advanced `preset|
+  server|sources|image|build`; `sandbox build`. The old names are aliases and are not listed. Adding a command is
+  then a change to the file, which a reviewer sees. Test first: the test fails with the file missing one line.
+  Only `odin` changes.
+- **Status:** open.
+
+### B-534: B-524 added `ygg gpu`, which the accepted proposal rules out: `ygg doctor` checks and `ygg models setup` repairs
 
 - **Where:** `odin` `internal/cli` (`ygg gpu`, `ygg doctor --gpu`, `ygg models setup`) and its README; the change
   folder `docs/2-engineering/changes/2026-12-22-doctor-gpu-setup/` of this repo.
@@ -5101,6 +5131,13 @@ and no run may take them.
   waiting for a yes. It also made `ygg doctor --gpu` run with no models list, where the proposal says a named check
   that cannot run is an error (exit 2), and gave it exit code 3. The operator did not approve any of it: the design
   gate was answered by the agent that wrote B-524 (friction F34).
+- **The accepted row, word for word** (the proposal's port table): "`ygg-gpu.sh` | `ygg doctor --gpu` (the check) and
+  `ygg models setup` (the repair) | The GPU exists in this factory for the model server only: the sandboxes of agent
+  runs use none. So the section reads the toolkit, the CDI spec and its `hostPath` entries and runs the CUDA image, and
+  the repair, one `sudo nvidia-ctk cdi generate`, is a step of `ygg models setup`, which is safe to run again. No `ygg
+  gpu` command and no `--fix`." And from the same proposal: "`doctor` never repairs. It prints the command that does:
+  for the GPU, `ygg models setup`", and a check that cannot run where you are (the GPU and model checks when no models
+  are configured) shows as `skipped: <why>` when you ran them all, and is an error (exit 2) when you named it.
 - **Fix:** undo B-524 in `odin`: remove `ygg gpu` (the command, its tests, its README text and its help line) and
   restore `ygg doctor --gpu` and `ygg models setup` as the proposal describes them (a revert of odin #259 is the
   start; keep nothing that the proposal's `ygg-gpu.sh` row does not allow). Check that `ygg doctor --gpu` names
@@ -5126,7 +5163,7 @@ and no run may take them.
   with `sudo` named on the output and the command printed when it fails. Test first, from
   `scripts/tests/ygg-gpu.test.sh`, which pins the output and the exit codes with a fake `nvidia-ctk` and `sudo`; keep
   every line it pins. Only `odin` changes.
-- **Status:** done by a run (odin #259), then found to contradict the proposal; undone by B-533.
+- **Status:** done by a run (odin #259), then found to contradict the proposal; undone by B-534.
 
 ### B-523: `ygg view metrics` cannot stand in for `ygg-cost.sh` and `ygg-repair-path.sh`: it takes a run, not a ledger file, and says nothing of the repair path
 
@@ -5147,7 +5184,7 @@ and no run may take them.
 - **Where:** the umbrella's `scripts/` (not a leaf: a run cannot change it, so this is done by hand until it can).
 - **Problem:** the accepted change [ygg-commands-from-scripts](changes/2026-12-21-ygg-commands-from-scripts/proposal.md)
   is built (B-520). The scripts it ports are still what the docs, `AGENTS.md` and the operators call, so two ways
-  exist for each job and they drift: `ygg-gpu.sh` (no wrapper: it goes with `ygg-models.sh`, see B-533), `ygg-models.sh`, `ygg-evidence.sh`, `ygg-clean.sh`, `ygg-cost.sh`,
+  exist for each job and they drift: `ygg-gpu.sh` (no wrapper: it goes with `ygg-models.sh`, see B-534), `ygg-models.sh`, `ygg-evidence.sh`, `ygg-clean.sh`, `ygg-cost.sh`,
   `ygg-repair-path.sh`, `guardrails-map.sh`, and the sync part of `sync-submodules.sh` (`make sync` stays for the
   company umbrella). `ygg-clean.sh` also still has the btrfs lock fault that B-521 fixed in `ygg`.
 - **Order:** `ygg-cost.sh` and `ygg-repair-path.sh` wait for B-523, since the command cannot take their input yet;
