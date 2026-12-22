@@ -83,7 +83,8 @@ and can change later without changing the factory.
 
 ### 5.1 The item
 
-**Decided**, except where marked. An adapter that cannot fill a required field refuses the item.
+**Decided**, except where marked. An adapter that cannot fill a required field refuses the item. `stage` is the one field
+`ygg` fills, from the map of §5.4.
 
 | Field | Required | What it is |
 | --- | --- | --- |
@@ -114,9 +115,9 @@ standard output, then the program exits. Each request carries a protocol version
 | --- | --- |
 | `describe` | Says the protocol versions and abilities: which optional fields, and whether it can comment, move and create. Says whether the tracker is public |
 | `get` | One item by key |
-| `list` | Every item of one stage. A list that cannot be completed fails whole |
-| `report` | A comment, and maybe a move of stage, only if the item is still in the state given |
-| `create` | A title and a body, and optionally labels, type, parent and dependencies. The tracker assigns the key, and the item starts in `triage` |
+| `list` | Every item in the states given. A list that cannot be completed fails whole |
+| `report` | A comment, and maybe a move to the state given, only if the item is still in the state expected |
+| `create` | A title and a body, and optionally labels, type, parent and dependencies, in the state given (the `triage` one). The tracker assigns the key |
 
 - Errors are part of the answer, not exit codes: not found, credential refused, rate limited, unreachable, unsupported,
   moved by someone else, invalid. An answer that is missing or does not parse is a failure.
@@ -170,13 +171,23 @@ The shape, to be settled in the change proposal:
 
 ```yaml
 # umbrella.yaml
-tracker: {name: github, scope: owner/repo, stages: {open: triage, "ygg:ready": ready}, moves: false}
+tracker:
+  name: github
+  scope: owner/repo
+  stages: {triage: [open], ready: ["ygg:ready"], done: ["closed:completed"], dropped: ["closed:not_planned"]}
+  moves: false
 # factory.yaml
 trackers:
   github: {kind: command, command: bifrost-github, url: https://api.github.com, token_env: GITHUB_TOKEN}
 ```
 
-- A state that the map does not name is an error, never `ready`.
+- **Proposed:** `ygg` alone applies the map. An adapter speaks only in the tracker's state words, so no adapter rebuilds
+  it. The map lists the states of each stage, and the first one listed is the one a move sets. A state belongs to one
+  stage.
+- **Proposed:** an item has one `state`. For GitHub an open issue's state is its one mapped label, or `open` with none,
+  and a closed issue is `closed:completed` or `closed:not_planned`. An issue with two mapped labels is invalid.
+- A state that the map does not name is an error, never `ready`. `get` refuses the item. **Proposed:** `list` leaves it
+  out and says how many it left out, so one odd item does not break the list.
 - **Proposed:** `ygg` gives the adapter a small environment with the one named credential, and refuses a `factory.yaml`
   that lies inside the project, since a run could change it.
 - For a tracker that is a file, the operator's entry also names the folder of their working copy, because a run may work
@@ -201,6 +212,17 @@ trackers:
 | `delivered` (a pull request is open) | `review` |
 | `ended`: merged | `done` |
 | `ended`: given up or cancelled | `ready` |
+
+**Proposed**, on how a run can stop:
+
+| What happens to the run | Report | Stage asked for |
+| --- | --- | --- |
+| A stop at a gate, or a pause on quota | `needs you` | unchanged |
+| A failure that `ygg run resume` can continue | `needs you` | unchanged |
+| Done with some tasks given up | `needs you`, naming them | unchanged |
+| A rejection that ends the run, or `ygg run rm` of an unfinished run | `ended`, given up | `ready` |
+
+A new run takes only a `ready` item. A run that died without a report leaves it `active`, and a person moves it back.
 
 **Proposed**, on the moments: a run that ends done without a pull request of its own reports `delivered`, and whatever
 opens the pull request adds its link with `ygg item report`. So does whatever follows it, for `ended` after a merge.
@@ -239,6 +261,9 @@ opens the pull request adds its link with `ygg item report`. So does whatever fo
 touch the tracker: they write what they found as part of their output, and `ygg` files it when the run ends, also when
 it failed. Duplicates are accepted and sorted in triage.
 
+**Proposed:** a find is something an agent saw outside its task and names in a list of its own, from any agent role.
+Review findings, fixed or overruled, are not finds: they belong to the run.
+
 **Proposed** limits, because this text comes from an agent that read outside content:
 
 - Only a title and a body are taken. An agent sets no label, type, parent or dependency, so it can never set a label
@@ -275,10 +300,15 @@ GitHub and beads follow `backlog.md` quickly, because one adapter alone would le
 ### The conformance suite
 
 The research brief's cases (§5.7), run against any adapter program with a tracker seeded for the test: required fields
-filled or refused, an unknown state is an error, a list over several pages is complete, a refused write is a failure,
+filled or refused, a list over several pages is complete, a refused write is a failure,
 a move is skipped when the item moved, the same id twice leaves one comment or item, the four errors differ, the
 credential goes to the operator's host only and appears nowhere, hostile body text stays data, and each ability claimed
-has a passing case.
+has a passing case. The map's cases (an unknown state, two states) are Gungnir's own tests, since adapters do not
+apply it.
+
+**Proposed:** the suite is a command, `ygg item conformance <name>`, so an adapter in any language can be tested. The
+adapter's author supplies a setup program that seeds a scratch tracker and, where it can, provokes a fault such as a
+rate limit. A case the setup cannot provoke is reported as skipped, never as passed.
 
 ### What changes in the spec
 
