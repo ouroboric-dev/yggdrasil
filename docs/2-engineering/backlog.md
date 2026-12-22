@@ -5089,6 +5089,27 @@ and no run may take them.
   and their wrappers, the `reference/` folder and the proposal's status are changed afterwards, not by the run.
 - **Status:** open.
 
+### B-521: on btrfs a run that is alive looks interrupted, because its lock is matched by a device number that /proc/locks does not use
+
+- **Where:** `odin` `internal/lock` (`lock.go`, `HeldOrUnknown`), and what asks it: `ygg status`, the dashboard's `live`,
+  and the checks that skip a live run.
+- **Problem:** `HeldOrUnknown` builds `major:minor:inode` from `stat`'s device and looks for it in `/proc/locks`. On a
+  btrfs subvolume the two disagree: a run's `lock` file stats as device `0:3c` and `/proc/locks` lists the same inode as
+  `00:23`, so a lock that a live `ygg` holds is never found. **Seen** (2026-12-22, CachyOS, whose default is btrfs
+  with subvolumes): `ygg status` says "running (no ygg process holds it: interrupted)" and the dashboard shows
+  `live: false` for a run that a `ygg approve` process drove to its next step. It is not only cosmetic: every check
+  that skips a live run reads the same answer, so a run that is alive can be taken for an ended one, and its sandbox
+  containers are then fair game for `ygg doctor`'s cleaning and for `ygg runs rm`.
+- **Fix:** `Held` is true when a process holds the flock, whatever device number the kernel shows for it. An inode
+  alone is not enough: inodes repeat across filesystems, and a false "held" would only trade this fault for another.
+  One way is to take the holder's pid from the `/proc/locks` line and compare the lock file with what that process has
+  open (a `stat` of `/proc/PID/fd/N` reports the device `stat` of the path does); another is a non-blocking lock
+  attempt. Choose in the proposal, with the reason. A line whose device does match keeps working as it does. Test
+  first, with a fake `/proc/locks` (the `procLocks` variable): a device that differs from `stat`'s, with the holder
+  having the file open, is held; the same line with no process holding the file is not; a line of another file with the
+  same inode is not; a matching device is still held. Keep `Held` free of side effects on the lock.
+- **Status:** open.
+
 ## Done
 
 ### B-499: a run has no name a person can find it by
