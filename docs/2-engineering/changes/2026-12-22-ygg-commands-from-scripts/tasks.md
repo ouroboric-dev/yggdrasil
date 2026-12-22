@@ -22,6 +22,7 @@ related: ["delta.md", "proposal.md"]
 Build R9: Odin sets its own container-engine environment, so a run does not depend on the shell.
 
 New package `internal/engineenv` (new files `internal/engineenv/engineenv.go` and `internal/engineenv/engineenv_test.go`):
+
 - `WorkFolder(getenv func(string) string, home func() (string, error)) (string, error)`: the work folder that `config.yaml` names, read with `workspace.ConfigDir` (`$YGG_HOME`, else `~/.ygg`) and `workspace.ReadFolder` of `internal/workspace`. A missing `config.yaml` is an error that wraps `fs.ErrNotExist`.
 - `Env(environ []string, engine, work string) ([]string, error)`: a copy of `environ` where `CONTAINER_HOST` is `engine` (whatever the shell set; an ambient root socket is replaced), `CONTAINER_CONNECTION` and `DOCKER_HOST` are removed, `DOCKER_CONFIG` is `<work>/empty-docker` (a folder, mode 0700, whose `config.json` is `{}`), `REGISTRY_AUTH_FILE` is `<work>/empty-auth.json` (content `{}`, mode 0600), and `PATH` is `<work>/dc/node_modules/.bin` followed by the old `PATH`. Each file and folder is made only when missing; an existing one is not rewritten. `engine` must start with `unix:///`, else an error. `work` must be absolute, else an error.
 - `Command(ctx context.Context, env []string, name string, args ...string) *exec.Cmd`: `exec.CommandContext` with `cmd.Env = env`.
@@ -35,7 +36,7 @@ Odin never starts, stops or restarts the engine. No code here writes outside `<w
 
 - **Acceptance criteria:**
   - [ ] `ygg doctor --host` run from a folder outside every project, with a fake `podman` and test host files, prints `host engine`, `host devcontainer`, `host subuid` and `host cgroups` lines and no project line.
-  - [ ] Each `ERROR` or `WARN` line of the host section is followed by a `fix: ` line; with no `config.yaml` the fix is `fix: ygg init`, with no socket file `fix: systemctl --user start podman.socket`.
+  - [ ] Each `ERROR` or `WARN` line of the host section is followed by a `fix:` line; with no `config.yaml` the fix is `fix: ygg init`, with no socket file `fix: systemctl --user start podman.socket`.
   - [ ] `ygg doctor` with no section flag, run outside a project, prints `SKIP  project: skipped: <folder> is in no project (no umbrella.yaml above it)` and goes on; `ygg doctor --project <dir>` on a folder that is in no project exits 2 with `ERROR project: cannot run: ...`.
   - [ ] The fake engine started by `ygg doctor --host` with `CONTAINER_HOST=unix:///run/podman/podman.sock` and a `DOCKER_CONFIG` with a credential helper in the test's environment sees the config's socket, no `DOCKER_HOST`, the two empty files and `<work>/dc/node_modules/.bin` first on `PATH`.
   - [ ] `TestDoctorOutputIsUnchanged` passes against the unchanged `testdata/golden/doctor-output.txt`.
@@ -55,12 +56,13 @@ The project section is today's checks, with the same findings, words and order: 
 Skip and cannot-run: when a section cannot run and its flag was not given, print `SKIP  <section>: skipped: <why>` (level `SKIP`, same format) and go on. When its flag was given, print `ERROR <section>: cannot run: <why>` and exit 2 after the other selected sections ran. Exit codes: 0 no `ERROR` line; 1 a check found an `ERROR`; 2 bad usage or a named section that cannot run.
 
 New file `internal/cli/doctor_host.go`, function `(c *command) checkHost(configFlag string, configGiven bool, report func(level, what, msg string))`. It needs no project. The work folder comes from `engineenv.WorkFolder`; the engine from `sandbox.engine` of `--config` when given, else of `<work folder>/factory.yaml`. Checks, one line each, in order:
+
 - `host engine`: the socket file of the engine URL exists; `podman --url <engine> info --format {{.Host.Security.Rootless}}` answers within 20 seconds; the answer is `true`. Run it with `engineenv.Command` and `engineenv.Env(os.Environ(), engine, work)`. OK message: `<engine>, rootless`.
 - `host devcontainer`: `<work>/dc/node_modules/.bin/devcontainer --version` prints exactly `sandbox.DevcontainerVersion` (0.89.0).
 - `host subuid`: `/etc/subuid` and `/etc/subgid` each hold a line `<user>:...` for the current user (`os/user`).
 - `host cgroups`: `/sys/fs/cgroup/user.slice/user-<uid>.slice/user@<uid>.service/cgroup.controllers` lists `memory` and `pids`.
 - `host gpu spec`, only when the config has a `models:` entry: a non-empty `nvidia.yaml` in `/var/run/cdi` or `/etc/cdi`.
-After each `ERROR` or `WARN` line of this section print one line starting `fix: `: no `config.yaml` or work folder: `fix: ygg init` (and the checks that need it are not run); socket file missing: `fix: systemctl --user start podman.socket`; engine silent for 20 s: `ERROR host engine: <engine> does not answer within 20s` and `fix: the engine may be busy; ask whoever runs it before restarting it (systemctl --user restart podman.socket)`; rootful: `fix: name a rootless socket in sandbox.engine (ygg init)`; devcontainer wrong or missing: `fix: ygg init`; no subuid/subgid line: `fix: sudo usermod --add-subuids 100000-165535 --add-subgids 100000-165535 <user>`; a missing controller: `fix: add a systemd drop-in /etc/systemd/system/user@.service.d/delegate.conf with [Service] Delegate=memory pids, then log in again`; spec missing: `fix: ygg models setup`. The section never starts, stops or restarts the engine and writes no file outside what `engineenv.Env` makes.
+After each `ERROR` or `WARN` line of this section print one line starting `fix:`: no `config.yaml` or work folder: `fix: ygg init` (and the checks that need it are not run); socket file missing: `fix: systemctl --user start podman.socket`; engine silent for 20 s: `ERROR host engine: <engine> does not answer within 20s` and `fix: the engine may be busy; ask whoever runs it before restarting it (systemctl --user restart podman.socket)`; rootful: `fix: name a rootless socket in sandbox.engine (ygg init)`; devcontainer wrong or missing: `fix: ygg init`; no subuid/subgid line: `fix: sudo usermod --add-subuids 100000-165535 --add-subgids 100000-165535 <user>`; a missing controller: `fix: add a systemd drop-in /etc/systemd/system/user@.service.d/delegate.conf with [Service] Delegate=memory pids, then log in again`; spec missing: `fix: ygg models setup`. The section never starts, stops or restarts the engine and writes no file outside what `engineenv.Env` makes.
 
 The host file paths (`/etc/subuid`, `/etc/subgid`, the cgroup root `/sys/fs/cgroup`, the CDI folders `/var/run/cdi` and `/etc/cdi`) are fields of a new struct `hostPaths` held by `command`; its zero value means the real paths. Tests in package `cli` build a `command` with test paths; no flag or environment variable changes them.
 
@@ -85,13 +87,15 @@ Build R5, and the gpu part of R3.
 
 New file `internal/cli/gpu.go` with `type gpuResult struct { Problem string; Line string; Output string }` and `(c *command) gpuCheck(env []string) gpuResult`. `Problem` is one of "" (ready), `engine`, `toolkit`, `spec`, `stale spec`, `container`. T008 and T011 reuse it for `ygg models start` and `ygg models setup`; keep it free of printing. In order, stopping at the first problem:
 0. The engine answers: `podman info` with `env` (from `engineenv.Env`). When it does not, Problem `engine`, and nothing else runs.
+
 1. `nvidia-ctk --version` prints a version 1.20.1 or later (compare numerically, the first `x.y.z` in the output); missing binary or older: Problem `toolkit`.
 2. The CDI spec: the first non-empty `nvidia.yaml` in `/var/run/cdi`, then `/etc/cdi` (the `hostPaths` CDI folders of T002); none: Problem `spec`.
 3. Every `hostPath:` value of that file (YAML, read with `go.yaml.in/yaml/v3` or line by line, quotes stripped) exists; else Problem `stale spec`.
-4. `podman run --rm --device nvidia.com/gpu=all docker.io/nvidia/cuda@sha256:59436e8ac61921052d8f420be8b8cb8b117f1d7cc643397a289e37aaa0b83ea1 nvidia-smi --query-gpu=name,memory.total --format=csv,noheader`; a failure is Problem `container` with the last 20 lines of its output; success gives Line = the last output line with `, ` replaced by a space.
+4. `podman run --rm --device nvidia.com/gpu=all docker.io/nvidia/cuda@sha256:59436e8ac61921052d8f420be8b8cb8b117f1d7cc643397a289e37aaa0b83ea1 nvidia-smi --query-gpu=name,memory.total --format=csv,noheader`; a failure is Problem `container` with the last 20 lines of its output; success gives Line = the last output line with `,` replaced by a space.
 The `nvidia-ctk` binary name is a field of `hostPaths` too (default `nvidia-ctk`), so tests use a fake.
 
 In `doctor` (`internal/cli/doctor.go`), the gpu section prints:
+
 - engine: `ERROR gpu: the engine <engine> does not answer: <err>`.
 - toolkit: `ERROR gpu toolkit: missing: toolkit` then `fix: install the NVIDIA container toolkit 1.20.1 or later with your package manager (https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html), then run: ygg models setup`.
 - spec: `ERROR gpu spec: missing: spec` then `fix: ygg models setup`.
@@ -119,11 +123,13 @@ The section never runs `sudo`, writes no spec and installs nothing. Tests use fa
 Build R6, and the models part of R3.
 
 New file `internal/cli/modelserver.go`, used here and by `ygg models status` (T008):
+
 - `(c *command) containerState(env []string, name string) (string, error)`: `absent`, `running` or `stopped`. It lists `podman ps -a --format {{.Names}}` and matches the exact name (a line equal to it, never a prefix), then `podman inspect --format {{.State.Running}} <name>`. An engine that does not answer is an error.
 - `(c *command) serverModels(url string) (entries []modelEntry, code int, err error)`: `GET <url>/models` with a 3-second timeout; the body is JSON `{"data":[{"id":"<name>","status":{"value":"loaded|loading|unloaded","failed":true,"exit_code":1}}]}`. `modelEntry` holds id, value, failed and exit code.
 - `loadedModel(entries) string`: the first entry whose value is `loaded`, else `none`.
 
 The models section in `doctor` (`internal/cli/doctor.go`): read the model list that the config's `models:` entry names (`f.Models.File`, parsed with `schema.ParseModels`); the server's name and `host_port` come from its `server`. Lines:
+
 - running, answering, a model loaded: `OK    models: running on http://127.0.0.1:<host_port>, loaded: <name>`.
 - absent or stopped: `ERROR models: not running` then `fix: ygg models start`.
 - running, no model loaded: `ERROR models: running on http://127.0.0.1:<host_port>, loaded: none` then `fix: ygg models load <name>`, `<name>` being the first of `f.LocalModels()` in sorted order, else the first model of the list in sorted order.
@@ -150,11 +156,13 @@ The project section's existing `checkModels` stays as it is.
 Build R7 and R8 (owner decision: doctor is read-only with no exception and has no `--clean` flag).
 
 In `internal/cli/doctor.go`, split today's sweep into finding and applying:
+
 - New type `leftover` in a new file `internal/cli/leftovers.go`: kind (`process`, `sandbox`, `bump sandbox`, `pod`, `grader`), the run or bump id, the thing (leaf, pod name, container id, pgid and node), its state, the verb (`stop` or `remove`), and `apply func(ctx) error`.
 - `(c *command) findLeftovers(d *sandbox.Driver, project string, f *schema.Factory, report func(level, what, msg string)) (left []leftover, settled bool)`: what `sweepSandboxes`, `checkPods` and `checkGraders` find today, with the same rules for live runs (`run.Locked`), bumps (`isBump`, `bumpRunning`) and other projects, but it calls no `StopLeftover`, `RemovePod` or grader removal. `settled` is true when no container of a bump is listed.
 - Process groups: in `doctor` and `checkRunBeforeGraphs`, a leftover process group (`run.LeftoverProcess`) is reported and not stopped; `run.StopLeftoverProcess` is called only by the applier.
 
 Doctor prints, for each leftover, a WARN line that names it and `run: ygg run clean --project <dir>` (`<dir>` the project folder as given):
+
 - `WARN  run <id>: node <node> left process group <pgid> running; run: ygg run clean --project <dir>`
 - `WARN  pods: run <id> left the empty pod <pod> (<state>); run: ygg run clean --project <dir>`
 - `WARN  sandboxes: run <id> left the sandbox of <leaf> (<state>); run: ygg run clean --project <dir>`
@@ -244,6 +252,7 @@ New file `internal/cli/models_life.go`. In `models` of `internal/cli/models.go`,
 Shared reading (`(c *command) modelsSetup(...)` or a struct `modelsCtx`): read the list with `schema.ParseModels`; the server's host paths are `server.weights` and `server.state`; the engine-side paths come from `c.enginePaths(config, ...)` as `ygg models server --config` prints them; the name and network must match `^[A-Za-z0-9][A-Za-z0-9_.-]*$`, and the network must not be `host`, `none`, `bridge`, `pasta`, `private` or `slirp4netns`. A bad name, flag or folder is refused (exit 2) before any engine call. The image tag is `sandbox.ModelsImageFor("")`. The URL is `list.HostURL()` (`http://127.0.0.1:<host_port>`). A container is found by its exact name (`containerState` of T004). An engine that does not answer: exit 2 with `ygg models: the engine does not answer`.
 
 `start`:
+
 1. The weights folder must exist, else exit 1: `ygg models: the weights folder <dir> does not exist (weights in <list>); put the model files there`, before any engine call.
 2. `gpuCheck` of T003. Problem toolkit, spec or stale spec: print its lines and `ygg models: the GPU is not ready for the engine; run ygg models setup`, exit 1. Never runs sudo.
 3. Running already: print `already running on <url> (stop first to apply list changes: ygg models stop)`, exit 0. Stopped: remove it first (`podman rm -f <name>`).
@@ -277,7 +286,7 @@ Build the `load` and `template` parts of R17, in `internal/cli/models_life.go`, 
 
 `ygg models load <name>`: the container must run, else exit 1 `ygg models: the model server is not running; start it: ygg models start`. `GET <url>/models` (`serverModels` of T004) must answer 200, else exit 1 `ygg models: model <name>: GET /models answered <code> at <url> (start the server: ygg models start)`. The model absent from the list: `ygg models: model <name>: the model server does not list it`, exit 1. Already `loaded`: print `loaded <name>` and post nothing. Else `POST <url>/models/load` with body `{"model":"<name>"}`; 200 is fine; a 400 whose body contains `model is already running` is fine; another 400: `ygg models: model <name>: the load request answered 400: <body>`; any other: `... answered <code>: <body>`; exit 1. Then poll `GET /models` once a second until the model is `loaded`, up to 300 s (`YGG_MODELS_TIMEOUT`, seconds); status failed: `ygg models: model <name>: the load failed, exit_code <n>`; timeout: `ygg models: model <name>: not loaded within <n>s (status <value>, wanted loaded)`; exit 1. Success: `loaded <name>`.
 
-`ygg models template <name>`: the name must match `^[A-Za-z0-9][A-Za-z0-9._-]*$`, else exit 2. The container must run (as load). The weights folder must exist. The model must be `loaded`, else exit 1 `ygg models: model <name> is not loaded (status <value>); load it first: ygg models load <name>`. `GET <url>/props?model=<name>` must answer 200; its JSON field `chat_template` is the template. The refusing line is exactly `{{- raise_exception('System message must be at the beginning.') }}`; the fix is `{{- '<|im_start|>system\n' + content + '<|im_end|>\n' }}` (the two characters backslash and n inside the Jinja string). When the template holds no refusing line and at least one fix line: print `model <name>: the fix is already in place (the server's template has the system turn); nothing saved`, exit 0. When it holds the refusing line not exactly once: exit 1 `ygg models: did not find the line that refuses later system messages in the chat template exactly once; check the template by hand`. Else write the replaced template to a temporary file in the weights folder and rename it to `<weights>/chat-template.jinja`, then print `saved <weights>/chat-template.jinja; the list's chat-template-file: /models/chat-template.jinja uses it from the next start:` and `  ygg models stop && ygg models start`.
+`ygg models template <name>`: the name must match `^[A-Za-z0-9][A-Za-z0-9._-]*$`, else exit 2. The container must run (as load). The weights folder must exist. The model must be `loaded`, else exit 1 `ygg models: model <name> is not loaded (status <value>); load it first: ygg models load <name>`. `GET <url>/props?model=<name>` must answer 200; its JSON field `chat_template` is the template. The refusing line is exactly `{{- raise_exception('System message must be at the beginning.') }}`; the fix is `{{- '<|im_start|>system\n' + content + '<|im_end|>\n' }}` (the two characters backslash and n inside the Jinja string). When the template holds no refusing line and at least one fix line: print `model <name>: the fix is already in place (the server's template has the system turn); nothing saved`, exit 0. When it holds the refusing line not exactly once: exit 1 `ygg models: did not find the line that refuses later system messages in the chat template exactly once; check the template by hand`. Else write the replaced template to a temporary file in the weights folder and rename it to `<weights>/chat-template.jinja`, then print `saved <weights>/chat-template.jinja; the list's chat-template-file: /models/chat-template.jinja uses it from the next start:` and `ygg models stop && ygg models start`.
 
 Tests use an `httptest` server for `/models`, `/models/load` and `/props`, and a fake `podman`.
 
@@ -321,6 +330,7 @@ Build R18's `ygg models setup [--weights <dir>] [--state <dir>] [--price <in:out
 Refuse first, with exit 2, `ygg models: <why>; nothing was changed`, before the GPU step and with nothing created or called: a missing list and no `--price`; a price that is not `<number>:<number>[:<number>]` of plain decimals; a `--weights` or `--state` that is not an absolute path of letters, digits and `. _ / @ + -`; a list with no model; `--model` not in the list; a download repo not `^[A-Za-z0-9][A-Za-z0-9._-]*/[A-Za-z0-9][A-Za-z0-9._-]*$`, a revision not `^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$`, a file not a plain relative path; a file to download with neither `hf` nor `uvx` on `PATH` (`... install one (uv: https://docs.astral.sh/uv/; hf: pip install -U huggingface_hub)`); a `chat-template-file` under `/models` that is not plain, or one other than `/models/chat-template.jinja` that is missing; and, when the template must be made, a container other than the server on the network.
 
 Steps, each printing one line that says done or already in place:
+
 1. GPU (see above).
 2. The list. Missing: write it atomically (temp file, rename) from the new embedded file `internal/cli/models.example.yaml` (`//go:embed`), with `server.weights` (default `<folder>/models/weights`), `server.state` (default `<folder>/models/state`) and the model's `price` set; the first line is `# Written by ygg models setup from Odin's example list.`; make both folders; print `model list: written <list> (weights <w>, state <s>)`. Existing: used as it is, print `model list: already in place (<list>)`, and when any of the three flags was given also `ygg models: <list> exists: --weights, --state and --price count only for a new list, so it is used as is`.
 3. Downloads: for each `download` file missing under the weights folder: `hf download <repo> <path> --revision <rev> --local-dir <weights>`, else `uvx --from huggingface_hub hf download ...`; then the file must exist; print `download: <path>: done` or `download: <path>: already in place`; none: `download: none in the list`.
@@ -350,10 +360,11 @@ Tests use fake `podman`, `hf` and `nvidia-ctk` scripts that log their calls, and
 Build R19 (owner decision owner-q1): the GPU step of `ygg models setup`, in `internal/cli/models_life.go`, replacing the check-only step 1 of T011.
 
 Run `gpuCheck` (T003) with the engine environment:
+
 - Problem `engine`: exit 2, `ygg models: the engine does not answer`, before anything changes.
 - Ready: `gpu: already in place (<name> <memory>)`; no sudo.
 - Problem `toolkit`: print `gpu: missing: toolkit` and `fix: install the NVIDIA container toolkit 1.20.1 or later with your package manager (https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html), then run: ygg models setup`; exit 3. Install nothing, no sudo.
-- Problem `spec` or `stale spec`: `<file>` is the spec the check found, else `/etc/cdi/nvidia.yaml`. Print `ygg models: the GPU's CDI spec is missing (<problem>); this runs, as root:` and `  sudo nvidia-ctk cdi generate --output=<file>`. Then ask `Run it? [y/N] ` the way `ygg init` asks (`init.go`: the same reading of `c.in`, the same terminal test, and `isYes`). `--yes` takes the yes without asking. Any answer but `y` or `yes`, or no terminal and no `--yes`: run nothing, print `ygg models: nothing was run; run this as root, then run ygg models setup again:` and `  nvidia-ctk cdi generate --output=<file>`, exit 1. On yes: run `sudo nvidia-ctk cdi generate --output=<file>` (the `sudo` and `nvidia-ctk` names are fields of `hostPaths` of T002, so tests use fakes). `sudo` missing or failing: print `ygg models: could not generate the spec; run this as root, then run ygg models setup again:` and `  nvidia-ctk cdi generate --output=<file>`, exit 1. After a repair run `gpuCheck` again; still not ready: print its lines and exit 1; ready: `gpu: set up (<name> <memory>)`.
+- Problem `spec` or `stale spec`: `<file>` is the spec the check found, else `/etc/cdi/nvidia.yaml`. Print `ygg models: the GPU's CDI spec is missing (<problem>); this runs, as root:` and `sudo nvidia-ctk cdi generate --output=<file>`. Then ask `Run it? [y/N]` the way `ygg init` asks (`init.go`: the same reading of `c.in`, the same terminal test, and `isYes`). `--yes` takes the yes without asking. Any answer but `y` or `yes`, or no terminal and no `--yes`: run nothing, print `ygg models: nothing was run; run this as root, then run ygg models setup again:` and `nvidia-ctk cdi generate --output=<file>`, exit 1. On yes: run `sudo nvidia-ctk cdi generate --output=<file>` (the `sudo` and `nvidia-ctk` names are fields of `hostPaths` of T002, so tests use fakes). `sudo` missing or failing: print `ygg models: could not generate the spec; run this as root, then run ygg models setup again:` and `nvidia-ctk cdi generate --output=<file>`, exit 1. After a repair run `gpuCheck` again; still not ready: print its lines and exit 1; ready: `gpu: set up (<name> <memory>)`.
 - Problem `container`: print its lines and exit 1.
 
 Setup never runs sudo without the printed command and a yes. Tests feed `c.in` with the answer and mark it as a terminal through the same seam `init_test.go` uses.
@@ -379,6 +390,7 @@ In `report` of `internal/cli/report.go`: add `--redact`, `--output` and `--confi
 The run: `<run-id>`, else the newest run in `<project>/.factory/runs` (the valid run folder whose `run.json` was modified last). No project folder, no run, or no `ledger.jsonl`: exit 2.
 
 It builds the whole text in memory, then redacts, then prints:
+
 - `# ygg evidence: run <id>`
 - `## status`: what `ygg status <id> --project <project>` prints (call `c.status` with a `command` whose `out` and `err` are a buffer).
 - `## doctor`, only with `--config`: what `ygg doctor --project <project> --config <file>` prints (the same way; doctor is read-only).
@@ -409,6 +421,7 @@ New top-level command `project`: add `"project": c.project` to the map in `MainW
 `<dir>` defaults to the project the current folder is in (the nearest folder at or above it with `umbrella.yaml`); it must be a git repository, else exit 2. `--depth` below 1: exit 2.
 
 For each leaf, with `git.Run` of `internal/git`:
+
 - not checked out: initialise it (`git -C <parent> submodule update --init -- <path>`).
 - `git fetch origin main` (the only network read); failure: `SKIPPED <path>: cannot fetch origin main`.
 - no `origin/main`: `SKIPPED <path>: no origin/main`.
@@ -458,7 +471,8 @@ It builds nothing, uses no network and writes nothing. Its help says it acts on 
 Build R1, R26 and R32 in `internal/cli/cli.go`, `internal/cli/project.go`, `internal/cli/dashboard.go`, `internal/cli/init.go`, `internal/cli/starter.go` and `README.md`.
 
 The `usage` constant becomes `usage:` followed by exactly these command lines, each indented two spaces (keep today's `exit codes:` lines after them):
-```
+
+```text
 ygg init       [--folder <dir>] [--engine <socket>] [--yes]
 ygg doctor     [--host] [--gpu] [--models] [--project <dir>] [--config <factory.yaml>] [--root <dir>]
 ygg project    init [--replace] [--dry-run] [--config <factory.yaml>] [<umbrella>]
@@ -491,6 +505,7 @@ ygg models     [--models <file>] [--folder <dir>] start | stop | status | load <
 ygg models     preset <models.yaml> | server <models.yaml> [--config <factory.yaml>] | sources <models.yaml> | image [--cuda-arch <list>] | build [--cuda-arch <list>] [--config <factory.yaml>]   (advanced)
 ygg sandbox    build (--realm <name|dir>)... | --all [--config <factory.yaml>]
 ```
+
 `ygg --help`, `ygg -h` and `ygg help` print it to standard output and exit 0; no arguments prints it to standard error and exits 2 as today.
 
 Dispatch in `MainWithInput`: `run` takes `start` (or a first argument that starts with `-`: bare `ygg run --graph ...`, no notice), `resume`, `approve`, `reject`, `retry`, `review`, `grade`, `score`, `record`, `report`, `rm` (to `runsRm`) and `clean` (T006), each calling today's function with the rest of the arguments. `view`: `status`, `metrics`, `board`. `project`: `init` (to `starter`), `sync`, `deps` (to `deps`, so `ygg project deps bump ...` works), `guardrails`. `library`: `pin`. `dashboard`: `serve` (today's serving), `url`, `rotate-key`, `workspace ...` (to `workspace`). `models`, `sandbox`, `graph`, `doctor`, `init` as today. `bridge` stays in the map with its arguments, protocol and exit codes, and is in no help. The old top-level names stay in the map unchanged in this task (T017 adds their notices). `ygg <group> --help` prints the usage lines of that group to standard output, exit 0; an unknown subcommand prints `ygg <group>: unknown subcommand "<x>"` and the group's lines, exit 2.
@@ -540,6 +555,7 @@ The test runs each of `starter`, `pin`, `runs`, `status`, `metrics`, `board`, `w
 Build R33 and the README wording of R13, R14, R21, R25, R27, R28, R29 and R30, in `README.md` (§Usage) of the leaf. Write the new test `TestTheReadmeShowsTheCommandTree` in `internal/cli/docs_test.go` first: it checks that each command line of the `usage` constant (trimmed) appears in README.md, and that README.md contains `ygg doctor --host`, `ygg doctor --gpu`, `ygg doctor --models`, `skipped:`, `read-only`, `ygg run clean`, `--apply`, `ygg models setup`, `ygg models template`, `ygg run report --redact`, `[REDACTED]`, `ygg project sync`, `ygg project guardrails`, `CONTAINER_HOST`, `empty-auth.json`, and the alias line `the old name goes in the next release`; and that it does not contain `ygg doctor` followed by `stops` the leftovers.
 
 README changes:
+
 - The paragraph on `ygg doctor`: the four sections and what each checks, that flags combine, that with no flag it runs all four and shows a section that cannot run as `SKIP  <section>: skipped: <why>` (an error and exit 2 when the section was named), exit codes 0/1/2, and that it is read-only: it reports leftovers and names `ygg run clean`. Remove the sentence that `ygg doctor --root` stops containers and removes empty pods (R7).
 - `ygg run clean`: what it removes, `--project`/`--workspace`, the plan, `--apply`, live runs skipped, exit codes 0/1/2/3.
 - `ygg run rm`: `--apply` (R12, `3 needs --apply` per R13), `--yes` as a one-release alias, and the sweep sentence of R14: `as ygg run clean --apply stops them, before the folder goes, since the folder is what ties a container to its run. That sweep is the one ygg run clean uses:`.
