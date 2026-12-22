@@ -5115,7 +5115,9 @@ and no run may take them.
   `--root`; `project init|sync|deps bump|guardrails`; `library pin`; `run start|resume|approve|reject|retry|review|
   grade|score|record|report|rm|clean`; `view status|metrics|board`; `graph`; `dashboard serve|url|rotate-key|
   workspace add|list|remove|reindex`; `models setup|start|stop|status|load|template|clean` and the advanced `preset|
-  server|sources|image|build`; `sandbox build`. The old names are aliases and are not listed. Adding a command is
+  server|sources|image|build`; `sandbox build`; and `backlog list|show|create|report`, which the later accepted
+  [tracker adapters design](../1-product/design/2026-12-22-tracker-adapters-design.md) adds (B-527). The old names are
+  aliases and are not listed. Adding a command is
   then a change to the file, which a reviewer sees. Test first: the test fails with the file missing one line.
   Only `odin` changes.
 - **Status:** done by a run (odin #262); the change folder is `changes/2026-12-22-pin-ygg-command-tree`.
@@ -5255,10 +5257,24 @@ moved.
   provoke is skipped and named, never passed.
 - **Status:** open.
 
+### B-537: Gungnir's `umbrella.yaml` and `factory.yaml` have no place for a tracker
+
+- **Where:** `gungnir`.
+- **Problem:** design §5.4. Both schemas refuse an unknown field, and neither has the tracker blocks, so B-527 cannot
+  read them. Found when B-527 was run.
+- **Fix:** add the two blocks of the design's sketch to the schemas and types, refusing any other field.
+  `umbrella.yaml`: an optional `tracker` with `type` (required), `stages` (required, the stage map of B-525, held to
+  its `Check`) and `moves` (false when left out). `factory.yaml`: an optional `trackers` list, one entry for each
+  project, with `project` (required), `kind` (required, only `command`), `command` (required), and `scope`, `url` and
+  `token_env` (the name of an environment variable, never its value), and no two entries for one project. Also export
+  the one fixed name the adapter reads its credential from, `YGG_TRACKER_TOKEN`, from the root package, and have
+  `trackertest.TokenEnv` use it, so that Odin need not import the test package.
+- **Status:** open.
+
 ### B-527: Odin has no `ygg backlog`
 
 - **Where:** `odin`.
-- **Problem:** design §5.4 and §5.5. **Depends on** B-525 and B-526.
+- **Problem:** design §5.4 and §5.5. **Depends on** B-525, B-526 and B-537.
 - **Fix:** `ygg backlog list|show|create|report`, the operator's `trackers` entries tied to a project by its
   `origin` (or folder), the `tracker` block of `umbrella.yaml` (a Gungnir change if the schema needs it: split it out
   first), the small environment with the one named credential (under one fixed variable name, so an
