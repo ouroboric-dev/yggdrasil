@@ -6885,8 +6885,10 @@ Small, and worth doing soon: one word in each script, and one test per rung.
   `MainWithInput`, `runs rm --yes`) and its README.
 - **Problem:** the operator decided on 2026-12-22 that the old names go immediately, not after a release. The table's
   own comment says the removal is "deleting it, and the old entries of the table of commands".
-- **Fix:** delete them. Test first: `ygg status`, `ygg approve`, `ygg pin` and the other old names answer
-  `unknown command` and exit 2, and the command-schema test of B-535 still passes. Bare `ygg run --graph …` still
+- **Fix:** delete them, and replace the old names in odin's own help, messages, README and docs
+  (`docs/architecture.md`, `DESIGN.md`, `PRODUCT.md`) and its tests with the new ones: odin's part of B-542. Test first:
+  `ygg status`, `ygg approve`, `ygg pin` and the other old names answer `unknown command` and exit 2, no message
+  names an old command, and the command-schema test of B-535 still passes. Bare `ygg run --graph …` still
   starts a run. Needs B-538 done and the umbrella's pin moved, or the scripts fail.
 - **Status:** open. Depends on B-538.
 
