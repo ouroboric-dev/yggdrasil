@@ -5090,7 +5090,7 @@ and no run may take them.
   and their wrappers, the `reference/` folder and the proposal's status are changed afterwards, not by the run.
 - **Status:** done in odin (one run, one pull request); the umbrella's scripts become thin wrappers of the commands in a later change.
 
-### B-525: B-524 added `ygg gpu`, which the accepted proposal rules out: `ygg doctor` checks and `ygg models setup` repairs
+### B-533: B-524 added `ygg gpu`, which the accepted proposal rules out: `ygg doctor` checks and `ygg models setup` repairs
 
 - **Where:** `odin` `internal/cli` (`ygg gpu`, `ygg doctor --gpu`, `ygg models setup`) and its README; the change
   folder `docs/2-engineering/changes/2026-12-22-doctor-gpu-setup/` of this repo.
@@ -5126,7 +5126,7 @@ and no run may take them.
   with `sudo` named on the output and the command printed when it fails. Test first, from
   `scripts/tests/ygg-gpu.test.sh`, which pins the output and the exit codes with a fake `nvidia-ctk` and `sudo`; keep
   every line it pins. Only `odin` changes.
-- **Status:** done by a run (odin #259), then found to contradict the proposal; undone by B-525.
+- **Status:** done by a run (odin #259), then found to contradict the proposal; undone by B-533.
 
 ### B-523: `ygg view metrics` cannot stand in for `ygg-cost.sh` and `ygg-repair-path.sh`: it takes a run, not a ledger file, and says nothing of the repair path
 
@@ -5147,7 +5147,7 @@ and no run may take them.
 - **Where:** the umbrella's `scripts/` (not a leaf: a run cannot change it, so this is done by hand until it can).
 - **Problem:** the accepted change [ygg-commands-from-scripts](changes/2026-12-21-ygg-commands-from-scripts/proposal.md)
   is built (B-520). The scripts it ports are still what the docs, `AGENTS.md` and the operators call, so two ways
-  exist for each job and they drift: `ygg-gpu.sh` (no wrapper: it goes with `ygg-models.sh`, see B-525), `ygg-models.sh`, `ygg-evidence.sh`, `ygg-clean.sh`, `ygg-cost.sh`,
+  exist for each job and they drift: `ygg-gpu.sh` (no wrapper: it goes with `ygg-models.sh`, see B-533), `ygg-models.sh`, `ygg-evidence.sh`, `ygg-clean.sh`, `ygg-cost.sh`,
   `ygg-repair-path.sh`, `guardrails-map.sh`, and the sync part of `sync-submodules.sh` (`make sync` stays for the
   company umbrella). `ygg-clean.sh` also still has the btrfs lock fault that B-521 fixed in `ygg`.
 - **Order:** `ygg-cost.sh` and `ygg-repair-path.sh` wait for B-523, since the command cannot take their input yet;
