@@ -7,7 +7,7 @@ command of each, what to look at while a run goes, what stops a run and how to c
 afterwards. The same page serves the next operator.
 
 Every run is started by `ygg-proof-run.sh` (in `ouroboric/scripts`). It sets every run up the same way, so that
-`ygg metrics --compare` compares two factories and not two setups. Run it from your `ouroboric` clone.
+`ygg view metrics --compare` compares two factories and not two setups. Run it from your `ouroboric` clone.
 Commands here are written for zsh.
 
 Two rules hold for every run:
@@ -89,7 +89,7 @@ The order is the table's order, with these gates between runs:
 | `--name NAME` | the run's name: `a-z`, `0-9` and `-` | every run |
 | `--mode MODE` | `key-points` (the default), `unattended` or `step-by-step` | rehearsal, `r1u` |
 | `--implementer AGENT:MODEL` | the implementer; `AGENT` is `claude-code`, `opencode` or `pi`, and an `opencode` or `pi` `MODEL` is `openrouter/<model>`, or `local/<name>` of the model list given with `--models FILE` | `r2` |
-| `--baseline RUN_ID` | also prints `ygg metrics --compare RUN_ID <this run>`; the baseline may be in any earlier proof folder under `--folder` (exactly one must hold it, or the script refuses before it starts anything) | `r1b`, `r2`, `r3` |
+| `--baseline RUN_ID` | also prints `ygg view metrics --compare RUN_ID <this run>`; the baseline may be in any earlier proof folder under `--folder` (exactly one must hold it, or the script refuses before it starts anything) | `r1b`, `r2`, `r3` |
 | `--continue RUN_ID` with `--approve GATE` (and `--note TEXT` or `--decisions FILE`), `--reject GATE` (with `--reason TEXT` or `--decisions FILE`) or `--resume` | continues a stopped or paused run (see "Continue a stopped run") | after any stop |
 | `--continue RUN_ID` with `--retry TASK` (and `--reason TEXT`) | takes up again a task that the run gave up (see "Take up a given-up task") | after exit 5 |
 | `--escalation-stop` | writes `gates: { escalation: stop }` into the config: the run stops at a loop that gave up and gives no task up there. `--continue` refuses it | none; for an unattended run that you watch |
@@ -146,7 +146,7 @@ scripts/ygg-proof-run.sh --continue RUN --approve design-gate \
   --decisions ../yggdrasil/docs/3-using/operations/proof-decisions/design-gate.json
 ```
 
-The script passes the file to `ygg approve` as an absolute path, made from the folder you run it in. Never paste the
+The script passes the file to `ygg run approve` as an absolute path, made from the folder you run it in. Never paste the
 decisions into the command line: use the file.
 
 To reject a gate, give a reason with `--reason TEXT`, or a decisions file whose `reason` field says why:
@@ -172,8 +172,8 @@ planner's sessions and the two reviewers: cents to a dollar, an estimate and not
 5. Read the run, and send the five answers with both outputs and the design documents:
 
 ```zsh
-ygg metrics RUN --project PROJECT
-ygg report RUN --project PROJECT
+ygg view metrics RUN --project PROJECT
+ygg run report RUN --project PROJECT
 ```
 
 Question 10 was decided from the answers: option A.
@@ -185,22 +185,22 @@ A run is long. Use three terminals.
 - Second terminal, before the run starts: `scripts/ygg-events-watch.sh`. It watches the `podman events` process that the
   `devcontainer` CLI starts, for B-051 (the first `devcontainer up` hangs about half the time). Gleipnir's retry limits
   the damage. Do not change the retry.
-- Third terminal, once the run has an id and a project: `ygg status RUN --watch --project PROJECT`. It prints the status
+- Third terminal, once the run has an id and a project: `ygg view status RUN --watch --project PROJECT`. It prints the status
   every two seconds (`--interval` changes that), with a `now:` line that names the node, its attempt, how long it has
   run and the cost so far. It stops when the run stops running. It reads a ledger that is being written and does not
   check its chain.
-- `ygg board --project PROJECT` shows the tasks by column: Ready, In progress, Verifying, Blocked, Needs you and Done.
-  Look at it between stops. To see every project, add the project to the list that `ygg board --all` reads and run
+- `ygg view board --project PROJECT` shows the tasks by column: Ready, In progress, Verifying, Blocked, Needs you and Done.
+  Look at it between stops. To see every project, add the project to the list that `ygg view board --all` reads and run
   that:
 
 ```zsh
 mkdir -p ~/.ygg
 printf 'projects:\n  - %s\n' "PROJECT" >> ~/.ygg/projects.yaml
-ygg board --all
+ygg view board --all
 ```
 
-`ygg metrics` of a run that is still writing may refuse, because its last line is half written. Read the metrics
-when the run has stopped, and use `ygg status --watch` meanwhile.
+`ygg view metrics` of a run that is still writing may refuse, because its last line is half written. Read the metrics
+when the run has stopped, and use `ygg view status --watch` meanwhile.
 
 ### Gates you will meet
 
@@ -224,7 +224,7 @@ when the run has stopped, and use `ygg status --watch` meanwhile.
 
 | Stop | How it shows | What to do |
 | --- | --- | --- |
-| A cap (`budget-cap`) | exit 3 | a gate: read how far it got with `ygg metrics` and decide. To continue, raise the cap while the run is stopped (see "Caps"), then `--continue RUN --approve GATE` |
+| A cap (`budget-cap`) | exit 3 | a gate: read how far it got with `ygg view metrics` and decide. To continue, raise the cap while the run is stopped (see "Caps"), then `--continue RUN --approve GATE` |
 | A gate | exit 3 | read the gate file; `scripts/ygg-proof-run.sh --continue RUN --approve GATE`, with `--note "..."` or `--decisions FILE` if you give one. To reject, `--continue RUN --reject GATE --reason "..."` |
 | The provider's quota | exit 4 (paused) | wait for the quota, then `--continue RUN --resume` |
 | The wall clock (`--wall`) | exit 124 (the script's `timeout` interrupted the run) | see "After a wall clock stop" below; the script ran `ygg doctor` |
@@ -242,7 +242,7 @@ comparison with the baseline the run recorded (`--baseline` names another; if th
 
 The last lines of the script after a stop are the command to run. After a gate stop they are:
 
-- `proof-run: or by hand, outside this script ...`, then the raw `ygg-engine.sh ... ygg approve` and `ygg reject`
+- `proof-run: or by hand, outside this script ...`, then the raw `ygg-engine.sh ... ygg run approve` and `ygg run reject`
   lines. Ignore them.
 - `proof-run: the run stopped at GATE; read its gates folder. If ygg offered a rejection above, reject it with a
   reason:` and then the `ygg-proof-run.sh --reject` command.
@@ -277,21 +277,21 @@ them, run the printed raw command, and close the shell:
 set -a; . ~/.ygg/factory.env; set +a
 ```
 
-The script's `--reject` is the way to reject. If the script cannot, run this raw command (`ygg reject` takes `--reason`,
+The script's `--reject` is the way to reject. If the script cannot, run this raw command (`ygg run reject` takes `--reason`,
 not `--note`), then read the run, or continue it with
 `scripts/ygg-proof-run.sh --continue RUN --resume` if the rejection left it paused:
 
 ```zsh
-scripts/ygg-engine.sh run --folder $WORK -- ygg reject RUN GATE --reason "..." --project PROJECT
+scripts/ygg-engine.sh run --folder $WORK -- ygg run reject RUN GATE --reason "..." --project PROJECT
 ```
 
-Never pass `--mode` to a raw `ygg approve`, `ygg reject`, `ygg resume` or `ygg retry` on a scored run: the run keeps
+Never pass `--mode` to a raw `ygg run approve`, `ygg run reject`, `ygg run resume` or `ygg run retry` on a scored run: the run keeps
 the mode it began with. Never `cat` or `echo` the file or a variable. A run continued by raw commands is not graded by
 the script and has no new `report.txt`. Grade it yourself once it is done, and read it with the commands of "Reading
 the results":
 
 ```zsh
-ygg grade RUN --project PROJECT
+ygg run grade RUN --project PROJECT
 ```
 
 ### Take up a given-up task
@@ -304,8 +304,8 @@ scripts/ygg-proof-run.sh --continue RUN --retry TASK --reason "..."
 ```
 
 - `TASK` is the id of a given-up task. The run's last lines list them, and so do the `blocked:` lines of
-  `ygg status RUN --project PROJECT`. Name the task that was given up itself, not a task that only depends on it.
-- The script runs `ygg retry RUN TASK --reason "..." --project PROJECT`, in place of a resume, as it runs an
+  `ygg view status RUN --project PROJECT`. Name the task that was given up itself, not a task that only depends on it.
+- The script runs `ygg run retry RUN TASK --reason "..." --project PROJECT`, in place of a resume, as it runs an
   approval: the wall clock, the credentials in its own subshell, the filter, `run.txt` and the report.
 - The task, and each task blocked only because of it, is built again. No done task is built again. So the
   retry starts sessions and costs money: raise a cap first if the run is near it (see "Caps").
@@ -313,8 +313,8 @@ scripts/ygg-proof-run.sh --continue RUN --retry TASK --reason "..."
   this time. You may leave it out, and then they get none. The script refuses a blank one.
 - The run grades itself again when the tasks are built, and its retrospective follows. The earlier grade and
   retrospective are kept in `earlier/<n>/` of the run folder. Score the run after the last retry.
-- A retry is an intervention. `ygg metrics` counts it among the rejections, with the kind `retry`.
-- `ygg retry` refuses a task that is not blocked, a run that is running and a run whose realm changed since it
+- A retry is an intervention. `ygg view metrics` counts it among the rejections, with the kind `retry`.
+- `ygg run retry` refuses a task that is not blocked, a run that is running and a run whose realm changed since it
   started. The script then ends with exit 2, and the run is as it was.
 
 What the command does to the run, and each refusal, is in
@@ -324,7 +324,7 @@ What the command does to the run, and each refusal, is in
 
 At exit 124 the script's `timeout` interrupted the run, and, like any abnormal end (an exit other than 0, 3, 4 and 5), the
 script ran `ygg doctor` to stop the sandboxes the run left. It prints no continue command. Read `run.txt`, run
-`ygg status RUN --project PROJECT` and read the end of the ledger. Continue only if the run is unfinished:
+`ygg view status RUN --project PROJECT` and read the end of the ledger. Continue only if the run is unfinished:
 
 ```zsh
 scripts/ygg-proof-run.sh --continue RUN --resume
@@ -336,31 +336,31 @@ The defaults are the assumed ones: per run 1,500 turns, 12 million tokens and $5
 tokens and $10 billed. The dollar caps count what a paid API billed, not the estimate for a Claude Code session on the
 subscription. The OpenRouter key's $25 a month is the backstop.
 
-A stop at `budget-cap` (exit 3) is a gate. Read `ygg metrics` and decide. To continue, raise the cap in that run's own
+A stop at `budget-cap` (exit 3) is a gate. Read `ygg view metrics` and decide. To continue, raise the cap in that run's own
 `factory.yaml` (the one in `DIR/proof-NAME-TIME`, never your `$WORK/factory.yaml`) while the run is stopped. Then run
 the printed `ygg-proof-run.sh --continue RUN --approve GATE` command.
 
 Run 1's final size (turns, tokens and billed dollars) is written in the journal and sets the caps of `r1b`, `r2`, `r3` and
-`r1u` from their start. The caps may change after run 1. `ygg metrics --compare` then lists the config as a difference of
+`r1u` from their start. The caps may change after run 1. `ygg view metrics --compare` then lists the config as a difference of
 setup. That does not make the pair not comparable: only another brief, task version, suite or mode does. Set a cap with
 `--run-turns`, `--run-tokens`, `--run-usd` or the `--day-*` flags on the command, before the run starts.
 
 ## Reading the results
 
-When a run ends 0 or 5 the script has graded it and printed `ygg metrics`, `ygg report`, the cost and the evidence into
+When a run ends 0 or 5 the script has graded it and printed `ygg view metrics`, `ygg run report`, the cost and the evidence into
 `report.txt`. With `--baseline` it also printed the comparison. Read them again at any time:
 
 ```zsh
-ygg metrics RUN --project PROJECT
-ygg metrics --compare RUN1 RUN --project PROJECT
-ygg report RUN --project PROJECT
+ygg view metrics RUN --project PROJECT
+ygg view metrics --compare RUN1 RUN --project PROJECT
+ygg run report RUN --project PROJECT
 ```
 
-`ygg report RUN --commit` also commits a copy as `docs/runs/RUN.md` in the project, because a project ignores `.factory/`.
+`ygg run report RUN --commit` also commits a copy as `docs/runs/RUN.md` in the project, because a project ignores `.factory/`.
 
-### `ygg metrics`
+### `ygg view metrics`
 
-`ygg metrics` checks the ledger's hash chain first and refuses a ledger that was changed or cut short. A rate over
+`ygg view metrics` checks the ledger's hash chain first and refuses a ledger that was changed or cut short. A rate over
 nothing says `n/a`. It writes nothing. `--json` prints the same figures for a tool, and `first..last` lists every run of
 a project with a total line.
 
@@ -382,7 +382,7 @@ a project with a total line.
   built.
 - Routing: the indexes built and what they scored, or "not measured".
 
-### `ygg metrics --compare`
+### `ygg view metrics --compare`
 
 The comparison is B minus A: the first id is the baseline. It prints what differed (the factory build, the config hash,
 the agent and model of each role, the realm versions, the mode and the graph) and the deltas. A comparable pair names the
@@ -393,25 +393,25 @@ A pair of another brief, task version, suite or mode is `comparable: no`, with t
 pair gets no verdict: `verdict: not judged: the runs are not comparable`. For the unattended run this is the expected
 result. For any other pair it means the setup drifted. Do not use that pair.
 
-### `ygg report`
+### `ygg run report`
 
-`ygg report` writes `report.md` into the run's folder: the tasks the run gave up first, the metrics, every intervention
+`ygg run report` writes `report.md` into the run's folder: the tasks the run gave up first, the metrics, every intervention
 with its note, the loops that gave up, and each finding a dispute overruled with both sides. It names the ledger line it
 was read from, and the same run always gives the same bytes.
 
 ### Score the run
 
 When a run ends 0 (done) or 5 (done, with some tasks given up), the script prints the path of `record.json` (the run's
-record, from `ygg record RUN`) and a line to fill in. `record.json` holds what the factory knows of the run. The score
+record, from `ygg run record RUN`) and a line to fill in. `record.json` holds what the factory knows of the run. The score
 is yours. Fill the line in and run it:
 
 ```zsh
-ygg score RUN --score N --well "..." --wrong "..." --project PROJECT
+ygg run score RUN --score N --well "..." --wrong "..." --project PROJECT
 ```
 
 `N` is a whole number from 0 to 10. `--task ID` scores one task instead of the run. A new score for the same run or
 task replaces the old one. A stopped, paused or failed run prints neither the path nor the line, because it can still
-go on. You can also give `ygg score` by hand at any time after the run, as the README of `odin` says.
+go on. You can also give `ygg run score` by hand at any time after the run, as the README of `odin` says.
 
 ## Repeating a run
 
@@ -419,7 +419,7 @@ A run is repeated only with the same brief, task version, graph, mode and suite.
 against `task.toml`, so a changed brief is refused. Hosted models change from hour to hour, so one run is
 thin and the second says how thin. A later change must beat the spread of the repeat to mean anything.
 
-Tell that a pair was not repeated: `ygg metrics --compare` printed `comparable: no`. It names the reason (another brief,
+Tell that a pair was not repeated: `ygg view metrics --compare` printed `comparable: no`. It names the reason (another brief,
 task version, suite or mode). Also look at the config hash and the roles in its output: a role or a cap you changed by
 hand shows there as a difference of setup.
 
@@ -469,7 +469,7 @@ What the next run does differently.
 Entry rules:
 
 - A first-run entry is `status: open`. The improvement run's entry is `status: resolved` with the tag `factory-change`:
-  its Result cites `ygg metrics --compare RUN1 RUN3` with both run ids, the change, the numbers and the spread.
+  its Result cites `ygg view metrics --compare RUN1 RUN3` with both run ids, the change, the numbers and the spread.
 - Run ids are the only link to a run.
 - Run `scripts/journal-check.sh` and fix what it says.
 
