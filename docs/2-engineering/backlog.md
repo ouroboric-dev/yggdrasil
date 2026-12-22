@@ -6862,3 +6862,53 @@ Small, and worth doing soon: one word in each script, and one test per rung.
   session the view places nowhere counts in the total but has no field; `ygg metrics`'s unpriced count has no field;
   a stage's Time is the sum of its rows' (it counts parts that run side by side twice), and nobody has decided
   whether Time on a stage means wall time.
+
+### B-538: every caller of the old command names must move to the new ones before the aliases go
+
+- **Where:** the umbrella's `scripts/` and `.claude/skills/` (about thirty scripts, their tests and fixtures call
+  `ygg status`, `ygg approve`, `ygg resume`, `ygg report`, `ygg pin`, `ygg starter` and the rest), and this repo's
+  `bench/harbor`, `docs/3-using`, `AGENTS.md` and the guides a person reads. Not the dated plans, specs and journal,
+  which stay as they were written.
+- **Problem:** the accepted change [ygg-commands-from-scripts](changes/2026-12-21-ygg-commands-from-scripts/proposal.md)
+  keeps every old name as an alias "for one release", and the operator decided on 2026-12-22 that the aliases go
+  immediately (the proposal's line is amended). Odin's table `oldNames` prints the new name on standard error and runs
+  the same work; the callers named above still use the old names, so deleting the table first would break them.
+- **Fix:** one change per repo: replace each call with its new name (the table in `oldNames` is the list), run each
+  script's own test, and add a check that fails when a script or guide calls an old name, so none comes back. The
+  umbrella part is outside the factory today (the umbrella is not a leaf a run can change; friction F-notes of the
+  B-520 work), so a person or an agent opens that pull request by hand; the yggdrasil part can be a run.
+- **Status:** open. Blocks B-539.
+
+### B-539: remove the old command names and the notice that names the new ones
+
+- **Where:** `odin` `internal/cli` (`oldNames`, `aliasNotice`, the old entries of the table of commands in
+  `MainWithInput`, `runs rm --yes`) and its README.
+- **Problem:** the operator decided on 2026-12-22 that the old names go immediately, not after a release. The table's
+  own comment says the removal is "deleting it, and the old entries of the table of commands".
+- **Fix:** delete them. Test first: `ygg status`, `ygg approve`, `ygg pin` and the other old names answer
+  `unknown command` and exit 2, and the command-schema test of B-535 still passes. Bare `ygg run --graph …` still
+  starts a run. Needs B-538 done and the umbrella's pin moved, or the scripts fail.
+- **Status:** open. Depends on B-538.
+
+### B-540: `ygg doctor --host --deep` takes the place of `ygg-smoke-pi.sh`
+
+- **Where:** `odin` `internal/cli` (`doctor`), and the umbrella's `scripts/ygg-smoke-pi.sh` after it.
+- **Problem:** the proposal ports `ygg-smoke-pi.sh` to `ygg doctor --host --deep`: one real proof that a host runs a
+  scripted session end to end. It says to port it only after the plain `doctor --host` check exists, and the item was
+  in no plan.
+- **Fix:** add `--deep` to the host section of `ygg doctor`: it runs the scripted session against a stand-in model
+  server of its own, as the script does, and prints what failed. Test first with a fake engine. The script stays until
+  the command passes the same checks; then it is removed with its row in `AGENTS.md`. Needs `doctor --host` to exist.
+- **Status:** open. Depends on `ygg doctor --host`.
+
+### B-541: the maintainers' smoke scripts move from the umbrella to this repo
+
+- **Where:** the umbrella's `scripts/` (`ygg-smoke-*.sh` except `ygg-smoke-pi.sh`, `ygg-probe-services.sh`,
+  `experiment-freeze-proof.sh`, their tests and `scripts/testdata`) and this repo's `scripts/`.
+- **Problem:** the proposal says they are Yggdrasil proving itself, need its kits and fixtures, and belong here so
+  open-source users can run them; they sit in the company umbrella today and the umbrella's `AGENTS.md` lists each.
+- **Fix:** move them with their tests and fixtures in one pull request here, fix their paths, remove them from the
+  umbrella in one pull request there, and replace their rows in the umbrella's `AGENTS.md` table with one row that
+  points here. It spans two repos, so decide first whether a run can take the yggdrasil half (the umbrella half is by
+  hand).
+- **Status:** open.

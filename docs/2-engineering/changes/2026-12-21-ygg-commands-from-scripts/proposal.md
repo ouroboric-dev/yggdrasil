@@ -128,7 +128,8 @@ An operator remembers one rule per group. About 25 top-level commands become 10:
   Help texts and docs use `project` for the tree.
 - `ygg bridge` is started by the Harbor adapter, not by people: it leaves the help.
 - Every old name stays as an alias for one release. It prints the new name and does the same work, so the scripts,
-  the docs and the Harbor adapter keep working. Bare `ygg run --graph …` still starts a run.
+  the docs and the Harbor adapter keep working. *Amended 2026-12-22 by the operator: the aliases go immediately, once
+  their callers use the new names (B-538, then B-539).* Bare `ygg run --graph …` still starts a run.
 - `ygg record` and `ygg report` are two files from the same ledger, and both write into the run's folder: `record.json`
   (`ygg.run-record/v1`, the machine-readable setup, metrics, tasks and harness health, read by the experiment tools)
   and `report.md` (the human one: tasks given up, interventions, disputes; `--commit` keeps a copy in `docs/runs/`).
