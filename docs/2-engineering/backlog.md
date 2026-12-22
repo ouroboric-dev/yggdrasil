@@ -4833,6 +4833,14 @@ its brand check and template files were brought up to date by hand before the ch
   `markdownlint-cli2` of its pre-commit configuration) on the documents it is about to commit and stops, before any
   push, with the findings when there are some; then decide whether the planner's node should also lint its own
   documents and repair them in its session, so that the repair is the planner's and not a person's.
+- **Since then** (2026-12-22): phase 2 of `ygg-run-prs.sh` lints and refuses, so the first half of the fix is in. It
+  still failed on every run of the tracker plan (B-525, B-526, B-537: MD007, MD032, MD034, MD038 and MD052 in `tasks.md`
+  and `delta.md`), and an agent repaired each by hand. Odin renders these files from the agent's JSON
+  (`internal/views`, `internal/engine/publish.go`), so the repair belongs there, in code, not in a prompt.
+- **Fix, what is left** (`odin`): the renderer writes Markdown that passes the lint whatever the strings hold: blank
+  lines around lists, one list indentation, a bare URL or bracketed pattern made code, a code span that holds a
+  backtick written with two, a sample of YAML or code fenced. It changes only the layout of the Markdown, never the
+  words, and the `.json` records stay as they are. Test first, with the failing strings of those three runs.
 - **Status:** proved.
 
 ### B-506: a reviewer is given the output of the checks and does not know which checks run, so it reads what it need not and can contradict one
