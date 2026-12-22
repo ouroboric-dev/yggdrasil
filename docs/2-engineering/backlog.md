@@ -5087,7 +5087,7 @@ and no run may take them.
   The scripts the change ports are in its `reference/` folder, with their tests. Test first: each command's tests are
   written before it, and keep every behaviour that a reference test pins. Only `odin` changes: the umbrella's scripts
   and their wrappers, the `reference/` folder and the proposal's status are changed afterwards, not by the run.
-- **Status:** open.
+- **Status:** done in odin (one run, one pull request); the umbrella's scripts become thin wrappers of the commands in a later change.
 
 ### B-521: on btrfs a run that is alive looks interrupted, because its lock is matched by a device number that /proc/locks does not use
 
@@ -5108,7 +5108,7 @@ and no run may take them.
   first, with a fake `/proc/locks` (the `procLocks` variable): a device that differs from `stat`'s, with the holder
   having the file open, is held; the same line with no process holding the file is not; a line of another file with the
   same inode is not; a matching device is still held. Keep `Held` free of side effects on the lock.
-- **Status:** open.
+- **Status:** done.
 
 ## Done
 
