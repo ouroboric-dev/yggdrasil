@@ -5120,7 +5120,7 @@ and no run may take them.
   aliases and are not listed. Adding a command is
   then a change to the file, which a reviewer sees. Test first: the test fails with the file missing one line.
   Only `odin` changes.
-- **Status:** open.
+- **Status:** done by a run (odin #262); the change folder is `changes/2026-12-22-pin-ygg-command-tree`.
 
 ### B-534: B-524 added `ygg gpu`, which the accepted proposal rules out: `ygg doctor` checks and `ygg models setup` repairs
 
