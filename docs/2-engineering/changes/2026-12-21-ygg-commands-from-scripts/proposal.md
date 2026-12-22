@@ -1,8 +1,8 @@
 ---
 title: Which scripts become ygg commands
-status: accepted
+status: implemented
 date: 2026-12-21
-related: [reference/README.md, ../../backlog.md]
+related: [../../backlog.md]
 style: direction
 ---
 
@@ -18,9 +18,9 @@ first. This proposal only sorts the scripts and orders the work; nothing here is
 ## Where this lives, and what a run can read
 
 The scripts named below are in the Ouroboric umbrella (`scripts/`), outside this repository, so a run of the change
-graph on this project cannot read them. The copies this change needs, with their tests, are in
-[`reference/`](reference/README.md), read-only and with a `.txt` suffix. A pull request after the run deletes them, since a run changes one leaf and
-not this project's own files.
+graph on this project could not read them. The run took read-only copies with their tests, with a `.txt` suffix, in a
+`reference/` folder; the pull request after the run deleted them, since a run changes one leaf and not this project's own
+files.
 
 ## The test
 
