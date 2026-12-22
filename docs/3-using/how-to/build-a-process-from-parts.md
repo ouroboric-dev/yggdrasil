@@ -95,10 +95,10 @@ To run with your edit, read the folder as it is (section 4).
 ### A run in flight never reads the libraries again
 
 Odin writes the graph of the run into the run folder, in `.factory/runs/<run id>/process/`: the `graph.yaml`, the
-prompts, and `process.json`, which names each part, its commit and its hash. `ygg resume`, the watch page and
+prompts, and `process.json`, which names each part, its commit and its hash. `ygg run resume`, the watch page and
 `ygg graph --run` read that folder. A resume reads the parts it started with, not the libraries. A move of a pin, or
 a new commit in a library, does not touch a run that is in flight. If someone changed the folder `process/` since the
-run started, `ygg resume` refuses, and says that the pack changed and that you must start a new run.
+run started, `ygg run resume` refuses, and says that the pack changed and that you must start a new run.
 
 The record of the run (`record.json`) has a `process` section with the graph, its version, its fingerprint, the
 parts and the value of each parameter, with the layer it came from.
@@ -271,11 +271,11 @@ ygg: --library nope: factory.yaml has no library nope (its libraries: jormungand
 
 ## 5. Move a pin
 
-To move to the new commits of a library, move its pin. `ygg pin` takes the library and, if you want one, a commit.
+To move to the new commits of a library, move its pin. `ygg library pin` takes the library and, if you want one, a commit.
 With no commit, it takes the `HEAD` of the library's folder:
 
 ```zsh
-ygg pin --project ~/my-app voluspa
+ygg library pin --project ~/my-app voluspa
 ```
 
 ```text
@@ -287,7 +287,7 @@ Pinned the library voluspa.
 To move to an older commit, name it, with its 40 digits:
 
 ```zsh
-ygg pin --project ~/my-app voluspa f1daab550ced9b2abc697114353e150a87854e74
+ygg library pin --project ~/my-app voluspa f1daab550ced9b2abc697114353e150a87854e74
 ```
 
 The command commits `umbrella.yaml` alone, with the message `Pin the library voluspa at 14d5b0403ccd`. It reads the
@@ -301,12 +301,12 @@ The library voluspa is already pinned at 14d5b0403ccd84e0fa5bf67ced33fa9c632264a
 The command refuses in these cases, and changes nothing:
 
 ```text
-ygg: the library voluspa (/srv/libraries/voluspa) holds no commit 0123456789012345678901234567890123456789; ygg pin moves a pin to a commit the folder has
-ygg: factory.yaml has no library nope (its libraries: jormungandr, voluspa); ygg pin moves the pin of one of them
+ygg: the library voluspa (/srv/libraries/voluspa) holds no commit 0123456789012345678901234567890123456789; ygg library pin moves a pin to a commit the folder has
+ygg: factory.yaml has no library nope (its libraries: jormungandr, voluspa); ygg library pin moves the pin of one of them
 ```
 
 It also refuses when `umbrella.yaml` has changes that are not committed. Commit them or put them away first, and
-run `ygg pin` again. The next run of the project reads the library at the new commit.
+run `ygg library pin` again. The next run of the project reads the library at the new commit.
 
 ## What to know
 
@@ -319,11 +319,11 @@ run `ygg pin` again. The next run of the project reads the library at the new co
 
   A folder that is not a git work tree at all is refused, unless `--library` names it.
 - **A project pins a graph pack or libraries, not both.** A project whose `umbrella.yaml` has `graph:` is built with
-  that pack. A library run in it is refused, and so is `ygg pin`. The message names the pin and the command that
+  that pack. A library run in it is refused, and so is `ygg library pin`. The message names the pin and the command that
   suits it, such as `run --graph software`. Slice 3 adds the conversion from one to the other.
 - **A pin is per project.** Two projects that read the same library folder can pin different commits.
 - **Nothing is fetched.** Odin reads the folder with `git` and never runs a checkout, a fetch or a pull. To get new
-  commits into the folder, use `git` yourself, then `ygg pin`.
+  commits into the folder, use `git` yourself, then `ygg library pin`.
 - **The pack that the run built is plain.** Anyone can read `.factory/runs/<run id>/process/graph.yaml` and the
   prompts to see the exact graph the run followed.
 

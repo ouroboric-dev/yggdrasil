@@ -16,12 +16,12 @@ The dashboard shows runs, answers a gate (approve or reject) and deletes a run y
 
 ## 1. Make a workspace
 
-1. Run `ygg workspace add example-studio ~/work/example-studio`. It adds the workspace to the list and, when the
+1. Run `ygg dashboard workspace add example-studio ~/work/example-studio`. It adds the workspace to the list and, when the
    folder has no `factory.yaml`, writes one with placeholder roles and caps and the line `workspace: example-studio`.
    Fill in the roles and caps before you start a run.
 2. If the folder already holds a `factory.yaml`, the command leaves it as it is and prints the line
    `workspace: example-studio`. Add that line to the file.
-3. `ygg workspace list` shows your workspaces. `ygg workspace remove NAME` forgets one and its index lines; it deletes
+3. `ygg dashboard workspace list` shows your workspaces. `ygg dashboard workspace remove NAME` forgets one and its index lines; it deletes
    no folder.
 
 The name is lowercase letters, digits and `-`, starts with a letter and has at most 32 characters. `a`, `api` and
@@ -37,7 +37,7 @@ ygg run --config ~/work/example-studio/factory.yaml --graph software --brief bri
 ```
 
 The run takes its workspace from the config's `workspace:` line. `--workspace NAME` names another for one run. A name
-that is not in `ygg workspace list` is refused before the run starts. A run whose config has no `workspace:` line
+that is not in `ygg dashboard workspace list` is refused before the run starts. A run whose config has no `workspace:` line
 goes to `unassigned`. A run whose config names a workspace cannot be sent to `unassigned` with a flag; use a config
 without the line.
 
@@ -48,11 +48,11 @@ without the line.
 3. Pick a workspace. Its page lists the runs, grouped by what each needs: waiting for you, failed, running, paused,
    done. Open a run to see it on its graph, and approve or reject at a gate.
 4. Press Ctrl-C to stop the dashboard.
-5. Approve and reject start `ygg approve` and `ygg reject` as processes of the dashboard, with the environment of the
+5. Approve and reject start `ygg run approve` and `ygg run reject` as processes of the dashboard, with the environment of the
    shell that started it. A run that needs provider credentials or the engine settings of its own folder (for example
    `scripts/ygg-engine.sh env --folder DIR`) continues with the environment of the dashboard, not of the run's workspace.
    Start `ygg dashboard` from a shell that has what your runs need, or approve from that workspace's folder with
-   `ygg approve`.
+   `ygg run approve`.
 
 The address holds a key. It is kept in `dashboard.key` beside the workspace list, so it is the same after a restart.
 `ygg dashboard rotate-key` makes a new one; a running dashboard keeps the old key until it restarts.
@@ -62,7 +62,7 @@ The address holds a key. It is kept in `dashboard.key` beside the workspace list
 Runs that started before you made the workspace are not in the index. Add them once:
 
 ```zsh
-ygg workspace reindex example-studio --root ~/work/example-studio
+ygg dashboard workspace reindex example-studio --root ~/work/example-studio
 ```
 
 It scans the folder for runs and adds the ones the index does not hold. It deletes nothing and marks nothing. A run
@@ -102,11 +102,11 @@ The plan refuses a delete when:
   from a shell, as below.
 - At The run or The whole clone, another run folder has the same run id, for example an experiment cell. Stopping
   that run does not lift the refusal. Delete this run from a shell with `--no-containers`, or first forget the other
-  folder with `ygg runs rm RUN --project <its project> --level forget`.
+  folder with `ygg run rm RUN --project <its project> --level forget`.
 
 To delete a run from a shell:
 
-1. Run `ygg runs rm RUN --level run --config <the run's factory.yaml> --dry-run`. It prints the plan and changes
+1. Run `ygg run rm RUN --level run --config <the run's factory.yaml> --dry-run`. It prints the plan and changes
    nothing.
 2. Read the plan.
 3. Run the same command with `--yes` in place of `--dry-run`.

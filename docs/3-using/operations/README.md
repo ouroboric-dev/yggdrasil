@@ -33,7 +33,7 @@ those.
   - The library pins: the first run that reads a library with no pin commits `umbrella.yaml` with the commit of the
     library folder's `HEAD`, under `libraries:`. Later runs read the libraries at those commits. A run in flight
     reads its own copy of the graph, so a new pin touches no run that has started.
-  - `ygg pin <library> [<commit>]` moves the pin (default: the folder's `HEAD`) in a commit of `umbrella.yaml`
+  - `ygg library pin <library> [<commit>]` moves the pin (default: the folder's `HEAD`) in a commit of `umbrella.yaml`
     alone, and prints the old and the new commit.
   - A project pins a graph pack or libraries, not both: a library run in a project with a `graph:` pin is refused.
 - Every leaf pins its own realm in `umbrella.yaml`, and the realm of a leaf comes from that pin alone. There is no
@@ -71,18 +71,18 @@ that your provider and caps allow more.
 and cost nothing. This holds for a stop of any kind: a cap, a failed session or a screen that was blocked.
 
 - A screen whose session answers that it is blocked stops the run at `external-input`, and the stop names the screen
-  and gives its reason. Give what the screen lacks, as the reason says, then `ygg resume`: the blocked screen is asked again and the screens already answered are kept.
+  and gives its reason. Give what the screen lacks, as the reason says, then `ygg run resume`: the blocked screen is asked again and the screens already answered are kept.
 - A session ended for silence (no output for 5 minutes by default for an `opencode` or a `pi` role; a `claude-code` role has
   no guard unless its `inactivity` is set; `inactivity` in `factory.yaml` sets this time, from 30s to 1h) or for a cap on its tokens or turns fails that screen only, and it
   is asked again alone within `attempts`.
 - A rejection at the UI gate is different: it runs all three stages again, from `ui-outline`, with the reason as
   the `rejection` the stages read. The kept answers belong to the design that was rejected, so none is reused.
 
-**What the UI gate shows.** `ygg review <run-id> <gate>` serves the prototype of every screen, in light and dark at
+**What the UI gate shows.** `ygg run review <run-id> <gate>` serves the prototype of every screen, in light and dark at
 390, 820 and 1280 pixels, with a verdict and a reason for each screen and for the whole design. When the product has
 an earlier UI design, the page also lists the components whose recipe is kept or changed and the screens that
 replace an earlier screen. It shows the joined design, so the gate looks the same whatever `parallel` was. A saved
-choice approves nothing: run `ygg approve` or `ygg reject` after it.
+choice approves nothing: run `ygg run approve` or `ygg run reject` after it.
 
 ### Run the content smoke run
 
@@ -90,7 +90,7 @@ choice approves nothing: run `ygg approve` or `ygg reject` after it.
 run on the real realms.
 
 - The first time, and whenever the images are gone, add `--build`: it builds the sandbox image of every realm.
-- An unattended content run stops at `version-t1-contract-gate` (B-072), with exit code 3. It needs `ygg approve`.
+- An unattended content run stops at `version-t1-contract-gate` (B-072), with exit code 3. It needs `ygg run approve`.
 - Approve and resume need the engine environment (`CONTAINER_HOST`, the devcontainer CLI on `PATH`, the empty
   registry auth). Run them under `ygg-engine.sh`, from the folder that holds your `ouroboric` and `yggdrasil`
   clones side by side:
@@ -98,17 +98,17 @@ run on the real realms.
 ```zsh
 cd yggdrasil/engine/odin
 ../../../ouroboric/scripts/ygg-engine.sh run --folder $WORK/content -- \
-  go run ./cmd/ygg approve <run-id> <gate> --project <project> --note "..."
+  go run ./cmd/ygg run approve <run-id> <gate> --project <project> --note "..."
 ../../../ouroboric/scripts/ygg-engine.sh run --folder $WORK/content -- \
-  go run ./cmd/ygg resume <run-id> --project <project>
+  go run ./cmd/ygg run resume <run-id> --project <project>
 ```
 
 - `--folder` is the folder that holds `factory.yaml`.
 - `<project>` is the project folder, the one the smoke script prints as `smoke-realms: made <project>`. The run
   lives there. Odin's `--project` defaults to `.`, so without it the commands do not find the run.
-- With `ygg` on `PATH`, `ygg approve …` replaces `go run ./cmd/ygg approve …`.
+- With `ygg` on `PATH`, `ygg run approve …` replaces `go run ./cmd/ygg run approve …`.
 
-The `ygg resume` and `ygg approve` lines that `ygg` prints on a stop do not carry this environment (B-096).
+The `ygg run resume` and `ygg run approve` lines that `ygg` prints on a stop do not carry this environment (B-096).
 
 ## Choose an agent for a role
 
@@ -154,12 +154,12 @@ A reviewer raised a finding, and the implementer said with a check and a test th
 stops with exit code 3 when no check of the loop can settle the dispute, or when the attempts ran out with a
 disputed blocker that no check settled. This is not `attempts-exhausted`.
 
-- Read the gate file or `ygg status`: it shows both sides, the reviewer's claim and location and the implementer's
+- Read the gate file or `ygg view status`: it shows both sides, the reviewer's claim and location and the implementer's
   evidence.
-- You rule for the implementer with `ygg approve <run-id> <gate> --note "..."`, then `ygg resume`. The finding stays
+- You rule for the implementer with `ygg run approve <run-id> <gate> --note "..."`, then `ygg run resume`. The finding stays
   open in the ledger until B-113 is built.
-- You rule for the reviewer by sending the work back with guidance (`ygg reject`).
-- A dispute that a check settled does not stop the run. The finding is `overruled`, and `ygg status` lists it with
+- You rule for the reviewer by sending the work back with guidance (`ygg run reject`).
+- A dispute that a check settled does not stop the run. The finding is `overruled`, and `ygg view status` lists it with
   both sides and the check run, so you can audit it afterwards.
 
 ## A run gives up a task
@@ -168,11 +168,11 @@ A task's loop gives up when its attempts run out, or when its reviewer's answer 
 then depends on its mode.
 
 - A `key-points` or `step-by-step` run stops at that loop, with exit code 3. Read the gate file and rule on it
-  with `ygg approve` or `ygg reject --reason "..."`. `ygg` prints which of the two the stop takes.
+  with `ygg run approve` or `ygg run reject --reason "..."`. `ygg` prints which of the two the stop takes.
 - An `unattended` run gives the task up and goes on. The task is blocked, with the reason, and each task that
   depends on it is blocked too. The task's work is kept on the ref `refs/ygg/<run-id>/blocked/<task>` of its leaf,
   and the leaf's `main` is as it was before the task. The run builds the other tasks and ends with exit code 5.
-  It lists the given-up tasks first, and `ygg status` shows each one on a `blocked:` line.
+  It lists the given-up tasks first, and `ygg view status` shows each one on a `blocked:` line.
 
 ### Stop an unattended run at a loop that gave up
 
@@ -183,31 +183,31 @@ gates: { escalation: stop }
 ```
 
 An unattended run then stops at a loop that gave up, as a run of the other modes does: exit code 3, a gate file,
-and the run waits for `ygg approve` or `ygg reject`. It gives no task up at a loop. The line changes nothing in
+and the run waits for `ygg run approve` or `ygg run reject`. It gives no task up at a loop. The line changes nothing in
 the other modes, which stop there without it.
 
 - Set it for a paid run that a person watches. You are there to rule on the loop at once. Without the line the
   run goes on, and it pays for every task that it can still build before you see what went wrong.
 - Leave it out for a run that nobody watches, such as a benchmark run. That run must never wait for a person. It
   ends with exit code 5, and you take up the given-up tasks afterwards.
-- At that stop you rule with `ygg approve` or `ygg reject`, not with `ygg retry`: the task is not blocked, and
-  `ygg retry` refuses it. A rejection gives the loop its attempts again, with your reason.
+- At that stop you rule with `ygg run approve` or `ygg run reject`, not with `ygg run retry`: the task is not blocked, and
+  `ygg run retry` refuses it. A rejection gives the loop its attempts again, with your reason.
 - An approval of work whose own check still fails is refused later, at the merge gate.
 - The proof-run script writes the line with `--escalation-stop` (see [Proof runs](proof-runs.md)).
 
 ### Take up a given-up task
 
-`ygg retry <run-id> <task>` takes up again a task that the run gave up. `<task>` is the id on a `blocked:` line of
-`ygg status`. Repair the cause first when it is outside the task, such as a service that was down: the retry
+`ygg run retry <run-id> <task>` takes up again a task that the run gave up. `<task>` is the id on a `blocked:` line of
+`ygg view status`. Repair the cause first when it is outside the task, such as a service that was down: the retry
 builds the task as the plan has it.
 
 ```zsh
-ygg status <run-id> --project <project>
-ygg retry <run-id> <task> --reason "..." --project <project>
+ygg view status <run-id> --project <project>
+ygg run retry <run-id> <task> --reason "..." --project <project>
 ```
 
 The command goes on with the run, so it starts sessions and costs money. It needs the credentials and the engine
-environment, as `ygg resume` does: run it under `ygg-engine.sh`, as shown in "Run the content smoke run".
+environment, as `ygg run resume` does: run it under `ygg-engine.sh`, as shown in "Run the content smoke run".
 
 What it does:
 
@@ -222,7 +222,7 @@ What it does:
 - A run that had ended with exit code 5 runs its nodes after the tasks again: the grade and the retrospective.
   What they wrote before is kept in `earlier/<n>/` of the run folder.
 - A run that waits at an approval point still waits there. The retried task is built after the task in hand.
-- The ledger records `task_retried`. `ygg metrics` counts the retry as an intervention: it is one of the
+- The ledger records `task_retried`. `ygg view metrics` counts the retry as an intervention: it is one of the
   rejections, with the kind `retry`.
 
 What it refuses, with exit code 2 and no change to the run:

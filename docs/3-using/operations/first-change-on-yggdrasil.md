@@ -131,7 +131,7 @@ suite, if you ask. It cannot write the scenarios: they are the hidden part.
 
 1. Run `ygg run --project <clone>/products/yggdrasil --config <factory.yaml> --graph voluspa/change --brief
    <mimir>/b314-graph-from-run/instruction.md`.
-2. When it stops at an approval point, run `ygg review <run-id> <gate>`. Read the page. Approve or reject.
+2. When it stops at an approval point, run `ygg run review <run-id> <gate>`. Read the page. Approve or reject.
 3. If it stops at `guardrail-change`, read the paths and what each guards. B-314 touches `internal/cli` and
    `internal/graphserve` of Odin, and the guarded paths of Odin do not include them. So a stop here is not expected.
    Approve only if you can say why the change must touch the path.
@@ -148,7 +148,7 @@ suite, if you ask. It cannot write the scenarios: they are the hidden part.
 ## If something goes wrong
 
 - The run stops with a hard stop that is not `guardrail-change`: read the gate file in `gates/` of the run folder. A hard
-  stop takes `ygg approve` or a new run. It takes no rejection.
+  stop takes `ygg run approve` or a new run. It takes no rejection.
 - The grade says the manifest and the results disagree: a scenario `id` and a spec title are not the same text. Fix
   the suite, then grade again.
 - The run reaches the cap you set: it stops at the hard approval point `budget-cap`. Raise the cap in `factory.yaml`
