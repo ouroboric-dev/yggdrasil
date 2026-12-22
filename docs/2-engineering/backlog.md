@@ -5348,6 +5348,41 @@ moved.
   never part of a request. The protocol version stays 1: no adapter exists yet.
 - **Status:** open.
 
+### B-545: the brand board states an icon colour that the component CSS does not use
+
+- **Where:** `asgard` (`scripts/brand/design.py`, `components_md`; `scripts/brand/recipes.css`, `.ds-icon`), at
+  `asgard` `6304772`.
+- **Problem:** the board says every product draws an icon "in the text colour". The recipe draws a standalone icon in
+  `--color-accent-text`, and only an icon inside a component takes that component's colour. A company gets two generated
+  files that disagree.
+- **Fix:** the board states the standalone and the in-component colours as the recipe has them. Test first: a test
+  fails when the sentence and the recipe disagree.
+- **Status:** open. Proved: seen in a company's generated board and stylesheet.
+
+### B-546: a company cannot adjust a component variant without a parallel stylesheet
+
+- **Where:** `asgard` (`scripts/brand/recipes.css`, `design.py`, `playground.py` and the token contract).
+- **Problem:** a component variant fixes which tokens it uses. The `framed` image is always bordered in `--color-bg`,
+  so in dark mode the frame is nearly invisible on the page. A company that wants another frame colour, per mode, cannot
+  record it in its tokens: it writes CSS over the generated file, while the board and `components.css` still show the
+  default.
+- **Fix:** an optional override in the tokens, starting with the frame colour in light and dark, that the CSS, the board
+  and the playground follow, and that the contrast and freshness checks cover. Output without it is unchanged. It adds
+  to the token contract, so it may need a change proposal. Test first.
+- **Status:** open. Proved: a company had to hand-write the override.
+
+### B-547: making the brand board overwrites a company's email signature with placeholders
+
+- **Where:** `asgard` (`scripts/brand/design.py`, `applications_md`), at `asgard` `6304772`.
+- **Problem:** every `brand.sh board` run rewrites `applications/email-signature.html` with "Your name", "Your role"
+  and `example.com`. A filled-in signature is lost from the working tree without a warning, and the brand check still
+  passes. The signature logo and two images are rewritten too. The file says "do not edit", yet only an edit can fill
+  its placeholders, and it puts the brand's web font first, which many email apps do not load.
+- **Fix:** making the board never destroys text a person wrote: build the signature from the company's own details, or
+  leave an edited file and say so. When details are missing, say so. Test first: a filled-in signature survives a second
+  run.
+- **Status:** open. Proved: a real signature was replaced.
+
 ## Done
 
 ### B-499: a run has no name a person can find it by
