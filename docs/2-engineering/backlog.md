@@ -5089,6 +5089,22 @@ and no run may take them.
   and their wrappers, the `reference/` folder and the proposal's status are changed afterwards, not by the run.
 - **Status:** done in odin (one run, one pull request); the umbrella's scripts become thin wrappers of the commands in a later change.
 
+### B-522: the umbrella's scripts that `ygg` commands now replace are still the way in
+
+- **Where:** the umbrella's `scripts/` (not a leaf: a run cannot change it, so this is done by hand until it can).
+- **Problem:** the accepted change [ygg-commands-from-scripts](changes/2026-12-21-ygg-commands-from-scripts/proposal.md)
+  is built (B-520). The scripts it ports are still what the docs, `AGENTS.md` and the operators call, so two ways
+  exist for each job and they drift: `ygg-gpu.sh`, `ygg-models.sh`, `ygg-evidence.sh`, `ygg-clean.sh`, `ygg-cost.sh`,
+  `ygg-repair-path.sh`, `guardrails-map.sh`, and the sync part of `sync-submodules.sh` (`make sync` stays for the
+  company umbrella). `ygg-clean.sh` also still has the btrfs lock fault that B-521 fixed in `ygg`.
+- **Fix:** each script becomes a wrapper that runs its command (`ygg doctor --gpu`, `ygg models`, `ygg run report
+  --redact`, `ygg run clean`, `ygg view metrics`, `ygg project guardrails`) and says so on standard error; the tests
+  of the scripts keep what they pin until the script goes; `AGENTS.md`'s table names the commands first. Retire a
+  wrapper one release after it prints the new name.
+- **What would let a run do it:** a run that may change the umbrella as a second leaf (today a run changes one leaf),
+  or the scripts moving into a leaf. Until then it is done by hand; see the delivery notes of B-520.
+- **Status:** open.
+
 ### B-521: on btrfs a run that is alive looks interrupted, because its lock is matched by a device number that /proc/locks does not use
 
 - **Where:** `odin` `internal/lock` (`lock.go`, `HeldOrUnknown`), and what asks it: `ygg status`, the dashboard's `live`,
