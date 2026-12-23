@@ -62,6 +62,7 @@ not build a static page, because it required an API; and a language with no real
 - An operator chooses the mix of judges, and a layer can require a minimum.
 - One rule is judged the same way in every repository it binds.
 - A person can see, for one repository, which rules bind it and what judges each.
+- A company can take rules and judges that work for another, and keep control of when they change.
 - A fault in a check, once found, is not forgotten.
 - A codebase in a language nobody prepared can be judged on its first day.
 
@@ -71,7 +72,7 @@ not build a static page, because it required an API; and a language with no real
   lives.** They are the second design.
 - **Moving every rule out of today's realm scripts.** This design gives the rules a form and a place. The second
   design moves them, realm by realm.
-- **An index or a market of shared checks.**
+- **An index or a market of packs.** A pack is found by its address.
 
 ### Anti-goals
 
@@ -267,7 +268,7 @@ binding, `ygg layers show` and the text of the rules.
 
 **Proposed.** A check says which rule each failure is about. A failure in a check's result gains an optional
 `rule`. A check that enforces one rule need not set it; a check that enforces several sets it on every failure.
-The coverage of §5.7 and the exceptions of §5.9 work by rule from that field.
+The coverage of §5.8 and the exceptions of §5.10 work by rule from that field.
 
 **Proposed.** Some rules are judged outside a run: by the lint of a repository, as the docs standard and the
 repository's settings are today. A check's declaration says where it runs, `run` or `lint`, and the coverage shows
@@ -277,7 +278,38 @@ a lint check as the deterministic judge of its rule, with no result from the run
 a repository for which no check exists, fails before the run's first session, with the rule's name. Without the
 line, any judge of the panel may cover the rule.
 
-### 5.5 The non-deterministic judges, and the text of the rules
+### 5.5 Packs: sharing rules with their judges
+
+**Decided.** A company reuses another's rules and judges as a shareable pack: rules together with the judges that
+enforce them, taken at a pinned version.
+
+**Proposed.** A pack is a repository, or a folder of one, that holds rules, the labels they use, and the checks
+and the reviewers' instructions for those rules. A layer includes a pack by naming its address and a commit:
+
+```yaml
+# standards/packs.yaml of a company's layer
+version: 1
+packs:
+  - source: https://github.com/example-org/quality-pack
+    commit: 4f2a9c1e7b3d5a6f8091a2b3c4d5e6f708192a3b
+```
+
+- **The included rules become the layer's own.** They bind everything below the layer at once, as its other
+  rules do, and their judges come with them. The rule of §5.4 holds: the layer that owns the rule owns the judge.
+- **The pin is the layer's choice.** A new version of the pack reaches the layer when its owners move the commit,
+  in a pull request they review. Inside a company a pin would be a quiet loosening; between companies it keeps an
+  outside party from changing the company's rules without its say.
+- **Rule IDs keep the pack's prefix,** so a rule reads the same in every company that includes it. Two packs with
+  one prefix, or a pack's ID that the layer already uses, are refused.
+- **A layer may tighten an included rule** with a rule of its own, as it may for a rule from above. It does not
+  edit the pack's text or its checks; a change goes to the pack.
+- **Ouroboric's own rules and checks become the first pack,** the reference that the charter promises. The second
+  design moves them there.
+
+Making another company's repository the layer above was turned down: its changes would bind at once. So was no
+mechanism at all, where each company copies by hand.
+
+### 5.6 The non-deterministic judges, and the text of the rules
 
 **Decided.** The non-deterministic judges read the rules that bind the repository. Where the deterministic checks
 have a gap, a non-deterministic judge should catch it and raise it for a person to decide.
@@ -289,7 +321,7 @@ sharing of context and standards that the audit's decision 3 asks of the factory
 **Proposed.** A reviewer reports each finding against a rule's ID where one applies. A finding against no rule is
 allowed and says so: it is the reviewer's own judgement.
 
-### 5.6 A layer's floor on the panel
+### 5.7 A layer's floor on the panel
 
 **Proposed.** The layers give the checks of their rules. The operator chooses the rest of the panel: how many
 reviewers the process runs, and with which models. A layer may require a minimum, in the floor file of the layers design:
@@ -306,7 +338,7 @@ judges:
 Together with `Judge: deterministic` on a rule, that is the whole floor. It merges one way: a lower layer may ask
 for more, and not for less.
 
-### 5.7 The record of a run
+### 5.8 The record of a run
 
 **Decided.** A person can see which judges covered each rule.
 
@@ -323,7 +355,7 @@ A language nobody prepared needs nothing special. The rules bind the repository 
 the panel judge it, and the table shows where no deterministic judge exists. Whether that is acceptable is the
 operator's choice, or a layer's.
 
-### 5.8 A gap in a check feeds back
+### 5.9 A gap in a check feeds back
 
 **Decided.** When a non-deterministic judge catches what a deterministic judge passed, the run reports it and
 files an item. It does not stop. This is the self-improving behaviour that Ouroboric values.
@@ -341,7 +373,7 @@ files an item. It does not stop. This is the self-improving behaviour that Ourob
   evidence to that item. A person decides, at the item, whether the gap is real. With no tracker, the record and
   the pull request carry it.
 
-### 5.9 Exceptions act
+### 5.10 Exceptions act
 
 **Proposed.** An exception already names a rule and the repositories it covers. Since checks name their rules, an
 unexpired exception switches off, for those repositories, the checks' verdict on that rule: the check still runs,
@@ -349,7 +381,7 @@ its failure on that rule is recorded as excused, and the coverage file names the
 failures are all excused counts as passed for the loop; one with any other failure still fails. The reviewers
 are given the exception with the rules.
 
-### 5.10 The spec chooses the stack
+### 5.11 The spec chooses the stack
 
 **Decided.** The tech stack of new software is a design decision. It is stated in the brief, or the spec proposes
 it and a person approves it with the spec. The layers bound the choice: a company's rule may name the stacks it
@@ -386,7 +418,8 @@ founder turned that down for the panel of §5.1.
 3. **The rules as text** to the implementer and the reviewers; findings against rule IDs.
 4. **The gap report** and its item.
 5. **The floor on the panel,** `Judge: deterministic`, and exceptions that act.
-6. **The judge that questions labels.**
+6. **Packs:** the schema of `packs.yaml`, the fetch at the pinned commit, and the refusals of §5.5.
+7. **The judge that questions labels.**
 
 ## 7. Changes to other documents
 
@@ -433,5 +466,7 @@ founder turned that down for the panel of §5.1.
 - A repository drops a label. A run that does so stops at `guardrail-change`, and the pull request of a hand
   edit lists the rules that would stop binding.
 - A check in a project that names a rule of its company is refused by `ygg layers check`.
+- A company includes a pack at a commit. Its repositories are bound by the pack's rules and judged by the pack's
+  checks. A new commit of the pack changes nothing for the company until its owners move the pin.
 - A layer sets `Judge: deterministic` on a rule. A run on a bound repository with no check for it is refused
   before its first session.
