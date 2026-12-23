@@ -1,8 +1,8 @@
 ---
 title: Project shapes design doc
-status: proposed
+status: accepted
 date: 2026-12-23
-related: [../charter.md, 2026-12-21-multi-leaf-changes-design.md, ../../5-research/2026-12-23-operator-journey-audit.md, ../../3-using/explanation/what-the-factory-requires-of-a-project.md, ../../2-engineering/backlog.md]
+related: [../charter.md, 2026-12-23-layers-design.md, 2026-12-21-multi-leaf-changes-design.md, ../../5-research/2026-12-23-operator-journey-audit.md, ../../3-using/explanation/what-the-factory-requires-of-a-project.md, ../../2-engineering/backlog.md]
 style: direction
 ---
 
@@ -72,7 +72,7 @@ those skills are not part of this design.
   accepts a chain or a parallel delivery; this design takes the chain.
 - **Opening pull requests from `ygg`.** `ygg` delivers branches. A tool of the operator opens the pull requests,
   as the company umbrella's script does today.
-- **The layers of rules.** They are the [layers design](https://github.com/ouroboric-dev/yggdrasil/pull/490),
+- **The layers of rules.** They are the [layers design](2026-12-23-layers-design.md),
   which already needs no umbrella.
 
 ### Anti-goals
