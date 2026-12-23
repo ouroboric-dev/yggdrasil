@@ -73,7 +73,8 @@ founder decided that in the audit.
 - **Which standards Ouroboric enforces.** This design gives the means. The rules are the layers' own.
 - **A period in which realms and the new model both work.** Yggdrasil is pre-alpha with one operator.
 - **An index of templates, libraries or packs.** Each is found by its address.
-- **The engine's own protocols for UI designs, scenarios and API contracts.** They stay features of the engine:
+- **The engine's own protocols for UI designs, scenarios and API contracts.** Decided: they stay features of the
+  engine for now:
   the rendered and measured check of a UI design, the screen captures, the scenarios rung with its step patterns,
   and the copy of a consumed contract. They lose the realm as the place their commands come from (§5.7), and
   keep their form. Whether they become ordinary rules and checks is a later design.
@@ -171,8 +172,10 @@ itself:
 - **A repository with no Dockerfile is refused** with the command that writes one (§5.6). The factory ships no
   default image for a repository: a default would be a realm again. Scratch sessions keep theirs.
 
-**Proposed.** The rules of the build stay, and the repository meets them. This follows the founder's decision
-that the operator reshapes a repository to fit:
+**Decided.** The rules of the build stay for now, and the repository meets them. This follows the founder's
+earlier decision that the operator reshapes a repository to fit.
+
+**Proposed.** In detail:
 
 - **The base is pinned by digest,** with no `ADD` and no base taken from an argument, as the build of a stack
   refuses today.
@@ -342,11 +345,22 @@ command: [go-static]
 | The agent | may run it while it works | cannot run it in its sandbox |
 | Fits | running the repository's tests and build | linters, scanners, comparisons, checks of a spec or a graph, anything from another party |
 
-**Proposed.** A check never relies on a tool that the repository installed for it. Today a realm's image holds
-the linters, the scanners and a browser, installed as root. If those moved into the repository's Dockerfile, the
-repository would hold a part of its own judge, which the standards design forbids. So a check that needs a
-tool runs in an image that holds it, and a check in the repository's container only runs what the repository
-itself is: its tests and its build.
+**Decided.** The tools of the checks live in a dedicated repository, and not in a layer above. A project that
+is a single repository has no layer above it, and must be served as well.
+
+**Proposed.** That repository is a pack of the standards design: rules, their checks, and the images that hold
+the checks' tools, which its owners build and publish by digest. Anyone includes it by its address and a commit
+in `standards/packs.yaml`: a company's layer, or a single repository for itself.
+
+- **A check never relies on a tool that the repository installed for it.** Today a realm's image holds the
+  linters, the scanners and a browser, installed as root. If those moved into the repository's Dockerfile, the
+  repository would hold a part of its own judge. So a check that needs a tool runs in an image that holds it,
+  and a check in the repository's container only runs what the repository itself is: its tests and its build.
+- **A single repository gets the same judges as a company's.** It includes the reference pack, and the checks
+  and their images come from there. Rules and checks that it writes for itself stay in its own `standards/`,
+  less protected, as the project shapes design says.
+- **A layer's own check that needs a tool** names an image too. Where that image is built is the layer's
+  choice: its own repository, or a dedicated one.
 
 - **No image is rebuilt for a change to a check's program.** `ygg` mounts it read-only. Read-only is what
   holds: a bind mount cannot make root its owner.
@@ -446,9 +460,9 @@ faster.
 | The realm readiness rules (`standards/realms.md`) | removed; what still holds becomes rules for a pack |
 | The four realm repositories | archived, once their content is in the pack |
 
-- **The reference pack is one new repository,** the first pack of the standards design: rules, checks, check
-  images, templates and skills for Go tools, Go APIs and web front ends. Ouroboric's layer includes it at a
-  commit, as any company would.
+- **The reference pack is one new repository,** the dedicated repository of §5.4 and the first pack of the
+  standards design: rules, checks, check images, templates and skills for Go tools, Go APIs and web front ends.
+  Ouroboric's layer includes it at a commit, as any company or any single repository would.
 - **A converted check is as strict as the script it came from.** Each realm's tests of its checks move with the
   check, and pass against it before the realm is archived.
 - **No fallback.** When the realm fields go, a project that still pins one is refused with the command that
@@ -543,6 +557,8 @@ change to its own engine again, and that run is the proof that the conversion is
   approve it. A run on a graph with no spec is not judged by that rule.
 - A layer's rule with `Subject: process` refuses a run whose graph breaks it, before any session starts.
 - A check of an included pack runs in its own container, with the work read-only and no network.
+- A project that is a single repository, with no layer above, includes the reference pack and is judged by the
+  same checks, from the same images, as a repository of Ouroboric's tree.
 - `ygg check` on a person's machine gives the verdicts that the run gave on the same commit.
 - A run creates a repository from a spec that chose a stack with no template. It stops at `environment` with
   the Dockerfile to read, and builds nothing before the approval.
