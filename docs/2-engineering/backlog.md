@@ -7042,7 +7042,7 @@ Small, and worth doing soon: one word in each script, and one test per rung.
   `ygg status`, `ygg approve`, `ygg pin` and the other old names answer `unknown command` and exit 2, no message
   names an old command, and the command-schema test of B-535 still passes. Bare `ygg run --graph …` still
   starts a run. Needs B-538 done and the umbrella's pin moved, or the scripts fail.
-- **Status:** open. Depends on B-538.
+- **Status:** done by a run (odin #265); the change folder is `changes/2026-12-22-remove-old-command-names`.
 
 ### B-540: `ygg doctor --host --deep` takes the place of `ygg-smoke-pi.sh`
 
@@ -7072,21 +7072,21 @@ Small, and worth doing soon: one word in each script, and one test per rung.
 - **Where:** `gungnir` (`event.go`, `schema/decisions.go`, `schema/run-record.schema.json`, `schema/run_view.go`, `schema/event_test.go`, `docs_test.go`, `docs/architecture.md` and the graph fixture `schema/testdata/parts/graph.yaml`).
 - **Problem:** B-538 moved the callers in the umbrella and in this repo's guides, and B-539 removed the old names from `ygg`. Gungnir's comments, its schema descriptions and its architecture page say `ygg retry`, `ygg score`, `ygg deps bump`, `ygg metrics` and `ygg status`. A person or an agent who follows that text runs a command that does not exist (`ygg approve` is now `ygg run approve`; the table is in the proposal `docs/2-engineering/changes/2026-12-21-ygg-commands-from-scripts/proposal.md`).
 - **Fix:** replace each old name with its new one in the leaf's own text, tests first where a test pins the text (the test fails on the old name), and run the leaf's checks. Dated records under `.impeccable/records` and plans are history and stay.
-- **Status:** open. B-538 and B-539 are done.
+- **Status:** done by a run (gungnir #134); the change folder is `changes/2026-12-23-gungnir-new-command-names`.
 
 ### B-553: voluspa's graph text and architecture doc still say the old command names
 
 - **Where:** `voluspa` (`software/graph.yaml`, `graphs/ui-design/graph.yaml` and `docs/architecture.md`).
 - **Problem:** B-538 moved the callers in the umbrella and in this repo's guides, and B-539 removed the old names from `ygg`. The graph files tell a session which command to run (`ygg review`), and the architecture page says it too. A person or an agent who follows that text runs a command that does not exist (`ygg approve` is now `ygg run approve`; the table is in the proposal `docs/2-engineering/changes/2026-12-21-ygg-commands-from-scripts/proposal.md`).
 - **Fix:** replace each old name with its new one in the leaf's own text, tests first where a test pins the text (the test fails on the old name), and run the leaf's checks. Dated records under `.impeccable/records` and plans are history and stay.
-- **Status:** open. B-538 and B-539 are done.
+- **Status:** done by hand (voluspa #44), not by a run: the change graph refuses a library.
 
 ### B-554: niflheim-local's architecture doc still says `ygg starter`
 
 - **Where:** `niflheim-local` (`docs/architecture.md`).
 - **Problem:** B-538 moved the callers in the umbrella and in this repo's guides, and B-539 removed the old names from `ygg`. The page says `ygg starter`, which is now `ygg project init`. A person or an agent who follows that text runs a command that does not exist (`ygg approve` is now `ygg run approve`; the table is in the proposal `docs/2-engineering/changes/2026-12-21-ygg-commands-from-scripts/proposal.md`).
 - **Fix:** replace each old name with its new one in the leaf's own text, tests first where a test pins the text (the test fails on the old name), and run the leaf's checks. Dated records under `.impeccable/records` and plans are history and stay.
-- **Status:** open. B-538 and B-539 are done.
+- **Status:** done by hand (niflheim-local #14), not by a run: the change graph refuses a realm.
 
 ### B-555: odin's comments and test comments still say the old command names
 
