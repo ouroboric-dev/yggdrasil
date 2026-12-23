@@ -7137,7 +7137,7 @@ Small, and worth doing soon: one word in each script, and one test per rung.
 - **Where:** `odin` (the Go comments of `internal/cli`, `internal/engine`, `internal/run`, `internal/runclean` and `internal/services`, and the test fixtures under `testdata`).
 - **Problem:** B-538 moved the callers in the umbrella and in this repo's guides, and B-539 removed the old names from `ygg`. B-539 replaced every message, help text and doc a person reads; the comments and the fixtures still name `ygg approve`, `ygg status`, `ygg runs rm` and others. A fixture is data a test compares: change one only with its test, and leave the rest. A person or an agent who follows that text runs a command that does not exist (`ygg approve` is now `ygg run approve`; the table is in the proposal `docs/2-engineering/changes/2026-12-21-ygg-commands-from-scripts/proposal.md`).
 - **Fix:** replace each old name with its new one in the leaf's own text, tests first where a test pins the text (the test fails on the old name), and run the leaf's checks. Dated records under `.impeccable/records` and plans are history and stay.
-- **Status:** open. B-538 and B-539 are done.
+- **Status:** done by a run (odin #268); the change folder is `changes/2026-12-23-odin-comments-new-commands`.
 
 ### B-543: three umbrella tests fail on main and nothing runs them
 
