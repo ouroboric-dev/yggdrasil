@@ -5594,6 +5594,16 @@ path, a scratch `YGG_HOME` and a scratch work folder, unless it says **read**.
   does not cover it.
 - **Status:** open (proposed, not started).
 
+### B-594: `redesign` cannot change the data or the API of a product
+
+- **Where:** `jormungandr` (`redesign-spec`, `redesign-plan`, `redesign-conformance`) and yggdrasil (a smoke).
+- **Problem:** the data model, the routes and the client calls stay as the code has them, so a next version that
+  changes what a product does has no graph.
+- **Why it matters:** the only other way is to build the product again.
+- **Fix, proposed:** the [proposal](changes/2026-12-23-redesign-data-and-api/proposal.md). The founder approved
+  extending `redesign` (2026-12-23); the proposal itself is not yet approved.
+- **Status:** open.
+
 ## Done
 
 ### B-592: no graph runs `web-spec`, so a web-only product has no graph
