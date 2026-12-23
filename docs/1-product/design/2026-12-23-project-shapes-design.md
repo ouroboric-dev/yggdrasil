@@ -85,8 +85,8 @@ those skills are not part of this design.
 
 - **A project is a tree.** It needs an `umbrella.yaml`. Each repository that agents change (a leaf) is a git
   submodule that the file lists. The project itself cannot be a leaf: a child named `.` is refused by the schema.
-- **A run works in place.** `--project` defaults to the current folder. The run branches in each leaf, needs the
-  leaf on `main` with nothing uncommitted, and lands on the leaf's local `main`. Its records go to `.factory/` in
+- **A run works in place.** `--project` defaults to the current folder. The run branches in each leaf from its
+  branch `main`, needs the leaf's working tree clean, and lands on the leaf's local `main`. Its records go to `.factory/` in
   the project.
 - **The sandbox mounts the host.** A task's container gets the leaf's folder read-write and the leaf's git folder
   read-only, both as bind mounts. Gungnir requires the leaf's git folder to be inside `<parent>/.git/modules`,
@@ -125,12 +125,29 @@ realm: nidavellir-go
 realm_version: 0.1.0
 ```
 
+The example shows what is new. The file holds everything `umbrella.yaml` holds for a project (`owner`,
+`visibility`, the runtime, the tracker, and the pins of the graph and the libraries that a run writes) and what a
+child's record holds for a leaf (`realm`, `realm_version`). It has no `children`.
+
 An umbrella keeps `umbrella.yaml`. A repository that has both is refused. For the engine, a single repository is a
-tree of one node that is root and leaf at once; the rest of a run sees a leaf as it does today.
+tree of one node that is root and leaf at once; the rest of a run sees a leaf as it does today. When an umbrella
+lists such a repository as a child and a run starts from the umbrella, the umbrella's record names the realm, and
+`ygg doctor` warns when the two differ.
 
 **Proposed.** In a single repository, one branch carries the documents and the code of a run, so one pull request
-shows both. The guarded paths apply as in any repository: a task that changes `docs/` paths the repository guards,
-or its `standards/`, stops at `guardrail-change`.
+shows both.
+
+**Proposed.** A single repository guards `.ygg/project.yaml` always, as `guardrails.yaml` guards itself: the file
+names the realm, and so the checks. Nothing else is guarded unless the repository lists it, as today: a run reads
+only the repository's own list. `ygg project init` writes a first list that holds `standards/**`. The layers
+design adds the baseline of the layers above.
+
+**Proposed.** A pointer step in a tree of one node runs its acceptance checks and moves nothing, because there is
+no umbrella above to hold a pointer. The graphs stay the same for both shapes.
+
+**Proposed.** The graph that builds new software works on a single repository that is empty: the realm's template
+is laid down in the repository itself. On a repository that already has code, the change graphs are the ones to
+run.
 
 **Decided.** Either shape may sit inside a company's tree, as a submodule or not. It needs no special case,
 because of §5.2.
@@ -152,9 +169,18 @@ sandbox and takes the result out as commits. An agent then has no path to a git 
 - **The sandbox's copy.** The task's container receives the leaf's files at the task's starting commit, and `ygg`
   reads the changed files back to make the commit outside. No folder of the host is mounted for the code.
 
-**Proposed.** The run starts from the head of the project's default branch as the operator's repository has it,
-or from the commit that a flag names. Uncommitted changes are not part of the run, and `ygg` says so when there
-are any. The rule "each leaf has a branch `main`" goes: the run targets the repository's default branch.
+**Proposed.** Until copy-in is built, a single repository's copy is laid out so that today's sandbox holds: its
+working tree is a folder of the copy, and its git folder and the run's records are beside that folder, not in it.
+The task then gets the working tree read-write and the git folder read-only, as a leaf does today, and it cannot
+reach the records. This is a layout in `ygg`'s storage and no shape of the project. It needs no change to
+Gungnir's guarded sandbox rule.
+
+**Proposed.** The run starts from the head of the project's default branch as the operator's local repository has
+it, or from the commit that a flag names. That one commit decides everything below it: each repository of an
+umbrella starts at the commit the umbrella pins. Uncommitted changes are not part of the run, and `ygg` says so
+when there are any. It also says so when the local branch holds commits its remote lacks, because they will be in
+the delivered branch, and when a pin is behind its repository's default branch. The rule "each leaf has a branch
+`main`" goes: the run targets each repository's default branch.
 
 **Proposed.** Copy-in lifts Gungnir's rule on the place of the git folder, since no git folder is mounted. That is
 what lets a run start from the top of a tree with umbrellas inside umbrellas. With the run's copy alone, a nested
@@ -169,8 +195,9 @@ for a large repository is acceptable.
 
 **Decided.** A run delivers a branch, and never lands on the operator's `main`.
 
-**Proposed.** For each repository the run changed, `ygg` puts a branch `ygg/<run-id>` into the operator's
-repository, fetched from the run's copy. Then:
+**Proposed.** For each repository the run changed, `ygg` puts a branch into the operator's repository, made from
+the commit the run landed in its copy. `ygg/<run-id>` is already the name of the run's working branch in each
+leaf, so the builder picks a name that does not clash. Then:
 
 - **With a remote,** `ygg run push <run-id>` pushes the branches and prints, for each, the repository and the
   branch. The operator or their tool opens the pull requests. `ygg` never pushes to the target branch.
@@ -178,6 +205,12 @@ repository, fetched from the run's copy. Then:
 
 **Proposed.** `ygg` writes a file in the run's records that lists each delivered repository, its branch, its base
 commit and its landed commit. A tool that opens pull requests reads that file. `ygg-run-prs.sh` moves to it.
+
+**Proposed.** A pointer moves only to a merged commit. Inside the run's copy the run still moves the leaf's
+pointer to the commit it landed, as today, so that acceptance runs against the whole project. That pointer is not
+delivered: a squash merge gives the leaf's default branch another commit. The umbrella's branch is therefore made
+after the leaf's merge, with the run's documents and each pointer at its merged commit. Until step 4 of §6 exists,
+the second phase of `ygg-run-prs.sh` goes on making that branch, from the file above.
 
 ### 5.4 Where the operator sits
 
@@ -204,16 +237,32 @@ both acceptable.
 repository's segment ends at the `leaf-done` gate with its branch delivered, and after a person merges it the
 factory moves the next repository's pin and goes on. This design adds three rules to that draft:
 
-- **Done means all of it.** A run with a segment not yet delivered, or a pin not yet moved, is not done. Its state
-  names the repository it waits for.
-- **Merged is read from git.** The run goes on when the repository's target branch, fetched from its remote or
-  from the operator's repository, holds the delivered change. No forge is asked.
-- **Pins move up to where the run started.** When a changed repository sits two levels down, the pin of each
-  umbrella between it and the run's project moves too, each as a delivered branch with a pull request of its own,
-  lowest first. Above the run's project nothing moves: that is the business of whoever owns the tree above.
+- **Done means all of it.** A run is done when every branch of its scope is delivered, the project's own last. A
+  run that still waits for a merge, or has a pointer not yet moved, is not done, and its state names the
+  repository it waits for. This holds for a run that changes one leaf of an umbrella too: it waits for the leaf's
+  merge, then delivers the umbrella's branch. Today the script's second phase does that after the run has ended.
+- **A person says it merged, and git checks it.** The run goes on only when a person resumes it; the gate is
+  never passed alone, as the multi-leaf design says. On resume `ygg` fetches the target branch and looks for the
+  delivered change: the landed commit as an ancestor, or a commit whose change is the same as the delivered one.
+  When it finds neither, as after a squash of a branch that review changed, it asks the person to name the merge
+  commit with a flag, and records that. No forge is asked.
+- **Pointers move up to where the run started.** When a changed repository sits two levels down, the pointer of
+  each umbrella between it and the run's project moves too, each as a delivered branch of its own, lowest first.
+  Above the run's project nothing moves: that is the business of whoever owns the tree above.
 
-**Proposed.** The multi-leaf design stays a document of its own and is accepted or changed on its own. Where the
-two differ, this one's three rules are the later decision.
+**Proposed.** Two things are called a pin, and both are in the chain. The multi-leaf design's pin is a version in
+the next repository's `go.mod`; this design's pointer is the commit an umbrella records for a submodule. After a
+repository merges, the factory moves the `go.mod` pin of the next segment first, and the pointers up the tree when
+the segments below an umbrella are merged.
+
+**Proposed.** When a run starts above the umbrella that holds a changed repository: the pins of the graph and the
+libraries are those of the run's project; the realm of a repository is the one its own umbrella records; and the
+run's documents go to the `docs/` of the run's project. `root: true` is no longer needed to run, since the nearest
+project file decides; the field stays valid.
+
+**Proposed.** The multi-leaf design stays a document of its own and is accepted or changed on its own, with its
+open questions (what a resume does after a merge, one budget or several, a run that changes its own realm). Step
+4 of §6 is planned only after that. Where the two differ, this design's rules are the later decision.
 
 ### 5.6 Starting a project
 
@@ -244,10 +293,11 @@ what the maintainers' script already does and it helps at once. The spike of ste
    `ygg/<run-id>` in the operator's repository, with the file of §5.3. A project that is a submodule of a company's
    tree then runs from its own folder, which closes the open part of B-587. `--disposable-clone` and
    `ygg-backlog-run.sh` lose their reason.
-2. **The single repository,** with `.ygg/project.yaml`, the tree of one node, and `ygg project init` (B-581,
-   B-583).
+2. **The single repository,** with `.ygg/project.yaml`, the tree of one node, the layout of §5.2, and
+   `ygg project init` (B-581, B-583).
 3. **Copy-in,** after its spike. A run can then start from the top of a nested tree.
-4. **The chain across repositories,** by the multi-leaf design and §5.5.
+4. **The chain across repositories,** by the multi-leaf design and §5.5, once that design is accepted. Steps 1 to
+   3 do not wait for it.
 
 ## 7. Changes to other documents
 
