@@ -205,6 +205,14 @@ leaf, so the builder picks a name that does not clash. Then:
 **Proposed.** `ygg` writes a file in the run's records that lists each delivered repository, its branch, its base
 commit and its landed commit. A tool that opens pull requests reads that file. `ygg-run-prs.sh` moves to it.
 
+**Proposed.** A repository that the run created is delivered by the same rule. Today the graph that builds new
+software creates each new leaf as a submodule inside the project. In the run's copy it is a repository on the
+host from the moment it exists. `ygg` adds it to the git folder of the operator's umbrella as the repository of
+the new submodule, and the umbrella's delivered branch lists it; the operator's working tree is not touched, and
+the new repository appears when that branch is merged. With a hosted remote, the repository is created there at
+the `repo-admin` approval point, as today. `ygg run rm` refuses to remove a run's copy that holds a repository
+not yet delivered, as it refuses work that is not pushed.
+
 **Proposed.** A pointer moves only to a merged commit. Inside the run's copy the run still moves the leaf's
 pointer to the commit it landed, as today, so that acceptance runs against the whole project. That pointer is not
 delivered: a squash merge gives the leaf's default branch another commit. The umbrella's branch is therefore made
@@ -336,5 +344,7 @@ leave the repository) and a command that wraps the repository in a visible umbre
 - No container of a run mounts a folder of the operator's checkout. A machine that restarts in the middle of a
   task still has the task's files in the run's copy.
 - A run started in the company's umbrella changes a repository two levels down.
+- A run that creates a repository in an umbrella leaves the operator's working tree as it was, and the repository
+  is there after the umbrella's branch is merged.
 - A request that needs two repositories ends as done only after both are merged and each pin between them and the
   run's project has moved.
