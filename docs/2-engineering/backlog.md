@@ -5327,6 +5327,12 @@ moved.
 - **Where:** `bifrost`, at `integrations/bifrost`. **Depends on** B-529 and B-575.
 - **Fix:** `bifrost-github`, design §5.6 and §5.4. **Decided** (2026-12-23): `ygg` tells the adapter which labels are
   states, in `mapped_states` (B-574, B-575), rather than the adapter taking only labels with a fixed prefix.
+- **Merged** (2026-12-23): bifrost #5, tested against a fake GitHub only. This item stays open until the adapter has
+  been tried against real GitHub, and the founder approves that trial first.
+- **To check against real GitHub:** labels that differ only in case; labels dropped without an error when the token has
+  no push access; how long `list` with `state=all` takes on a large repository against the 60 seconds `ygg` allows;
+  whether a copy of the adapter's hidden id marker, in an issue anyone opens on a public repository, is answered to a
+  repeated `add`.
 - **Status:** open.
 
 ### B-531: there is no beads adapter
@@ -5471,30 +5477,6 @@ moved.
   guarded and the bot cannot push them, so a person pushes them.
 - **Status:** open.
 
-### B-574: a tracker request does not say which state words the project maps
-
-- **Where:** `gungnir` (`tracker_protocol.go`, `schema/tracker-protocol.schema.json` and `trackertest`).
-- **Problem:** design §5.4 of the [tracker adapters design](../1-product/design/2026-12-22-tracker-adapters-design.md)
-  says a GitHub issue's state is its one mapped label, but a request carries only `scope` and `url`, and `get` no state
-  word at all. An adapter whose states share a space with other things, such as labels, cannot tell which are states.
-- **Fix:** add the optional field `mapped_states` to every request (`describe` too): every state word of every stage of
-  the project's stage map, each once. It tells the adapter which words are states and never which stage one is: `ygg`
-  alone applies the map. An adapter that does not need it ignores it, and the protocol version stays 1. The conformance
-  suite sends it, built from its setup's states, with a case where the tracker also holds a label that is not in the
-  list, run where the setup can provoke it. An adapter ignores a request field that it does not know, and a future field
-  that must not be ignored needs a new protocol version (design §5.2): say so in the protocol's comments, make the
-  schema's request definitions accept a field they do not name (the answer definitions stay strict), and test that an adapter that does not know
-  `mapped_states` still answers a request that carries it. Test first.
-- **Status:** done: gungnir #138.
-
-### B-575: `ygg` does not send the mapped state words to an adapter
-
-- **Where:** `odin`. **Depends on** B-574.
-- **Problem:** B-574 adds `mapped_states`, and no request carries it.
-- **Fix:** every request `ygg` sends to an adapter, from `ygg backlog` and from a run, holds `mapped_states` from the
-  `tracker.stages` of the project's `umbrella.yaml`. Test first.
-- **Status:** open.
-
 ### B-576: no step specifies a product that is only a web app
 
 - **Where:** `jormungandr` (a new step folder `steps/web-spec`, and its tests).
@@ -5549,6 +5531,30 @@ moved.
 - **Status:** open. Reasoned (a reading of the realm, 2026-12-23; not probed by a run).
 
 ## Done
+
+### B-575: `ygg` does not send the mapped state words to an adapter
+
+- **Where:** `odin`. **Depends on** B-574.
+- **Problem:** B-574 adds `mapped_states`, and no request carries it.
+- **Fix:** every request `ygg` sends to an adapter, from `ygg backlog` and from a run, holds `mapped_states` from the
+  `tracker.stages` of the project's `umbrella.yaml`. Test first.
+- **Status:** done: [odin#278](https://github.com/ouroboric-dev/odin/pull/278).
+
+### B-574: a tracker request does not say which state words the project maps
+
+- **Where:** `gungnir` (`tracker_protocol.go`, `schema/tracker-protocol.schema.json` and `trackertest`).
+- **Problem:** design §5.4 of the [tracker adapters design](../1-product/design/2026-12-22-tracker-adapters-design.md)
+  says a GitHub issue's state is its one mapped label, but a request carries only `scope` and `url`, and `get` no state
+  word at all. An adapter whose states share a space with other things, such as labels, cannot tell which are states.
+- **Fix:** add the optional field `mapped_states` to every request (`describe` too): every state word of every stage of
+  the project's stage map, each once. It tells the adapter which words are states and never which stage one is: `ygg`
+  alone applies the map. An adapter that does not need it ignores it, and the protocol version stays 1. The conformance
+  suite sends it, built from its setup's states, with a case where the tracker also holds a label that is not in the
+  list, run where the setup can provoke it. An adapter ignores a request field that it does not know, and a future field
+  that must not be ignored needs a new protocol version (design §5.2): say so in the protocol's comments, make the
+  schema's request definitions accept a field they do not name (the answer definitions stay strict), and test that an adapter that does not know
+  `mapped_states` still answers a request that carries it. Test first.
+- **Status:** done: gungnir #138.
 
 ### B-573: Odin reads one shape of a realm's leaf, whatever the leaf consumes
 
