@@ -1,6 +1,6 @@
 ---
 title: Environment, process and the end of realms design doc
-status: proposed
+status: accepted
 date: 2026-12-23
 related: [../charter.md, 2026-12-23-layers-design.md, 2026-12-23-project-shapes-design.md, 2026-12-23-standards-labels-judges-design.md, 2026-12-16-stacks-library-design.md, 2026-12-09-process-library-design.md, ../../5-research/2026-12-23-operator-journey-audit.md]
 style: direction
