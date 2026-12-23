@@ -4841,6 +4841,7 @@ its brand check and template files were brought up to date by hand before the ch
   backtick written with two, a sample of YAML or code fenced. It changes only the layout of the Markdown, never the
   words, and the `.json` records stay as they are. Test first, with the failing strings of those three runs.
 - **Status:** done: odin #264. What it does not cover is B-552.
+
 ### B-506: a reviewer is given the output of the checks and does not know which checks run, so it reads what it need not and can contradict one
 
 - **Where:** `voluspa` `software/graph.yaml` (the `input:` list of each reviewer, which names `check_results`) and
@@ -5288,6 +5289,7 @@ moved.
   the adapter can comment, edit, change state, add and delete; and hold the conformance suite to these, with the cases
   of design §6. The protocol version stays 1: no adapter exists. Test first.
 - **Status:** done: gungnir #132.
+
 ### B-527: Odin has no `ygg backlog`
 
 - **Where:** `odin`.
@@ -7039,6 +7041,7 @@ Small, and worth doing soon: one word in each script, and one test per rung.
 - **Fix:** add the two cases for `add` to the test of the requests the schema refuses, and see each fail when the
   schema rule it holds is removed. The path is guarded, so the run stops for a person.
 - **Status:** done: gungnir #133.
+
 ### B-549: a guarded stop cannot be sent back with a message
 
 - **Where:** `odin`.
