@@ -5383,25 +5383,6 @@ moved.
   run.
 - **Status:** open. Proved: a real signature was replaced.
 
-### B-550: a design input cannot bring a company's extra components
-
-- **Where:** `odin` (`internal/design/design.go`, `internal/uipage/uipage.go`, `internal/engine/uidesign.go` and
-  `uibuild.go`).
-- **Problem:** `--design` copies the whole folder into a design session's workspace and into each UI leaf, but only
-  the expected files are used: a prototype may use only the classes of `reference/components.css`. A company's further
-  stylesheet (tabs, a switch, a photo frame) is ignored, and no session is told to read it.
-- **Why it matters:** the factory is generic and must not be adapted to one company. What differs between products has
-  to come in as inputs.
-- **Fix, decided with the founder (2026-12-23):** an optional `manifest.yaml` in the design folder lists further
-  stylesheets (`stylesheets: [reference/extra.css]`). Their classes count like the base ones in the prototype check
-  and in the list the design sessions read. The prototype pages load them after `components.css`. The design sessions
-  and the sessions that build a UI leaf are told to read them. A run with no manifest gives the same prompts and pages
-  as today. Proposed: the run is refused at its start for an unknown key, a listed file that is missing or is no
-  `.css` file, and a stylesheet that holds `@import`, `url(`, `image-set(`, `src(` or a backslash, since the pages
-  must load nothing from outside their folder. The fidelity check is not extended (B-560). This changes behaviour the
-  spec states, so it goes through a change proposal. Test first. Related: B-388, B-556 to B-559.
-- **Status:** open. Reasoned (a reading of the code, 2026-12-23; not probed by a run).
-
 ### B-551: no graph rebuilds the screens of an existing product
 
 - **Where:** `voluspa` (a new graph under `graphs/redesign`, and the graph tests).
@@ -5500,6 +5481,25 @@ moved.
 - **Status:** open. Reasoned (a reading of the step manifests, 2026-12-23).
 
 ## Done
+
+### B-550: a design input cannot bring a company's extra components
+
+- **Where:** `odin` (`internal/design/design.go`, `internal/uipage/uipage.go`, `internal/engine/uidesign.go` and
+  `uibuild.go`).
+- **Problem:** `--design` copies the whole folder into a design session's workspace and into each UI leaf, but only
+  the expected files are used: a prototype may use only the classes of `reference/components.css`. A company's further
+  stylesheet (tabs, a switch, a photo frame) is ignored, and no session is told to read it.
+- **Why it matters:** the factory is generic and must not be adapted to one company. What differs between products has
+  to come in as inputs.
+- **Fix, decided with the founder (2026-12-23):** an optional `manifest.yaml` in the design folder lists further
+  stylesheets (`stylesheets: [reference/extra.css]`). Their classes count like the base ones in the prototype check
+  and in the list the design sessions read. The prototype pages load them after `components.css`. The design sessions
+  and the sessions that build a UI leaf are told to read them. A run with no manifest gives the same prompts and pages
+  as today. Proposed: the run is refused at its start for an unknown key, a listed file that is missing or is no
+  `.css` file, and a stylesheet that holds `@import`, `url(`, `image-set(`, `src(` or a backslash, since the pages
+  must load nothing from outside their folder. The fidelity check is not extended (B-560). This changes behaviour the
+  spec states, so it goes through a change proposal. Test first. Related: B-388, B-556 to B-559.
+- **Status:** done: [odin#269](https://github.com/ouroboric-dev/odin/pull/269).
 
 ### B-556: the graph contract has no `resources` input
 
