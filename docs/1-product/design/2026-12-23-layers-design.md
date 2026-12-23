@@ -38,7 +38,7 @@ company            rules, defaults            a repo
 Four things are new:
 
 1. **Any company can have layers.** Today only Ouroboric can, because the check is a script in its umbrella.
-2. **A project outside an umbrella can name the layer above it,** in a file of its own.
+2. **Every repository names the layer above it,** in a file of its own. An umbrella is no longer needed for layers.
 3. **A layer can set a floor for how runs behave:** which approval points always stop, and the loosest mode.
 4. **A project can carry defaults,** so a person who clones it can run it without writing a config.
 
@@ -144,19 +144,20 @@ children:                                               # the layers below that 
   - https://github.com/example-co/payout-service
 ```
 
-**Decided.** Two ways lead up the tree, and both are supported:
+**Decided.** Every repository below the top of a tree declares its parent with `parent:`, inside an umbrella or
+not. A repository cloned alone then still knows what binds it: a leaf's CI clones only the leaf, and a run works
+on a clone of the project. The umbrella becomes an optional way to arrange repositories, and no part of the layers
+depends on it. This replaces the founder's first choice, in which a child of an umbrella declared nothing; the
+builder check showed that such a child, cloned alone, would skip its company's floor.
 
-- **Inside an umbrella, the tree is the link.** **Proposed:** every submodule in the umbrella's `.gitmodules` is a
-  layer below it, except one under `standards/`. That is what `check_standards.py` does today, and it keeps
-  Asgard, the libraries and the realms in Ouroboric's tree, which `umbrella.yaml` does not list.
-- **Outside an umbrella, the repository declares it** with `parent:`.
+**Decided.** A layer keeps a list of its children. It is the view from above, and the check of §5.7 uses it.
+**Proposed:** in an umbrella, every submodule in `.gitmodules` is a child, except one under `standards/`. That is
+what `check_standards.py` does today, and it keeps Asgard, the libraries and the realms in Ouroboric's tree, which
+`umbrella.yaml` does not list. A layer whose children are not its submodules lists them under `children:`.
 
-**Decided.** A layer keeps a list of its children. In an umbrella, its submodules are that list. A layer whose
-children are not its submodules lists them under `children:`.
-
-**Proposed.** `parent:` names a repository and no commit (§5.6). `ygg` reads the parent at its default branch.
-When a repository is both a listed child of an umbrella and has a `parent:` that names another repository, the
-check fails: a repository has one layer above it.
+**Proposed.** `parent:` names a repository and no commit (§5.6). `ygg` reads the parent at its default branch. The
+check fails when a repository's `parent:` and the layer that lists it as a child disagree: a repository has one
+layer above it.
 
 **Proposed.** The "Standards" list in `AGENTS.md` becomes an aid for readers. The check no longer compares it with
 the chain. `ygg layers show` (§5.8) prints the chain for people and agents.
@@ -321,7 +322,9 @@ stores no token for it. A layer the operator cannot read is a refusal with the r
 
 ### 5.9 What changes for Ouroboric
 
-- Every node of Ouroboric's tree is a submodule of an umbrella, so the tree itself does not change.
+- Ouroboric's tree does not change. Each repository below the company umbrella gains a
+  `.ygg/guardrails/hierarchy.yaml` that names its parent, in a pull request of its own. The `--root` argument of
+  each repository's lint goes with the script.
 - `check_standards.py` stays until `ygg layers check` passes the script's own tests on Ouroboric's tree. Then the
   base CI's `standards` piece calls `ygg`, and the script is removed.
 - The baseline gains `.ygg/guardrails/**`.
@@ -348,8 +351,8 @@ bumps, then chose "at once" when shown that the tree and standards design had al
 
 **Proposed** order of work. Each step is useful alone:
 
-1. **Resolve and show.** The schema of `hierarchy.yaml`; `ygg` finds the chain by the tree or by `parent:`;
-   `ygg layers show`.
+1. **Resolve and show.** The schema of `hierarchy.yaml`; `ygg` finds the chain by `parent:`; `ygg layers show`.
+   Ouroboric's repositories get their files.
 2. **Check.** `ygg layers check` does what the script does, proved by the script's tests, plus the hierarchy file.
    `--children` follows. The script is retired.
 3. **The floor.** The schema of `floor.yaml`, its merge, and the refusal in `ygg run` and `ygg doctor`.
