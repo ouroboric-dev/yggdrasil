@@ -1,8 +1,8 @@
 ---
-title: "Research: the operator's journeys, audited, and a product definition to decide"
+title: "Research: the operator's journeys, audited, and the product definition decided from them"
 status: draft
 date: 2026-12-23
-related: [../1-product/charter.md, ../1-product/users.md, ../1-product/roadmap.md, ../1-product/design/2026-12-09-process-library-design.md, ../1-product/design/2026-12-16-stacks-library-design.md, ../1-product/design/2026-12-22-tracker-adapters-design.md, ../3-using/README.md]
+related: [../1-product/charter.md, ../1-product/users.md, ../1-product/roadmap.md, ../1-product/design/2026-12-09-process-library-design.md, ../1-product/design/2026-12-16-stacks-library-design.md, ../1-product/design/2026-12-22-tracker-adapters-design.md, ../1-product/design/2026-12-21-multi-leaf-changes-design.md, ../3-using/README.md]
 style: research
 ---
 
@@ -32,7 +32,7 @@ graphs and realms: they stay specialised, and the work moves to making an operat
 ## 1. A product definition to decide
 
 Nothing in this section is in the charter or the users page yet. Each line marked [DECIDED] is the founder's; the rest
-is proposed.
+is proposed. Section 5 holds the seven decisions that followed.
 
 ### 1.1 Who it is for
 
@@ -58,34 +58,45 @@ own content, per operator and per project.
 
 ### 1.3 What Ouroboric ships
 
-**[ANALYSIS]** Three things, which the docs today present as one:
+**[DECIDED]** Four parts, which the docs today present as one:
 
 | Part | What it is | Today |
 | --- | --- | --- |
 | The engine | Odin, Gleipnir, Gungnir, the loop engine of Jormungandr: runs graphs, sandboxes agents, stops at approval points, measures | general, with the limits of section 4 |
 | The reference factory | Voluspa's graphs, the four realms, Havamal's skills, the standards, the company template | Ouroboric's own process, specialised on purpose |
 | The authoring path | how an operator writes, pins and later shares their own graphs, steps, realms, checks, skills and standards | the weakest part: sections 3.5 and 3.6 |
+| Direction help | help to define the company, the product, the brand, the design system and the charter: Asgard, a skill or other tooling | optional, and the operator need not follow Asgard's form |
+
+**[DECIDED]** The fourth part exists because many engineers find it hard to define their company, product and brand,
+and because the factory builds better with them. The founder's evidence: the first frontend the factory built for a
+product with none of these was correct "but soulless".
 
 ### 1.4 When to use it, and when not
 
-**[ANALYSIS]** Proposed, for the founder to correct:
+**[DECIDED]** Two reasons to use it. The founder gave the idea and not the final wording:
 
-- Use it when you can state your process and your checks, you want every change to pass the same checks and approval
-  points, and you accept that the factory, not the agent, decides when work is done.
-- Do not use it for one-off scripts, for exploratory work with no checks to pass, or when you want an agent to work
-  directly in your editor. Do not use it yet for a repository you cannot wrap in a project (section 3.4).
+- **A software lifecycle you control.** A clear, well-defined process where the software follows your standards and
+  best practices, giving full control over where to have a human in the loop and the level of determinism needed.
+- **Measured comparison.** You want to evaluate skills, agents, harnesses and whole development processes against each
+  other, and find what works for you by measurement and not by feel.
+
+**[ANALYSIS]** Do not use it for one-off scripts, for exploratory work with no checks to pass, or when you want an
+agent to work directly in your editor. The founder did not object to this list.
+
+**[READ]** The second reason has tools today, and an outside operator cannot reach them: the experiment scripts and
+the `experiment` skill are in the company umbrella (`ouroboric/scripts/experiment*.py`, `ouroboric/.claude/skills/`).
 
 ### 1.5 What the factory requires of a project
 
-- **[DECIDED]** An existing project is reshaped to fit, and the reshaping is the operator's job. The factory needs
-  certain things to do its work, among them a company context: documentation, charter, brand, principles and
-  standards. The umbrella is the shape that works for the founder; others may prefer another.
-- **[DECIDED]** This may be handled as the task trackers were: the factory states what it needs in its own words, and
-  adapters serve different shapes (`docs/1-product/design/2026-12-22-tracker-adapters-design.md`).
-- **[ANALYSIS]** The first step costs no code: write the requirements down, with the umbrella as the one supported
-  shape. Section 3.4 lists what the engine, the graphs and a realm each require today. A tracker is a foreign system
-  with an interface, so it needed adapter programs. A repository is files, so a declaration ("my standards are here,
-  my leaves are these") may be enough.
+- **[DECIDED]** The requirement is that the factory gets the project's context and its standards. The umbrella is one
+  path to that: the recommended one and the reference, because it gives the context of a monorepo while it keeps the
+  pieces apart. It is not a requirement. The context may live in the repository's own `docs/` folder, or in another
+  repository with no submodule link, and reach the factory through the `resources` input.
+- **[DECIDED]** Fitting a project to what the factory requires is the operator's job.
+- **[DECIDED]** This may be handled as the task trackers were: the factory states what it needs in its own words
+  (`docs/1-product/design/2026-12-22-tracker-adapters-design.md`).
+- **[ANALYSIS]** Section 3.4 lists what the engine, the graphs and a realm each require today. Two of the engine's
+  rules stand against this decision: a repository cannot be its own project, and a plain folder cannot be a leaf.
 
 ## 2. The journeys at a glance
 
@@ -207,9 +218,9 @@ Three findings matter most:
 
 - **[WALKED]** A repository cannot be its own project. `ygg doctor` refuses a child `.` ("invalid propertyName") and
   refuses a plain folder as a leaf ("lists src as a child, but has no submodule there").
-- **[ANALYSIS]** That makes adoption a wrap, and the wrap is gentler than a reshape: the operator makes a new umbrella
-  repository and adds the old repository to it as a submodule, unchanged. This fits the founder's answer in section
-  1.5, and it means the old repository's own layout is not the obstacle.
+- **[ANALYSIS]** With today's engine, adoption is therefore a wrap: the operator makes a new umbrella repository and
+  adds the old repository to it as a submodule, unchanged. The old repository's own layout is not the obstacle.
+  Decision 3 of section 5 goes further and asks for a project with no umbrella.
 - **[READ]** The realm is the obstacle. The change spec itself calls "a rung that cannot pass on code the factory did
   not write" a realm defect (`docs/2-engineering/specs/2026-12-12-change-graph.md:185`). No first-party realm fits a
   repository with its own conventions, so bringing a repository in means writing a realm for it (section 3.5).
@@ -311,43 +322,91 @@ Where things live today:
    project-level config does not exist; skills are compiled in or unpinned.
 5. **Three words name overlapping things**: work folder, workspace and project. Asgard is described four ways.
 
-## 5. Decisions for the founder
+## 5. The decisions
 
-1. Accept, amend or reject the product definition of section 1, and so a rewrite of `users.md` and a charter
-   amendment that names the three parts.
-2. What Asgard is: the proposal is "how an operator gets the shape the factory requires", for a company and for a
-   product, with its skills and templates. Whether it stays a product beside Yggdrasil follows from that.
-3. Whether "wrap, do not reshape" is the supported way to bring an existing repository in, with a realm the operator
-   writes for it.
-4. Where configuration lives. A proposal to react to: the operator's machine (`~/.ygg/`: defaults, credentials'
-   source, the list of workspaces), the workspace (one `factory.yaml` for a set of projects) and the project (what
-   every operator of the project must share: gates, roles' kinds, libraries and realms it carries), read in that
-   order, the later one tightening and never loosening.
-5. Whether a project may carry its own library and realm in its repository, which the library rule refuses today.
-6. Whether the credential contract is "the environment of the `ygg` process", documented, with a command as the
-   source in the scripts and in any later `ygg` flow.
-7. Where the operator sits. A proposal to react to: in their company umbrella, which Asgard made, with operator
-   skills that ship with the product and call `ygg` only; `ygg` called directly stays complete without an agent.
+The founder decided these on 2026-12-23, one at a time, after reading sections 1 to 4. Each is direction: none
+changes the charter, a spec or the code until its own pull request does.
+
+1. **The product definition.** Section 1, as amended there: the operator of 1.1, the four parts of 1.3 and the two
+   reasons of 1.4.
+2. **Asgard is a product of its own beside Yggdrasil, with strong synergy between the two.** Each works without the
+   other. Asgard produces the direction, the brand and the design system; the factory reads them. This reverses the
+   charter amendment of 2026-10-17 that made Asgard "Yggdrasil's kickstart realm".
+3. **An existing repository.**
+   - The umbrella is supported and recommended, never required (section 1.5). A project without an umbrella is to be
+     supported.
+   - The first-party realms stay strict. Nobody makes them tolerant of code the factory did not write: such a
+     repository gets a realm of its own.
+   - Open, the founder's doubt: what a realm's role is, and whether realms are needed in that form. A realm carries
+     five things today (the sandbox image, the checks that decide when work is done, the network allowlist, the
+     starter files, the stack's part of the implementer's prompt). Something must hold them; how they are packaged is
+     for the authoring design to answer.
+4. **Guardrails and configuration come in layers, each with an owner.**
+   - A standalone project is one layer. Its operator is in the driver's seat and sets the guardrails as loose or as
+     tight as the project and the graph need.
+   - A project under a company inherits the company's layer: the allowed stack, the required patterns (the founder's
+     examples: DDD, TDD, event-driven architecture, ports and adapters), the design system, the brand. A lower layer
+     may add or tighten, never loosen.
+   - To loosen a rule, the owner of the layer that set it decides. For now that is an exception recorded where the
+     rule lives. Who may approve it is the repository's own matter: its permissions, its settings and its code
+     owners. The factory checks that the exception exists and has not expired.
+   - An operator's own settings (agents and models, caps, the source of credentials) are the innermost layer, and a
+     layer above may bind them too.
+   - **[READ]** This is the model of Ouroboric's standards already ("A lower one may add or tighten, never loosen",
+     with exceptions that expire). The decision makes it the model for every guardrail, for any company.
+5. **A project may carry its own process in its own repository**: graphs, steps, checks and realms.
+   - A run reads the process at the commit it started from.
+   - The folder of the process is a guarded path by default. Its owner may lift that, by a recorded exception.
+   - Process may live at any layer, beside the rules. A company may keep graphs and realms with its standards, and a
+     rule there may require them. This is possible, not required.
+6. **Credentials.**
+   - A requirement of the product: no agent can read a credential, in the sandbox or on the host. **[READ]** Today's
+     design does not meet it: the token is in the environment of the agent's session inside the sandbox
+     (`engine/gleipnir/claudecode/driver.go:58`), and on the host anything that runs as the operator can read the
+     environment or the file.
+   - A gateway outside the sandbox holds the token, so that none enters it. The local models already have this
+     shape (the model gate). **[UNVERIFIED]**: whether a Claude subscription token works through a gateway; the
+     adapter refuses a custom base URL today. A spike comes first.
+   - The config may name a command as the source of a credential, which `ygg` runs and holds in memory. It is as
+     secure as the source: the docs recommend one that asks the operator to confirm each release.
+   - The plain file stays as the fallback, named as the weakest choice.
+7. **Where the operator sits.**
+   - In the repository, as with git: `ygg` finds the project from the current folder, reads the project's settings
+     from the repository and the operator's from their home folder.
+   - Both shapes are supported: a regular repository and an umbrella. In an umbrella the operator may sit at the top
+     and the factory delivers one piece of work across several sub-repositories, almost as in a monorepo. Supported,
+     never required. **[READ]** A change run is one leaf today; the draft multi-leaf design
+     (`docs/1-product/design/2026-12-21-multi-leaf-changes-design.md`) is where this is taken up.
+   - The workspace is where `ygg` keeps its own things: run data, the clones that runs work in, model weights. The
+     operator does not work in it. "Work folder" stops being a second word for it.
+   - `ygg` alone is always enough. The primary way in is expected to be an agent, so the product ships the skills and
+     the tooling for that, and they call only `ygg`.
 
 ## 6. A suggested order of work
 
 **[ANALYSIS]** Each item would be its own proposal or design:
 
-1. The direction documents: `users.md`, the charter amendment, one page "what a project must have".
+1. The direction documents: `users.md`, the amendment to Yggdrasil's charter, a live charter for Asgard, and one page
+   "what the factory requires of a project".
 2. One tutorial, from a clean machine to a first product run, written against the product alone. Each place where it
    needs the company umbrella becomes a backlog item.
 3. Small repairs the walk found: `ygg init` writes a config with roles and caps or names where to get one; one
-   starting `factory.yaml`, not two; `ygg run` finds the work folder's config; a command that writes the first
-   `umbrella.yaml`; `ygg version`; the stale standards link in Asgard's template; the two tools the kickstart guide
-   names and that do not exist.
-4. The authoring path: the stacks library with an operator's and a project's realms in view; a library inside the
-   project; an override of one prompt without a copy; the realm list out of the spec prompt; publish paths as
+   starting `factory.yaml`, not two; `ygg run` finds its config; a command that writes the first `umbrella.yaml`;
+   `ygg version`; the stale standards link in Asgard's template; the two tools the kickstart guide names and that do
+   not exist.
+4. The credential spike (decision 6), then the gateway and the command source.
+5. The layers (decision 4): one design for configuration and guardrails by layer, with the project's own settings in
+   the repository.
+6. A project without an umbrella (decision 3), and the operator at the top of an umbrella (decision 7, the
+   multi-leaf design).
+7. The authoring path: the stacks library with the realm question of decision 3 in view; a library inside the project
+   (decision 5); an override of one prompt without a copy; the realm list out of the spec prompt; publish paths as
    parameters.
-5. Standards for another company: a template level, a checker and CI piece with no organisation in them, and a skill
+8. Standards for another company: a template level, a checker and CI piece with no organisation in them, and a skill
    that walks the operator through writing theirs.
-6. Operator skills that ship with the product: machine setup, first project, wrapping an existing repository,
-   answering a gate.
-7. Sharing, with its trust design, last.
+9. Skills and tooling for agents that ship with the product: machine setup, first project, bringing a repository in,
+   answering a gate, running an experiment.
+10. Sharing, with its trust design, last.
 
 ## 7. What was not checked
 
@@ -357,3 +416,44 @@ Where things live today:
 - A realm that wraps existing checks, and a library as a submodule of the project, were not built.
 - The realms other than `nidavellir-go` were not read check by check.
 - The body of the draft multi-leaf design was not read.
+
+## 8. Where this stands, and what comes next
+
+This section is the place to resume from. It was written on 2026-12-23, after the seven decisions.
+
+### 8.1 Done
+
+- The audit (sections 2 to 4) and the product definition (section 1).
+- The seven decisions (section 5).
+
+### 8.2 Not done
+
+Nothing below has started. No backlog item, proposal or design exists for any of it yet, and none of the decisions
+is direction until its own pull request is approved.
+
+### 8.3 Next, in order
+
+1. **Write the direction documents.** Each is its own pull request, and each stops for the founder:
+   - `docs/1-product/users.md`, rewritten from sections 1.1, 1.2 and 1.4;
+   - an amendment to `docs/1-product/charter.md`: the four parts of section 1.3, the two reasons of 1.4, and the
+     removal of "the Asgard realm" (decision 2);
+   - a live charter for Asgard in the `asgard` repository, in place of the superseded one, and the four descriptions
+     of Asgard of section 3.2 made one;
+   - a new page, "what the factory requires of a project", from section 1.5 and the table of section 3.4.
+2. **File the small repairs** of section 6, item 3, as backlog items. They wait for nothing.
+3. **Run the credential spike** (decision 6): does a Claude subscription token work through a gateway outside the
+   sandbox? Its answer decides the design of the gateway. It waits for nothing and can run beside step 1.
+4. **Write the tutorial** of section 6, item 2, once step 1 is accepted.
+5. **Brainstorm the designs**, one at a time, in this order: the layers (decision 4); a project without an umbrella
+   and the operator at the top of an umbrella (decisions 3 and 7); the authoring path (decision 5 and the realm
+   question). Then standards for another company, the skills and tooling for agents, and sharing.
+
+### 8.4 Questions left open
+
+- What a realm is for, and whether its five jobs need that packaging (decision 3). To be answered in the authoring
+  design, with the draft stacks-library design.
+- Whether a Claude subscription token works through a gateway (decision 6). To be answered by the spike.
+- The wording of the two reasons of section 1.4: the founder gave the idea and asked that it not be taken as final.
+- The "do not use it for" list of section 1.4: not objected to, and not explicitly decided.
+- Whether the checks of section 7 should be made before the designs that rest on them: a secret manager with
+  `ygg run`, a realm that wraps existing checks, and a project inside a company umbrella with the sandbox on.
