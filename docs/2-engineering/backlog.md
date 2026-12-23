@@ -5320,7 +5320,7 @@ moved.
   line of this file are a change of their own, by hand. The file is `<scope>/backlog.md`; a `Stage:` line holds one of
   `triage`, `ready`, `active`, `review`, `done` and `dropped`; `describe` says the tracker type `backlog.md`; and `list`
   puts the number of items it left out in the answer (**depends on** B-564).
-- **Status:** open.
+- **Status:** done: bifrost #3.
 
 ### B-530: there is no GitHub adapter
 
