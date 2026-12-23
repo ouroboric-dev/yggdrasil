@@ -30,6 +30,7 @@ umbrella of repos in the `ouroboric-dev` GitHub org:
 | `gleipnir` | the harness: agent adapters, the devcontainer sandbox driver, policies, the check runner |
 | `jormungandr` | the loop: build→check→fix semantics, attempts, backoff, budgets, feedback, escalation |
 | `realm-web` | the web realm: graph, prompts, devcontainer stack layer, templates, checks |
+| `bifrost` | the adapters to outside systems, one program for each integration, starting with task trackers |
 | `havamal` | the skill library: vendored third-party skills with `skills.lock` and licences, our own skills with their evals, and the vendor/check/update tooling |
 
 Yggdrasil is one product of the [Ouroboric](https://github.com/ouroboric-dev/ouroboric) company
@@ -44,7 +45,7 @@ is then one PR in `gungnir` plus the affected components.
 This source umbrella is not the operator's instance. Each operator has an **instance
 umbrella** (L0, §3) that pins a Yggdrasil version and lists their projects. An L0 MAY be public: Ouroboric's is.
 The `yggdrasil` umbrella groups its leaves in plain folders: `engine/` (`gungnir`, `odin`, `gleipnir`,
-`jormungandr`), `libraries/` (`voluspa`, `havamal`) and `realms/` (the realm repos). Its `umbrella.yaml` lists
+`jormungandr`), `libraries/` (`voluspa`, `havamal`), `realms/` (the realm repos) and `integrations/` (`bifrost`). Its `umbrella.yaml` lists
 each leaf by its nested path, such as `engine/odin`.
 
 ## 2. Architecture

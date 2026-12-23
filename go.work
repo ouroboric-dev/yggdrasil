@@ -5,6 +5,7 @@ use (
 	./engine/gungnir
 	./engine/jormungandr
 	./engine/odin
+	./integrations/bifrost
 	./libraries/havamal
 	./libraries/voluspa
 	./realms/helheim-go

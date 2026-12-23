@@ -50,8 +50,9 @@ This repo obeys these standards, merged from the top down. A lower one may add o
 - Product direction: `docs/1-product/` (charter, design docs, roadmap).
 - Engineering: `docs/2-engineering/` (specs, plans, change proposals, living spec).
 - Standards: `standards/` here, and [ouroboric's `standards/`](https://github.com/ouroboric-dev/ouroboric/blob/main/standards/README.md) (see Standards above).
-- Folders: `engine/` (`gungnir`, `odin`, `gleipnir`, `jormungandr`), `libraries/` (`voluspa`, `havamal`) and
-  `realms/` (`helheim-go`, `midgard-react`, `niflheim-local`). Each leaf is a submodule; its name is unchanged.
+- Folders: `engine/` (`gungnir`, `odin`, `gleipnir`, `jormungandr`), `libraries/` (`voluspa`, `havamal`),
+  `realms/` (`helheim-go`, `midgard-react`, `niflheim-local`) and `integrations/` (`bifrost`, the adapters to outside
+  systems). Each leaf is a submodule; its name is unchanged.
 - Graphs: `libraries/voluspa/`, one folder per graph (`software/`), with its `graph.yaml` and stage prompts. Build
   realms (`realms/midgard-react/`, `realms/helheim-go/`) hold a stack, an implementer prompt, a template and checks,
   and no graph. `realms/niflheim-local/` is the runtime realm: it holds the services and the product start.
