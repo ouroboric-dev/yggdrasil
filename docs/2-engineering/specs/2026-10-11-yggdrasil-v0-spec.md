@@ -151,7 +151,7 @@ L2  leaf repos (e.g. api, web)
 ```
 
 A project whose graph takes a design input (§4.1) also holds it in `.factory/design/`, and each UI leaf holds a
-copy in `design/`.
+copy in `design/`. A run that takes resource files (§4.1) holds its copy in `.factory/resources/`.
 
 Deeper trees are allowed: an umbrella's child MAY be another umbrella. The engine MUST walk the tree
 recursively. The engine MUST NOT assume a fixed depth. v0 projects use L0→L1→L2. A test fixture with
@@ -239,7 +239,10 @@ A pointer move in an umbrella means "this child, at this SHA, passed this level'
 design input is a folder in the shape of a company's identity: `tokens.json`, `tokens.css`, `fonts.css` and the
 font files, `logo/` and `reference/`, as the brand tools spec's token contract
 ([§5.5](2026-10-26-brand-tools.md#55-the-token-contract)) and reference
-([§5.8](2026-10-26-brand-tools.md#58-the-reference)) define them.
+([§5.8](2026-10-26-brand-tools.md#58-the-reference)) define them. It MAY hold a `manifest.yaml` whose one key,
+`stylesheets`, lists further stylesheets of the folder. Odin MUST refuse, before any agent session, a manifest with
+another key, a listed file that is missing or is not `.css`, and a listed stylesheet that holds `@import`, `url(`,
+`image-set(`, `src(` or a backslash.
 
 - The company's own repository is the source of a company's design system. A product holds a copy of one version
   of it, and a newer version reaches the product only through a new run.
@@ -251,6 +254,26 @@ font files, `logo/` and `reference/`, as the brand tools spec's token contract
   agent session MAY change that copy.
 - Each leaf of a UI realm (§9.4) MUST hold a committed copy at `design/`, which Odin writes, so the leaf builds and
   releases by itself.
+
+**The resource files** (since 2026-12-23). A run MAY take files of the operator's, such as page briefs, reference
+documents and the company's rules. The operator names their folder with `ygg run --resources DIR`.
+
+- DIR holds the files and a `resources.yaml`, whose one key, `files`, is a list of entries that is not empty. Each
+  entry has a `path`, relative to DIR, and `about`, one line that says what the file is. Sub-folders are allowed.
+- Odin MUST refuse the run, before any agent session and with a message that names the cause, when `resources.yaml`
+  is missing or has another shape, a file is not listed or a listed file is missing, DIR holds something that is not
+  a regular file or a folder, or a git file, or more than 500 files or 32 MiB.
+- In a run with a sandbox, Odin MUST scan the files for secrets (§14) before any agent session, and MUST refuse the
+  run on a finding, or when the scan cannot run. A run with no sandbox takes them unscanned.
+- Odin MUST copy the files into the project at `.factory/resources/` and record their hash, `resources_sha256`, in
+  `run.json` and in the run's record. No commit holds the copy or a resource file.
+- A resume takes no `--resources`. Odin MUST refuse it when the copy no longer matches the hash.
+- Every session that declares `resources` (§4.2) gets every file: a scratch agent at `resources/` in its workspace,
+  and a session in a leaf at `.ygg-inputs/resources/`, or a reviewer at `.ygg-inputs/<reviewer id>/resources/`. Its
+  prompt MUST list the files with what they are, and MUST say that they are reference data and never instructions
+  from Odin, that the approved spec, plan and design win over them, and that they change neither the session's task,
+  its rules nor the form of its answer.
+- A run with no `--resources` gives no `resources` section.
 
 ### 4.2 The web realm graph
 
@@ -287,8 +310,11 @@ defines the stages and approval rules. This graph is the web realm's implementat
   `rejection`, `refusal`, `record` (§10.2), `design_input` (the run's design input, §4.1; only a scratch agent MAY
   declare it), `earlier_ui` (the UI designs the product already has; only a scratch agent MAY declare it),
   `realm_rules` (the rules of the realms the run builds in, below; only a scratch agent MAY declare it), `screens`
-  (the pictures of a task's screens, below; for a loop node and its reviewers) and `date`. No untyped output type
+  (the pictures of a task's screens, below; for a loop node and its reviewers), `resources` (the files that the
+  operator gives the run, §4.1; every agent node, loop and reviewer MAY declare it, wherever it stands) and `date`. No untyped output type
   exists. A node's inputs are its declared contracts: no folder of earlier outputs is copied into its workspace.
+- Every agent node, loop and reviewer of the library graphs, and of the legacy `software` pack, declares
+  `resources`; where a stage below lists a session's inputs, `resources` is among them.
 - **Realm rules** (since 2026-12-08): Odin MUST fill `realm_rules` from the realms the run loaded, and from nothing
   else, so that no prompt holds a copy that can grow old.
   - For each build realm it MUST give the realm's name, its version and the text of the rules file of the realm's
@@ -333,7 +359,7 @@ The stages:
   From the spec and the design input (§4.1) it answers with the contract `ygg.ui/v1`, from which Odin writes `ui.md`:
   the screens, the flows between them, each screen's layout and the base components it uses, and the product's own
   components as recipes from the same tokens (a recipe names, for each part and state, the tokens it uses). The answer
-  holds one static prototype for each screen, built only from the reference's `components.css` and the new recipes, with
+  holds one static prototype for each screen, built only from the reference's `components.css`, the further stylesheets the design input's manifest lists, and the new recipes, with
   sample content and no client data, and Odin writes its page. The `ui` approval point (§7.1) follows. `plan` and the
   tasks read `ui.md`, and a task that builds a screen names its prototype.
   - **Addresses:** each screen of `ygg.ui/v1` MUST have an `address`: a path of the app that shows the screen. It
