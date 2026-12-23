@@ -5548,7 +5548,7 @@ moved.
   A web leaf that consumes an API leaf keeps its template, checks, settings and prompts.
 - **Status:** open. Reasoned (a reading of the realm, 2026-12-23; not probed by a run).
 
-Source of items B-578 to B-586: the [operator-journey audit](../5-research/2026-12-23-operator-journey-audit.md) of
+Source of items B-578 to B-587: the [operator-journey audit](../5-research/2026-12-23-operator-journey-audit.md) of
 2026-12-23, section 3 and section 6, item 3. Each was **proved** by a walk as a new operator, with the `ygg` on the
 path, a scratch `YGG_HOME` and a scratch work folder, unless it says **read**.
 
@@ -5639,6 +5639,21 @@ path, a scratch `YGG_HOME` and a scratch work folder, unless it says **read**.
   is no rename script. The only readiness check is `brand.py readiness`, for the brand items. The guide's own test
   passes with both sentences in place.
 - **Fix:** write the two tools, or say in the guide what the person does by hand.
+- **Status:** open.
+
+### B-587: a project inside a company umbrella passes `ygg doctor`, then fails at the first task
+
+- **Where:** odin, `internal/tree` and `internal/cli` (doctor); gungnir, `sandbox.go` (the git-folder rule); odin's
+  `README.md` (the paragraph on `--project`) and `docs/3-using/operations/first-change-on-yggdrasil.md`.
+- **Problem:** **proved** on 2026-12-23 with scripted agents on a real engine. A project that is a submodule of a
+  company umbrella (the company sets `root: true`) gets `OK tree` from `ygg doctor`. A run of `voluspa/change` then
+  holds its proposal, spec and plan sessions, publishes them, and fails:
+  `node <task>-implement: the sandbox didn't start: git dir "<company>/.git/modules/..." is not inside <project>/.git/modules`.
+  With real agents the planning sessions are paid for before the refusal. The README and the runbook describe this
+  shape as one that works.
+- **Fix:** refuse before the first session, in the checks a run makes at its start and in `ygg doctor`, with a
+  message that says to clone the project by itself. Correct the two documents. Whether the sandbox should accept
+  the shape is for the design that follows the audit's decisions 3 and 7.
 - **Status:** open.
 
 ## Done
