@@ -5581,6 +5581,19 @@ path, a scratch `YGG_HOME` and a scratch work folder, unless it says **read**.
 - **Fix:** find what differs between a run that passes and one that fails, and fix it. Test first.
 - **Status:** open.
 
+### B-593: a redesign cannot take the contract of a new outside API from its proposal
+
+- **Where:** `jormungandr` (the `proposal` and `redesign-spec` steps).
+- **Problem:** **Reasoned** (a reading of the two prompts, 2026-12-23): `redesign-spec` may add a new read of an
+  outside API to a standalone web app, and takes its contract from the project copy, the proposal or a decision. The
+  proposal step says what changes and has no place for a contract. It reads the request, but `redesign-spec` does not.
+- **Why it matters:** a redesign that asks for a new outside API stops at the spec unless a person gives the contract
+  as a decision, or commits it to the project first.
+- **Fix, proposed, not decided:** let the contract reach the spec step, such as through the proposal or as an input of
+  its own. It needs a design first: the [web-only product proposal](changes/2026-12-23-web-only-product/proposal.md)
+  does not cover it.
+- **Status:** open (proposed, not started).
+
 ## Done
 
 ### B-590: the capture smoke fails at `ui-outline`: its scripted answers predate the three UI design stages
