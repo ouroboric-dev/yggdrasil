@@ -5334,7 +5334,12 @@ moved.
 - **Where:** `bifrost`, at `integrations/bifrost`. **Depends on** B-529.
 - **Fix:** `bifrost-beads`, design §5.6. **Decided** (2026-12-23): `bd` has one `closed` status, so the `dropped` stage
   needs a custom status, and the adapter's docs say so. Its tests run against a fake `bd`, and this item stays open
-  until the adapter has been tried with a real one.
+  until the adapter has been tried with a real one. The adapter is merged (bifrost #4).
+- **Decided** (2026-12-23): a comment sent again with the same id and other text is edited in place if the real `bd` can
+  do that; if not, it is added as a further comment (design §5.6).
+- **To check with a real `bd`:** whether `bd show --json` gives dependencies in the shape `bd list` gives them (issue
+  objects with `dependency_type` would be dropped); whether its "not found" and "invalid status" messages are the ones
+  the adapter classifies; whether it takes `--` before a key; whether it can edit a comment.
 - **Status:** open.
 
 ### B-532: what an agent finds outside its task is lost
@@ -5480,7 +5485,7 @@ moved.
   that must not be ignored needs a new protocol version (design §5.2): say so in the protocol's comments, make the
   schema's request definitions accept a field they do not name (the answer definitions stay strict), and test that an adapter that does not know
   `mapped_states` still answers a request that carries it. Test first.
-- **Status:** open.
+- **Status:** done: gungnir #138.
 
 ### B-575: `ygg` does not send the mapped state words to an adapter
 

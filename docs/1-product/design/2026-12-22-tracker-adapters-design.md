@@ -306,6 +306,9 @@ that ends done without a pull request of its own is `delivered`, and whatever op
   a person promotes what is ready.
 - beads is fast-moving and one of its upgrades cannot be undone, so its adapter names the `bd` versions it was tested
   with.
+- **Decided** (2026-12-23), for beads only: if the real `bd` can edit a comment, `bifrost-beads` edits it in place. If
+  it cannot, the same id sent with other text adds a further comment, and the same text sent again adds none. This is
+  beads' exception to the rule that a comment sent twice with the same id leaves one comment (§5.2).
 
 ### 5.7 What agents find
 
@@ -370,6 +373,10 @@ adapter's author runs with `go test`. The author implements a Go interface that 
 state and comments back, and where it can provokes a fault. A case that setup cannot provoke is reported as skipped,
 never as passed. The suite still runs the adapter as a program, over the protocol. There is no `ygg` command for it,
 since `ygg` cannot load an author's Go code.
+
+**Decided** (2026-12-23): every request of the suite carries `mapped_states`, built from the states its setup seeded. The
+`describe` case seeds one item of each of the six stages, so that the first request already holds the state word of every
+stage. A setup's `Seed` must therefore manage all six.
 
 ### What changes in the spec
 
