@@ -5466,29 +5466,6 @@ moved.
   guarded and the bot cannot push them, so a person pushes them.
 - **Status:** open.
 
-### B-573: Odin reads one shape of a realm's leaf, whatever the leaf consumes
-
-- **Where:** `odin` (`internal/run`, `internal/engine`, `internal/starter`, `internal/services`, `go.mod`).
-- **Problem:** a pack can now describe a standalone leaf (B-572), and Odin reads only the shape of a leaf with an API.
-- **Why it matters:** it is the second step of B-566: the web realm cannot ship its second shape before Odin reads it.
-- **Fix, decided with the founder (2026-12-23):** as the
-  [web-only product proposal](changes/2026-12-23-web-only-product/proposal.md) says under "Odin and the runtime realm"
-  (its lines: "it reads the shape that the leaf's `consumes` selects", and "given the rules of both shapes, each under
-  its own heading"). A leaf whose pack has `leaf.standalone` and that consumes no leaf is standalone: the leaves file
-  or `umbrella.yaml` says what it consumes, and nothing else says so. Test first, with a test realm that has the block.
-  1. `go.mod` takes `gungnir` at its main, which has `(*Pack).Standalone()`. No other module dependency.
-  2. Wherever Odin reads the template, first commit, needs, settings, make commands, checks or check ladder of a leaf,
-     it reads them from `Standalone()` for a standalone leaf: `init` (the leaf it creates and the needs it asks for),
-     the starter files, the checks and captures of its tasks, and the sandboxes. A needs check of a project counts
-     each shape it holds: a project may hold a standalone leaf and a leaf with an API from one realm.
-  3. The realm rules input gives the rules of each leaf's shape: the `AGENTS.md` of the template that shape uses. A
-     session that runs before the leaves file exists is given both, each under its own heading, and the heading of the
-     standalone one says that it is for a leaf that consumes no leaf.
-  4. A realm without the block, and a leaf that consumes a leaf, behave as before: every existing test passes
-     unchanged.
-  A change to what a leaf that exists consumes stays refused, as today.
-- **Status:** open. Reasoned (a reading of Odin's use of the pack, 2026-12-23; not probed by a run).
-
 ### B-574: a tracker request does not say which state words the project maps
 
 - **Where:** `gungnir` (`tracker_protocol.go`, `schema/tracker-protocol.schema.json` and `trackertest`).
@@ -5539,7 +5516,59 @@ moved.
   when step 5's turn comes, before its pin moves.
 - **Status:** open. Reasoned (a reading of the `spec` prompt, 2026-12-23; not probed by a run).
 
+### B-577: the web realm has no shape for a web app with no API
+
+- **Where:** `midgard-react` (`pack.yaml`, a second template, `devcontainer/`, the tests). Built by hand: the factory
+  cannot build a realm.
+- **Problem:** the realm has one template, which asks for a store and wires the app to an API, so a web leaf that
+  consumes no leaf gets an app that needs both (B-566).
+- **Why it matters:** it is the third step of B-566: `init` cannot create a standalone product before the realm ships
+  the shape.
+- **Fix, decided with the founder (2026-12-23):** as the
+  [web-only product proposal](changes/2026-12-23-web-only-product/proposal.md) says under "The web realm has a second
+  shape", "The outside API" and "What this replaces". Test first.
+  1. `pack.yaml` gets `leaf.standalone`: the template, no needs, the settings `PORT` and `HOST`, and the checks that
+     differ. The realm's version moves.
+  2. The standalone template holds no API call. Its home page and first browser test need no server. It has its own
+     `AGENTS.md`: where the content lives, how a page is added so that the build writes it, how to read the outside
+     API.
+  3. Its build writes an HTML file for each address of the app. What writes the pages is in the template's guarded
+     build config and in the checks image; the leaf supplies only the list of addresses. `serve.mjs` answers an
+     address with its file, and forwards `/api/...` only when the product names an outside API.
+  4. A check knows the shape from the command the pack gives it, never from a file in the leaf. With no contract, the
+     contract check passes and says so and the browser check starts no mock. A new check of the standalone shape opens
+     each page with scripts off and fails a page with no heading or no text.
+  5. The acceptance run serves a standalone app with the realm's own `serve.mjs`. The old path for a web app with no
+     API, the preview server, and its tests go.
+  A web leaf that consumes an API leaf keeps its template, checks, settings and prompts.
+- **Status:** open. Reasoned (a reading of the realm, 2026-12-23; not probed by a run).
+
 ## Done
+
+### B-573: Odin reads one shape of a realm's leaf, whatever the leaf consumes
+
+- **Where:** `odin` (`internal/run`, `internal/engine`, `internal/starter`, `internal/services`, `go.mod`).
+- **Problem:** a pack can now describe a standalone leaf (B-572), and Odin reads only the shape of a leaf with an API.
+- **Why it matters:** it is the second step of B-566: the web realm cannot ship its second shape before Odin reads it.
+- **Fix, decided with the founder (2026-12-23):** as the
+  [web-only product proposal](changes/2026-12-23-web-only-product/proposal.md) says under "Odin and the runtime realm"
+  (its lines: "it reads the shape that the leaf's `consumes` selects", and "given the rules of both shapes, each under
+  its own heading"). A leaf whose pack has `leaf.standalone` and that consumes no leaf is standalone: the leaves file
+  or `umbrella.yaml` says what it consumes, and nothing else says so. Test first, with a test realm that has the block.
+  1. `go.mod` takes `gungnir` at its main, which has `(*Pack).Standalone()`. No other module dependency.
+  2. Wherever Odin reads the template, first commit, needs, settings, make commands, checks or check ladder of a leaf,
+     it reads them from `Standalone()` for a standalone leaf: `init` (the leaf it creates and the needs it asks for),
+     the starter files, the checks and captures of its tasks, and the sandboxes. A needs check of a project counts
+     each shape it holds: a project may hold a standalone leaf and a leaf with an API from one realm.
+  3. The realm rules input gives the rules of each leaf's shape: the `AGENTS.md` of the template that shape uses. A
+     session that runs before the leaves file exists is given both, each under its own heading, and the heading of the
+     standalone one says that it is for a leaf that consumes no leaf.
+  4. A realm without the block, and a leaf that consumes a leaf, behave as before: every existing test passes
+     unchanged.
+  A change to what a leaf that exists consumes stays refused, as today.
+- **Status:** done: [odin#277](https://github.com/ouroboric-dev/odin/pull/277). Follow-up, not filed: the graph editor
+  lists a realm's checks from the leaf's own ladder only (`internal/graphserve/store.go`), so a check that only the
+  standalone shape has is not offered there.
 
 ### B-572: a realm's pack cannot describe a standalone leaf
 
