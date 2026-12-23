@@ -5383,6 +5383,26 @@ moved.
   run.
 - **Status:** open. Proved: a real signature was replaced.
 
+### B-550: a run cannot take extra components or design resources from the operator
+
+- **Where:** `odin` (`internal/design/design.go`, `internal/uipage/uipage.go`, `internal/engine/uidesign.go` and
+  `uibuild.go`), `gungnir` (the graph's sources and the design input's contract), the `ui-design` graph part and its
+  prompts (`voluspa`, `jormungandr`), and the web leaf's copy of the design input (`midgard-react`).
+- **Problem:** an operator has two inputs for a run's design, and neither takes anything more. `--design` copies the
+  whole folder into a session's workspace, but only the expected files are used: a prototype may use only the classes of
+  `reference/components.css`, so a company's further stylesheet (tabs, a switch, a photo frame) is ignored, and no
+  session is told to read another file. `--brief` is one text, and the UI design sessions see only the spec written
+  from it. So page briefs, reference documents and extra components an operator prepared do not reach the design.
+- **Why it matters:** the factory is generic and must not be adapted to one company. What differs between products has
+  to come in as inputs.
+- **Fix, chosen by the founder (2026-12-23), to be designed:** two generic slots. (1) An optional manifest in the
+  design folder lists its stylesheets, so their classes count like the base ones, in prototypes, in the checks and in
+  the built leaf's copy. (2) A new optional `--resources <folder>`, with a manifest that says what each file is and
+  which stages read it, so briefs, references and rules reach the sessions that need them, as data and never as
+  instructions from Odin. A run with neither behaves as it does today. This changes behaviour the spec states, so it
+  goes through a change proposal. Related: B-388 to B-393.
+- **Status:** reasoned (a reading of the code and the graph's prompts, 2026-12-23; not probed by a run).
+
 ## Done
 
 ### B-499: a run has no name a person can find it by
