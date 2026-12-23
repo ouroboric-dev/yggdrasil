@@ -5451,6 +5451,9 @@ moved.
   - whether the app may read a public API that the project does not own, and where its contract comes from;
   - whether the built pages hold their content without scripts (prerendering), so that search engines and link previews
     can read them.
+- **Design, decided with the founder (2026-12-23):** the
+  [web-only product proposal](changes/2026-12-23-web-only-product/proposal.md), which also covers a rework of such a
+  product with `redesign`.
 - **Status:** open. Reasoned (a reading of the `spec` prompt and the realm's pack, 2026-12-23; not probed by a run).
 
 ## Done
