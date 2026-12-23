@@ -5308,7 +5308,7 @@ moved.
 - **Fix:** `ygg run --item <key>` (with `--brief` as the operator's notes), the item copy and its hash in the ledger, the
   updates of §5.5, unsent updates kept and sent again, the privacy rule of §5.7, and the key as the run's
   reference.
-- **Status:** open.
+- **Status:** done: odin #271.
 
 ### B-529: our backlog has no adapter
 
