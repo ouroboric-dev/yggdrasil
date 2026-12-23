@@ -8,7 +8,7 @@ related: ["delta.md", "proposal.md"]
 ## views-pass-markdown-lint-T001: Views lay out lists for MD032 and MD007, checked by a Go test over the tracker records
 
 - **Acceptance criteria:**
-  - [ ] TestTrackerViewsPassMarkdownLint renders proposal.md, delta.md, plan.md and tasks.md from each of the three tracker records and every golden fixture's view, and reports no MD032 or MD007 finding; on the parent commit it fails, naming each finding as "<view>:<line>: <rule>".
+  - [ ] TestTrackerViewsPassMarkdownLint renders proposal.md, delta.md, plan.md and tasks.md from each of the three tracker records and every golden fixture's view, and reports no MD032 or MD007 finding; on the parent commit it fails, naming each finding as `<view>:<line>: <rule>`.
   - [ ] A field "The adapter needs:\n- type\n- stages" renders as the prose line, a blank line, the two items, and a blank line before what follows; a field "- a\n    - b" renders "- b" two spaces deeper than "- a".
   - [ ] TestAViewKeepsTheWordsOfEveryField passes: for every string field of every test input, the field's text with whitespace, backticks and fence lines set aside appears in the view with the same set aside.
   - [ ] TestAViewCannotBeBrokenByAField, TestEachViewMatchesItsGoldenFile (with goldens written anew, layout-only differences) and the tests of internal/mdsafe pass, and no file of internal/mdsafe, internal/engine or go.mod changes.
@@ -23,8 +23,8 @@ Odin renders views from typed JSON in internal/views. Phase 2 of the umbrella's 
 
 Test first (all new files in internal/views):
 
-1. Copy the agents' original records into internal/views/testdata/tracker/<change>/ : delta.json, plan.json and proposal.json of each of docs/2-engineering/changes/2026-12-22-tracker-item-protocol, 2026-12-22-tracker-adapter-conformance and 2026-12-22-tracker-config-blocks. Those folders sit in the umbrella; the copies are the leaf's only source. Copy them byte for byte.
-2. New file internal/views/lint_test.go holds a checker written in Go, in the test, with no Node and no new module: func lint(view string, md []byte, rules []string) []string returns findings as "<view>:<line>: <rule>" (for example "tasks.md:42: MD032"). It skips the front matter and the lines inside fenced code blocks. This task gives it two rules, as markdownlint v0.23.3 reads them with defaults:
+1. Copy the agents' original records into `internal/views/testdata/tracker/<change>/` : delta.json, plan.json and proposal.json of each of docs/2-engineering/changes/2026-12-22-tracker-item-protocol, 2026-12-22-tracker-adapter-conformance and 2026-12-22-tracker-config-blocks. Those folders sit in the umbrella; the copies are the leaf's only source. Copy them byte for byte.
+2. New file internal/views/lint_test.go holds a checker written in Go, in the test, with no Node and no new module: func lint(view string, md []byte, rules []string) []string returns findings as `<view>:<line>: <rule>` (for example "tasks.md:42: MD032"). It skips the front matter and the lines inside fenced code blocks. This task gives it two rules, as markdownlint v0.23.3 reads them with defaults:
    - MD032: a list (a run of items, a marker "-", "*", "+" or "1."/"1)" then a space, after at most 3 spaces more than the enclosing content column) has a blank line, or the start of the document or of its parent item, before its first item, and a blank line or the end of the document after its last item and its continuation lines.
    - MD007: an item of an unordered list whose parents are all unordered items is indented exactly 2 spaces more than its parent item's marker, and a top-level unordered item starts at column 0.
 3. TestTrackerViewsPassMarkdownLint renders, from each tracker folder, proposal.md (Render with schema.ContractProposal), delta.md (schema.ContractDelta), plan.md (schema.ContractPlan) and tasks.md (Tasks), with a fixed Front, and the views of every fixture TestEachViewMatchesItsGoldenFile uses. It runs lint on each with a package-level list var lintRules = []string{"MD032", "MD007"} and fails with every finding, each on its own line. Later tasks add rules to lintRules.
@@ -48,8 +48,8 @@ Limits: do not change internal/mdsafe, internal/engine (publish.go writes the sa
 
 - **Acceptance criteria:**
   - [ ] TestTrackerViewsPassMarkdownLint, with "MD034" and "MD052" added to lintRules, passes; before the task it fails on those rules for the tracker records.
-  - [ ] The prose "calls https://api.github.com for the issues" renders "calls `https://api.github.com` for the issues"; <https://example.com>, [docs](https://example.com) and a URL already in a code span stay as they are.
-  - [ ] The prose "names match ^[A-Za-z_][A-Za-z0-9_]*$ only" renders "names match `^[A-Za-z_][A-Za-z0-9_]*$` only"; an inline link, and a reference link whose definition is in the same field, stay links.
+  - [ ] The prose "calls <https://api.github.com> for the issues" renders "calls `https://api.github.com` for the issues"; <https://example.com>, [docs](https://example.com) and a URL already in a code span stay as they are.
+  - [ ] The prose "names match `^[A-Za-z_][A-Za-z0-9_]*$` only" renders "names match `^[A-Za-z_][A-Za-z0-9_]*$` only"; an inline link, and a reference link whose definition is in the same field, stay links.
   - [ ] TestAViewKeepsTheWordsOfEveryField, TestAViewCannotBeBrokenByAField and TestEachViewMatchesItsGoldenFile (goldens written anew, layout-only differences) pass.
 - **Named test:** internal/views/lint_test.go: TestTrackerViewsPassMarkdownLint
 - **Layer:** engine/odin
@@ -64,15 +64,15 @@ Test first:
 
 - Add "MD034" and "MD052" to lintRules and teach lint the two rules, as markdownlint v0.23.3 reads them, outside code spans, fences and the front matter:
   - MD034: a bare http:// or https:// URL (or an email address) in text that is not in an autolink <...>, not the target of an inline link, and not in a code span.
-  - MD052: a full or collapsed reference [text][label] or [label][], or a shortcut [label] that is not followed by ( or [, whose label has no definition "[label]: ..." in the document. Labels compare case-insensitively with whitespace collapsed. A bracket preceded by a backslash is not a reference.
-- Add table cases in a new test TestShapeMakesURLsAndReferencesCode in internal/views/shape_test.go for the examples in the criteria, for "see [docs][d]\n\n[d]: https://example.com" (unchanged), and for a URL inside `code` (unchanged).
+  - MD052: a full or collapsed reference `[text][label]` or `[label][]`, or a shortcut [label] that is not followed by ( or [, whose label has no definition "[label]: ..." in the document. Labels compare case-insensitively with whitespace collapsed. A bracket preceded by a backslash is not a reference.
+- Add table cases in a new test TestShapeMakesURLsAndReferencesCode in internal/views/shape_test.go for the examples in the criteria, for `"see [docs][d]\n\n[d]: https://example.com"` (unchanged), and for a URL inside `code` (unchanged).
 
 Then the fix, in shape.go: a func inline(s string) string, called by shape on every line outside fences, that:
 
 - Leaves code spans as they are: a run of N backticks up to the next run of exactly N backticks.
 - Leaves autolinks <scheme:...>, inline links [text](target) and reference links whose label has a definition in the same field.
 - Makes a bare URL a code span: the URL from http:// or https:// to the first space or end of line, with trailing . , ; : ) left outside the span.
-- Makes a bracketed pattern with no definition a code span: the whole run of non-space characters that contains the bracket, for example ^[A-Za-z_][A-Za-z0-9_]*$.
+- Makes a bracketed pattern with no definition a code span: the whole run of non-space characters that contains the bracket, for example `^[A-Za-z_][A-Za-z0-9_]*$`.
 - Writes a code span with the backtick rule mdsafe.Fenced uses for fences: a run of backticks longer than any run in the text (one backtick when it has none).
 
 Also apply inline in the "line" and "cell" template functions of views.go (a new func that shapes, then calls mdsafe.Line or mdsafe.Cell), so a URL in a heading or a table cell becomes code too. "fenced" (a task's contract) stays as it is.
@@ -85,7 +85,7 @@ Limits: the words of a field never change; inline adds backticks only. It never 
 
 - **Acceptance criteria:**
   - [ ] TestTrackerViewsPassMarkdownLint, with "MD038" added to lintRules, passes; before the task it fails on MD038 for the tracker records.
-  - [ ] The field text "`Tracker *UmbrellaTracker `yaml:\"tracker\"``" renders as the one code span "`` Tracker *UmbrellaTracker `yaml:\"tracker\"` ``".
+  - [ ] The field text ``` `Tracker *UmbrellaTracker `yaml:\"tracker\"`` ``` renders as the one code span ``` `` Tracker *UmbrellaTracker `yaml:\"tracker\"` `` ```.
   - [ ] Two or more consecutive lines indented at least four spaces deeper than the line before them render in a fence longer than any backtick run inside, keeping their relative indentation; a single indented line, prose, a list and a sample already fenced are not fenced again, and a task's contract stays fenced as today.
   - [ ] TestAViewKeepsTheWordsOfEveryField, TestAViewCannotBeBrokenByAField and TestEachViewMatchesItsGoldenFile (goldens written anew, layout-only differences) pass.
 - **Named test:** internal/views/lint_test.go: TestTrackerViewsPassMarkdownLint
@@ -104,7 +104,7 @@ Test first:
 
 Then the fix, in shape.go:
 
-- Code spans: when the text of a code span holds a backtick, or starts or ends with a space, write it again with a run of backticks longer than any run inside it, and one space of padding on a side where the text starts or ends with a backtick. To find such spans, read the backticks of a line as the field meant them: when a single-backtick span's text would end right before more backticks that close the line's opening (as in the struct tag `Tracker *UmbrellaTracker `yaml:\"tracker\"``), treat the outer pair as one span whose text holds the inner backticks. Never remove, add or escape a backtick inside the text: only the delimiters change. A line whose backticks cannot be paired is left as it is.
+- Code spans: when the text of a code span holds a backtick, or starts or ends with a space, write it again with a run of backticks longer than any run inside it, and one space of padding on a side where the text starts or ends with a backtick. To find such spans, read the backticks of a line as the field meant them: when a single-backtick span's text would end right before more backticks that close the line's opening (as in the struct tag ``` `Tracker *UmbrellaTracker `yaml:\"tracker\"`` ```), treat the outer pair as one span whose text holds the inner backticks. Never remove, add or escape a backtick inside the text: only the delimiters change. A line whose backticks cannot be paired is left as it is.
 - Samples: outside fences, a run of two or more consecutive non-blank lines, each indented at least four spaces (or a tab) deeper than the non-blank line before the run, whose first line is not a list item, becomes a fenced code block: a blank line, a fence of backticks longer than any run inside (at least three), the lines with the common indentation removed, the closing fence, a blank line. The first line of a field never starts a sample. Run this before the list layout of shape, and never re-shape the lines inside the new fence. mdsafe then sees the fence as closed and does not guard the lines in it.
 - The contract of a task still goes through "fenced" (mdsafe.Fenced) unchanged.
 
@@ -134,6 +134,6 @@ Then:
 
 - The real version func runs the tool with os/exec and no arguments, reads the first line of its combined output ("markdownlint-cli2 v0.23.3 (markdownlint v...)"), ignores the exit status, and returns the version after "v".
 - The config is the umbrella's .markdownlint.yaml two folders above the leaf root: from the package folder internal/views that is filepath.Join("..", "..", "..", "..", ".markdownlint.yaml"), made absolute.
-- In TestTrackerViewsPassMarkdownLint, add a subtest "markdownlint-cli2": write every rendered view to t.TempDir() under a name "<change>-<view>" (for example item-protocol-tasks.md), call markdownlintReady with exec.LookPath, and t.Skip(skip) when skip is not "". Otherwise run the tool with --config <config> and the files, and fail with its output when it exits non-zero. The Go checker runs whether or not the tool step skips.
+- In TestTrackerViewsPassMarkdownLint, add a subtest "markdownlint-cli2": write every rendered view to t.TempDir() under a name `<change>-<view>` (for example item-protocol-tasks.md), call markdownlintReady with exec.LookPath, and t.Skip(skip) when skip is not "". Otherwise run the tool with `--config <config>` and the files, and fail with its output when it exits non-zero. The Go checker runs whether or not the tool step skips.
 
 Limits: no new module in go.mod, no Node package, no .markdownlint* file in the leaf, no change outside internal/views.
