@@ -133,6 +133,8 @@ tracker holds. No adapter existed yet, so the protocol stays version 1.
   tracker's reason.
 - `add` carries an id of its own, and so does the comment of an `update`. The same id sent twice leaves one item, or one
   comment, edited in place.
+- **Decided** (2026-12-23): An adapter ignores a request field that it does not know. A future field that must not be
+  ignored needs a new protocol version.
 - Standard error is a log. A credential never appears in any output.
 - **Proposed:** `ygg` ends an adapter that runs longer than a fixed time (60 seconds).
 
@@ -208,6 +210,9 @@ trackers:
 - **Proposed:** `ygg` alone applies the map. An adapter speaks only in the tracker's state words, so no adapter rebuilds
   it. The map lists the states of each stage, and the first one listed is the one a change of stage sets. A state belongs to one
   stage.
+- **Decided** (2026-12-23): every request carries `mapped_states`, each state word of the map once, so that an adapter
+  can tell a state from any other word the tracker holds, such as a GitHub label. It says nothing about stages: `ygg`
+  still applies the map.
 - **Proposed:** an item has one `state`. For GitHub an open issue's state is its one mapped label, or `open` with none,
   and a closed issue is `closed:completed` or `closed:not_planned`. An issue with two mapped labels is invalid.
 - A state that the map does not name is an error, never `ready`. `get` refuses the item. **Proposed:** `list` leaves it
