@@ -5530,6 +5530,114 @@ moved.
   A web leaf that consumes an API leaf keeps its template, checks, settings and prompts.
 - **Status:** open. Reasoned (a reading of the realm, 2026-12-23; not probed by a run).
 
+Source of items B-578 to B-587: the [operator-journey audit](../5-research/2026-12-23-operator-journey-audit.md) of
+2026-12-23, section 3 and section 6, item 3. Each was **proved** by a walk as a new operator, with the `ygg` on the
+path, a scratch `YGG_HOME` and a scratch work folder, unless it says **read**.
+
+### B-578: `ygg init` leaves a `factory.yaml` that no run accepts
+
+- **Where:** odin, `internal/cli/init.go`.
+- **Problem:** after `ygg init --folder DIR --yes`, `DIR/factory.yaml` holds only `sandbox.engine`. Its comment sends
+  the operator to "the example configs under engine/odin/testdata in the yggdrasil checkout". An operator who has
+  only the binary has no such checkout, and no roles, caps, realms or libraries to start from.
+- **Fix:** `ygg init` writes a config with placeholder roles and caps, as `ygg dashboard workspace add` does, or
+  prints a command that does. Decide together with B-579.
+- **Status:** open.
+
+### B-579: two commands write two different starting configs
+
+- **Where:** odin, `internal/cli/init.go` and `internal/workspace` (the config writer).
+- **Problem:** `ygg init` writes a `factory.yaml` with one key (B-578). `ygg dashboard workspace add NAME DIR` writes
+  a fuller one from an embedded example: roles, caps, mounts, `realms.dir`, `libraries`. That example lists the
+  library `voluspa` and not `jormungandr`, whose steps Voluspa's graphs use.
+- **Fix:** one starting config, written by both commands. It names every library the first-party graphs need.
+- **Status:** open.
+
+### B-580: `ygg run` does not find the config of the work folder that `ygg init` recorded
+
+- **Where:** odin, `internal/cli` (the default of `--config`).
+- **Problem:** right after `ygg init`, `ygg run --graph voluspa/software` from another folder answers
+  `open <current folder>/factory.yaml: no such file or directory`. `--config` defaults to `factory.yaml` in the
+  current folder. `ygg project init` does the same. The work folder that `~/.ygg/config.yaml` names is not tried.
+- **Fix:** when the current folder holds no `factory.yaml`, read the one of the work folder, and say which file was
+  read. The audit's decision 7 (the operator sits in the repository) is the direction; this item is the small part.
+- **Status:** open.
+
+### B-581: no command writes a project's first `umbrella.yaml`
+
+- **Where:** odin, `internal/cli/starter.go` (`ygg project init`); gungnir, `schema/umbrella.go`.
+- **Problem:** `ygg project init` in a folder with no `umbrella.yaml` answers
+  `open <folder>/umbrella.yaml: no such file or directory`. No command and no document says how to write the first
+  one, and the schema's comment says "Odin is its only writer". An operator starts a project only by knowing the
+  file's form.
+- **Fix:** a command that writes a first `umbrella.yaml` (`root: true`, `owner`, `visibility`), and a line in the
+  refusal that names it. This changes what the spec says of the tree, so it goes through a change proposal.
+- **Status:** open.
+
+### B-582: `ygg` has no version command, and its usage names no first step
+
+- **Where:** odin, `cmd/ygg/main.go` and `internal/version`.
+- **Problem:** `ygg version` and `ygg --version` answer `unknown command`. `ygg` with no argument prints 37 usage
+  lines with no description and no word on where to start. The build facts exist (`internal/version`) and are not
+  shown.
+- **Fix:** `ygg version` prints the commits of the build. The usage starts with one line that names `ygg init` and
+  `ygg doctor`.
+- **Status:** open.
+
+### B-583: the how-to on processes asks for "a project that `ygg init` made"
+
+- **Where:** yggdrasil, `docs/3-using/how-to/build-a-process-from-parts.md` (the introduction).
+- **Problem:** `ygg init` sets up the machine and makes no project. The page gives the reader no way to get the
+  project it needs.
+- **Fix:** say what the page needs (a project: an `umbrella.yaml` with its leaves) and link the page that tells how
+  to make one, once it exists (B-581).
+- **Status:** open.
+
+### B-584: the spend journal is outside `~/.ygg/`, and no page for operators names it
+
+- **Where:** odin, `internal/budget/journal.go` (`DefaultDir`) and `README.md` (the paragraph on `YGG_HOME`).
+- **Problem:** the journal that the daily caps read is in `$XDG_STATE_HOME/ygg/spend`, else
+  `~/.local/state/ygg/spend`. A scratch `YGG_HOME` still read the machine's real journal. The README says "The XDG
+  variables are not read", which is true of `YGG_HOME` and not of the journal. The table of where settings live (in
+  the company umbrella's host guide) does not list it, so a move to another host by that page loses the day's spend.
+- **Fix:** list the journal wherever the settings are listed, and decide whether it moves under `YGG_HOME`.
+- **Status:** open.
+
+### B-585: Asgard's company template links standards documents that moved
+
+- **Where:** asgard, `templates/company/yggdrasil/.ouroboric/standards.yaml`.
+- **Problem:** **Read**, not run. The file links `docs/4-ways-of-working/docs-standard.md` and `writing-styles.md` of
+  `ouroboric`, at a pinned commit. On `main` both are stubs marked superseded: the rules moved to `standards/`. A
+  company made from the template follows the old texts until someone moves the pin, and then follows stubs.
+- **Fix:** link the files under `standards/`, at a commit that holds them. Whether a company links Ouroboric's
+  standards at all is the audit's decision 4, and not this item.
+- **Status:** open.
+
+### B-586: Asgard's kickstart guide names two tools that do not exist
+
+- **Where:** asgard, `docs/3-using/kickstart-guide.md` (the sentences that name "the rename script" and "the
+  readiness check").
+- **Problem:** **Read**, not run. `asgard/scripts/` holds `brand.sh`, `company-site.sh` and `new-company.sh`. There
+  is no rename script. The only readiness check is `brand.py readiness`, for the brand items. The guide's own test
+  passes with both sentences in place.
+- **Fix:** write the two tools, or say in the guide what the person does by hand.
+- **Status:** open.
+
+### B-587: a project inside a company umbrella passes `ygg doctor`, then fails at the first task
+
+- **Where:** odin, `internal/tree` and `internal/cli` (doctor); gungnir, `sandbox.go` (the git-folder rule); odin's
+  `README.md` (the paragraph on `--project`) and `docs/3-using/operations/first-change-on-yggdrasil.md`.
+- **Problem:** **proved** on 2026-12-23 with scripted agents on a real engine. A project that is a submodule of a
+  company umbrella (the company sets `root: true`) gets `OK tree` from `ygg doctor`. A run of `voluspa/change` then
+  holds its proposal, spec and plan sessions, publishes them, and fails:
+  `node <task>-implement: the sandbox didn't start: git dir "<company>/.git/modules/..." is not inside <project>/.git/modules`.
+  With real agents the planning sessions are paid for before the refusal. The README and the runbook describe this
+  shape as one that works.
+- **Fix:** refuse before the first session, in the checks a run makes at its start and in `ygg doctor`, with a
+  message that says to clone the project by itself. Correct the two documents. Whether the sandbox should accept
+  the shape is for the design that follows the audit's decisions 3 and 7.
+- **Status:** open.
+
 ## Done
 
 ### B-575: `ygg` does not send the mapped state words to an adapter
