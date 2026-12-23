@@ -5480,17 +5480,35 @@ moved.
   Test first.
 - **Status:** open. Reasoned (a reading of the check, 2026-12-23).
 
-### B-561: a `software` run on a project with newer realm versions is refused at init
+### B-561: the spec session is not told the runtime realm's version
 
-- **Where:** `jormungandr` (`steps/spec/prompt.md`), `odin` (`checkLeaves` in `internal/engine/init.go`).
-- **Problem:** the spec prompt names the realms and their versions in its text (`helheim-go`, `midgard-react`,
-  `niflheim-local`, all 0.1.0) and says to use only these. The planner gets no input with the project's own pins. A
-  project whose leaves are pinned at 0.2.0 therefore gets a leaves file that says 0.1.0, and `checkLeaves` refuses a
-  leaf the project has at another version.
-- **Why it matters:** `software` cannot run again on a project whose realms were upgraded, and the refusal comes at
-  the init node, after the design, the spec, the UI design and the plan are paid for.
-- **Fix, to be designed:** give the spec session the versions to use as an input: the project's pins where it has
-  them, else the loaded realms' versions, with no version written in the prompt. Test first. Related: B-103, B-551.
+- **Where:** `odin` (`internal/engine/realmrules.go`).
+- **Problem:** the leaves file that the `spec` step writes pins each realm at a version, the runtime realm too. The input
+  `realm_rules` gives the name and the version of each build realm, and nothing of the runtime realm. So the version of
+  the runtime realm is typed into the step's prompt, where it grows old: the prompt says 0.1.0 for every realm, and
+  `init` refuses a leaves file whose versions are not the loaded ones. B-563 removes the typed versions; it needs this
+  first.
+- **Why it matters:** `software` is refused at `init` for a product with a web app or an API, after the design, the spec,
+  the UI design and the plan are paid for.
+- **Fix, decided with the founder (2026-12-23):** `realm_rules` also gives the name and the version of the runtime realm
+  (the realm whose pack has `provides` or `product`, never a leaf recipe): a heading in the form of the build realms'
+  headings, with a line that says it is the runtime realm the product runs on, and no rules file. When the project
+  records a runtime pin, it is that realm. Else it is each runtime realm of the operator's realms folder, in the order
+  of their names; with none, the section says nothing of it. This changes the rule "Realm rules" of the v0 spec, §4.2,
+  which names the build realms only: the change's delta says so. Test first.
+- **Status:** open. Reasoned (a reading of the prompt, the check and the input, 2026-12-23; not probed by a run).
+
+### B-563: the `spec` prompt names realm versions that grow old
+
+- **Where:** `jormungandr` (`steps/spec/prompt.md`, and its tests).
+- **Problem:** the prompt names `helheim-go`, `midgard-react`, `nidavellir-go` and `niflheim-local` at 0.1.0 and says
+  to use only these versions; its example of a leaves file pins the same. The realms have moved on, and `checkLeaves`
+  and the realm store check refuse a leaves file that names another version than the loaded one.
+- **Why it matters:** as B-561.
+- **Fix, decided with the founder (2026-12-23):** after B-561. The prompt writes no realm version: it says to take each
+  version, the runtime realm's too, from the headings of the input `realm_rules`, and its example shows a placeholder
+  that cannot pass for a version. It still says which realm does what. A test fails when the prompt holds a version of
+  a realm. Related: B-103, B-551.
 - **Status:** open. Reasoned (a reading of the prompt and the check, 2026-12-23; not probed by a run).
 
 ### B-562: no step specifies or plans a rebuild of an existing product
