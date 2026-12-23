@@ -5312,8 +5312,7 @@ moved.
 
 ### B-529: our backlog has no adapter
 
-- **Where:** `bifrost`, a new repo. **Not runnable until** the founder creates it, it is a submodule at
-  `integrations/bifrost` with its realm pinned, and `go.work` names it.
+- **Where:** `bifrost`, at `integrations/bifrost`.
 - **Problem:** design §5.3 and §5.6. **Depends on** B-525 and B-526. It can be built before B-527.
 - **Fix:** `bifrost-backlog` in `trackers/backlog/`. The `Stage:` lines of this file are a change of their own, by hand.
 - **Status:** open.

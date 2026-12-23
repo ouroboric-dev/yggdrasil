@@ -28,3 +28,6 @@
 [submodule "nidavellir-go"]
 	path = realms/nidavellir-go
 	url = https://github.com/ouroboric-dev/nidavellir-go.git
+[submodule "integrations/bifrost"]
+	path = integrations/bifrost
+	url = https://github.com/ouroboric-dev/bifrost.git
