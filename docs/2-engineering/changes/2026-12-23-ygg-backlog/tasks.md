@@ -33,16 +33,18 @@ Resolve does these steps in this order. Each refusal happens before any adapter 
 1. Make `projectDir` and `configPath` absolute (`filepath.Abs`), and resolve both with `filepath.EvalSymlinks`. When the resolved config path equals the resolved project path or lies below it (use `filepath.Rel`; inside means the result does not start with `..`), refuse with: `<config path>: a run could change a factory.yaml inside the project <project>; it must lie outside the project`.
 2. Load umbrella.yaml with `schema.LoadUmbrella(project)`. A load error is a Refusal that carries the error. When `u.Tracker == nil`, refuse with `<project> has no tracker block in umbrella.yaml`.
 3. Load factory.yaml with `load(configPath)`. A load error is a Refusal.
-4. Find the entry of `f.Trackers` whose `Project` equals `MatchKey(ctx, project)` exactly. When none matches (also when Trackers is empty), refuse with this message, where <key> is the match key:
+4. Find the entry of `f.Trackers` whose `Project` equals `MatchKey(ctx, project)` exactly. When none matches (also when Trackers is empty), refuse with this message, where `<key>` is the match key:
 
-`no entry of trackers in <config path> matches the project <key>; add one such as:
-trackers:
+   ```text
+   no entry of trackers in <config path> matches the project <key>; add one such as:
+   trackers:
+   - project: <key>
+     kind: command
+     command: <adapter program>
+     scope: <board, repository or path>
+     token_env: <variable that holds the credential>
+   ```
 
-- project: <key>
-  kind: command
-  command: <adapter program>
-  scope: <board, repository or path>
-  token_env: <variable that holds the credential>`
 5. Build Env from `environ` (KEY=VALUE strings). Keep PATH, HOME, TMPDIR, LANG, LANGUAGE and every variable whose name starts with `LC_`, each only when present. Drop everything else. When `Entry.TokenEnv` is not "": look the variable up in environ. When it is missing, refuse with `token_env names the variable <NAME>, which is not set` (never print a value). Otherwise append `gungnir.TrackerTokenEnv + "=" + value` and set Token to the value. When TokenEnv is "", add no YGG_TRACKER_TOKEN, even when environ holds one.
 
 MatchKey: when `<project>/.git` exists (`os.Lstat`), run `git.Run(ctx, project, "config", "--get", "remote.origin.url")` (package `internal/git`). When that gives a non-empty URL, return `NormalizeRemote(url)`. Otherwise return the absolute, cleaned project path (`filepath.Abs` of the folder as given, without resolving links).

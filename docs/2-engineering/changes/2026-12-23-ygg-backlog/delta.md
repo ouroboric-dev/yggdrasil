@@ -29,6 +29,7 @@ related: ["proposal.md"]
   - Will read: `ygg backlog` finds the project's entry in the `trackers` list of factory.yaml (Gungnir's `schema.FactoryTracker`). When the project has a git remote `origin`, an entry matches when its `project` equals the remote's URL after both drop the scheme (`https://`, `ssh://`, `git://`), the user part (`git@`, `user@`), a trailing `.git` and a trailing `/`, and after the `host:path` form becomes `host/path`. So `git@github.com:acme/shop.git`, `https://github.com/acme/shop.git` and `ssh://git@github.com/acme/shop` all match the entry `project: github.com/acme/shop`. When the project has no `origin`, an entry matches when its `project` equals the project folder's absolute, cleaned path, such as `/home/ana/shop`.
 - **R8** (added), in Odin docs/architecture.md §Responsibilities (ygg backlog)
   - Will read: A project with a `tracker` block and no matching `trackers` entry (also when factory.yaml has no `trackers` list) exits 2 before any adapter runs. The message says that no entry of `trackers` in the factory.yaml matches the project, and shows the entry to add as YAML, with the project's own match key (R7) filled in, for example:
+
     ```yaml
     trackers:
       - project: github.com/acme/shop
@@ -37,6 +38,7 @@ related: ["proposal.md"]
         scope: <board, repository or path>
         token_env: <variable that holds the credential>
     ```
+
 - **R9** (added), in Odin docs/architecture.md §Responsibilities (ygg backlog)
   - Will read: `ygg` runs the entry's `command` once for each request, as a program with no arguments and without a shell, in the project folder. It writes one JSON request (Gungnir's `TrackerRequest`, `version` 1) to the program's standard input and closes it, and reads one JSON answer (Gungnir's `TrackerAnswer`) from its standard output. Every request carries `target` with the entry's `scope` and `url` (each left out when the entry has none). No request carries the credential or the name of its variable. `ygg` does not print the adapter's standard error.
 - **R10** (added), in Odin docs/architecture.md §Responsibilities (ygg backlog)
