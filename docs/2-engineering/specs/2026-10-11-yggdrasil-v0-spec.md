@@ -290,10 +290,17 @@ defines the stages and approval rules. This graph is the web realm's implementat
   exists. A node's inputs are its declared contracts: no folder of earlier outputs is copied into its workspace.
 - **Realm rules** (since 2026-12-08): Odin MUST fill `realm_rules` from the realms the run loaded, and from nothing
   else, so that no prompt holds a copy that can grow old.
-  - For each realm it MUST give the realm's name, its version and the text of the rules file of the realm's
+  - For each build realm it MUST give the realm's name, its version and the text of the rules file of the realm's
     template (`AGENTS.md` in the folder the realm's `template` names), under a heading with the realm's name.
   - Before the spec exists, the realms are the build realms of the operator's realms folder, in the order of their
     names. Once the spec exists, they are the realms of the spec's leaves, in the order of the leaves.
+  - After the build realms it MUST name the runtime realm (a realm whose pack has `provides` or `product` and no
+    `leaf`): the heading `### Realm <name> <version>` and one line that says it is the runtime realm the product runs
+    on, that no leaf is built from it and that it has no rules here. It MUST NOT read a rules file for it.
+  - Before and after the spec exists, the runtime realm is the project's recorded runtime pin. With no pin, it is each
+    runtime realm of the operator's realms folder, in the order of their names. The runtime pin of the spec's leaves
+    file is not read. With no pin and no runtime realm, the section says nothing of one. A pinned runtime realm that
+    cannot be loaded MUST fail the node.
   - A realm whose template has no rules file MUST be named with the words "no rules file". A rules file over 32 KB
     MUST fail the node with a message that names the file: a realm's rules are not cut.
   - The text is data. The section MUST say so, as the design input's section does.

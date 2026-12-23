@@ -5436,24 +5436,6 @@ moved.
   Test first.
 - **Status:** open. Reasoned (a reading of the check, 2026-12-23).
 
-### B-561: the spec session is not told the runtime realm's version
-
-- **Where:** `odin` (`internal/engine/realmrules.go`).
-- **Problem:** the leaves file that the `spec` step writes pins each realm at a version, the runtime realm too. The input
-  `realm_rules` gives the name and the version of each build realm, and nothing of the runtime realm. So the version of
-  the runtime realm is typed into the step's prompt, where it grows old: the prompt says 0.1.0 for every realm, and
-  `init` refuses a leaves file whose versions are not the loaded ones. B-563 removes the typed versions; it needs this
-  first.
-- **Why it matters:** `software` is refused at `init` for a product with a web app or an API, after the design, the spec,
-  the UI design and the plan are paid for.
-- **Fix, decided with the founder (2026-12-23):** `realm_rules` also gives the name and the version of the runtime realm
-  (the realm whose pack has `provides` or `product`, never a leaf recipe): a heading in the form of the build realms'
-  headings, with a line that says it is the runtime realm the product runs on, and no rules file. When the project
-  records a runtime pin, it is that realm. Else it is each runtime realm of the operator's realms folder, in the order
-  of their names; with none, the section says nothing of it. This changes the rule "Realm rules" of the v0 spec, §4.2,
-  which names the build realms only: the change's delta says so. Test first.
-- **Status:** open. Reasoned (a reading of the prompt, the check and the input, 2026-12-23; not probed by a run).
-
 ### B-563: the `spec` prompt names realm versions that grow old
 
 - **Where:** `jormungandr` (`steps/spec/prompt.md`, and its tests).
@@ -5481,6 +5463,25 @@ moved.
 - **Status:** open. Reasoned (a reading of the step manifests, 2026-12-23).
 
 ## Done
+
+### B-561: the spec session is not told the runtime realm's version
+
+- **Where:** `odin` (`internal/engine/realmrules.go`).
+- **Problem:** the leaves file that the `spec` step writes pins each realm at a version, the runtime realm too. The input
+  `realm_rules` gives the name and the version of each build realm, and nothing of the runtime realm. So the version of
+  the runtime realm is typed into the step's prompt, where it grows old: the prompt says 0.1.0 for every realm, and
+  `init` refuses a leaves file whose versions are not the loaded ones. B-563 removes the typed versions; it needs this
+  first.
+- **Why it matters:** `software` is refused at `init` for a product with a web app or an API, after the design, the spec,
+  the UI design and the plan are paid for.
+- **Fix, decided with the founder (2026-12-23):** `realm_rules` also gives the name and the version of the runtime realm
+  (the realm whose pack has `provides` or `product`, never a leaf recipe): a heading in the form of the build realms'
+  headings, with a line that says it is the runtime realm the product runs on, and no rules file. When the project
+  records a runtime pin, it is that realm. Else it is each runtime realm of the operator's realms folder, in the order
+  of their names; with none, the section says nothing of it. This changes the rule "Realm rules" of the v0 spec, §4.2,
+  which names the build realms only: the change's delta says so. Test first.
+- **Status:** done: [odin#270](https://github.com/ouroboric-dev/odin/pull/270); the change folder is
+  `changes/2026-12-23-realm-rules-runtime-realm`.
 
 ### B-550: a design input cannot bring a company's extra components
 
