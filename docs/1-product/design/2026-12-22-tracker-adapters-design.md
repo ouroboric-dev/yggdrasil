@@ -119,7 +119,7 @@ tracker holds. No adapter existed yet, so the protocol stays version 1.
 | --- | --- |
 | `describe` | Says the protocol versions and abilities: which optional fields, and whether it can comment, change the title and body, change the state, add and delete. Says whether the tracker is public |
 | `get` | One item by key |
-| `list` | Every item in the states given. A list that cannot be completed fails whole |
+| `list` | Every item in the states given. A list that cannot be completed fails whole. May say how many items it left out |
 | `add` | A title and a body, and optionally labels, type, parent and dependencies, in the state given (the `triage` one). The tracker assigns the key |
 | `update` | Changes what the request holds of: title, body, state and a comment. With an expected state, it changes nothing if the item is no longer in it |
 | `delete` | Removes one item. An adapter whose tracker cannot, or does not let this credential, says so |
@@ -289,6 +289,8 @@ that ends done without a pull request of its own is `delivered`, and whatever op
 | **`add`** | Appends an item with the number of the `Next id:` line, and raises the line | A new issue | `bd create` |
 | **`delete`** | Removes the item's section | Needs admin rights, else unsupported | `bd delete` |
 
+- **Decided:** the file is `backlog.md` in the folder that `scope` names. A `Stage:` line holds one of `triage`, `ready`,
+  `active`, `review`, `done` and `dropped`. The tracker type is `backlog.md`.
 - **Decided:** the backlog file holds one `Next id: B-nnn` line near its top, so that the number of a deleted item is
   never given again. `add` takes it and raises it, and `delete` leaves it. Two branches that add at once conflict on
   that line. A file with no such line gets one from the first `add`, one above its highest number.

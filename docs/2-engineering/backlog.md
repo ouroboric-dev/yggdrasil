@@ -5253,7 +5253,7 @@ moved.
   5. The **stage map**: the states of each stage, where the first listed is the one a move sets and a state belongs to
      one stage. Applying it to a wire item gives an item; a state the map does not name is an error, never `ready`.
 - **Not in this item:** the conformance suite (B-526), config, commands, adapters.
-- **Status:** open; from the accepted design.
+- **Status:** done: gungnir #128.
 
 ### B-526: there is no conformance suite for a tracker adapter
 
@@ -5262,7 +5262,7 @@ moved.
 - **Fix:** the suite of design §6, "The conformance suite", as a Go package that drives any adapter program, with a
   setup program that the adapter's author supplies to seed a tracker and provoke faults. A case the setup cannot
   provoke is skipped and named, never passed.
-- **Status:** open.
+- **Status:** done: gungnir #130.
 
 ### B-537: Gungnir's `umbrella.yaml` and `factory.yaml` have no place for a tracker
 
@@ -5317,7 +5317,9 @@ moved.
 - **Fix:** `bifrost-backlog` in `trackers/backlog/`. The file holds one `Next id: B-nnn` line near its top: `add` takes
   that number and raises the line, and `delete` leaves it, so a deleted item's number is never given again. A file
   with no such line gets one from the first `add`, one above its highest number. The `Stage:` lines and the `Next id:`
-  line of this file are a change of their own, by hand.
+  line of this file are a change of their own, by hand. The file is `<scope>/backlog.md`; a `Stage:` line holds one of
+  `triage`, `ready`, `active`, `review`, `done` and `dropped`; `describe` says the tracker type `backlog.md`; and `list`
+  puts the number of items it left out in the answer (**depends on** B-564).
 - **Status:** open.
 
 ### B-530: there is no GitHub adapter
@@ -5348,7 +5350,7 @@ moved.
 - **Fix:** every request (`describe`, `get`, `list`, `report`, `create`) takes an optional object `target` with the
   optional strings `scope` and `url`, and no other property, in the schema and the Go type, test first. The credential is
   never part of a request. The protocol version stays 1: no adapter exists yet.
-- **Status:** open.
+- **Status:** done: gungnir #129.
 
 ### B-545: the brand board states an icon colour that the component CSS does not use
 
@@ -5467,6 +5469,24 @@ moved.
 - **Status:** done: [jormungandr#53](https://github.com/ouroboric-dev/jormungandr/pull/53) and, for the legacy copy,
   [voluspa#45](https://github.com/ouroboric-dev/voluspa/pull/45); the change folder is
   `changes/2026-12-23-spec-prompt-realm-versions`.
+
+### B-564: a list answer cannot say how many items were left out
+
+- **Where:** `gungnir` `tracker_protocol.go` and `schema/tracker-protocol.schema.json`.
+- **Problem:** design §5.6 says `list` of `backlog.md` says how many items with no `Stage:` line it left out. The answer
+  has no field for it, and `ygg` discards an adapter's standard error.
+- **Fix:** the answer to `list` takes an optional `left_out`, a whole number of 0 or more: the items the adapter holds
+  and could not give. No other operation's answer takes it. Test first. The protocol version stays 1: no adapter
+  exists yet.
+- **Status:** open.
+
+### B-565: `ygg backlog list` does not say what an adapter left out
+
+- **Where:** `odin`.
+- **Problem:** design §5.2. **Depends on** B-564.
+- **Fix:** when the answer to `list` has `left_out` above 0, `ygg backlog list` says the number on standard error, apart
+  from its own count of items whose state the stage map does not name. Test first.
+- **Status:** open.
 
 ### B-561: the spec session is not told the runtime realm's version
 
