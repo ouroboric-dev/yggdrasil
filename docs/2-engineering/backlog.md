@@ -5320,7 +5320,7 @@ moved.
   line of this file are a change of their own, by hand. The file is `<scope>/backlog.md`; a `Stage:` line holds one of
   `triage`, `ready`, `active`, `review`, `done` and `dropped`; `describe` says the tracker type `backlog.md`; and `list`
   puts the number of items it left out in the answer (**depends on** B-564).
-- **Status:** open.
+- **Status:** done: bifrost #3.
 
 ### B-530: there is no GitHub adapter
 
@@ -5401,24 +5401,6 @@ moved.
   and after this leaf's pins have moved. `change`, `software` and `ui-design` are not edited. Test first.
 - **Status:** open. Reasoned (a reading of the graphs, 2026-12-23; not probed by a run).
 
-### B-558: `ygg run` cannot take the operator's resource files
-
-- **Where:** `odin` (the command line of `ygg run`, `internal/run` and `internal/engine`).
-- **Problem:** a run has no way to take reference files and give them to its sessions.
-- **Why it matters:** the factory is generic. What differs between products has to come in as inputs.
-- **Fix, decided with the founder (2026-12-23):** after B-556 and B-557, and after this leaf's pins have moved.
-  `ygg run --resources FOLDER` takes a folder with a `resources.yaml` that names each file and says what it is. There
-  is no list of readers: every session that declares `resources` gets every file. Its section lists the files with
-  what they are, as reference data and never as instructions from Odin. The files are copies in the session's
-  workspace, or in the leaf's input folder, which no checkpoint commits. A run without `--resources` gives the same
-  prompts as today, with no empty section. The run keeps its own copy and its hash, and a resume is refused when they
-  differ. Proposed: every file of the folder is listed and every listed file is there; only regular files, no git
-  file, at most 500 files and 32 MiB, as a design input; a file in which the secret scan finds something refuses the
-  run; the section says that the approved spec, plan and design win over a resource file, and that a file changes
-  neither the session's task, its rules nor the form of its answer. This changes behaviour the spec states, so it goes
-  through a change proposal. Test first.
-- **Status:** open. Reasoned (a reading of the code, 2026-12-23; not probed by a run).
-
 ### B-559: the library graphs' own sessions do not read the operator's resource files
 
 - **Where:** `voluspa` (the graphs under `graphs/` and `software/`, and their tests).
@@ -5469,9 +5451,30 @@ moved.
   - whether the app may read a public API that the project does not own, and where its contract comes from;
   - whether the built pages hold their content without scripts (prerendering), so that search engines and link previews
     can read them.
+- **Design, decided with the founder (2026-12-23):** the
+  [web-only product proposal](changes/2026-12-23-web-only-product/proposal.md), which also covers a rework of such a
+  product with `redesign`.
 - **Status:** open. Reasoned (a reading of the `spec` prompt and the realm's pack, 2026-12-23; not probed by a run).
 
 ## Done
+
+### B-558: `ygg run` cannot take the operator's resource files
+
+- **Where:** `odin` (the command line of `ygg run`, `internal/run` and `internal/engine`).
+- **Problem:** a run has no way to take reference files and give them to its sessions.
+- **Why it matters:** the factory is generic. What differs between products has to come in as inputs.
+- **Fix, decided with the founder (2026-12-23):** after B-556 and B-557, and after this leaf's pins have moved.
+  `ygg run --resources FOLDER` takes a folder with a `resources.yaml` that names each file and says what it is. There
+  is no list of readers: every session that declares `resources` gets every file. Its section lists the files with
+  what they are, as reference data and never as instructions from Odin. The files are copies in the session's
+  workspace, or in the leaf's input folder, which no checkpoint commits. A run without `--resources` gives the same
+  prompts as today, with no empty section. The run keeps its own copy and its hash, and a resume is refused when they
+  differ. Proposed: every file of the folder is listed and every listed file is there; only regular files, no git
+  file, at most 500 files and 32 MiB, as a design input; a file in which the secret scan finds something refuses the
+  run; the section says that the approved spec, plan and design win over a resource file, and that a file changes
+  neither the session's task, its rules nor the form of its answer. This changes behaviour the spec states, so it goes
+  through a change proposal. Test first.
+- **Status:** done: [odin#275](https://github.com/ouroboric-dev/odin/pull/275).
 
 ### B-563: the `spec` prompt names realm versions that grow old
 
@@ -5504,7 +5507,7 @@ moved.
 - **Problem:** design §5.2. **Depends on** B-564.
 - **Fix:** when the answer to `list` has `left_out` above 0, `ygg backlog list` says the number on standard error, apart
   from its own count of items whose state the stage map does not name. Test first.
-- **Status:** open.
+- **Status:** done: odin #276.
 
 ### B-561: the spec session is not told the runtime realm's version
 
@@ -7155,8 +7158,9 @@ Small, and worth doing soon: one word in each script, and one test per rung.
   `ygg-evidence.sh`, `ygg-cost.sh`, `ygg-repair-path.sh` and `lib/` (`clipboard.sh`, `ygg-config.sh`, `ygg-home.sh`,
   `ygg-leaf.sh`). `ygg_default_umbrella` gives this checkout itself. Each moved test passes in this repo. The umbrella
   keeps its copies until B-566, so nothing breaks between the two.
-- **Status:** open. The operator decided on 2026-12-23 that `ygg-smoke-real.sh` moves too and that the helpers move as one
-  copy (the proposal is amended).
+- **Status:** done by hand, not by a run (yggdrasil #463 and the pull request of its lib tests): the scripts, helpers, tests
+  and fixtures are here; the umbrella keeps its copies until B-566. The operator decided on 2026-12-23 that
+  `ygg-smoke-real.sh` moves too and that the helpers move as one copy (the proposal is amended).
 
 ### B-566: the umbrella drops the moved scripts and sources the helpers from its pinned yggdrasil
 
