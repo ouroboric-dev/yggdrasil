@@ -5605,6 +5605,8 @@ path, a scratch `YGG_HOME` and a scratch work folder, unless it says **read**.
   `scripts/ygg-smoke-redesign-api.sh`, with scripted agents. No real model has run them.
 - **Status:** open: the prompts and the smoke are in; `voluspa`'s re-pin of `jormungandr` remains.
 
+## Done
+
 ### B-592: no graph runs `web-spec`, so a web-only product has no graph
 
 - **Where:** `voluspa` (`graphs/software-web`).
