@@ -5503,33 +5503,6 @@ moved.
   when step 5's turn comes, before its pin moves.
 - **Status:** open. Reasoned (a reading of the `spec` prompt, 2026-12-23; not probed by a run).
 
-### B-577: the web realm has no shape for a web app with no API
-
-- **Where:** `midgard-react` (`pack.yaml`, a second template, `devcontainer/`, the tests). Built by hand: the factory
-  cannot build a realm.
-- **Problem:** the realm has one template, which asks for a store and wires the app to an API, so a web leaf that
-  consumes no leaf gets an app that needs both (B-566).
-- **Why it matters:** it is the third step of B-566: `init` cannot create a standalone product before the realm ships
-  the shape.
-- **Fix, decided with the founder (2026-12-23):** as the
-  [web-only product proposal](changes/2026-12-23-web-only-product/proposal.md) says under "The web realm has a second
-  shape", "The outside API" and "What this replaces". Test first.
-  1. `pack.yaml` gets `leaf.standalone`: the template, no needs, the settings `PORT` and `HOST`, and the checks that
-     differ. The realm's version moves.
-  2. The standalone template holds no API call. Its home page and first browser test need no server. It has its own
-     `AGENTS.md`: where the content lives, how a page is added so that the build writes it, how to read the outside
-     API.
-  3. Its build writes an HTML file for each address of the app. What writes the pages is in the template's guarded
-     build config and in the checks image; the leaf supplies only the list of addresses. `serve.mjs` answers an
-     address with its file, and forwards `/api/...` only when the product names an outside API.
-  4. A check knows the shape from the command the pack gives it, never from a file in the leaf. With no contract, the
-     contract check passes and says so and the browser check starts no mock. A new check of the standalone shape opens
-     each page with scripts off and fails a page with no heading or no text.
-  5. The acceptance run serves a standalone app with the realm's own `serve.mjs`. The old path for a web app with no
-     API, the preview server, and its tests go.
-  A web leaf that consumes an API leaf keeps its template, checks, settings and prompts.
-- **Status:** open. Reasoned (a reading of the realm, 2026-12-23; not probed by a run).
-
 Source of items B-578 to B-587: the [operator-journey audit](../5-research/2026-12-23-operator-journey-audit.md) of
 2026-12-23, section 3 and section 6, item 3. Each was **proved** by a walk as a new operator, with the `ygg` on the
 path, a scratch `YGG_HOME` and a scratch work folder, unless it says **read**.
@@ -5638,7 +5611,56 @@ path, a scratch `YGG_HOME` and a scratch work folder, unless it says **read**.
   the shape is for the design that follows the audit's decisions 3 and 7.
 - **Status:** open.
 
+### B-588: a `render` test of `midgard-react` fails now and then where a browser is installed
+
+- **Where:** `midgard-react` (`render_test.go`, `TestRenderLoadsThePagesFolderOnlyAndRunsNoScriptOfThePage`).
+- **Problem:** **Observed** (2026-12-23, by hand): the subtest "the width, the cut and a page that moves with its mode"
+  failed in 2 of 3 full `go test ./...` runs on `main` at `2c6dd83`, before B-577. **Not diagnosed.** CI installs no
+  browser, so it does not show this.
+- **Fix:** find what differs between a run that passes and one that fails, and fix it. Test first.
+- **Status:** open.
+
+### B-589: the product start of `niflheim-local` cannot start a web app that has no API
+
+- **Where:** `niflheim-local` (`templates/product/start.sh`, `templates/starter/compose.yaml.tmpl`).
+- **Problem:** **Reasoned** (a reading of the realm, 2026-12-23): `start.sh` stops when `repos/api` is missing and
+  always starts Postgres and the S3 store, and `compose.yaml` holds every service, whether a leaf needs it or not.
+- **Why it matters:** it is the fourth step of B-566: a standalone product cannot start as one.
+- **Fix, decided with the founder (2026-12-23):** as the
+  [web-only product proposal](changes/2026-12-23-web-only-product/proposal.md) says. A product with no API leaf starts
+  its web app alone, and a service is rendered only when a leaf needs it. A product with an API starts as before. Test
+  first.
+- **Status:** open.
+
 ## Done
+
+### B-577: the web realm has no shape for a web app with no API
+
+- **Where:** `midgard-react` (`pack.yaml`, a second template, `devcontainer/`, the tests). Built by hand: the factory
+  cannot build a realm.
+- **Problem:** the realm has one template, which asks for a store and wires the app to an API, so a web leaf that
+  consumes no leaf gets an app that needs both (B-566).
+- **Why it matters:** it is the third step of B-566: `init` cannot create a standalone product before the realm ships
+  the shape.
+- **Fix, decided with the founder (2026-12-23):** as the
+  [web-only product proposal](changes/2026-12-23-web-only-product/proposal.md) says under "The web realm has a second
+  shape", "The outside API" and "What this replaces". Test first.
+  1. `pack.yaml` gets `leaf.standalone`: the template, no needs, the settings `PORT` and `HOST`, and the checks that
+     differ. The realm's version moves.
+  2. The standalone template holds no API call. Its home page and first browser test need no server. It has its own
+     `AGENTS.md`: where the content lives, how a page is added so that the build writes it, how to read the outside
+     API.
+  3. Its build writes an HTML file for each address of the app. What writes the pages is in the template's guarded
+     build config and in the checks image; the leaf supplies only the list of addresses. `serve.mjs` answers an
+     address with its file, and forwards `/api/...` only when the product names an outside API.
+  4. A check knows the shape from the command the pack gives it, never from a file in the leaf. With no contract, the
+     contract check passes and says so and the browser check starts no mock. A new check of the standalone shape opens
+     each page with scripts off and fails a page with no heading or no text.
+  5. The acceptance run serves a standalone app with the realm's own `serve.mjs`. The old path for a web app with no
+     API, the preview server, and its tests go.
+  A web leaf that consumes an API leaf keeps its template, checks, settings and prompts.
+- **Status:** done by hand: [midgard-react#78](https://github.com/ouroboric-dev/midgard-react/pull/78)
+  (`midgard-react` 0.3.0). The standalone app was built and served from the realm's images by hand, not by a run.
 
 ### B-575: `ygg` does not send the mapped state words to an adapter
 
