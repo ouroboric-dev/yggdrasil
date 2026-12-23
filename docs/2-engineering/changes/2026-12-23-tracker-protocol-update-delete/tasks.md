@@ -25,6 +25,7 @@ Add the operations add, update and delete, and the error kinds unknown_state and
 Files: `tracker_protocol.go`, `schema/tracker-protocol.schema.json` (guarded by `guardrails.yaml`: the run stops for a person to approve), `tracker_protocol_test.go`, `schema/tracker_protocol_test.go`.
 
 Go (`tracker_protocol.go`):
+
 - `TrackerOp` gains `TrackerOpAdd` (`add`), `TrackerOpUpdate` (`update`) and `TrackerOpDelete` (`delete`), after `TrackerOpList`.
 - Doc comment of `TrackerOpUpdate`: an update changes what the request holds of the item (title, body, state, comment) and nothing else, and answers only version and op. With `expected`, when the item is no longer in that state, the adapter changes nothing and answers the error `moved` with `state` set to the state the item is in now. A comment sent twice with the same `id` leaves one comment. A state the tracker does not have gets `unknown_state`; a state it has but will not move the item to gets `transition_refused`.
 - Doc comment of `TrackerOpDelete`: removes the one item of `key` and answers only version and op; after it, `get` of that key answers `not_found`. An adapter whose tracker cannot delete, or whose credential may not, answers `unsupported` and removes nothing.
@@ -33,6 +34,7 @@ Go (`tracker_protocol.go`):
 - `TrackerRequest` gains `Expected string` with JSON `expected,omitempty` (update: the state the item must be in). Update the field comments: `Key` serves get, update, delete; `ID` serves add (the request's id) and update (the comment's id); `Title`, `Body`, `State` serve add and update.
 
 Schema (`schema/tracker-protocol.schema.json`), added beside the existing defs:
+
 - `request-add`: what `request-create` holds, with `op` const `add`: required version, op, id (text), title (`tracker-item.schema.json#/$defs/title`), body (string, may be empty), state (text); optional target, labels, depends_on (words), type, parent (strings); additionalProperties false.
 - `request-update`: required version, op (`update`), key (text); optional target, title (title), body (string), state (text), comment (text), expected (text), id (text); additionalProperties false; `anyOf` requiring one of title, body, state, comment; `expected` only with `state` (`dependentRequired: {"expected": ["state"]}`); `id` required with `comment` and allowed only with it (`dependentRequired: {"comment": ["id"], "id": ["comment"]}`).
 - `request-delete`: required version, op (`delete`), key (text); optional target; nothing else.
@@ -41,6 +43,7 @@ Schema (`schema/tracker-protocol.schema.json`), added beside the existing defs:
 - `error.kind` enum: the nine kinds in the order above. `error.states`: array of text, minItems 1, uniqueItems true. Allowed only when kind is `unknown_state` (an `if` kind const unknown_state ... `else` `not` required states, combined with the existing moved rule through `allOf`).
 
 Tests, written first:
+
 - `schema/tracker_protocol_test.go`: new `TestValidateTrackerRequestChecksUpdate`, which accepts `{"version":1,"op":"update","key":"K-1","state":"done","expected":"open"}`, `{"version":1,"op":"update","key":"K-1","id":"c1","comment":"hi"}` and `{"version":1,"op":"update","key":"K-1","title":"T","body":""}`, and refuses `{"version":1,"op":"update","key":"K-1"}`, `{"version":1,"op":"update","key":"K-1","expected":"open"}`, `{"version":1,"op":"update","key":"K-1","comment":"hi"}` and `{"version":1,"op":"update","key":"K-1","state":"done","move":{"to":"done","expected":"open"}}`. Extend `TestValidateTrackerRequestAcceptsEachOperation` and `TestValidateTrackerAnswerAcceptsEachOperation` with add, update and delete (delete with only version, op and key). New test: unknown_state with and without `states` and transition_refused (message `the workflow does not allow open to done`) pass; `{"version":1,"op":"update","error":{"kind":"not_found","message":"m","states":["open"]}}` is refused. Rename `TestValidateTrackerAnswerAcceptsOnlyTheSevenErrorKinds` to `TestValidateTrackerAnswerAcceptsOnlyTheNineErrorKinds` and assert the schema's `error.kind` enum equals `AllTrackerErrorKinds()` element by element. Extend the "accepts what the Go type writes" tests with an update with `Expected`, a delete with only `Key`, an add, and an error with `States`.
 - `tracker_protocol_test.go`: `TestTrackerProtocolConstants` asserts the words of add, update and delete and that the version is 1; the "writes only its operation's fields" tests cover add, update with `expected`, delete with only `key`, and `TrackerError` writing `states` only when set.
 
@@ -63,6 +66,7 @@ Move package `trackertest` and its sample adapter from the operations report and
 Files: `trackertest/check.go` (the `cases` table), `trackertest/cases_report.go` (`canReport`, `caseWriteRefused`, `caseMoveSkipped`, `caseReportOnce`), `trackertest/cases_create.go` (`canCreate`, `createReq`, `caseCreateOnce`, `caseHostileBody`, `caseReadAfterWrite`), `trackertest/cases_credential.go` (`caseAbilities`), `trackertest/run.go` (doc comment of `newID`), `trackertest/testdata/adapter/main.go` (`main`, `createOp`, `reportOp`), `trackertest/sampletracker_test.go` (`handleMove`), `trackertest/trackertest_test.go`. Rename `cases_report.go` to `cases_update.go` and `cases_create.go` to `cases_add.go`, and name the functions after the new names (`caseUpdateMoved`, `caseUpdateOnce`, `caseAddOnce`, `addReq`, `canAdd`).
 
 Cases (order and names in `cases`): describe, required-fields, list-pages, write-refused, update-moved, update-once, add-once, then the rest as now.
+
 - write-refused: sends `update` with the item's `key`, a new `id` and a `comment`. Its fail reason is `update: the tracker refused the write but the answer reports no error`.
 - update-moved (was move-skipped): seeds a `ready` item (state A) and an `active` item (state B); Skipped when A equals B. Sends `update` for the first key with `state` B and `expected` B, no comment. Passes when the error kind is `moved` and its `state` is A, and, when `Inspect` is supported, the item is still in A. Fails when there is no error or another kind (`update: want error kind moved, got <kind>`), when the error's state is not A (`update: error moved has state <s>, want <A>`), or when the state changed (`update: the item moved from A to B though it was not in the expected state`).
 - update-once (was report-once): sends the same `update` twice: same `key`, `id` and `comment`, nothing else. Reasons start with `update:` (`update: the same id sent twice left %d comments on %s, want 1`). Its Inspect skip reason stays `the setup cannot inspect the tracker (Inspect: unsupported)`.
@@ -95,12 +99,16 @@ Rename the describe abilities and remove the operations report and create, with 
 Files: `tracker_protocol.go`, `schema/tracker-protocol.schema.json` (guarded: a person approves), `tracker_protocol_test.go`, `schema/tracker_protocol_test.go`, `trackertest/cases_update.go` and `trackertest/cases_add.go`, `trackertest/cases_credential.go` (`caseAbilities`), `trackertest/testdata/adapter/main.go`, `trackertest/trackertest_test.go` where it names the old fields.
 
 Go:
+
 - `TrackerCan` holds five booleans, in this order: `Comment` (`comment`: an update may carry a comment), `Edit` (`edit`: an update may change the title and the body), `State` (`state`: an update may change the state), `Add` (`add`) and `Delete` (`delete`). Doc comment of `TrackerCan`: an adapter answers the error `unsupported`, and changes nothing, to an operation or a part of an update that it claims false: add when add is false, delete when delete is false, an update with comment when comment is false, with title or body when edit is false, with state when state is false. delete may also answer unsupported when delete is true, when the credential does not allow it.
 - Remove `TrackerOpReport`, `TrackerOpCreate`, `TrackerMove` and the field `TrackerRequest.Move`. `TrackerOp` has six constants in this order: describe, get, list, add, update, delete.
+
 Schema:
+
 - Remove `request-report`, `request-create`, `answer-report`, `answer-create` and their entries in the `request` and `answer` lists. `answer-failed.op` enum is exactly describe, get, list, add, update, delete.
 - `answer-describe.can`: required comment, edit, state, add, delete, each boolean; additionalProperties false.
 - `description`: `The tracker adapter protocol, version 1: one request and one answer for each of describe, get, list, add, update and delete.`
+
 Suite: cases that read `can.move` read `can.state`; cases that read `can.create` read `can.add`; the skip reasons say `state` and `add`. abilities: `can.comment` needs update-once, `can.state` needs update-moved, `can.add` needs add-once (edit and delete come in later tasks).
 Sample adapter: describe answers `can` with comment, state and add true, and edit and delete false; it keeps answering `unsupported` to an update with title or body, and to delete.
 
@@ -229,6 +237,6 @@ Tests, first: new `TestDeniedAbilityAnswersUnsupported`, table-driven over the f
 
 Update `docs/architecture.md`, section Responsibilities, and `docs_test.go`.
 
-- The bullet on the tracker item and the tracker adapter protocol (around line 120): replace `with the five operations describe, get, list, report and create, and the seven error kinds not_found, credential_refused, rate_limited, unreachable, unsupported, moved and invalid` with `with the six operations describe, get, list, add, update and delete, and the nine error kinds not_found, credential_refused, rate_limited, unreachable, unsupported, moved, invalid, unknown_state and transition_refused`. The rest of the bullet stays; it still ends with `These are not the agent adapters of `schema.Adapters` and package `agent`.`
+- The bullet on the tracker item and the tracker adapter protocol (around line 120): replace `with the five operations describe, get, list, report and create, and the seven error kinds not_found, credential_refused, rate_limited, unreachable, unsupported, moved and invalid` with `with the six operations describe, get, list, add, update and delete, and the nine error kinds not_found, credential_refused, rate_limited, unreachable, unsupported, moved, invalid, unknown_state and transition_refused`. The rest of the bullet stays; it still ends with ``These are not the agent adapters of `schema.Adapters` and package `agent`.``
 - The bullet on the tracker adapter suite (around line 133): the cases are describe, required-fields, list-pages, write-refused, update-moved, update-once, update-edit, add-once, delete, errors/not_found, errors/credential_refused, errors/rate_limited, errors/unreachable, errors/unknown_state, errors/transition_refused, credential-redirect, hostile-body, read-after-write, credential-not-in-output and abilities. Say that `Inspect` returns an item's state, comments, title and body, and that `Fault` can also provoke a refused transition (`FaultTransitionRefused`). The rest of the bullet stays.
 - Tests, first: extend `TestTheArchitecturePageNamesTheTrackerItemAndProtocol` and `TestTheArchitecturePageNamesTheTrackerAdapterSuite` in `docs_test.go` as the criteria say; drop the old names from the want list.

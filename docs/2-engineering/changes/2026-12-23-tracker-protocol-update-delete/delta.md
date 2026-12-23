@@ -24,14 +24,14 @@ related: ["proposal.md"]
 - **R4** (modified), in gungnir tracker_protocol.go (TrackerOp) and schema/tracker-protocol.schema.json (request, answer, answer-failed)
   - Will read: `TrackerOp` has six constants, in this order: `TrackerOpDescribe` (`describe`), `TrackerOpGet` (`get`), `TrackerOpList` (`list`), `TrackerOpAdd` (`add`), `TrackerOpUpdate` (`update`) and `TrackerOpDelete` (`delete`). `TrackerOpReport` and `TrackerOpCreate` no longer exist, and no alias keeps them (decision of 2026-12-23, version stays 1). The schema's `request` and `answer` lists hold one request and one answer for each of the six, and the `op` enum of `answer-failed` is exactly `describe`, `get`, `list`, `add`, `update`, `delete`. `ValidateTrackerRequest` refuses `{"version":1,"op":"report","id":"r1","key":"K-1","comment":"hi"}` and `{"version":1,"op":"create","id":"c1","title":"T","body":"","state":"open"}`; `ValidateTrackerAnswer` refuses `{"version":1,"op":"report"}` and `{"version":1,"op":"create","item":<item>}`. describe, get and list keep their requests and answers, apart from `can` (R12).
   - Reads now: TrackerOpReport   TrackerOp = "report"
-    	TrackerOpCreate   TrackerOp = "create"
+        TrackerOpCreate   TrackerOp = "create"
 - **R5** (added), in gungnir tracker_protocol.go and schema/tracker-protocol.schema.json (operation add)
   - Will read: Request `add` (schema `request-add`) holds what `create` holds today, under the op `add`: required `version`, `op` (`add`), `id` (text, the request's own id), `title` (an item title), `body` (a string, may be empty) and `state` (text); optional `target`, `labels` and `depends_on` (words), `type` and `parent` (strings); no other field. Its answer (`answer-add`) is `{"version":1,"op":"add","item":<item>}`: the new item, with the key the tracker gave it. The same `id` sent twice leaves one item, and both answers hold the same key. Example: `{"version":1,"op":"add","id":"a1","title":"T","body":"","state":"open"}` passes `ValidateTrackerRequest`. In Go, an add request uses the `TrackerRequest` fields `ID`, `Title`, `Body` (a pointer, so an empty body is written as `""`), `State`, `Labels`, `DependsOn`, `Type` and `Parent`.
 - **R6** (removed), in gungnir tracker_protocol.go (TrackerMove, TrackerRequest.Move) and schema/tracker-protocol.schema.json (request-report, answer-report)
   - Reads now: // TrackerMove asks a report to move an item to a state, if it is in the expected one.
     type TrackerMove struct {
-    	To       string `json:"to"`
-    	Expected string `json:"expected"`
+        To       string `json:"to"`
+        Expected string `json:"expected"`
     }
   - Why it goes: The operation report goes, with its request (`request-report`), its answer (`answer-report`), the request field `move` and the Go type `TrackerMove`. The operation update (R7, R8) takes its place: its expected state is the top-level field `expected`, which goes with `state`. No adapter exists, so no alias is kept (decision of 2026-12-23 on version 1).
 - **R7** (added), in gungnir tracker_protocol.go and schema/tracker-protocol.schema.json (request update)
@@ -49,7 +49,7 @@ related: ["proposal.md"]
 - **R12** (modified), in gungnir tracker_protocol.go (TrackerCan) and schema/tracker-protocol.schema.json (answer-describe.can)
   - Will read: `TrackerCan` has five booleans, each with its JSON name: `Comment` (`comment`: an update may carry a comment), `Edit` (`edit`: an update may change the title and the body), `State` (`state`: an update may change the state; it replaces `move`), `Add` (`add`: it replaces `create`) and `Delete` (`delete`) (decision q1). In the schema, `answer-describe.can` requires all five, each a boolean, and allows no other: a describe answer whose `can` lacks any one of them, or holds `move` or `create`, is refused by `ValidateTrackerAnswer`. The rest of the describe answer does not change.
   - Reads now: Move    bool `json:"move"`
-    	Create  bool `json:"create"`
+        Create  bool `json:"create"`
 - **R13** (added), in gungnir tracker_protocol.go (doc comment of TrackerCan)
   - Will read: An adapter answers the error `unsupported`, and changes nothing, to an operation or a part of an update that its describe answer claims false: `add` when `can.add` is false; `delete` when `can.delete` is false; an update with `comment` when `can.comment` is false; with `title` or `body` when `can.edit` is false; with `state` when `can.state` is false. `delete` may also answer `unsupported` when `can.delete` is true, when the credential does not allow it (decision q6). The doc comment of `TrackerCan` says so.
 - **R14** (added), in gungnir tracker_protocol_test.go and schema/tracker_protocol_test.go
@@ -60,15 +60,15 @@ related: ["proposal.md"]
 - **R16** (modified), in gungnir trackertest/types.go (Inspection)
   - Will read: `Inspection` is what the tracker itself holds of one item: `State` (string), `Comments` ([]string, oldest first), `Title` (string) and `Body` (string). `Setup` keeps its four methods `Seed`, `Inspect`, `Fault` and `Cleanup`, and `Inspect`, `Fault` and `Cleanup` may still return `ErrUnsupported` (decision q4). After an item is deleted, `Inspect` of its key returns an error that is not `ErrUnsupported`. The doc comment of `Setup` says so.
   - Reads now: type Inspection struct {
-    	State    string
-    	Comments []string // oldest first
+        State    string
+        Comments []string // oldest first
     }
 - **R17** (modified), in gungnir trackertest/types.go (FaultKind)
   - Will read: `FaultKind` has five constants: `FaultRateLimited` (`rate_limited`), `FaultCredentialRefused` (`credential_refused`), `FaultWriteRefused` (`write_refused`), `FaultUnreachable` (`unreachable`) and `FaultTransitionRefused` (`transition_refused`). After `Fault(FaultTransitionRefused)`, the tracker refuses, by a rule of its own, every change of state of the seeded items until `Cleanup`. A setup that cannot provoke it returns `ErrUnsupported` (decision q4).
   - Reads now: FaultRateLimited       FaultKind = "rate_limited"
-    	FaultCredentialRefused FaultKind = "credential_refused" //nolint:gosec // a fault name, not a credential
-    	FaultWriteRefused      FaultKind = "write_refused"
-    	FaultUnreachable       FaultKind = "unreachable"
+        FaultCredentialRefused FaultKind = "credential_refused" //nolint:gosec // a fault name, not a credential
+        FaultWriteRefused      FaultKind = "write_refused"
+        FaultUnreachable       FaultKind = "unreachable"
 - **R18** (modified), in tracker-adapter-conformance delta R7 (gungnir trackertest, case describe)
   - Will read: Case `describe`: the suite sends `{"version":1,"op":"describe"}`. It passes when the answer has no `error`, its `versions` holds 1, and it has `can`. It fails otherwise, for example with the reason `describe: versions [2] do not hold 1`. The other cases read `can.comment`, `can.edit`, `can.state`, `can.add` and `can.delete` from this answer; when this case fails, every case that needs an ability is `Skipped` with the reason `describe failed`.
   - Reads now: Case `describe`: the suite sends `{"version":1,"op":"describe"}`. It passes when the answer has no `error`, its `versions` holds 1, and it has `can`. It fails otherwise, for example with the reason `describe: versions [2] do not hold 1`. The other cases read `can.comment`, `can.move` and `can.create` from this answer; when this case fails, every case that needs an ability is `Skipped` with the reason `describe failed`.
