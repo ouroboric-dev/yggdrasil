@@ -136,6 +136,9 @@ In this order. Each starts after the one before is merged and its pin has moved.
 
 `libraries/voluspa` waits for B-559, which moves its pins.
 
+By the founder's decision of 2026-12-23, step 5 (`jormungandr`, B-576) is built early, beside steps 2 to 4. Its pin
+still moves in its place, after them, and its text is checked again then.
+
 ## Success criteria
 
 - `ygg run --graph voluspa/software-web` with a brief and a design input ends done, with one leaf, `repos/web`, and no

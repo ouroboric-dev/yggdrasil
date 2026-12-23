@@ -138,3 +138,14 @@ Otherwise it returns a copy in which:
 - [ ] **Step 3: Implement** with `maps.Clone` and `slices.Clone`.
 - [ ] **Step 4: Run** `go test ./...`. All pass.
 - [ ] **Step 5: Commit** both files: `the standalone view of a pack (B-566)`.
+
+## Step 2: `engine/odin` (B-573)
+
+The item [B-573](../../backlog.md) holds the step. The run of the change graph plans its tasks from it. The review
+focus of the step:
+
+- A project with a standalone web leaf and a web leaf with an API of one realm: each leaf gets its own shape, and the
+  needs of both are checked.
+- A resumed run reads the same shape as the run that started it.
+- A leaf that a run creates and a leaf the project already has get the same shape for the same `consumes`.
+- The rules of both shapes, given before the leaves file exists, must not be mistaken for two realms.
