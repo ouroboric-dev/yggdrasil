@@ -5335,19 +5335,6 @@ moved.
   repeated `add`.
 - **Status:** open.
 
-### B-531: there is no beads adapter
-
-- **Where:** `bifrost`, at `integrations/bifrost`. **Depends on** B-529.
-- **Fix:** `bifrost-beads`, design §5.6. **Decided** (2026-12-23): `bd` has one `closed` status, so the `dropped` stage
-  needs a custom status, and the adapter's docs say so. Its tests run against a fake `bd`, and this item stays open
-  until the adapter has been tried with a real one. The adapter is merged (bifrost #4).
-- **Decided** (2026-12-23): a comment sent again with the same id and other text is edited in place if the real `bd` can
-  do that; if not, it is added as a further comment (design §5.6).
-- **To check with a real `bd`:** whether `bd show --json` gives dependencies in the shape `bd list` gives them (issue
-  objects with `dependency_type` would be dropped); whether its "not found" and "invalid status" messages are the ones
-  the adapter classifies; whether it takes `--` before a key; whether it can edit a comment.
-- **Status:** open.
-
 ### B-532: what an agent finds outside its task is lost
 
 - **Where:** `gungnir`, `odin`, `voluspa`: split in three before a run.
@@ -5633,6 +5620,19 @@ path, a scratch `YGG_HOME` and a scratch work folder, unless it says **read**.
 - **Status:** open.
 
 ## Done
+
+### B-531: there is no beads adapter
+
+- **Where:** `bifrost`, at `integrations/bifrost`. **Depends on** B-529.
+- **Fix:** `bifrost-beads`, design §5.6. **Decided** (2026-12-23): `bd` has one `closed` status, so the `dropped` stage
+  needs a custom status, and the adapter's docs say so. Its tests run against a fake `bd`, and this item stays open
+  until the adapter has been tried with a real one. The adapter is merged (bifrost #4).
+- **Decided** (2026-12-23): a comment sent again with the same id and other text is edited in place if the real `bd` can
+  do that; if not, it is added as a further comment (design §5.6). `bd` 1.4.2 cannot edit one, so it is added.
+- **Tried** (2026-12-23) with `bd` 1.4.2 in a container without a network. The trial found four faults: `get` lost
+  `depends_on`; an unknown state was reported wrongly and left an issue behind after `add`; a part of an id reached
+  another issue; and new text under a known comment id was dropped. Another `bd` version and a `bd` server are untried.
+- **Status:** done: bifrost #4, and [bifrost#6](https://github.com/ouroboric-dev/bifrost/pull/6) after the trial.
 
 ### B-577: the web realm has no shape for a web app with no API
 
