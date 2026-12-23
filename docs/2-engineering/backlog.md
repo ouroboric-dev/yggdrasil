@@ -4840,8 +4840,7 @@ its brand check and template files were brought up to date by hand before the ch
   lines around lists, one list indentation, a bare URL or bracketed pattern made code, a code span that holds a
   backtick written with two, a sample of YAML or code fenced. It changes only the layout of the Markdown, never the
   words, and the `.json` records stay as they are. Test first, with the failing strings of those three runs.
-- **Status:** proved.
-
+- **Status:** done: odin #264. What it does not cover is B-552.
 ### B-506: a reviewer is given the output of the checks and does not know which checks run, so it reads what it need not and can contradict one
 
 - **Where:** `voluspa` `software/graph.yaml` (the `input:` list of each reviewer, which names `check_results`) and
@@ -5288,8 +5287,7 @@ moved.
   errors `unknown_state` (with the states there are, when known) and `transition_refused`; let `describe` say whether
   the adapter can comment, edit, change state, add and delete; and hold the conformance suite to these, with the cases
   of design §6. The protocol version stays 1: no adapter exists. Test first.
-- **Status:** open.
-
+- **Status:** done: gungnir #132.
 ### B-527: Odin has no `ygg backlog`
 
 - **Where:** `odin`.
@@ -7040,8 +7038,7 @@ Small, and worth doing soon: one word in each script, and one test per rung.
   see it if that stopped.
 - **Fix:** add the two cases for `add` to the test of the requests the schema refuses, and see each fail when the
   schema rule it holds is removed. The path is guarded, so the run stops for a person.
-- **Status:** open. Depends on B-544.
-
+- **Status:** done: gungnir #133.
 ### B-549: a guarded stop cannot be sent back with a message
 
 - **Where:** `odin`.
@@ -7051,4 +7048,17 @@ Small, and worth doing soon: one word in each script, and one test per rung.
 - **Fix, to be designed:** let a person reject a guarded land with a reason that goes to the task's implementer as its
   next attempt, with the guard still held for whatever that attempt would land. This changes an approval point, so it
   needs a design the founder accepts first.
+- **Status:** open.
+
+### B-552: a run's published views still fail the Markdown lint on rules B-505 did not cover
+
+- **Where:** `odin` (`internal/views`).
+- **Problem:** B-505 covers the rules seen until then. Rendering the `.json` records of the changes under
+  `docs/2-engineering/changes` with odin at the B-505 fix and running `markdownlint-cli2` v0.23.3 on the result gave 101
+  findings in 11 of 51 files (2026-12-23): 94 MD033 (a placeholder such as `<run-id>` or `<view>` read as inline HTML),
+  3 MD031, 2 MD010 and 2 MD037 (a `*` in a Go type read as emphasis). The accepted requirement of B-505 is that a view
+  reports no finding whatever its fields hold.
+- **Fix:** make a placeholder in angle brackets and a bare `*` of code a code span, surround a fence with blank lines,
+  and keep hard tabs inside fences. Test first, with strings of those records, and run the real tool on every rendered
+  record before calling it done.
 - **Status:** open.
