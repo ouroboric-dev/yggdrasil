@@ -416,3 +416,44 @@ changes the charter, a spec or the code until its own pull request does.
 - A realm that wraps existing checks, and a library as a submodule of the project, were not built.
 - The realms other than `nidavellir-go` were not read check by check.
 - The body of the draft multi-leaf design was not read.
+
+## 8. Where this stands, and what comes next
+
+This section is the place to resume from. It was written on 2026-12-23, after the seven decisions.
+
+### 8.1 Done
+
+- The audit (sections 2 to 4) and the product definition (section 1).
+- The seven decisions (section 5).
+
+### 8.2 Not done
+
+Nothing below has started. No backlog item, proposal or design exists for any of it yet, and none of the decisions
+is direction until its own pull request is approved.
+
+### 8.3 Next, in order
+
+1. **Write the direction documents.** Each is its own pull request, and each stops for the founder:
+   - `docs/1-product/users.md`, rewritten from sections 1.1, 1.2 and 1.4;
+   - an amendment to `docs/1-product/charter.md`: the four parts of section 1.3, the two reasons of 1.4, and the
+     removal of "the Asgard realm" (decision 2);
+   - a live charter for Asgard in the `asgard` repository, in place of the superseded one, and the four descriptions
+     of Asgard of section 3.2 made one;
+   - a new page, "what the factory requires of a project", from section 1.5 and the table of section 3.4.
+2. **File the small repairs** of section 6, item 3, as backlog items. They wait for nothing.
+3. **Run the credential spike** (decision 6): does a Claude subscription token work through a gateway outside the
+   sandbox? Its answer decides the design of the gateway. It waits for nothing and can run beside step 1.
+4. **Write the tutorial** of section 6, item 2, once step 1 is accepted.
+5. **Brainstorm the designs**, one at a time, in this order: the layers (decision 4); a project without an umbrella
+   and the operator at the top of an umbrella (decisions 3 and 7); the authoring path (decision 5 and the realm
+   question). Then standards for another company, the skills and tooling for agents, and sharing.
+
+### 8.4 Questions left open
+
+- What a realm is for, and whether its five jobs need that packaging (decision 3). To be answered in the authoring
+  design, with the draft stacks-library design.
+- Whether a Claude subscription token works through a gateway (decision 6). To be answered by the spike.
+- The wording of the two reasons of section 1.4: the founder gave the idea and asked that it not be taken as final.
+- The "do not use it for" list of section 1.4: not objected to, and not explicitly decided.
+- Whether the checks of section 7 should be made before the designs that rest on them: a secret manager with
+  `ygg run`, a realm that wraps existing checks, and a project inside a company umbrella with the sandbox on.
