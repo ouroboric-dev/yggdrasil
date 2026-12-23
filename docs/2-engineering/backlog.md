@@ -5500,8 +5500,9 @@ path, a scratch `YGG_HOME` and a scratch work folder, unless it says **read**.
 - **Problem:** after `ygg init --folder DIR --yes`, `DIR/factory.yaml` holds only `sandbox.engine`. Its comment sends
   the operator to "the example configs under engine/odin/testdata in the yggdrasil checkout". An operator who has
   only the binary has no such checkout, and no roles, caps, realms or libraries to start from.
-- **Fix:** `ygg init` writes a config with placeholder roles and caps, as `ygg dashboard workspace add` does, or
-  prints a command that does. Decide together with B-579.
+- **Fix:** decided on 2026-12-23 with B-579: `ygg init` writes the one starting config of B-579, only when the folder
+  has no `factory.yaml`. B-579's change closes this item. It gets no run of its own: check it by running `ygg init`
+  in an empty folder, then a run with the config it wrote.
 - **Status:** open.
 
 ### B-579: two commands write two different starting configs
@@ -5510,7 +5511,9 @@ path, a scratch `YGG_HOME` and a scratch work folder, unless it says **read**.
 - **Problem:** `ygg init` writes a `factory.yaml` with one key (B-578). `ygg dashboard workspace add NAME DIR` writes
   a fuller one from an embedded example: roles, caps, mounts, `realms.dir`, `libraries`. That example lists the
   library `voluspa` and not `jormungandr`, whose steps Voluspa's graphs use.
-- **Fix:** one starting config, written by both commands. It names every library the first-party graphs need.
+- **Fix:** decided on 2026-12-23: one starting config, written by both commands. It is the example that
+  `ygg dashboard workspace add` embeds, plus the library `jormungandr`. `ygg init` writes it only when the folder has
+  no `factory.yaml`, and never overwrites one.
 - **Status:** open.
 
 ### B-580: `ygg run` does not find the config of the work folder that `ygg init` recorded
@@ -5560,7 +5563,9 @@ path, a scratch `YGG_HOME` and a scratch work folder, unless it says **read**.
   `~/.local/state/ygg/spend`. A scratch `YGG_HOME` still read the machine's real journal. The README says "The XDG
   variables are not read", which is true of `YGG_HOME` and not of the journal. The table of where settings live (in
   the company umbrella's host guide) does not list it, so a move to another host by that page loses the day's spend.
-- **Fix:** list the journal wherever the settings are listed, and decide whether it moves under `YGG_HOME`.
+- **Fix:** decided on 2026-12-23: the journal stays where it is. Under `YGG_HOME`, a run with a scratch `YGG_HOME`
+  would start with an empty journal and a fresh daily cap. Document it only, by hand and with no run: odin's README
+  (odin#279) and the host guide of the company umbrella (ouroboric#274). The item stays open until both merge.
 - **Status:** open.
 
 ### B-585: Asgard's company template links standards documents that moved
@@ -5569,8 +5574,8 @@ path, a scratch `YGG_HOME` and a scratch work folder, unless it says **read**.
 - **Problem:** **Read**, not run. The file links `docs/4-ways-of-working/docs-standard.md` and `writing-styles.md` of
   `ouroboric`, at a pinned commit. On `main` both are stubs marked superseded: the rules moved to `standards/`. A
   company made from the template follows the old texts until someone moves the pin, and then follows stubs.
-- **Fix:** link the files under `standards/`, at a commit that holds them. Whether a company links Ouroboric's
-  standards at all is the audit's decision 4, and not this item.
+- **Fix:** link the files under `standards/`, at a commit that holds them (asgard#104). Whether a company links
+  Ouroboric's standards at all is the audit's decision 4, and not this item.
 - **Status:** open.
 
 ### B-586: Asgard's kickstart guide names two tools that do not exist
@@ -5580,7 +5585,8 @@ path, a scratch `YGG_HOME` and a scratch work folder, unless it says **read**.
 - **Problem:** **Read**, not run. `asgard/scripts/` holds `brand.sh`, `company-site.sh` and `new-company.sh`. There
   is no rename script. The only readiness check is `brand.py readiness`, for the brand items. The guide's own test
   passes with both sentences in place.
-- **Fix:** write the two tools, or say in the guide what the person does by hand.
+- **Fix:** decided on 2026-12-23: the guide says what the person does by hand (asgard#105). The two tools are for
+  the later design on standards for another company.
 - **Status:** open.
 
 ### B-587: a project inside a company umbrella passes `ygg doctor`, then fails at the first task
