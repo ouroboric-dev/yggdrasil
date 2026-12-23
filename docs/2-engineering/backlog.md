@@ -5515,6 +5515,17 @@ moved.
 
 ## Done
 
+### B-567: the umbrella drops the moved scripts and sources the helpers from its pinned yggdrasil
+
+- **Where:** the umbrella's `scripts/` and `AGENTS.md`. Not a leaf: by hand.
+- **Problem:** after B-541 the scripts and helpers exist twice.
+- **Fix:** remove the moved scripts, tests and fixtures from the umbrella. Every script of the umbrella that sources or
+  calls a moved helper (`ygg-proof-run.sh`, `ygg-reviewer-bench.*`, `ygg-backlog-run.sh`, `ygg-run-prs.sh`,
+  `ygg-gate-send.sh`, `ygg-clean.sh`, `ygg-models.sh`, `ygg-gpu.sh`, `experiment*` and the rest) uses
+  `products/yggdrasil/scripts/` instead. Replace the `AGENTS.md` rows of the moved scripts with one row that points
+  to this repo. Every remaining umbrella test passes.
+- **Status:** done: [ouroboric#273](https://github.com/ouroboric-dev/ouroboric/pull/273).
+
 ### B-559: the library graphs' own sessions do not read the operator's resource files
 
 - **Where:** `voluspa` (the graphs under `graphs/` and `software/`, and their tests).
@@ -7230,17 +7241,6 @@ Small, and worth doing soon: one word in each script, and one test per rung.
 - **Status:** done by hand, not by a run (yggdrasil #463 and the pull request of its lib tests): the scripts, helpers, tests
   and fixtures are here; the umbrella keeps its copies until B-567. The operator decided on 2026-12-23 that
   `ygg-smoke-real.sh` moves too and that the helpers move as one copy (the proposal is amended).
-
-### B-567: the umbrella drops the moved scripts and sources the helpers from its pinned yggdrasil
-
-- **Where:** the umbrella's `scripts/` and `AGENTS.md`. Not a leaf: by hand.
-- **Problem:** after B-541 the scripts and helpers exist twice.
-- **Fix:** remove the moved scripts, tests and fixtures from the umbrella. Every script of the umbrella that sources or
-  calls a moved helper (`ygg-proof-run.sh`, `ygg-reviewer-bench.*`, `ygg-backlog-run.sh`, `ygg-run-prs.sh`,
-  `ygg-gate-send.sh`, `ygg-clean.sh`, `ygg-models.sh`, `ygg-gpu.sh`, `experiment*` and the rest) uses
-  `products/yggdrasil/scripts/` instead. Replace the `AGENTS.md` rows of the moved scripts with one row that points
-  to this repo. Every remaining umbrella test passes.
-- **Status:** open. Needs B-541 merged and the umbrella's pin moved.
 
 ### B-542: gungnir still says the old command names in its comments, schema text and docs
 
