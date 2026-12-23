@@ -11,7 +11,7 @@ style: direction
 | | |
 | --- | --- |
 | **Author** | the founder, with Claude Code (Fable 5.2), from a conversation held 2026-12-23 |
-| **Within** | Odin makes the run's copy, finds the project and delivers the branches; Gleipnir's sandbox takes a copy in place of a mount; Gungnir holds the schema of the new project file |
+| **Within** | Odin makes the run's copy, finds the project and delivers the branches; Gungnir holds the schema of the new project file |
 | **Engineering specs** | none yet. A change proposal and a plan follow once this design is approved |
 | **Process** | tier 3, [spec-driven development](https://github.com/ouroboric-dev/ouroboric/blob/main/docs/4-ways-of-working/spec-driven-development.md) |
 
@@ -29,7 +29,7 @@ several. Either may sit inside a company's tree. `ygg` never works in the operat
 copy that `ygg` makes, and the result comes back as a branch.
 
 ```text
-operator's checkout  ──►  the run's copy (ygg's storage)  ──►  sandbox (a copy, no mount)
+operator's checkout  ──►  the run's copy (ygg's storage)  ──►  sandbox (mounts the copy)
         ▲                                                            │
         └──────────  a branch per changed repository  ◄──────────────┘
 ```
@@ -38,7 +38,7 @@ Three things are new:
 
 1. **A single repository is a whole project.** It needs no umbrella. The run's documents land in its `docs/`.
 2. **A run works in a copy of its own.** The operator's checkout need not be clean, or on `main`, and is not
-   changed. The sandbox receives a copy of the code and no mount of a folder on the host.
+   changed. The sandbox mounts the run's copy, and never a folder of the operator's.
 3. **One run delivers its full scope across repositories,** as an ordered chain, from wherever the operator sits
    in a tree.
 
@@ -157,19 +157,21 @@ because of §5.2.
 **Decided.** For every run, `ygg` makes a copy of the project in its own storage, at the commit the run starts
 from. The operator's checkout is never changed, whatever its shape, and it does not need to be clean or on `main`.
 
-**Decided.** The code reaches the sandbox as a copy and not as a mount. `ygg` copies the target branch into the
-sandbox and takes the result out as commits. An agent then has no path to a git folder on the host.
+**Decided.** The run's copy is in a workspace on the host, and the sandbox mounts it. The founder first chose to
+copy the code into the container with no mount, then turned that down: when a container fails or the machine
+shuts down, the work inside it would be lost. On the host the work of a task outlives its container.
 
-**Proposed.** The mechanism has two parts, and they are built apart (§6):
+**Proposed.** The copy stands alone: a full clone, or a git worktree where the builder shows it fits, which the
+founder prefers. It is `ygg`'s own, in `ygg`'s storage. For an umbrella it holds the submodules too. The engine
+works in it as it works in a project today, so its records are in the copy's `.factory/`. This is what
+`ygg-backlog-run.sh` does by hand. A clone that borrows the objects of the operator's repository does not stand
+alone: the git folder mounted in the sandbox would point at objects outside the mount.
 
-- **The run's copy, on the host.** A clone that borrows the objects of the operator's repository, or a git
-  worktree: the builder chooses, and the founder prefers worktrees where they fit. It is `ygg`'s own, in `ygg`'s
-  storage. For an umbrella it holds the submodules too. The engine works in it as it works in a project today, so
-  its records are in the copy's `.factory/`. This is what `ygg-backlog-run.sh` does by hand.
-- **The sandbox's copy.** The task's container receives the leaf's files at the task's starting commit, and `ygg`
-  reads the changed files back to make the commit outside. No folder of the host is mounted for the code.
+**Proposed.** What an agent can reach is then the working tree of the copy, read-write, and the git folder of the
+copy, read-only, as today. No folder of the operator's checkout is mounted, so the agent has no path to the
+operator's git folder.
 
-**Proposed.** Until copy-in is built, a single repository's copy is laid out so that today's sandbox holds: its
+**Proposed.** A single repository's copy is laid out so that today's sandbox holds: its
 working tree is a folder of the copy, and its git folder and the run's records are beside that folder, not in it.
 The task then gets the working tree read-write and the git folder read-only, as a leaf does today, and it cannot
 reach the records. This is a layout in `ygg`'s storage and no shape of the project. It needs no change to
@@ -182,14 +184,11 @@ when there are any. It also says so when the local branch holds commits its remo
 the delivered branch, and when a pin is behind its repository's default branch. The rule "each leaf has a branch
 `main`" goes: the run targets each repository's default branch.
 
-**Proposed.** Copy-in lifts Gungnir's rule on the place of the git folder, since no git folder is mounted. That is
-what lets a run start from the top of a tree with umbrellas inside umbrellas. With the run's copy alone, a nested
-leaf's git folder is still not where the rule wants it.
-
-**Proposed.** A spike comes before copy-in is planned. Today's sandbox, its check ladder, its service containers
-and its grading all assume a mounted folder. The spike proves, on one realm with services: the checks run on a
-copied tree, the result comes out whole (added, changed, deleted and renamed files, and file modes), and the time
-for a large repository is acceptable.
+**Proposed.** Gungnir's rule on the place of the git folder changes, for a run to start from the top of a tree
+with umbrellas inside umbrellas. Today the git folder of a leaf must be inside `<parent>/.git/modules`, where the
+parent is the leaf's own umbrella; in a clone of a nested tree it is inside the git folder of the top. The rule
+becomes: inside the run's copy. It still keeps every mount within what `ygg` made, and it is a change to guarded
+code, so a person approves it in the change proposal of step 3.
 
 ### 5.3 The result is a branch
 
@@ -279,15 +278,14 @@ For where a run works:
 
 | Approach | For | Against |
 | --- | --- | --- |
-| **A copy of its own, copied into the sandbox** (chosen) | every shape works one way; the checkout stays the person's; no path from an agent to the host's git | the sandbox changes; a copy costs time |
+| **A copy of its own on the host, mounted** (chosen) | every shape works one way; the checkout stays the person's; work outlives a container; the sandbox stays as it is | a copy costs time and disk |
+| A copy of its own, copied into the sandbox with no mount | no mount of the host at all | a failed container or a shutdown loses the task's work; the sandbox, its checks and its services all change |
 | In place, and the sandbox learns each nested shape | the smallest change; the work is visible in the checkout | a clean checkout on `main`; one run at a time; a new rule for each shape |
-| A worktree or a clone, mounted | cheap | the mount is a path to a git folder on the host |
 
 For a single repository, the founder turned down a hidden umbrella in `ygg`'s storage (the run's documents would
 leave the repository) and a command that wraps the repository in a visible umbrella (the requirement would stay).
 
-**Proposed** order of work. The author told the founder "copy-in first"; this order differs, because step 1 is
-what the maintainers' script already does and it helps at once. The spike of step 3 can start at any time.
+**Proposed** order of work:
 
 1. **The run's copy and the branch.** `ygg run` makes its copy, the engine works in it as today, the result is
    `ygg/<run-id>` in the operator's repository, with the file of §5.3. A project that is a submodule of a company's
@@ -295,7 +293,7 @@ what the maintainers' script already does and it helps at once. The spike of ste
    `ygg-backlog-run.sh` lose their reason.
 2. **The single repository,** with `.ygg/project.yaml`, the tree of one node, the layout of §5.2, and
    `ygg project init` (B-581, B-583).
-3. **Copy-in,** after its spike. A run can then start from the top of a nested tree.
+3. **A run from the top of a nested tree,** with the changed rule of §5.2.
 4. **The chain across repositories,** by the multi-leaf design and §5.5, once that design is accepted. Steps 1 to
    3 do not wait for it.
 
@@ -316,15 +314,14 @@ what the maintainers' script already does and it helps at once. The spike of ste
 
 ## 9. Open questions
 
-- **Large repositories.** How long a copy into the sandbox takes for a repository of several gigabytes, and
-  whether a shallow copy is enough for the checks. The spike answers it.
+- **Large repositories.** How long the run's copy takes for a repository of several gigabytes, and what it costs
+  in disk when several runs are kept.
 - **Runs in flight when this lands.** Whether a run started in place can be continued after step 1, or must end
   first.
 
 ## 10. Left to the builder
 
-- A clone or a worktree for the run's copy, within the rule that it is cheap and is `ygg`'s own.
-- How the files come out of the sandbox.
+- A clone or a worktree for the run's copy, within the rule that it stands alone and is `ygg`'s own.
 - The names of the flags and of the new command, and the wording of the question `ygg project init` asks.
 - The layout of the runs' copies in `ygg`'s storage.
 
@@ -336,7 +333,8 @@ what the maintainers' script already does and it helps at once. The spike of ste
   in the checkout shows what it showed before, and a branch `ygg/<run-id>` exists.
 - From the folder of a project that is a submodule of a company's umbrella, a run reaches its first task and lands
   it.
-- After copy-in, a task's container has no bind mount of a host folder for the code, and a run started in the
-  company's umbrella changes a repository two levels down.
+- No container of a run mounts a folder of the operator's checkout. A machine that restarts in the middle of a
+  task still has the task's files in the run's copy.
+- A run started in the company's umbrella changes a repository two levels down.
 - A request that needs two repositories ends as done only after both are merged and each pin between them and the
   run's project has moved.
