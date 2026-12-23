@@ -5481,6 +5481,19 @@ moved.
   Test first.
 - **Status:** open. Reasoned (a reading of the check, 2026-12-23).
 
+### B-561: a `software` run on a project with newer realm versions is refused at init
+
+- **Where:** `jormungandr` (`steps/spec/prompt.md`), `odin` (`checkLeaves` in `internal/engine/init.go`).
+- **Problem:** the spec prompt names the realms and their versions in its text (`helheim-go`, `midgard-react`,
+  `niflheim-local`, all 0.1.0) and says to use only these. The planner gets no input with the project's own pins. A
+  project whose leaves are pinned at 0.2.0 therefore gets a leaves file that says 0.1.0, and `checkLeaves` refuses a
+  leaf the project has at another version.
+- **Why it matters:** `software` cannot run again on a project whose realms were upgraded, and the refusal comes at
+  the init node, after the design, the spec, the UI design and the plan are paid for.
+- **Fix, to be designed:** give the spec session the versions to use as an input: the project's pins where it has
+  them, else the loaded realms' versions, with no version written in the prompt. Test first. Related: B-103, B-551.
+- **Status:** open. Reasoned (a reading of the prompt and the check, 2026-12-23; not probed by a run).
+
 ## Done
 
 ### B-499: a run has no name a person can find it by
