@@ -5299,7 +5299,7 @@ moved.
   first), the small environment with the one named credential (under one fixed variable name, so an
   adapter need not know the operator's name for it), the `target` of B-533, the refusal of a `factory.yaml` inside the project, and
   the timeout.
-- **Status:** open.
+- **Status:** done: odin #267.
 
 ### B-528: `ygg run` cannot start from an item or report on it
 
