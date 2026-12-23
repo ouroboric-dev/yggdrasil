@@ -7175,7 +7175,7 @@ Small, and worth doing soon: one word in each script, and one test per rung.
 - **Fix:** make each pass again (update the expected calls and the stubs, test first where a behaviour is wrong), then
   decide whether the umbrella's CI runs the fast tests of `scripts/tests` so this cannot recur. The decision to run
   them in CI is the operator's.
-- **Status:** open.
+- **Status:** done by hand (umbrella #271), not by a run: the umbrella is not a leaf. Whether CI runs `scripts/tests` is still the operator's decision.
 
 ### B-548: two refusals of the tracker protocol's `add` have no test
 
