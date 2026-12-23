@@ -5402,20 +5402,19 @@ moved.
   spec states, so it goes through a change proposal. Test first. Related: B-388, B-556 to B-559.
 - **Status:** open. Reasoned (a reading of the code, 2026-12-23; not probed by a run).
 
-### B-551: a change to a web app cannot get a UI design
+### B-551: no graph rebuilds the screens of an existing product
 
-- **Where:** `voluspa` (`graphs/change/graph.yaml`, and the `ui-design` graph part).
+- **Where:** `voluspa` (a new graph under `graphs/redesign`, and the graph tests).
 - **Problem:** `change` and `change-small` serve `nidavellir-go` only, and their task loop binds `ui-design` to null.
-  `change-small` has no spec, by design. Only `software` and its copies design screens. So a change to the screens of
-  an existing product with a React leaf and a Go API leaf has no graph that plans and builds it with a UI design and
-  its approval gate.
+  `software` and its copies design screens, but their sessions never see the existing code. So a rebuild of the screens
+  of an existing product with a React leaf and a Go API leaf has no graph that specifies, designs and plans it.
 - **Why it matters:** redesigning a product that is already built is ordinary work, and it has to run through the
   factory like a new product does.
-- **Fix, to be designed:** a change graph, or `change` extended, that serves `midgard-react` and `helheim-go`, includes
-  `voluspa/ui-design` after the spec, with the `ui` gate before the plan, and gives the design to the tasks. It reads
-  the earlier approved screens, so a screen that stays is not designed again. A change that names no UI leaf skips the
-  design, as `software` does. Related: B-550.
-- **Status:** reasoned (a reading of the graphs, 2026-12-23; not probed by a run).
+- **Fix, decided with the founder (2026-12-23):** a new graph `voluspa/redesign` that writes a full spec of the product
+  as it will be, as the
+  [redesign graph proposal](changes/2026-12-23-redesign-graph/proposal.md) says, with the steps of B-562. After B-562,
+  and after this leaf's pins have moved. `change`, `software` and `ui-design` are not edited. Test first.
+- **Status:** open. Reasoned (a reading of the graphs, 2026-12-23; not probed by a run).
 
 ### B-556: the graph contract has no `resources` input
 
@@ -5493,6 +5492,19 @@ moved.
 - **Fix, to be designed:** give the spec session the versions to use as an input: the project's pins where it has
   them, else the loaded realms' versions, with no version written in the prompt. Test first. Related: B-103, B-551.
 - **Status:** open. Reasoned (a reading of the prompt and the check, 2026-12-23; not probed by a run).
+
+### B-562: no step specifies or plans a rebuild of an existing product
+
+- **Where:** `jormungandr` (new step folders `steps/redesign-spec`, `steps/redesign-conformance` and
+  `steps/redesign-plan`, and their tests).
+- **Problem:** `spec` reads a design doc and never the project. `plan` reads the UI design and never the project.
+  `change-plan` reads the project and never the UI design. `conformance` counts a restatement of what the project
+  already does as a deviation.
+- **Why it matters:** B-551 needs a spec, a review of it and a plan that start from the code the product has.
+- **Fix, decided with the founder (2026-12-23):** the three steps of the
+  [redesign graph proposal](changes/2026-12-23-redesign-graph/proposal.md). After B-557: all three declare `resources`. The
+  existing steps and prompts are not edited. Test first.
+- **Status:** open. Reasoned (a reading of the step manifests, 2026-12-23).
 
 ## Done
 
