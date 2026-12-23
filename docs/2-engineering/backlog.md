@@ -5314,7 +5314,10 @@ moved.
 
 - **Where:** `bifrost`, at `integrations/bifrost`.
 - **Problem:** design §5.3 and §5.6. **Depends on** B-525 and B-526. It can be built before B-527.
-- **Fix:** `bifrost-backlog` in `trackers/backlog/`. The `Stage:` lines of this file are a change of their own, by hand.
+- **Fix:** `bifrost-backlog` in `trackers/backlog/`. The file holds one `Next id: B-nnn` line near its top: `add` takes
+  that number and raises the line, and `delete` leaves it, so a deleted item's number is never given again. A file
+  with no such line gets one from the first `add`, one above its highest number. The `Stage:` lines and the `Next id:`
+  line of this file are a change of their own, by hand.
 - **Status:** open.
 
 ### B-530: there is no GitHub adapter
