@@ -5556,39 +5556,6 @@ path, a scratch `YGG_HOME` and a scratch work folder, unless it says **read**.
   to make one, once it exists (B-581).
 - **Status:** open.
 
-### B-584: the spend journal is outside `~/.ygg/`, and no page for operators names it
-
-- **Where:** odin, `internal/budget/journal.go` (`DefaultDir`) and `README.md` (the paragraph on `YGG_HOME`).
-- **Problem:** the journal that the daily caps read is in `$XDG_STATE_HOME/ygg/spend`, else
-  `~/.local/state/ygg/spend`. A scratch `YGG_HOME` still read the machine's real journal. The README says "The XDG
-  variables are not read", which is true of `YGG_HOME` and not of the journal. The table of where settings live (in
-  the company umbrella's host guide) does not list it, so a move to another host by that page loses the day's spend.
-- **Fix:** decided on 2026-12-23: the journal stays where it is. Under `YGG_HOME`, a run with a scratch `YGG_HOME`
-  would start with an empty journal and a fresh daily cap. Document it only, by hand and with no run: odin's README
-  (odin#279) and the host guide of the company umbrella (ouroboric#274). The item stays open until both merge.
-- **Status:** open.
-
-### B-585: Asgard's company template links standards documents that moved
-
-- **Where:** asgard, `templates/company/yggdrasil/.ouroboric/standards.yaml`.
-- **Problem:** **Read**, not run. The file links `docs/4-ways-of-working/docs-standard.md` and `writing-styles.md` of
-  `ouroboric`, at a pinned commit. On `main` both are stubs marked superseded: the rules moved to `standards/`. A
-  company made from the template follows the old texts until someone moves the pin, and then follows stubs.
-- **Fix:** link the files under `standards/`, at a commit that holds them (asgard#104). Whether a company links
-  Ouroboric's standards at all is the audit's decision 4, and not this item.
-- **Status:** open.
-
-### B-586: Asgard's kickstart guide names two tools that do not exist
-
-- **Where:** asgard, `docs/3-using/kickstart-guide.md` (the sentences that name "the rename script" and "the
-  readiness check").
-- **Problem:** **Read**, not run. `asgard/scripts/` holds `brand.sh`, `company-site.sh` and `new-company.sh`. There
-  is no rename script. The only readiness check is `brand.py readiness`, for the brand items. The guide's own test
-  passes with both sentences in place.
-- **Fix:** decided on 2026-12-23: the guide says what the person does by hand (asgard#105). The two tools are for
-  the later design on standards for another company.
-- **Status:** open.
-
 ### B-587: a project inside a company umbrella passes `ygg doctor`, then fails at the first task
 
 - **Where:** odin, `internal/tree` and `internal/cli` (doctor), and `README.md` (the paragraph on `--project`).
@@ -5627,6 +5594,39 @@ path, a scratch `YGG_HOME` and a scratch work folder, unless it says **read**.
 - **Status:** open.
 
 ## Done
+
+### B-584: the spend journal is outside `~/.ygg/`, and no page for operators names it
+
+- **Where:** odin, `internal/budget/journal.go` (`DefaultDir`) and `README.md` (the paragraph on `YGG_HOME`).
+- **Problem:** the journal that the daily caps read is in `$XDG_STATE_HOME/ygg/spend`, else
+  `~/.local/state/ygg/spend`. A scratch `YGG_HOME` still read the machine's real journal. The README says "The XDG
+  variables are not read", which is true of `YGG_HOME` and not of the journal. The table of where settings live (in
+  the company umbrella's host guide) does not list it, so a move to another host by that page loses the day's spend.
+- **Fix:** decided on 2026-12-23: the journal stays where it is. Under `YGG_HOME`, a run with a scratch `YGG_HOME`
+  would start with an empty journal and a fresh daily cap. Document it only, by hand and with no run: odin's README
+  (odin#279) and the host guide of the company umbrella (ouroboric#274). Both merged on 2026-12-23.
+- **Status:** done: [odin#279](https://github.com/ouroboric-dev/odin/pull/279) and [ouroboric#274](https://github.com/ouroboric-dev/ouroboric/pull/274), by hand.
+
+### B-585: Asgard's company template links standards documents that moved
+
+- **Where:** asgard, `templates/company/yggdrasil/.ouroboric/standards.yaml`.
+- **Problem:** **Read**, not run. The file links `docs/4-ways-of-working/docs-standard.md` and `writing-styles.md` of
+  `ouroboric`, at a pinned commit. On `main` both are stubs marked superseded: the rules moved to `standards/`. A
+  company made from the template follows the old texts until someone moves the pin, and then follows stubs.
+- **Fix:** link the files under `standards/`, at a commit that holds them (asgard#104). Whether a company links
+  Ouroboric's standards at all is the audit's decision 4, and not this item.
+- **Status:** done: [asgard#104](https://github.com/ouroboric-dev/asgard/pull/104), by hand.
+
+### B-586: Asgard's kickstart guide names two tools that do not exist
+
+- **Where:** asgard, `docs/3-using/kickstart-guide.md` (the sentences that name "the rename script" and "the
+  readiness check").
+- **Problem:** **Read**, not run. `asgard/scripts/` holds `brand.sh`, `company-site.sh` and `new-company.sh`. There
+  is no rename script. The only readiness check is `brand.py readiness`, for the brand items. The guide's own test
+  passes with both sentences in place.
+- **Fix:** decided on 2026-12-23: the guide says what the person does by hand (asgard#105). The two tools are for
+  the later design on standards for another company.
+- **Status:** done: [asgard#105](https://github.com/ouroboric-dev/asgard/pull/105), by hand.
 
 ### B-531: there is no beads adapter
 
