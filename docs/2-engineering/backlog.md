@@ -5324,14 +5324,17 @@ moved.
 
 ### B-530: there is no GitHub adapter
 
-- **Where:** `bifrost`. **Depends on** B-529.
-- **Fix:** `bifrost-github`, design §5.6 and §5.4.
+- **Where:** `bifrost`, at `integrations/bifrost`. **Depends on** B-529 and B-575.
+- **Fix:** `bifrost-github`, design §5.6 and §5.4. **Decided** (2026-12-23): `ygg` tells the adapter which labels are
+  states, in `mapped_states` (B-574, B-575), rather than the adapter taking only labels with a fixed prefix.
 - **Status:** open.
 
 ### B-531: there is no beads adapter
 
-- **Where:** `bifrost`. **Depends on** B-529.
-- **Fix:** `bifrost-beads`, design §5.6.
+- **Where:** `bifrost`, at `integrations/bifrost`. **Depends on** B-529.
+- **Fix:** `bifrost-beads`, design §5.6. **Decided** (2026-12-23): `bd` has one `closed` status, so the `dropped` stage
+  needs a custom status, and the adapter's docs say so. Its tests run against a fake `bd`, and this item stays open
+  until the adapter has been tried with a real one.
 - **Status:** open.
 
 ### B-532: what an agent finds outside its task is lost
@@ -5387,20 +5390,6 @@ moved.
   run.
 - **Status:** open. Proved: a real signature was replaced.
 
-### B-551: no graph rebuilds the screens of an existing product
-
-- **Where:** `voluspa` (a new graph under `graphs/redesign`, and the graph tests).
-- **Problem:** `change` and `change-small` serve `nidavellir-go` only, and their task loop binds `ui-design` to null.
-  `software` and its copies design screens, but their sessions never see the existing code. So a rebuild of the screens
-  of an existing product with a React leaf and a Go API leaf has no graph that specifies, designs and plans it.
-- **Why it matters:** redesigning a product that is already built is ordinary work, and it has to run through the
-  factory like a new product does.
-- **Fix, decided with the founder (2026-12-23):** a new graph `voluspa/redesign` that writes a full spec of the product
-  as it will be, as the
-  [redesign graph proposal](changes/2026-12-23-redesign-graph/proposal.md) says, with the steps of B-562. After B-562,
-  and after this leaf's pins have moved. `change`, `software` and `ui-design` are not edited. Test first.
-- **Status:** open. Reasoned (a reading of the graphs, 2026-12-23; not probed by a run).
-
 ### B-560: nothing checks that a built extra component looks like the company's
 
 - **Where:** `midgard-react` (`devcontainer/checks/lib/fidelity.mjs`).
@@ -5410,19 +5399,6 @@ moved.
 - **Fix, to be designed:** an optional further reference page for the extra components, compared as the playground is.
   Test first.
 - **Status:** open. Reasoned (a reading of the check, 2026-12-23).
-
-### B-562: no step specifies or plans a rebuild of an existing product
-
-- **Where:** `jormungandr` (new step folders `steps/redesign-spec`, `steps/redesign-conformance` and
-  `steps/redesign-plan`, and their tests).
-- **Problem:** `spec` reads a design doc and never the project. `plan` reads the UI design and never the project.
-  `change-plan` reads the project and never the UI design. `conformance` counts a restatement of what the project
-  already does as a deviation.
-- **Why it matters:** B-551 needs a spec, a review of it and a plan that start from the code the product has.
-- **Fix, decided with the founder (2026-12-23):** the three steps of the
-  [redesign graph proposal](changes/2026-12-23-redesign-graph/proposal.md). After B-557: all three declare `resources`. The
-  existing steps and prompts are not edited. Test first.
-- **Status:** open. Reasoned (a reading of the step manifests, 2026-12-23).
 
 ### B-566: no graph builds a web app that has no API
 
@@ -5513,6 +5489,30 @@ moved.
   A change to what a leaf that exists consumes stays refused, as today.
 - **Status:** open. Reasoned (a reading of Odin's use of the pack, 2026-12-23; not probed by a run).
 
+### B-574: a tracker request does not say which state words the project maps
+
+- **Where:** `gungnir` (`tracker_protocol.go`, `schema/tracker-protocol.schema.json` and `trackertest`).
+- **Problem:** design §5.4 of the [tracker adapters design](../1-product/design/2026-12-22-tracker-adapters-design.md)
+  says a GitHub issue's state is its one mapped label, but a request carries only `scope` and `url`, and `get` no state
+  word at all. An adapter whose states share a space with other things, such as labels, cannot tell which are states.
+- **Fix:** add the optional field `mapped_states` to every request (`describe` too): every state word of every stage of
+  the project's stage map, each once. It tells the adapter which words are states and never which stage one is: `ygg`
+  alone applies the map. An adapter that does not need it ignores it, and the protocol version stays 1. The conformance
+  suite sends it, built from its setup's states, with a case where the tracker also holds a label that is not in the
+  list, run where the setup can provoke it. An adapter ignores a request field that it does not know, and a future field
+  that must not be ignored needs a new protocol version (design §5.2): say so in the protocol's comments, make the
+  schema's request definitions accept a field they do not name (the answer definitions stay strict), and test that an adapter that does not know
+  `mapped_states` still answers a request that carries it. Test first.
+- **Status:** open.
+
+### B-575: `ygg` does not send the mapped state words to an adapter
+
+- **Where:** `odin`. **Depends on** B-574.
+- **Problem:** B-574 adds `mapped_states`, and no request carries it.
+- **Fix:** every request `ygg` sends to an adapter, from `ygg backlog` and from a run, holds `mapped_states` from the
+  `tracker.stages` of the project's `umbrella.yaml`. Test first.
+- **Status:** open.
+
 ### B-576: no step specifies a product that is only a web app
 
 - **Where:** `jormungandr` (a new step folder `steps/web-spec`, and its tests).
@@ -5564,6 +5564,35 @@ moved.
   [tasks](changes/2026-12-23-web-only-product/tasks.md).
 - **Status:** done: [gungnir#137](https://github.com/ouroboric-dev/gungnir/pull/137); the change folder is
   `changes/2026-12-23-pack-standalone-leaf`.
+
+### B-551: no graph rebuilds the screens of an existing product
+
+- **Where:** `voluspa` (a new graph under `graphs/redesign`, and the graph tests).
+- **Problem:** `change` and `change-small` serve `nidavellir-go` only, and their task loop binds `ui-design` to null.
+  `software` and its copies design screens, but their sessions never see the existing code. So a rebuild of the screens
+  of an existing product with a React leaf and a Go API leaf has no graph that specifies, designs and plans it.
+- **Why it matters:** redesigning a product that is already built is ordinary work, and it has to run through the
+  factory like a new product does.
+- **Fix, decided with the founder (2026-12-23):** a new graph `voluspa/redesign` that writes a full spec of the product
+  as it will be, as the
+  [redesign graph proposal](changes/2026-12-23-redesign-graph/proposal.md) says, with the steps of B-562. After B-562,
+  and after this leaf's pins have moved. `change`, `software` and `ui-design` are not edited. Test first.
+- **Status:** done: [voluspa#47](https://github.com/ouroboric-dev/voluspa/pull/47). `scripts/ygg-smoke-redesign.sh` passes
+  on a product that already exists, with scripted agents (2026-12-23). No run with real models has used the graph yet.
+
+### B-562: no step specifies or plans a rebuild of an existing product
+
+- **Where:** `jormungandr` (new step folders `steps/redesign-spec`, `steps/redesign-conformance` and
+  `steps/redesign-plan`, and their tests).
+- **Problem:** `spec` reads a design doc and never the project. `plan` reads the UI design and never the project.
+  `change-plan` reads the project and never the UI design. `conformance` counts a restatement of what the project
+  already does as a deviation.
+- **Why it matters:** B-551 needs a spec, a review of it and a plan that start from the code the product has.
+- **Fix, decided with the founder (2026-12-23):** the three steps of the
+  [redesign graph proposal](changes/2026-12-23-redesign-graph/proposal.md). After B-557: all three declare `resources`. The
+  existing steps and prompts are not edited. Test first.
+- **Status:** done: [jormungandr#52](https://github.com/ouroboric-dev/jormungandr/pull/52) and
+  [jormungandr#54](https://github.com/ouroboric-dev/jormungandr/pull/54).
 
 ### B-567: the umbrella drops the moved scripts and sources the helpers from its pinned yggdrasil
 
