@@ -5324,14 +5324,17 @@ moved.
 
 ### B-530: there is no GitHub adapter
 
-- **Where:** `bifrost`. **Depends on** B-529.
-- **Fix:** `bifrost-github`, design §5.6 and §5.4.
+- **Where:** `bifrost`, at `integrations/bifrost`. **Depends on** B-529 and B-575.
+- **Fix:** `bifrost-github`, design §5.6 and §5.4. **Decided** (2026-12-23): `ygg` tells the adapter which labels are
+  states, in `mapped_states` (B-574, B-575), rather than the adapter taking only labels with a fixed prefix.
 - **Status:** open.
 
 ### B-531: there is no beads adapter
 
-- **Where:** `bifrost`. **Depends on** B-529.
-- **Fix:** `bifrost-beads`, design §5.6.
+- **Where:** `bifrost`, at `integrations/bifrost`. **Depends on** B-529.
+- **Fix:** `bifrost-beads`, design §5.6. **Decided** (2026-12-23): `bd` has one `closed` status, so the `dropped` stage
+  needs a custom status, and the adapter's docs say so. Its tests run against a fake `bd`, and this item stays open
+  until the adapter has been tried with a real one.
 - **Status:** open.
 
 ### B-532: what an agent finds outside its task is lost
@@ -5512,6 +5515,30 @@ moved.
   A pack without the block loads and behaves as before. The steps are in the change's
   [tasks](changes/2026-12-23-web-only-product/tasks.md).
 - **Status:** open. Reasoned (a reading of the pack loader, 2026-12-23; not probed by a run).
+
+### B-574: a tracker request does not say which state words the project maps
+
+- **Where:** `gungnir` (`tracker_protocol.go`, `schema/tracker-protocol.schema.json` and `trackertest`).
+- **Problem:** design §5.4 of the [tracker adapters design](../1-product/design/2026-12-22-tracker-adapters-design.md)
+  says a GitHub issue's state is its one mapped label, but a request carries only `scope` and `url`, and `get` no state
+  word at all. An adapter whose states share a space with other things, such as labels, cannot tell which are states.
+- **Fix:** add the optional field `mapped_states` to every request (`describe` too): every state word of every stage of
+  the project's stage map, each once. It tells the adapter which words are states and never which stage one is: `ygg`
+  alone applies the map. An adapter that does not need it ignores it, and the protocol version stays 1. The conformance
+  suite sends it, built from its setup's states, with a case where the tracker also holds a label that is not in the
+  list, run where the setup can provoke it. An adapter ignores a request field that it does not know, and a future field
+  that must not be ignored needs a new protocol version (design §5.2): say so in the protocol's comments, make the
+  schema's request definitions accept a field they do not name (the answer definitions stay strict), and test that an adapter that does not know
+  `mapped_states` still answers a request that carries it. Test first.
+- **Status:** open.
+
+### B-575: `ygg` does not send the mapped state words to an adapter
+
+- **Where:** `odin`. **Depends on** B-574.
+- **Problem:** B-574 adds `mapped_states`, and no request carries it.
+- **Fix:** every request `ygg` sends to an adapter, from `ygg backlog` and from a run, holds `mapped_states` from the
+  `tracker.stages` of the project's `umbrella.yaml`. Test first.
+- **Status:** open.
 
 ## Done
 
