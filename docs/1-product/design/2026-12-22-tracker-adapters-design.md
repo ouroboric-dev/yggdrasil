@@ -286,9 +286,12 @@ that ends done without a pull request of its own is `delivered`, and whatever op
 | **`state`** | A new `Stage:` line in the item | Open or closed, or a label that the map names (**proposed**) | The `bd` status |
 | **A comment** | A `Report:` line in the item | A comment | A comment |
 | **A change of state** | Changes the `Stage:` line | Sets the label or closes | `bd update` |
-| **`add`** | Appends an item with the next number | A new issue | `bd create` |
+| **`add`** | Appends an item with the number of the `Next id:` line, and raises the line | A new issue | `bd create` |
 | **`delete`** | Removes the item's section | Needs admin rights, else unsupported | `bd delete` |
 
+- **Decided:** the backlog file holds one `Next id: B-nnn` line near its top, so that the number of a deleted item is
+  never given again. `add` takes it and raises it, and `delete` leaves it. Two branches that add at once conflict on
+  that line. A file with no such line gets one from the first `add`, one above its highest number.
 - **Decided:** `bifrost-backlog` edits the file in the operator's working copy and never runs git. A person commits.
   Until then `make sync` skips that repository.
 - An item of `backlog.md` with no `Stage:` line is refused by `get`, and `list` says how many it left out.
@@ -386,7 +389,6 @@ since `ygg` cannot load an author's Go code.
 
 - Whether Ouroboric's own tracker stays `backlog.md`. Decided later, on experience with the layer.
 - Whether one file for each item would serve `backlog.md` better, since two branches can take one number.
-- How `bifrost-backlog` keeps from giving a deleted item's number to a new one.
 
 ## 9. Success
 
