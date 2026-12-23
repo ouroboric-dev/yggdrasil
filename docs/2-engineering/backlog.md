@@ -5581,6 +5581,33 @@ path, a scratch `YGG_HOME` and a scratch work folder, unless it says **read**.
 - **Fix:** find what differs between a run that passes and one that fails, and fix it. Test first.
 - **Status:** open.
 
+### B-593: a redesign cannot take the contract of a new outside API from its proposal
+
+- **Where:** `jormungandr` (the `proposal` and `redesign-spec` steps).
+- **Problem:** **Reasoned** (a reading of the two prompts, 2026-12-23): `redesign-spec` may add a new read of an
+  outside API to a standalone web app, and takes its contract from the project copy, the proposal or a decision. The
+  proposal step says what changes and has no place for a contract. It reads the request, but `redesign-spec` does not.
+- **Why it matters:** a redesign that asks for a new outside API stops at the spec unless a person gives the contract
+  as a decision, or commits it to the project first.
+- **Fix, proposed, not decided:** let the contract reach the spec step, such as through the proposal or as an input of
+  its own. It needs a design first: the [web-only product proposal](changes/2026-12-23-web-only-product/proposal.md)
+  does not cover it.
+- **Status:** open (proposed, not started).
+
+## Done
+
+### B-592: no graph runs `web-spec`, so a web-only product has no graph
+
+- **Where:** `voluspa` (`graphs/software-web`).
+- **Problem:** `jormungandr/web-spec` specifies a product that is only a web app (B-576), and no graph used it, so no
+  run could build one.
+- **Why it matters:** it is the sixth step of B-566.
+- **Fix:** as the [web-only product proposal](changes/2026-12-23-web-only-product/proposal.md) says: the graph
+  `software-web`, which is `software` with the `web-spec` step. Test first.
+- **Status:** done (2026-12-23). `software-web` is in `voluspa`. A scripted run on a real engine
+  (`scripts/ygg-smoke-web.sh`) built one web leaf, started it alone and read an outside API through its own server.
+  No real model has run it.
+
 ### B-590: the capture smoke fails at `ui-outline`: its scripted answers predate the three UI design stages
 
 - **Where:** yggdrasil (`scripts/ygg-smoke-captures.sh`, `scripts/testdata/smoke-captures/script.yaml`).
@@ -5589,7 +5616,10 @@ path, a scratch `YGG_HOME` and a scratch work folder, unless it says **read**.
   `voluspa`, not rerun at older pins): the graph got the `ui-outline` stage on 2026-12-06 (UI-D07), and the answers
   have none. The run stops there, so a later fault would be hidden.
 - **Fix:** give the script an answer for each node the graph has, and run the smoke on a real engine. Test first.
-- **Status:** open.
+- **Status:** done (2026-12-23). The script answers the three UI stages. Two more faults were behind the first: the
+  web leaf calls an API the product did not have, so `midgard-react` 0.3.0 gave it the standalone template, and `odin`
+  gives each reviewer its own folder of pictures. The scripted product has an API leaf and a runtime realm now, and
+  the check reads each reviewer's folder. The smoke passed on a real engine.
 
 ### B-591: the screen smoke fails at `ui-outline`: its scripted reviewer reads no images
 
@@ -5600,9 +5630,9 @@ path, a scratch `YGG_HOME` and a scratch work folder, unless it says **read**.
   run stops there, so a later fault would be hidden.
 - **Fix:** as the message says, the scripted reviewer says that it reads images; then answer what the graph asks
   after that, and run the smoke on a real engine. Test first.
-- **Status:** open.
-
-## Done
+- **Status:** done (2026-12-23). The script says that its sessions read images and answers the three UI stages. The
+  plans list each screen in the task that builds it, the product has an API leaf, and the checks read the `ui-outline`
+  transcript. Both runs passed on a real engine.
 
 ### B-589: the product start of `niflheim-local` cannot start a web app that has no API
 
