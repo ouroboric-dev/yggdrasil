@@ -6996,3 +6996,24 @@ Small, and worth doing soon: one word in each script, and one test per rung.
   decide whether the umbrella's CI runs the fast tests of `scripts/tests` so this cannot recur. The decision to run
   them in CI is the operator's.
 - **Status:** open.
+
+### B-548: two refusals of the tracker protocol's `add` have no test
+
+- **Where:** `gungnir` (`schema/tracker_protocol_test.go`).
+- **Problem:** B-544 removed `create` and, with it, two cases of its request: a title that holds a line break, and a
+  request that sends a `stage`. Neither was written again for `add`. The schema still refuses both, but no test would
+  see it if that stopped.
+- **Fix:** add the two cases for `add` to the test of the requests the schema refuses, and see each fail when the
+  schema rule it holds is removed. The path is guarded, so the run stops for a person.
+- **Status:** open. Depends on B-544.
+
+### B-549: a guarded stop cannot be sent back with a message
+
+- **Where:** `odin`.
+- **Problem:** at a `guardrail-change` stop a person can approve the work as it stands or drop the run. A rejection is
+  refused, and a note given with the approval is only logged: no later session reads it. In the B-544 run the only way
+  to ask for two missing tests without editing outside a run was a new backlog item.
+- **Fix, to be designed:** let a person reject a guarded land with a reason that goes to the task's implementer as its
+  next attempt, with the guard still held for whatever that attempt would land. This changes an approval point, so it
+  needs a design the founder accepts first.
+- **Status:** open.
