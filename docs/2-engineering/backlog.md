@@ -5401,17 +5401,6 @@ moved.
   and after this leaf's pins have moved. `change`, `software` and `ui-design` are not edited. Test first.
 - **Status:** open. Reasoned (a reading of the graphs, 2026-12-23; not probed by a run).
 
-### B-559: the library graphs' own sessions do not read the operator's resource files
-
-- **Where:** `voluspa` (the graphs under `graphs/` and `software/`, and their tests).
-- **Problem:** a node or a reviewer that a graph defines itself declares its own inputs, so the change to the shared
-  steps (B-557) does not reach it.
-- **Why it matters:** decided with the founder (2026-12-23): every agent session can read the resource files.
-- **Fix:** after B-558, and after this leaf's pins have moved: each such node and reviewer declares `resources`. A
-  test fails when an agent or a reviewer of a library graph does not read it. Made by hand, as library changes have
-  been.
-- **Status:** open. Reasoned (a reading of the graphs, 2026-12-23).
-
 ### B-560: nothing checks that a built extra component looks like the company's
 
 - **Where:** `midgard-react` (`devcontainer/checks/lib/fidelity.mjs`).
@@ -5525,6 +5514,18 @@ moved.
 - **Status:** open. Reasoned (a reading of the pack loader, 2026-12-23; not probed by a run).
 
 ## Done
+
+### B-559: the library graphs' own sessions do not read the operator's resource files
+
+- **Where:** `voluspa` (the graphs under `graphs/` and `software/`, and their tests).
+- **Problem:** a node or a reviewer that a graph defines itself declares its own inputs, so the change to the shared
+  steps (B-557) does not reach it.
+- **Why it matters:** decided with the founder (2026-12-23): every agent session can read the resource files.
+- **Fix:** after B-558, and after this leaf's pins have moved: each such node and reviewer declares `resources`. A
+  test fails when an agent or a reviewer of a library graph does not read it. Made by hand, as library changes have
+  been.
+- **Status:** done: [voluspa#46](https://github.com/ouroboric-dev/voluspa/pull/46). The library graphs take their sessions from
+  `jormungandr`; only the legacy `software` pack declared its own.
 
 ### B-558: `ygg run` cannot take the operator's resource files
 
