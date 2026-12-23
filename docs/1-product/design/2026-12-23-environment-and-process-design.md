@@ -88,7 +88,8 @@ founder decided that in the audit.
   it judges.
 - **The repository's files change what the sandbox isolates.** A Dockerfile says what is installed. It never
   says what is mounted, which user runs, or what the network reaches.
-- **A guardrail of the sandbox is loosened to admit more repositories.** The rules on images stay (§5.1).
+- **A guardrail of the sandbox is loosened without a person's decision.** The rules on images stay, and the
+  rules on services change in two named points that the founder decided (§5.1).
 
 ## 4. What is there today
 
@@ -161,7 +162,7 @@ itself:
 | --- | --- | --- |
 | The repository's Dockerfile (or `Containerfile`) | The stack image: `ygg` builds it and puts the factory's layer on it | nothing, and it refuses what the build refuses today |
 | The repository's `.devcontainer/devcontainer.json` | Only which Dockerfile and stage to use, when it names them | every other key |
-| The project's `compose.yaml` | The services: image, development values, the ports to reach | `build`, published ports, mounts, health checks, and every key the sandbox never writes today |
+| The project's `compose.yaml` | The services: image, development values, the ports to reach | `build`, published ports, mounts, substitutions, and every key the sandbox never writes today |
 
 - **The dev container file stays for people.** A person who opens the repository in an editor gets the same
   toolchain as the factory, from the same Dockerfile.
@@ -210,11 +211,25 @@ egress: [proxy.golang.org, sum.golang.org]   # hosts a run may reach on port 443
   check that reads the Dockerfile. A layer's rule may also list the hosts that `egress` may name.
 
 **Proposed.** Services come from the compose file of the project: the umbrella's, or the single repository's.
-A sandbox starts the services that the repository's own service depends on, each under today's rules: an image
-by digest, values without secrets, no mount, no published port. The wiring that a realm's `settings` does today
-(a database URL from a service's host and port) is written in the compose file as the service's environment,
-and `ygg` gives the work container the environment of the repository's own service. How far real compose files
-fit those rules is not known, and step 6 of §6 starts with a spike on it.
+A sandbox starts the services that the repository's own service depends on. The wiring that a realm's `settings`
+does today (a database URL from a service's host and port) is written in the compose file as the service's
+environment, and `ygg` gives the work container the environment of the repository's own service.
+
+**Decided.** The sandbox's rules on a service are loosened narrowly, with rules, so that ordinary compose files
+work with small edits. This changes a guardrail, and the founder decided it.
+
+**Proposed.** Two allowances, and no more:
+
+- **A literal development value under a name that looks like a secret,** such as `POSTGRES_PASSWORD: dev`. It
+  is allowed only for a service on the sandbox's closed network, which has no route out, and never for the work
+  container. The value is written in the file. `ygg` says at the start of a run which such values it took.
+- **A health check,** so that the work waits for a service that is up.
+
+Everything else holds as today: an image by digest, no `$` in a value and no file of variables, no mount, no
+published port, no `build`, at most eight services. A secret that is real never goes in the file; the
+credential gateway is the way for those. The tests of the sandbox gain a case for each allowance and for each
+refusal that stays. Step 6 of §6 starts with a spike that takes real compose files and counts what the two
+allowances admit.
 
 ### 5.2 A rule has a subject
 
@@ -543,7 +558,7 @@ change to its own engine again, and that run is the proof that the conversion is
 
 ## 9. Open questions
 
-- **How far real compose files fit the sandbox's rules** (step 6's spike).
+- **How many real compose files the two allowances of §5.1 admit** (step 6's spike).
 - **An image without the Debian-family C library.** It waits for a factory layer that does not need one.
 
 ## 10. Left to the builder
