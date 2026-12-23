@@ -5596,6 +5596,18 @@ path, a scratch `YGG_HOME` and a scratch work folder, unless it says **read**.
 
 ## Done
 
+### B-592: no graph runs `web-spec`, so a web-only product has no graph
+
+- **Where:** `voluspa` (`graphs/software-web`).
+- **Problem:** `jormungandr/web-spec` specifies a product that is only a web app (B-576), and no graph used it, so no
+  run could build one.
+- **Why it matters:** it is the sixth step of B-566.
+- **Fix:** as the [web-only product proposal](changes/2026-12-23-web-only-product/proposal.md) says: the graph
+  `software-web`, which is `software` with the `web-spec` step. Test first.
+- **Status:** done (2026-12-23). `software-web` is in `voluspa`. A scripted run on a real engine
+  (`scripts/ygg-smoke-web.sh`) built one web leaf, started it alone and read an outside API through its own server.
+  No real model has run it.
+
 ### B-590: the capture smoke fails at `ui-outline`: its scripted answers predate the three UI design stages
 
 - **Where:** yggdrasil (`scripts/ygg-smoke-captures.sh`, `scripts/testdata/smoke-captures/script.yaml`).
