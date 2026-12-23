@@ -2,7 +2,7 @@
 title: "A product that is only a web app: proposal"
 status: draft
 date: 2026-12-23
-related: []
+related: ["tasks.md"]
 ---
 
 ## Why
@@ -48,7 +48,8 @@ no new field says so.
 | Pages | built by the browser | written as HTML at build time |
 
 - The pack gains a block for the second shape, inside `leaf`. It names its template, needs, settings, make commands
-  and the checks that differ. What it does not name is as in `leaf`.
+  and the checks that differ. Its needs and settings are its own. Its make commands and checks are those of `leaf`
+  where it names none.
 - The standalone template holds no API call. Its home page and its first browser test need no server. Its build writes
   an HTML file for each address of the app, and `serve.mjs` answers an address with that file.
 - What writes the pages is the realm's: it is in the template's guarded build config and in the checks image, which
