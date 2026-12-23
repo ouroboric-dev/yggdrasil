@@ -555,11 +555,12 @@ change to its own engine again, and that run is the proof that the conversion is
 - Skills and tools for agents that drive `ygg`, then a tutorial that brings an outside repository through a run.
 - One plan to build the four designs as one initiative.
 - Whether the engine's UI, scenarios and contract protocols become ordinary rules and checks.
+- Decided, as a later step: the factory's layer carries what it needs, so that it runs on any linux image, such
+  as Alpine, and on ARM. Until then `ygg` refuses such an image by name.
 
 ## 9. Open questions
 
 - **How many real compose files the two allowances of §5.1 admit** (step 6's spike).
-- **An image without the Debian-family C library.** It waits for a factory layer that does not need one.
 
 ## 10. Left to the builder
 
