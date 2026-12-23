@@ -11,16 +11,16 @@ style: direction
 | | |
 | --- | --- |
 | **Author** | the founder, with Claude Code (Fable 5.2), from a conversation held 2026-12-23 |
-| **Within** | Gleipnir builds a repository's environment and runs the checks; Gungnir holds the schemas of a rule's subject, a check's declaration and the leaves file; Odin applies the judges at each node, fetches libraries and layers, and sets up a new repository; the realm repositories end |
+| **Within** | Gleipnir builds a repository's environment and runs the checks; Gungnir holds the schemas of a rule's subject, a check's declaration and the project files; Odin applies the judges at each node, fetches libraries and layers, and sets up a new repository; the realm repositories end |
 | **Engineering specs** | none yet. A change proposal and a plan follow once this design is approved |
 | **Process** | tier 3, [spec-driven development](https://github.com/ouroboric-dev/ouroboric/blob/main/docs/4-ways-of-working/spec-driven-development.md) |
 
 **Decided** is the founder's, said in the conversation. **Proposed** is the author's call, with its reason.
 
 This design is the second of two that carry out decision 5 of the
-[operator journey audit](../../5-research/2026-12-23-operator-journey-audit.md). The first, the
-[standards, labels and judges design](2026-12-23-standards-labels-judges-design.md), separated a standard from
-its judge. This one gives the rest of what a realm does to its right owner, and ends the realm.
+[operator journey audit](../../5-research/2026-12-23-operator-journey-audit.md). The other, the
+[standards design](2026-12-23-standards-labels-judges-design.md), separated a standard from its judge. This one
+gives the rest of what a realm does to its right owner, and ends the realm.
 
 ## 1. Summary
 
@@ -32,17 +32,18 @@ parts needs one realm per language. This design retires the realm.
 what a realm holds today            where it goes
 
 the image with the toolchain        the repository's own Dockerfile
-the services                        the repository's own compose file
-the check scripts                   the layer that owns the rule (the first design)
+the services                        the project's own compose file
+the check scripts and their tools   the layer that owns the rule (the standards design)
 which checks run, and when          the rule's subject and labels, applied at each node
 the template of a new repository    a template, or the factory writes the setup and stops
 the implementer's prompt            skills, and the repository's AGENTS.md
 the hosts a run may reach           the repository's guarded settings
 ```
 
-Three more things follow. A rule has a subject: a request, the process, an artifact, or code. The judges of a
-rule run at the node where its subject appears, and not on the repository as a whole. A project may carry its
-own graphs, steps, loops and skills. And the factory may be built from outside itself while this lands.
+Three more things follow. A rule has a subject: a request, the process, an artifact, code, or the whole change.
+The judges of a rule run at the node where its subject appears, and not on the repository as a whole. A project
+may carry its own graphs, steps, loops and skills. And the factory may be built from outside itself while this
+lands.
 
 ## 2. Intent
 
@@ -51,9 +52,10 @@ gives a repository: it "looked very similar to what I'd expect from a docker fil
 compose". A realm also set a gate. A language without a realm could not be used, and the React realm could not
 build a static page, because it required a backend and a client API.
 
-The intent is that an operator brings a repository as it is. The repository says how it is built and run, with
-the files that the trade already uses. The layers say what must be true of it. The factory adds only the things
-that are its own: isolation, the judges, and the process.
+The intent is that the repository says how it is built and run, with the files that the trade already uses. The
+layers say what must be true of it. The factory adds only the things that are its own: isolation, the judges, and
+the process. Where a repository's files do not fit the factory's rules, the operator reshapes the repository: the
+founder decided that in the audit.
 
 ## 3. Goals, non-goals, anti-goals
 
@@ -71,6 +73,10 @@ that are its own: isolation, the judges, and the process.
 - **Which standards Ouroboric enforces.** This design gives the means. The rules are the layers' own.
 - **A period in which realms and the new model both work.** Yggdrasil is pre-alpha with one operator.
 - **An index of templates, libraries or packs.** Each is found by its address.
+- **The engine's own protocols for UI designs, scenarios and API contracts.** They stay features of the engine:
+  the rendered and measured check of a UI design, the screen captures, the scenarios rung with its step patterns,
+  and the copy of a consumed contract. They lose the realm as the place their commands come from (§5.7), and
+  keep their form. Whether they become ordinary rules and checks is a later design.
 - **The credential gateway.** It is the design of decision 6.
 
 ### Anti-goals
@@ -81,6 +87,7 @@ that are its own: isolation, the judges, and the process.
   it judges.
 - **The repository's files change what the sandbox isolates.** A Dockerfile says what is installed. It never
   says what is mounted, which user runs, or what the network reaches.
+- **A guardrail of the sandbox is loosened to admit more repositories.** The rules on images stay (§5.1).
 
 ## 4. What is there today
 
@@ -88,28 +95,55 @@ that are its own: isolation, the judges, and the process.
   a runtime realm: it holds no stack, and gives the services (Postgres, SeaweedFS), a start script and a
   product's root files.
 - **A realm's `pack.yaml`** names its checks as commands, the ladder of a leaf (`leaf.checks`), a template, the
-  files of the first commit, the implementer's prompt, the folder with its `Containerfile`, and the hosts a run
-  may reach (`sandbox.egress`). The UI realm adds screen captures, rendered pages and the design input.
-- **A project pins a realm for each leaf** in `leaves.yaml` (`realm`, `realm_version`), and one runtime realm.
-  The operator's `factory.yaml` says where the realm checkouts are (`realms.dir`). A run uses a checkout only at
-  the pinned version.
-- **The work image has two layers.** Gleipnir builds the factory's layer on a stack image: the agents' programs,
-  under `/opt/ygg`. Its `Containerfile` asks one thing of the stack image: `bash`, `timeout`, `git`, `sh`,
-  `realpath`, `head` and `env`. The stack image is the realm's, with the check scripts copied in as root.
-- **Gleipnir writes the dev container and compose files of a sandbox itself,** and refuses most keys in what it
-  reads back (`sandbox/validate.go`): lifecycle commands, mounts, features, variables, the user, `image` and
-  `build`; in compose, `ports`, `build`, `privileged`, `secrets` and others. A repository's own
-  `devcontainer.json` could not be run as it is.
-- **Odin runs a check by its name in the realm's ladder,** as a command in the work container, after an attempt
-  and at a pointer move (`runChecksWith`). No check runs on a spec, a plan or the graph.
-- **Artifacts have types.** Gungnir names a contract for each: `ygg.design/v1`, `ygg.spec/v1`, `ygg.plan/v1`,
-  `ygg.proposal/v1`, `ygg.process/v1` and others. A node of a graph declares what it outputs.
-- **Process libraries are folders on the host.** `factory.yaml` names each by an absolute path
-  (`libraries.<name>.dir`). A library's levels are steps, loops and graphs. Havamal's skills are embedded in the
-  `ygg` program; an operator may add a private folder (`skills.private_dir`).
-- **The realm is in about 120 Go files** of Gungnir, Gleipnir and Odin, outside the tests.
-- **The company's one-way-in standard** already asks every repository for a Makefile with shared targets, a
-  `compose.yaml` with run targets, and CI steps that only call `make` (`OU-WI-01` to `OU-WI-03`).
+  files of the first commit, the implementer's prompt, the folder with its `Containerfile`, the hosts a run may
+  reach (`sandbox.egress`) and an acceptance stack. It also holds the wiring of a product: `needs`, `provides`,
+  `settings` (such as a database URL filled from a service's host and port), `leaf.contract`, `contract_copy`,
+  `scenarios`, `product.start` and `compose_version`. The UI realm sets `ui`, `captures` and `renders`.
+- **A project pins a realm for each leaf** in `umbrella.yaml` (`realm`, `realm_version`), and one runtime realm.
+  The spec stage writes them first in `leaves.yaml`, and init copies them. The same file already pins each
+  process library at a commit. The operator's `factory.yaml` says where the realm checkouts are (`realms.dir`).
+- **`pack.yaml` is not only a realm's.** A graph pack and the process pack of every library run are loaded by
+  the same schema and the same package (`realm.LoadPlain`).
+- **The work image has two layers.** Gleipnir builds the factory's layer on a stack image: the agents'
+  programs, node, the secret scanner, the submit and check-result tools, and managed settings. Its
+  `Containerfile` tests the stack image for `bash`, `timeout`, `git`, `sh`, `realpath`, `head` and `env`. It
+  needs more that it does not test: a Debian-family C library that runs the node binary it copies in, linux on
+  x64, and `sleep`, `find`, `chmod` and `mkdir`. The stack image is the realm's, with the check scripts and
+  their tools (linters, scanners, a browser) installed as root.
+- **A run never builds or pulls.** Only `ygg sandbox build` does. The build of a stack refuses a `FROM` that is
+  not pinned by digest or comes from an argument, any `ADD`, and a `COPY --from` an image. An image's tag is a
+  hash of its build context. A scratch session (design, spec, plan) runs on a stack image that the factory
+  ships.
+- **Gleipnir writes the dev container and compose files of a sandbox itself,** and refuses them unless they
+  equal what it rendered (`sandbox/validate.go`). No code reads a repository's own dev container or compose
+  file. What it writes never holds lifecycle commands, mounts, features, a user, a published port, a `build`,
+  a variable with a secret's name, or a `$` in a value.
+- **The services of a sandbox come from the packs:** the leaf's realm, the realms of the leaves it consumes,
+  and the runtime realm. Each has an image by digest, made-up development values and ports. A sandbox gives a
+  service no volume and no health check; those are for a local `make up` only.
+- **Checks run in four places.** A loop runs the ladder after an attempt, typed (`ygg.check/v1`), scoped to
+  the changed files, with the scenarios that are due. A merge node runs checks again. A pointer node runs the
+  leaf's checks and the acceptance checks, in a snapshot of the whole project on the realm's acceptance stack.
+  The names come from the graph node (`checks:`, `acceptance:`) and are looked up in the realm.
+- **Some checks already judge an artifact,** and they are the engine's own: the schema of every typed output
+  at submit, the owner-decisions check that sends a spec back once, the Definition of Ready of a plan, and the
+  rendered and measured check of a UI design before its approval point. No layer can add one.
+- **Agent and loop nodes declare what they output,** by a contract of Gungnir: `ygg.design/v1`, `ygg.spec/v1`,
+  `ygg.plan/v1`, `ygg.proposal/v1` and others. Nodes such as `init`, `merge`, `pointer` and `publish` declare
+  none.
+- **A library run has a flattened graph before its first session** (`graph.yaml` in the run's process folder).
+  It still holds `foreach` bodies and `when:` conditions, so the tasks are not known then. A run on a graph pack
+  has none.
+- **A session gets the skills its node names,** as text in its prompt. The set is fixed and hashed before the
+  run. Havamal's four skills are embedded in `ygg`; an operator may add a private folder. None is about a
+  stack: a realm's implementer prompt reaches a session through `realm: leaf` on the node.
+- **The realm is in 111 Go files** of the engine outside the tests, with about 2,000 mentions. It is also in
+  223 test files, 168 schemas, prompts and fixtures, the graphs of Voluspa (`realm: leaf`, `when: ui-realm`,
+  the `realm_rules` input), 41 scripts and about 260 documents.
+- **The company's one-way-in standard** asks every repository for a Makefile with shared targets, and software
+  that runs for a `compose.yaml`; a product's is at its umbrella (`OU-WI-01`, `OU-WI-02`). It says that
+  `make check` runs every check the factory judges by (`OU-WI-06`), and that the factory starts the
+  repository's own compose file, which a task may change (`OU-WI-07`). The engine does not do the last yet.
 
 ## 5. The design
 
@@ -119,23 +153,39 @@ that are its own: isolation, the judges, and the process.
 file. The factory needs no realm to know how a repository is built and run.
 
 **Proposed.** The factory does not run those files as they are, because a dev container file may mount the
-host, add capabilities and run commands on the host. It reads three things from them, and keeps writing the
-sandbox itself:
+host, add capabilities and run commands on the host. It reads three things, and keeps writing the sandbox
+itself:
 
-| The repository's file | What `ygg` takes | What `ygg` ignores, and says so |
+| The file | What `ygg` takes | What `ygg` leaves out, and says so |
 | --- | --- | --- |
-| The Dockerfile (or `Containerfile`) | The stack image: `ygg` builds it and puts the factory's layer on it | nothing |
-| `.devcontainer/devcontainer.json` | Only which Dockerfile and build stage to use, when it names one | every other key: mounts, features, lifecycle commands, variables, the user |
-| `compose.yaml` | The services: image, variables, ports to reach, health check | `build`, published ports, mounts of the host, and every key Gleipnir refuses today |
+| The repository's Dockerfile (or `Containerfile`) | The stack image: `ygg` builds it and puts the factory's layer on it | nothing, and it refuses what the build refuses today |
+| The repository's `.devcontainer/devcontainer.json` | Only which Dockerfile and stage to use, when it names them | every other key |
+| The project's `compose.yaml` | The services: image, development values, the ports to reach | `build`, published ports, mounts, health checks, and every key the sandbox never writes today |
 
 - **The dev container file stays for people.** A person who opens the repository in an editor gets the same
   toolchain as the factory, from the same Dockerfile.
-- **`ygg` names what it ignored** in `ygg doctor` and at the start of a run, so no one believes a mount or a
+- **`ygg` names what it left out** in `ygg doctor` and at the start of a run, so no one believes a mount or a
   variable reached the sandbox.
-- **The image asks what it asks today:** `bash`, `timeout`, `git`, `sh`, `realpath`, `head` and `env`. `ygg`
-  refuses an image without them, by name.
 - **Where the Dockerfile is.** `ygg` looks for the one the dev container file names, then `Dockerfile`, then
-  `Containerfile`, at the repository's root. A repository names another in `.ygg/guardrails/environment.yaml`.
+  `Containerfile`, at the repository's root. A repository names another in its environment file.
+- **A repository with no Dockerfile is refused** with the command that writes one (§5.6). The factory ships no
+  default image for a repository: a default would be a realm again. Scratch sessions keep theirs.
+
+**Proposed.** The rules of the build stay, and the repository meets them. This follows the founder's decision
+that the operator reshapes a repository to fit:
+
+- **The base is pinned by digest,** with no `ADD` and no base taken from an argument, as the build of a stack
+  refuses today.
+- **The image runs the factory's layer.** Today that means linux on x64 with a Debian-family C library and the
+  tools of §4. `ygg` tests all of it when it builds, and names what is missing. An Alpine image is refused
+  until the factory's layer no longer needs the C library.
+- **The image works as the sandbox runs it:** as the operator's user, with no capabilities and an empty home. A
+  toolchain installed under root's home does not.
+- **The build context is a folder the environment file names,** and the repository's root by default. A
+  repository keeps its image small and stable by naming a folder that holds the Dockerfile and what it copies.
+- **A run still builds nothing.** `ygg` builds before the first session, from the run's starting commit, as
+  `ygg sandbox build` does today, and reuses an image whose context did not change. The two moments at which a
+  person approved a new environment are the exception (below, and §5.6).
 
 **Proposed.** The environment is guarded, and read at the run's starting commit:
 
@@ -143,28 +193,25 @@ sandbox itself:
 # .ygg/guardrails/environment.yaml (every key is optional)
 version: 1
 dockerfile: build/dev.Dockerfile     # when it is not found by the rule above
+context: build                       # the build context
 target: dev                          # the build stage
-compose: compose.yaml
-service: app                         # the compose service that is the work container, when compose builds it
 egress: [proxy.golang.org, sum.golang.org]   # hosts a run may reach on port 443, beside the model APIs
 ```
 
-- **The Dockerfile, the compose file and this file are guarded in every repository,** by the engine and not by a
-  list a repository may forget. A task that changes one stops at `guardrail-change`, and the run goes on with
-  the environment of its starting commit.
-- **The build runs what a person merged.** Building a Dockerfile runs its commands on the host's engine with the
-  network open. That is acceptable for a file that passed a pull request, and for no other: a run never builds
-  an environment that it wrote itself before a person approved it (§5.6).
-- **A layer rules on environments as it rules on code.** "Base images come from the mirror, by digest" is a rule
-  with a check that reads the Dockerfile. The hosts in `egress` are bounded the same way: a layer's rule may
-  list the hosts that are allowed.
-- **A repository with no Dockerfile is refused** with the command that writes one (§5.6). The factory ships no
-  default image: a default would be a realm again.
+- **The build context, the dev container file and this file are guarded in every repository,** by the engine
+  and not by a list a repository may forget. So is the project's compose file.
+- **A task that changes one stops at `guardrail-change`.** When the person approves, `ygg` builds the new
+  environment and the run goes on in it. A task that needs a new system package can then pass in the run that
+  adds it, and nothing a person did not read was built.
+- **A layer rules on environments as it rules on code.** "Base images come from the mirror" is a rule with a
+  check that reads the Dockerfile. A layer's rule may also list the hosts that `egress` may name.
 
-**Proposed.** Services come from the repository's compose file. A sandbox starts each service that the work
-container's service depends on, from its image (by digest), on the sandbox's own network. A local run is the
-repository's own `make` target on the same file, as `OU-WI-02` asks. The generated secrets and settings that the
-runtime realm writes today become files of a template (§5.6).
+**Proposed.** Services come from the compose file of the project: the umbrella's, or the single repository's.
+A sandbox starts the services that the repository's own service depends on, each under today's rules: an image
+by digest, values without secrets, no mount, no published port. The wiring that a realm's `settings` does today
+(a database URL from a service's host and port) is written in the compose file as the service's environment,
+and `ygg` gives the work container the environment of the repository's own service. How far real compose files
+fit those rules is not known, and step 6 of §6 starts with a spike on it.
 
 ### 5.2 A rule has a subject
 
@@ -182,13 +229,13 @@ owner of a standard enforce it. A standard that no judge can evaluate may not de
 
 **Proposed.** A rule names its subject, on a line beside `Applies to:`. Five subjects exist:
 
-| `Subject:` | The rule is about | Its judges run | A failure |
+| `Subject:` | The rule is about | Its checks run | A failure |
 | --- | --- | --- | --- |
-| `request` | the brief or the tracker item | once, before the first session | refuses the run, or stops it for a person |
-| `process` | the graph the run will follow, resolved and flattened | once, before the first session | refuses the run |
-| `artifact <type>` | an output of that contract, such as `spec` or `plan` | when a node outputs one, before its approval point | goes back to the node's session, as a failed check does |
-| `code` (the default) | the files a task changed | in the task's loop, after an attempt | goes back to the implementer |
-| `change` | everything the run changed, in every repository | before delivery, where the acceptance checks run today | goes back to the run's last loop, or stops for a person |
+| `request` | the brief or the tracker item | once, before the first session | refuses the run |
+| `process` | the graph the run will follow, flattened | once, before the first session | refuses the run |
+| `artifact <type>` | an output of that contract, such as `spec` or `plan` | when a node outputs one, before its approval point | goes back to the node's session, as the owner-decisions check does today |
+| `code` (the default) | the files a task changed | in the task's loop after an attempt, and again at its merge | goes back to the implementer |
+| `change` | everything the run changed, in every repository | at each pointer move, where the acceptance checks run today | fails the move, as an acceptance check does |
 
 ```markdown
 ## EX-SP-02 (MUST) A spec follows the specify template
@@ -196,16 +243,26 @@ Subject: artifact spec
 Judge: deterministic
 ```
 
-- **The connection is the type, never a node's name.** A graph that someone changed keeps its rules, because its
-  nodes still declare what they output. A check names no graph and no node.
-- **The types are Gungnir's contracts,** by their short names. A layer cannot invent a type; a new one is a new
-  contract.
+- **The connection is the type, never a node's name.** A graph that someone changed keeps its rules, because
+  its nodes still declare what they output. A check names no graph and no node, and a graph node no longer
+  names checks: the kind of a node says which subject is judged there.
+- **The types are the contracts that a node may output,** by their short names. A layer cannot invent one.
+- **A check of an artifact is given the typed output,** the JSON that the node submitted, and its published
+  text when the engine can write it before the approval point.
+- **`process` rules need a library run.** Every run becomes one when graph packs go (§5.7). The check sees the
+  flattened graph with its conditions, and not the tasks, which no one knows before the plan.
 - **A rule with no judge is shown to its owners.** `ygg layers show` and the lint of the layer's repository
   list each rule that no check enforces and no reviewer's instruction names. It is a warning: a rule may be
   written before its judge. This is the founder's test of whether a standard can exist.
 - **A layer that requires a process needs nothing more.** "Runs use one of these graphs" and "an approved spec
-  comes before implementation" are rules with `Subject: process`. Their check reads the flattened graph, which
-  Odin already makes before a run starts. This is the form that the first design left to this one.
+  comes before implementation" are rules with `Subject: process`. This is the form that the standards design
+  left to this one.
+
+**Proposed.** The engine runs the deterministic judges of every subject. It adds no session that the graph does
+not name. A non-deterministic judge of a request, a process or an artifact is a node of the graph: a reviewer of
+the spec, or a session that classifies the request. A layer that wants one requires a graph that has it, with a
+`process` rule. The coverage of a run says, for each bound rule, which judges there were, and "none" where the
+graph had no reviewer for that subject.
 
 ### 5.3 The labels of the work
 
@@ -219,27 +276,33 @@ pick, or from a judge that a layer defined:
 | --- | --- |
 | `code` | the files the task changed, looked up in the `paths:` of the guarded `.ygg/guardrails/labels.yaml` |
 | `change` | the same, for every file the run changed |
-| `artifact` | its type, and the labels of the repositories the run works on |
-| `process`, `request` | the labels of the repositories the run works on, and the labels a classifying judge gave |
+| `artifact`, `process`, `request` | the labels of each repository the run works on, and the labels of the work |
 
-- **The text and the verdict differ on purpose.** The implementer is given every rule that binds the repository,
-  so it knows them before it writes. The judges run by the files it then changed. A task that touched only
-  `web/` is not judged by a Go check.
-- **A file under no labelled path** takes the labels of the whole repository.
-- **This replaces the binding of the first design for the judges.** `ygg layers show` still lists, for a
+- **The text and the verdict differ on purpose.** The implementer is given every rule that binds the
+  repository, so it knows them before it writes. The checks run by the files it then changed. A task that
+  touched only `web/` is not judged by a Go check.
+- **A file under no labelled path is judged as every part of the repository is.** A task cannot escape the Go
+  rules by writing Go in a new folder, or by changing only a file at the root. The judge that questions labels
+  reports the path, so a person labels it.
+- **A file that was removed or moved counts** at the path it left and at the path it reached.
+- **Labels are never joined across repositories.** A rule binds a run's artifact when one repository of the run,
+  or one of its parts, meets `Applies to:` by itself.
+- **Before a spec names the repositories it creates,** only the labels of the work exist.
+- **This replaces the binding of the standards design for the checks.** `ygg layers show` still lists, for a
   repository, every rule that may bind work in it.
 
 **Decided.** The owner of a standard defines how it is evaluated, a classification included. A person's
 statement in the request is one way. A small, fast model that triages the request is another.
 
-**Proposed.** So a judge may return a classification: labels on the work, which later rules use.
+**Proposed.** So a judge may return a classification: labels of the work, which later rules use.
 
-- **A classifying judge is a judge of a layer,** deterministic or not, with `Subject: request`. It runs first.
-- **It gives only labels that its layer defines** as labels of work, in `standards/labels.yaml`, apart from the
-  labels of code. `large-initiative` is one.
-- **A person's statement is a label in the request.** The brief or the tracker item carries it, and a
-  classifying judge may question it, as one questions a repository's labels.
-- **The record says who labelled what:** the judge, or the person.
+- **A layer defines the labels of work** in `standards/labels.yaml`, in a list apart from the labels of code.
+  `large-initiative` is one. A rule's `Applies to:` may use both kinds.
+- **A person's statement is a label in the request.** The brief or the tracker item carries it.
+- **A deterministic classifier is a check** with `Subject: request`. It runs before the first session.
+- **A model that classifies is a node of a graph,** which outputs a new contract, the labels of the work. Odin
+  judges the `process` rules again when that node ends, and a failure then stops the run for a person.
+- **The record says who labelled what:** the person, the check or the node.
 
 Then "large initiatives are built spec-first" is one rule, with `Subject: process` and
 `Applies to: large-initiative`, and its owner chose how "large" is decided.
@@ -249,48 +312,60 @@ Then "large initiatives are built spec-first" is one rule, with `Subject: proces
 **Decided.** A check runs in the repository's container, or in a container of its own. Each check says which.
 
 **Proposed.** A layer keeps a check in a folder of its own, beside its rules: `standards/checks/<name>/`, with
-the declaration of the first design and the program. A pack has the same layout. The declaration gains what
-this design adds:
+its declaration and its program. A pack has the same layout. The declaration of the standards design gains
+what this design adds:
 
 ```yaml
-# standards/checks/go-tdd/check.yaml
-name: go-tdd
-enforces: [EX-QA-01]
-applies_to: go
+# standards/checks/unit-tests/check.yaml
+name: unit-tests
+enforces: [EX-QA-02]
 subject: code                        # one of the five; the default is code
 in: repository                       # or: image
-command: [./go-tdd.sh]               # relative to the check's folder
+command: [./unit-tests.sh]           # relative to the check's folder; it calls `make test`
 ---
-# standards/checks/spec-template/check.yaml
-name: spec-template
-enforces: [EX-SP-02]
-subject: artifact spec
+# standards/checks/go-static/check.yaml
+name: go-static
+enforces: [EX-GO-01]
+applies_to: go
 in: image
-image: ghcr.io/example-org/spec-lint@sha256:…   # by digest
-command: [spec-lint, /work/artifact.json]
+image: ghcr.io/example-org/go-checks@sha256:…   # by digest; it holds the linter and the toolchain
+command: [go-static]
 ```
 
 | | `in: repository` | `in: image` |
 | --- | --- | --- |
 | It runs | in the work container, with the repository's toolchain | in a container that `ygg` starts from the check's image |
 | The program | mounted read-only from the layer, at its resolved commit | is in the image |
-| It reads | the work, as the agent saw it | the work or the artifact, mounted read-only |
+| Its tools | only what it carries in its folder, and the repository's `make` targets | are in the image, which the layer's owners build |
+| It reads | the work, as the agent saw it | the work, a snapshot or the artifact, mounted read-only |
 | Network | the sandbox's allow-list | none, unless the declaration lists hosts and a layer allows them |
-| The agent | may run it while it works | cannot run it, and never sees it |
-| Fits | tests, linters, builds | scanners, comparisons, checks of a spec or a graph, anything from another party |
+| The agent | may run it while it works | cannot run it in its sandbox |
+| Fits | running the repository's tests and build | linters, scanners, comparisons, checks of a spec or a graph, anything from another party |
 
-- **No image is rebuilt for a check.** Today the scripts are copied into the realm's image. `ygg` mounts them
-  instead, read-only and owned by root, so a layer's change of a check reaches the next run with no build.
+**Proposed.** A check never relies on a tool that the repository installed for it. Today a realm's image holds
+the linters, the scanners and a browser, installed as root. If those moved into the repository's Dockerfile, the
+repository would hold a part of its own judge, which the standards design forbids. So a check that needs a
+tool runs in an image that holds it, and a check in the repository's container only runs what the repository
+itself is: its tests and its build.
+
+- **No image is rebuilt for a change to a check's program.** `ygg` mounts it read-only. Read-only is what
+  holds: a bind mount cannot make root its owner.
 - **A check in the repository's container gets no more than the agent had.** No credential, no wider network,
-  no mount the agent lacked. It also runs where the agent worked, so it defends itself as the realm scripts do
+  no mount the agent lacked. It runs where the agent worked, so it defends itself as the realm scripts do
   today, such as by verifying the dependency cache.
 - **A check of a pack runs in its own image,** unless the layer that includes the pack says otherwise for that
-  check. That is the isolation of another party's program: it reads the work and returns a result, and reaches
-  nothing else.
-- **A check that is not `subject: code` or `change` runs in an image.** No work container exists before the
-  first session, and an artifact needs no toolchain.
-- **`ygg` fetches the layers it resolved,** checks included, at the commits it resolved them to, into its own
-  folder on the host. A run records each layer's commit.
+  check. That is the isolation of another party's program: it reads the work and returns a result.
+- **A check whose subject is not `code` runs in an image.** No work container exists before the first session,
+  an artifact needs no toolchain, and a `change` is a snapshot of several repositories.
+- **One protocol for both.** A check writes its result, a `ygg.check/v1`, to a path that `ygg` gives it, and
+  may write files (a screen capture, a report) to a folder beside it. Its exit code alone is a result with no
+  detail. `ygg` tells it the scope, the changed files, as it does today.
+- **A person and CI run the same checks** with a new command, `ygg check`, which resolves the layers and runs
+  each check where its declaration says. A repository's `make check` calls it. The agent's sandbox runs only
+  the `in: repository` ones.
+- **`ygg` fetches the layers it resolved,** checks included, and pulls the checks' images, before the first
+  session. A run records each commit and digest. A resume reads them again, as the layers design does for the
+  floor, and records what changed.
 
 ### 5.5 The process a project carries
 
@@ -302,12 +377,12 @@ knowledge of the repository, which every session reads.
 - **Both are guarded by the engine,** with `.ygg/factory.yaml`. The defaults file chooses the next run's graph
   and roles, so a task that changes it stops at `guardrail-change`. The layers design left it unguarded; this
   corrects that.
-- **A shared library has an address.** `.ygg/factory.yaml` names each by its repository and a commit, and `ygg`
-  fetches it into its own folder. Today a library is a folder that the operator cloned by hand.
+- **A shared library has an address.** The project file, which already pins each library at a commit, gains
+  where to fetch it from, and `ygg` fetches it into its own folder. Today a library is a folder that the
+  operator cloned by hand. The pin stays in the project file, and `.ygg/factory.yaml` holds none.
 
 ```yaml
-# .ygg/factory.yaml of a project
-default_graph: project/change        # a graph of .ygg/process/
+# in umbrella.yaml, or in .ygg/project.yaml of a single repository
 libraries:
   voluspa: {source: https://github.com/ouroboric-dev/voluspa, commit: 1bdf6e1399aa717778e944efc8726d341176ea1d}
 ```
@@ -315,9 +390,12 @@ libraries:
 - **The operator may still point a library at a folder,** in their own `factory.yaml`, to work on a library. The
   run's record says so, and a layer's rule with `Subject: process` may refuse it.
 - **A layer that requires graphs carries them the same way:** a library in the layer's repository, named by a
-  rule with `Subject: process` (§5.2). This is the optional path of the first design.
+  rule with `Subject: process` (§5.2). This is the optional path of the standards design.
 - **Stack knowledge is a skill.** What a realm's implementer prompt says today, such as how a Go module is laid
-  out, becomes a skill with labels. A session gets the skills whose labels match its work, as the rules do.
+  out, becomes a skill with labels, in a pack, a layer or the project.
+- **A node still names its skills.** A session of a task also gets the skills whose labels its repository
+  meets. Both sets are fixed and hashed before the run, as today. They add to the skills that `ygg` embeds, and
+  two skills with one name are refused.
 
 ### 5.6 A new repository, and its stack
 
@@ -325,19 +403,20 @@ libraries:
 repository the factory writes the environment and stops for the operator's approval, unless the standards or the
 guardrails say otherwise.
 
-**Proposed.** The spec states, for each repository it creates, its labels (the first design) and how it starts:
-from a template, or from nothing.
+**Proposed.** The spec states, for each repository it creates, its labels and how it starts: from a template, or
+from nothing. Both are written in `leaves.yaml`, where the realm is written today, and Odin writes the labels
+into the new repository's first commit.
 
 - **A template is a folder with an address:** a repository and a commit, or a folder of a pack. It holds the
-  files of a first commit: a Dockerfile, a Makefile with the shared targets, a compose file, CI, `AGENTS.md`,
-  and the labels it gives. It holds no checks: those come from the layers, by the labels.
-- **With no template, a setup step writes those files.** It is a step of the process, run by a session, with
-  the spec's stack and the layers' rules as its inputs.
+  files of a first commit: a Dockerfile, a Makefile with the shared targets, CI, `AGENTS.md`, and the labels it
+  gives. It holds no checks: those come from the layers, by the labels.
+- **With no template, a setup step writes those files.** It is a step of the process, run by a scratch session,
+  with the spec's stack and the layers' rules as its inputs.
 - **Then the run stops at a new approval point, `environment`.** The person reads the Dockerfile before
-  anything builds it. On approval `ygg` builds the image, and the run goes on in it. This keeps §5.1: no
-  environment is built before a person saw it.
-- **The standards may say otherwise.** A layer may list templates whose use needs no stop, because its owners
-  reviewed them. A layer's floor may put `environment` in `stops`, and then it always stops.
+  anything builds it. On approval `ygg` builds the image, and the run goes on in it.
+- **The stop holds in every mode.** The operator's settings cannot turn it off. Only a layer can: its
+  `standards/templates.yaml` lists the templates, by address and commit, whose use needs no stop, because its
+  owners reviewed them.
 - **The same setup step serves an existing repository with no Dockerfile:** `ygg project init` offers it, and
   its result is a pull request like any other.
 
@@ -351,27 +430,31 @@ faster.
 
 | Today | Becomes |
 | --- | --- |
-| A realm's check scripts | checks of Yggdrasil's reference pack, each with its rules written and its declaration |
-| `leaf.checks`, the ladder | nothing: a rule's subject and labels decide what runs. A loop may order the checks it runs |
-| `accept`, the scenarios check | checks with `Subject: change` |
-| The captures, the rendered pages, the design input of the UI realm | checks and labels (`web`, `ui`); the rendered check has `Subject: artifact ui` |
+| A realm's check scripts and the tools in its image | checks of Yggdrasil's reference pack, each with its rules written, its declaration and, where it needs tools, its image |
+| `leaf.checks`, and `checks:` on a graph node | nothing: a rule's subject and labels decide what runs. A loop may order the checks it runs |
+| `accept` and the acceptance stack | checks with `Subject: change`, in images |
+| `captures`, `renders`, `ui`, `scenarios`, `leaf.contract`, `contract_copy` | the engine's protocols stay (§3); their commands are checks of the pack, and a label (`ui`, `http-api`) says where they apply in place of `when: ui-realm` |
 | A realm's `Containerfile` | a base image that the templates' Dockerfiles start from, published by digest |
 | A realm's template and first commit | a template of the pack |
-| The implementer's prompt | a skill with labels |
+| The implementer's prompt, `realm: leaf` on a node, the `realm_rules` input | a skill with labels; the rules as text, from the standards design |
 | `sandbox.egress` | `egress` in the repository's environment file |
-| The runtime realm's services, start script and root files | a compose file and a Makefile in a template |
-| `realm`, `realm_version` and `runtime` in `leaves.yaml` | removed; a leaf keeps its description, what it consumes, its labels and its template |
-| `realms.dir` in `factory.yaml`, the `realm` package of Odin, `Pack` in Gungnir | removed |
+| `needs`, `provides`, `settings`, the services, `product.start`, `compose_version`, the root files | the project's compose file and Makefile, from a template |
+| `leaf.make` | nothing: the shared targets of `OU-WI-01` |
+| `realm`, `realm_version` and `runtime` in `leaves.yaml`, `umbrella.yaml` and `.ygg/project.yaml` | removed; `leaves.yaml` names a template, and a repository's labels are in its own labels file |
+| Graph packs (`graphs.dir`, `graph` in `umbrella.yaml`) | removed: a graph comes from a library |
+| `realms.dir`, the realm's keys of `pack.yaml`, the loading of realms in Odin | removed; the process pack of a library run keeps its file and its loader, under another name |
 | The realm readiness rules (`standards/realms.md`) | removed; what still holds becomes rules for a pack |
 | The four realm repositories | archived, once their content is in the pack |
 
-- **The reference pack is one new repository,** the first pack of the first design: rules, checks, templates
-  and skills for Go tools, Go APIs and web front ends. Ouroboric's layer includes it at a commit, as any company
-  would.
+- **The reference pack is one new repository,** the first pack of the standards design: rules, checks, check
+  images, templates and skills for Go tools, Go APIs and web front ends. Ouroboric's layer includes it at a
+  commit, as any company would.
 - **A converted check is as strict as the script it came from.** Each realm's tests of its checks move with the
   check, and pass against it before the realm is archived.
 - **No fallback.** When the realm fields go, a project that still pins one is refused with the command that
   converts it. The engine's own repositories and the products are converted in the same effort.
+- **The size is plain.** The realm is in about 110 Go files, more than 200 test files, the graphs, the scripts
+  and some 260 documents (§4). Step 9 of §6 is the largest step of the four designs.
 
 **Decided.** This initiative may be built from outside the factory. The factory builds itself in normal times,
 and it may be broken while this lands. It builds itself again at the end.
@@ -389,32 +472,40 @@ and it may be broken while this lands. It builds itself again at the end.
 everything sits on them:
 
 1. **The layers** (the layers design): `ygg` resolves the chain and fetches it.
-2. **Labels, the `Applies to:` line and a check's declaration** (the first design, steps 1 and 2).
-3. **Checks from the layers.** The folder of a check, the mount, the isolated container, and the choice of a
-   run's checks by subject and labels. The Go tool realm's six checks are the first to move.
-4. **The environment from the repository.** The stack image from its Dockerfile, the services from its compose
-   file, the environment file and its guard. Each engine repository gets its Dockerfile here.
-5. **Subjects other than code:** `artifact`, `process`, `request` and `change`, and the classifying judge.
-6. **The reference pack,** and the conversion of the other three realms and of the products.
-7. **The realm leaves the engine:** the fields, the package, the documents, the repositories.
-8. **A project's own process and skills,** and libraries by address.
-9. **The setup step,** templates and the `environment` approval point.
+2. **Labels, the `Applies to:` line and a check's declaration** (the standards design, steps 1 and 2).
+3. **Checks from the layers.** The folder of a check, the mount, the isolated container, the protocol,
+   `ygg check`, and the choice of a run's checks by subject and labels for `code` and `change`. The Go tool
+   realm's checks are the first to move, with their image.
+4. **The environment from the repository.** The stack image from its Dockerfile, the environment file and its
+   guard, the rebuild at an approved stop. Each engine repository gets its Dockerfile here.
+5. **The subjects `artifact`, `process` and `request`,** and the labels of the work.
+6. **Services from the project's compose file,** after a spike on real compose files.
+7. **Libraries by address, a project's own process and skills,** and the end of graph packs.
+8. **Templates, the setup step and the `environment` approval point.**
+9. **The reference pack is completed,** the other realms and the products are converted, and the realm leaves
+   the engine: the fields, the loader, the graphs, the scripts, the documents, the repositories.
 
-After step 4 a repository in a language that no realm serves completes a run. After step 7 the factory builds a
+After step 4 a repository in a language that no realm serves completes a run. After step 9 the factory builds a
 change to its own engine again, and that run is the proof that the conversion is done.
 
 ## 7. Changes to other documents
 
-- The first design: §5.4's paragraph "This design does not yet choose a run's checks by labels" ends with step
-  3; its §5.3 binding by repository becomes the binding by work of §5.3 here; a check's declaration gains
-  `subject`, `in`, `image` and `command`.
+- The standards design: its §5.4 paragraph "This design does not yet choose a run's checks by labels" ends with
+  step 3; its §5.3 binding by repository becomes the binding by work of §5.3 here; a check's declaration gains
+  `subject`, `in`, `image` and `command`; `standards/labels.yaml` gains the labels of work.
 - The layers design: `.ygg/factory.yaml` is guarded in runs. Its §5.4 sentence that a floor's exception is "the
   first exception that a program applies" is wrong, and is corrected.
+- The project shapes design: `.ygg/project.yaml` loses `realm` and `realm_version`, and gains a library's
+  source.
+- The company's one-way-in standard, which is the founder's to change: `OU-WI-06` (a person and CI run the
+  factory's checks with `ygg check`; a check in an image is not run by the agent); `OU-WI-07` (the factory
+  takes the services from the compose file under the sandbox's rules, and a task that changes the file stops
+  for a person); `OU-WI-09` (the dev container may name a Dockerfile); `OU-WI-05` (it names the runtime realm).
 - The charter and the requirements page: the realm leaves the vocabulary, and "a realm exists for the language"
   leaves the requirements.
 - The stacks library design (a draft): superseded by the reference pack.
 - The process library design: a project's `.ygg/process/` is a library; a library has an address.
-- `standards/realms.md`: removed at step 7.
+- `standards/realms.md`: removed at step 9.
 - The repository map, the README files and the how-to guides that name a realm.
 
 ## 8. What comes after
@@ -422,34 +513,37 @@ change to its own engine again, and that run is the proof that the conversion is
 - The credential gateway design (decision 6).
 - Skills and tools for agents that drive `ygg`, then a tutorial that brings an outside repository through a run.
 - One plan to build the four designs as one initiative.
+- Whether the engine's UI, scenarios and contract protocols become ordinary rules and checks.
 
 ## 9. Open questions
 
 - **The name and the place of the reference pack's repository.** Creating a repository is the founder's.
-- **What a base image is called and who publishes it,** once no realm builds one.
-- **How large a first build may be.** A repository's Dockerfile may take long to build; today the realm images
-  are built once with `ygg sandbox build`.
+- **Who publishes the base images and the checks' images,** once no realm builds one.
+- **How far real compose files fit the sandbox's rules** (step 6's spike).
+- **An image without the Debian-family C library.** It waits for a factory layer that does not need one.
 
 ## 10. Left to the builder
 
 - The grammar of the `Subject:` line and the short names of the contracts.
-- How a failed check of an artifact returns to a session that is outside a loop, and how many times.
-- The cache of built images, and when a changed Dockerfile rebuilds.
-- Which compose keys of a service are kept, within what Gleipnir refuses today.
-- The layout of `ygg`'s folder of fetched layers and libraries.
-- How a skill carries labels, and how many skills a session is given.
+- How many times a failed check of an artifact returns to its session before the run stops.
+- The cache of built images, and how a check's image is pulled and with which credentials.
+- The layout of `ygg`'s folder of fetched layers and libraries, inside what the engine can mount.
+- A rule and its check that disagree on the subject, and a check that enforces rules of two subjects: refused.
+- How the `run` or `lint` field of the standards design combines with `in:`.
+- A compose service with no digest: refused by name.
 - The command that converts a project which pins a realm.
 
 ## 11. Success
 
-- A repository written in a language that no realm ever served, with a Dockerfile and a Makefile, completes a
-  run. Nothing was added to the engine for it.
+- A repository written in a language that no realm ever served, with a Dockerfile that meets the build's rules
+  and a Makefile, completes a run. Nothing was added to the engine for it.
 - A task that changes only the front end of a repository with a Go backend is judged by no Go check, and the
-  run's coverage says why.
+  run's coverage says why. A task that writes Go in an unlabelled folder is judged by the Go checks.
 - A layer's rule on the form of a spec fails a spec at the node that wrote it, before a person is asked to
   approve it. A run on a graph with no spec is not judged by that rule.
 - A layer's rule with `Subject: process` refuses a run whose graph breaks it, before any session starts.
 - A check of an included pack runs in its own container, with the work read-only and no network.
+- `ygg check` on a person's machine gives the verdicts that the run gave on the same commit.
 - A run creates a repository from a spec that chose a stack with no template. It stops at `environment` with
   the Dockerfile to read, and builds nothing before the approval.
 - A project's own graph in `.ygg/process/` runs, and a task that changes it stops at `guardrail-change`.
