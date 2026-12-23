@@ -5438,19 +5438,6 @@ moved.
   Test first.
 - **Status:** open. Reasoned (a reading of the check, 2026-12-23).
 
-### B-563: the `spec` prompt names realm versions that grow old
-
-- **Where:** `jormungandr` (`steps/spec/prompt.md`, and its tests).
-- **Problem:** the prompt names `helheim-go`, `midgard-react`, `nidavellir-go` and `niflheim-local` at 0.1.0 and says
-  to use only these versions; its example of a leaves file pins the same. The realms have moved on, and `checkLeaves`
-  and the realm store check refuse a leaves file that names another version than the loaded one.
-- **Why it matters:** as B-561.
-- **Fix, decided with the founder (2026-12-23):** after B-561. The prompt writes no realm version: it says to take each
-  version, the runtime realm's too, from the headings of the input `realm_rules`, and its example shows a placeholder
-  that cannot pass for a version. It still says which realm does what. A test fails when the prompt holds a version of
-  a realm. Related: B-103, B-551.
-- **Status:** open. Reasoned (a reading of the prompt and the check, 2026-12-23; not probed by a run).
-
 ### B-562: no step specifies or plans a rebuild of an existing product
 
 - **Where:** `jormungandr` (new step folders `steps/redesign-spec`, `steps/redesign-conformance` and
@@ -5465,6 +5452,21 @@ moved.
 - **Status:** open. Reasoned (a reading of the step manifests, 2026-12-23).
 
 ## Done
+
+### B-563: the `spec` prompt names realm versions that grow old
+
+- **Where:** `jormungandr` (`steps/spec/prompt.md`, and its tests).
+- **Problem:** the prompt names `helheim-go`, `midgard-react`, `nidavellir-go` and `niflheim-local` at 0.1.0 and says
+  to use only these versions; its example of a leaves file pins the same. The realms have moved on, and `checkLeaves`
+  and the realm store check refuse a leaves file that names another version than the loaded one.
+- **Why it matters:** as B-561.
+- **Fix, decided with the founder (2026-12-23):** after B-561. The prompt writes no realm version: it says to take each
+  version, the runtime realm's too, from the headings of the input `realm_rules`, and its example shows a placeholder
+  that cannot pass for a version. It still says which realm does what. A test fails when the prompt holds a version of
+  a realm. Related: B-103, B-551.
+- **Status:** done: [jormungandr#53](https://github.com/ouroboric-dev/jormungandr/pull/53) and, for the legacy copy,
+  [voluspa#45](https://github.com/ouroboric-dev/voluspa/pull/45); the change folder is
+  `changes/2026-12-23-spec-prompt-realm-versions`.
 
 ### B-561: the spec session is not told the runtime realm's version
 
