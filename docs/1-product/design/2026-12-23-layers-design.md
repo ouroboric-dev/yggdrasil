@@ -91,9 +91,10 @@ owners. The factory adds no accounts or roles of its own.
   fails when the "Standards" list of a repo's `AGENTS.md` differs from that chain.
 - **Guarded paths.** Each repo lists them in `guardrails.yaml`. A run reads the list as it stood at the task's
   starting commit, and stops at `guardrail-change` when a task changes a guarded path. A layer's
-  `standards/hvergelmir/baseline.yaml` names paths that every repo below guards. **Read, not run:** Gungnir has the
-  schema of the baseline, and no code of Odin loads it. In a run, only the repo's own list is read; the baseline is
-  held by the check in lint.
+  `standards/hvergelmir/baseline.yaml` names paths that every repo below guards. **Read, not run:** the baseline is
+  enforced nowhere today. The lint checks only that a lower baseline keeps the entries of the one above. Nothing
+  compares a repo's `guardrails.yaml` with the merged baseline, and no code of Odin loads it: a run reads the repo's
+  own list only. Yggdrasil's baseline names `.github/workflows/**`, its `guardrails.yaml` does not, and lint passes.
 - **The operator's config.** One file, `factory.yaml`, outside the project. It holds the mode and the `gates:`
   overrides. An override may only tighten, to `stop`. The exceptions are `design: auto` and `ui: auto` in
   unattended mode. A hard approval point takes no override.
@@ -117,20 +118,25 @@ holds rules holds them in `standards/`, as today; a project may hold rules too, 
 ### 5.2 The hierarchy file
 
 **Decided.** A dedicated file names a repository's place in the tree. `AGENTS.md` no longer carries the link: a
-lower layer must be free to edit its `AGENTS.md`. The file lives in a `.ygg/` folder at the root of the layer's
-repository, and it can carry guards of its own, such as an entry in the code owners file.
+lower layer must be free to edit its `AGENTS.md`. The file lives in the folder `.ygg/guardrails/` at the root of the
+layer's repository. The repository's `guardrails.yaml` moves into the same folder. Code owners are usually named
+for a folder, so one entry covers both files.
+
+**Decided.** The code owners entry for `.ygg/guardrails/` names both sets of owners: the repository's own, and those
+of the layer above. GitHub cannot tell an added guarded path from a removed one, so a project that guards one more
+path of its own also asks the layer above. That is the price of a simple rule.
 
 **Decided.** The file is YAML: it is data that `ygg` reads, like `umbrella.yaml` and `guardrails.yaml`.
-**Proposed:** its name is `.ygg/hierarchy.yaml`, and Gungnir holds its schema.
+**Proposed:** its name is `hierarchy.yaml`, and Gungnir holds its schema.
 
 ```yaml
-# .ygg/hierarchy.yaml of a project
+# .ygg/guardrails/hierarchy.yaml of a project
 version: 1
 parent: https://github.com/example-co/payments-domain   # the layer above; absent at the top of a tree
 ```
 
 ```yaml
-# .ygg/hierarchy.yaml of a domain
+# .ygg/guardrails/hierarchy.yaml of a domain
 version: 1
 parent: https://github.com/example-co/company
 children:                                               # the layers below that are not its submodules
@@ -140,11 +146,12 @@ children:                                               # the layers below that 
 
 **Decided.** Two ways lead up the tree, and both are supported:
 
-- **Inside an umbrella, the tree is the link.** A child that the umbrella's `umbrella.yaml` lists is a layer below
-  it. The child declares nothing.
+- **Inside an umbrella, the tree is the link.** **Proposed:** every submodule in the umbrella's `.gitmodules` is a
+  layer below it, except one under `standards/`. That is what `check_standards.py` does today, and it keeps
+  Asgard, the libraries and the realms in Ouroboric's tree, which `umbrella.yaml` does not list.
 - **Outside an umbrella, the repository declares it** with `parent:`.
 
-**Decided.** A layer keeps a list of its children. In an umbrella, `umbrella.yaml` is that list. A layer whose
+**Decided.** A layer keeps a list of its children. In an umbrella, its submodules are that list. A layer whose
 children are not its submodules lists them under `children:`.
 
 **Proposed.** `parent:` names a repository and no commit (§5.6). `ygg` reads the parent at its default branch.
@@ -199,6 +206,12 @@ layer that owns it, and the setting that broke it. `ygg doctor` runs the same ch
 rule, with its owner and its end date. **Proposed:** an exception to a floor names the file and the key as its
 `rule`, such as `hvergelmir/floor.yaml#stops.plan`, because a data rule has no ID.
 
+**Proposed.** An exception to a floor is the first exception that a program applies, so it carries its effect as
+data, in a new field `allows`: for `stops`, the approval points it takes off the list; for `mode`, the loosest
+mode it allows. `ygg` computes the floor of a run as the merged floor, less the unexpired exceptions whose `scope`
+covers the run's repository. The scope stays a list of repositories, and never names an operator. The run's record
+names each exception it applied.
+
 ### 5.5 Defaults, and what stays on the operator's machine
 
 **Decided.** A project carries defaults. A person who clones the project and runs `ygg` gets the project's process
@@ -209,7 +222,7 @@ without writing a config.
 | Kind | Where | Owner | Examples |
 | --- | --- | --- | --- |
 | Rules | the layers' repositories | each layer's owners | standards, guarded paths, the floor |
-| Defaults | `.ygg/factory.yaml` in a layer's repository | the layer | the libraries and their versions, the graph, suggested roles, parameters |
+| Defaults | `.ygg/factory.yaml` in a layer's repository | the layer | the default graph, parameters, suggested roles, a stricter mode or stops |
 | The operator's own | the operator's machine | the operator | where credentials come from, the container engine, models, spending caps, stricter approvals |
 
 **Proposed.** `.ygg/factory.yaml` has the schema of `factory.yaml`, less the keys that belong to a machine. `ygg`
@@ -225,6 +238,11 @@ list from the schema; the rule is "a key whose value is true of one machine only
 
 Then it checks the result against the floor. The operator's file is found as today, and backlog item B-580 widens
 where `ygg` looks for it. A run prints which files it read.
+
+**Proposed.** The folders of the libraries and the realms stay the operator's own for now. In today's schema a
+library is a folder on the host, and `ygg` fetches none. The versions of the libraries and the graph are already
+pinned in the project's `umbrella.yaml`. A source that `ygg` can fetch a library from belongs to the design of the
+authoring path. Until then, a second operator sets their credentials, their caps and where the libraries are.
 
 **Proposed.** Spending caps stay the operator's own. A cap in a repository's defaults would spend the operator's
 money by someone else's choice.
@@ -244,6 +262,11 @@ brings the fixes or the exceptions with the rule. The list of children (§5.2) i
 **Proposed.** A run reads each layer above at the head of its default branch when the run starts, and records the
 commit of each in the run's ledger. A run is then repeatable from its record, with no pin in the repository.
 
+**Proposed.** When a paused run continues (`resume`, `approve`, `reject`, `retry`), `ygg` reads the layers again and
+checks the floor and the baseline as they are then, and records the new commits. A floor that tightened during
+the pause refuses the operator's config, not the run: the operator continues with a tighter mode. The defaults
+stay as they were merged at the start, so a run does not change its process halfway.
+
 **Proposed.** When a layer above cannot be reached, `ygg` uses the copy it fetched last, if that copy is less than
 a day old, and the run's record says so. With no such copy, the run does not start. A longer window would be the
 lag that this section rules out; no window would stop work on every network fault.
@@ -253,19 +276,19 @@ lag that this section rules out; no window would stop work on every network faul
 **Decided.** A person with access to a lower repository can change or remove its link. Three defences apply, each
 for what the one before cannot hold:
 
-1. **In a run, the link is guarded.** `.ygg/**` joins the guarded paths that every repository has, with or
-   without a layer above. A run reads the files as they stood at its starting commit. A task that changes the link
+1. **In a run, the link is guarded.** `.ygg/guardrails/**` joins the guarded paths that every repository has, with
+   or without a layer above. The defaults in `.ygg/factory.yaml` are not guarded, unless a repository lists them. A run reads the files as they stood at its starting commit. A task that changes the link
    stops at `guardrail-change`, and gains nothing from the change in the same run.
-2. **At merge, the owners of the layer above approve.** The repository's code owners file names them for `.ygg/`
-   and `standards/`, and its ruleset requires their review. `ygg layers check` warns when the code owners file has
-   no entry for `.ygg/`.
+2. **At merge, the owners of the layer above approve.** The repository's code owners file names them for
+   `.ygg/guardrails/` and `standards/`, and its ruleset requires their review. `ygg layers check` warns when the code
+   owners file has no entry for `.ygg/guardrails/`.
 3. **From above, the layer knows its children.** A scheduled check in the layer's repository reads each child it
    lists and fails when a child no longer names it as parent, or no longer passes. People of the child cannot edit
    that check.
 
 **Decided.** One limit stays. On their own machine an operator can delete the link and run. The factory makes
-that visible and does not claim to prevent it: a run records the layers it ran under, the pull request of the run
-shows them, and the change to the link still has to pass defences 2 and 3 to merge.
+that visible and does not claim to prevent it: a run records the layers it ran under in a file of the run, a tool
+that opens the run's pull request copies them into it (the company umbrella's `ygg-run-prs.sh` does), and the change to the link still has to pass defences 2 and 3 to merge.
 
 **Proposed.** An organisation-wide required check on GitHub would strengthen defence 2, because a repository's
 admin cannot remove it. **Not verified:** which GitHub plans offer it. The design does not depend on it.
@@ -280,22 +303,33 @@ admin cannot remove it. **Not verified:** which GitHub plans offer it. The desig
 | --- | --- | --- |
 | `ygg layers show` | prints the chain of this repository, the rules that bind it with their layer, the merged floor, the defaults, and the exceptions in force | a person's or an agent's terminal |
 | `ygg layers check` | checks this repository against its chain: what `check_standards.py` checks today, the floor, the hierarchy file, the code owners entry | every repository's lint |
-| `ygg layers check --children` | checks each child this layer lists | the layer's own lint, before a rule merges, and on a schedule |
+| `ygg layers check --children` | checks each child this layer lists, at the head of its default branch; an umbrella also checks each submodule at its pinned commit, as the script does today | the layer's own lint, before a rule merges, and on a schedule |
 | `ygg run`, `ygg doctor` | resolve the layers, merge the defaults, check the config against the floor, load the merged baseline | every run |
 
-**Proposed.** A run also loads the merged baseline of guarded paths, which today only the lint holds (§4). A
-guarded path of a layer above then stops a run even when the repository's own list omits it.
+**Proposed.** A run also loads the merged baseline of guarded paths. This enforces the baseline for the first time
+(§4): a guarded path of a layer above stops a run even when the repository's own list omits it. Runs on Ouroboric's
+own tree will meet new `guardrail-change` stops, such as a change under `.github/workflows/`. That is what the
+Hvergelmir page already says a run does.
+
+**Proposed.** The code that resolves and checks the layers lives in Gungnir, with a small command of its own beside
+`ygg layers`, as `guardrails check` has today. A repository's lint runs that command as a pre-commit hook built
+from Gungnir's source at a tag. Odin depends on Gungnir, so the hook cannot be `ygg`; and Odin has no released
+binary today. A release of `ygg` is a gap of its own, and this design does not wait for it.
 
 **Proposed.** `ygg` fetches a layer with `git`, with the access the operator's own `git` has. `ygg` reads and
 stores no token for it. A layer the operator cannot read is a refusal with the repository's name.
 
 ### 5.9 What changes for Ouroboric
 
-- Ouroboric's tree keeps working with no hierarchy file: every node of it is a listed child of an umbrella.
+- Every node of Ouroboric's tree is a submodule of an umbrella, so the tree itself does not change.
 - `check_standards.py` stays until `ygg layers check` passes the script's own tests on Ouroboric's tree. Then the
   base CI's `standards` piece calls `ygg`, and the script is removed.
-- The baseline gains `.ygg/**`.
-- Asgard's company template writes `.ygg/hierarchy.yaml` when the company has a layer above, and drops
+- The baseline gains `.ygg/guardrails/**`.
+- **`guardrails.yaml` moves** from the root of each repository to `.ygg/guardrails/guardrails.yaml`. `ygg` reads the
+  new place and, for a time, the old one. A repository that has both is refused. Each repository moves in a pull
+  request of its own, and the baseline's entry `guardrails.yaml` goes when the last one has moved. The file still
+  guards itself.
+- Asgard's company template writes `.ygg/guardrails/hierarchy.yaml` when the company has a layer above, and drops
   `.ouroboric/standards.yaml`. Whether a company made with Asgard sits under Ouroboric's standards at all is that
   company's choice, and the template's default is no parent.
 
@@ -314,14 +348,16 @@ bumps, then chose "at once" when shown that the tree and standards design had al
 
 **Proposed** order of work. Each step is useful alone:
 
-1. **Resolve and show.** The schema of `.ygg/hierarchy.yaml`; `ygg` finds the chain by the tree or by `parent:`;
+1. **Resolve and show.** The schema of `hierarchy.yaml`; `ygg` finds the chain by the tree or by `parent:`;
    `ygg layers show`.
 2. **Check.** `ygg layers check` does what the script does, proved by the script's tests, plus the hierarchy file.
    `--children` follows. The script is retired.
 3. **The floor.** The schema of `floor.yaml`, its merge, and the refusal in `ygg run` and `ygg doctor`.
-4. **The run.** The merged baseline in a run; the layers and their commits in the ledger and the pull request.
+4. **The run.** The merged baseline in a run; the layers and their commits in the ledger and in a file of the run,
+   which `ygg-run-prs.sh` copies into the pull request.
 5. **Defaults.** `.ygg/factory.yaml` and the merge order.
 6. **Asgard's template** and the documents of §7.
+7. **The move of `guardrails.yaml`** (§5.9), repository by repository. Nothing else waits on it.
 
 ## 7. Changes to other documents
 
@@ -360,9 +396,10 @@ bumps, then chose "at once" when shown that the tree and standards design had al
   any umbrella, fails its lint when it breaks the rule.
 - A company sets `stops: [plan]`. An operator's `ygg run` with a config that lets the plan pass alone is refused
   before the first session, and the message names the company's file.
-- A person clones a project that has `.ygg/factory.yaml`, sets their credentials and caps, and runs the project's
-  process with no other config.
+- A person clones a project that has `.ygg/factory.yaml`, sets their credentials, their caps and where the libraries
+  are, and runs the project's process with no other config.
 - A project removes its `parent:`. A factory run that does so stops at `guardrail-change`; a hand edit needs the
   code owners' review; and the company's scheduled check fails within a day of a merge.
-- The pull request of a run lists the layers the run ran under, with the commit of each.
+- The record of a run lists the layers the run ran under, with the commit of each, and the pull request that
+  `ygg-run-prs.sh` opens shows them.
 - Ouroboric's tree passes `ygg layers check` with the results the script gives today.
