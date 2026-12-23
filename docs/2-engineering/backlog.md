@@ -5453,6 +5453,24 @@ moved.
   existing steps and prompts are not edited. Test first.
 - **Status:** open. Reasoned (a reading of the step manifests, 2026-12-23).
 
+### B-566: no graph builds a web app that has no API
+
+- **Where:** `voluspa` (a new graph, and the graph tests), `jormungandr` (the `spec` step's rules for the leaves, or a
+  step of its own) and `midgard-react` (`pack.yaml`, `serve.mjs`, the web template and its checks).
+- **Problem:** a product that is only a web app, such as a small mostly static site, cannot be built as one. The `spec`
+  prompt says a product with a web app has two leaves, an API and a web app, so `software` adds a Go API with Postgres.
+  `midgard-react` declares `needs: [s3]`, wires `API_URL` from the API leaf it consumes and checks a copy of that leaf's
+  contract. `change` and `change-small` serve `nidavellir-go` only.
+- **Why it matters:** the person pays to build, run and keep an API, a database and storage that the product does not
+  use.
+- **Fix, to be designed:** a graph that builds one web leaf alone, with the design input, the screen design and the task
+  loop of `software`: no API leaf, no database, no store. Decide in the design:
+  - what the web leaf's pack, server and checks do with no API leaf and no store;
+  - whether the app may read a public API that the project does not own, and where its contract comes from;
+  - whether the built pages hold their content without scripts (prerendering), so that search engines and link previews
+    can read them.
+- **Status:** open. Reasoned (a reading of the `spec` prompt and the realm's pack, 2026-12-23; not probed by a run).
+
 ## Done
 
 ### B-563: the `spec` prompt names realm versions that grow old
