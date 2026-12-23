@@ -1,0 +1,370 @@
+---
+title: Standards, labels and judges design doc
+status: proposed
+date: 2026-12-23
+related: [../charter.md, 2026-12-23-layers-design.md, 2026-12-16-stacks-library-design.md, 2026-12-09-process-library-design.md, 2026-12-22-tracker-adapters-design.md, ../../5-research/2026-12-23-operator-journey-audit.md]
+style: direction
+---
+
+# Standards, labels and judges design doc
+
+| | |
+| --- | --- |
+| **Author** | the founder, with Claude Code (Fable 5.2), from a conversation held 2026-12-23 |
+| **Within** | Gungnir holds the schemas of labels and of a check's declaration, and resolves which rules bind a repository; Odin gives the rules to the sessions and writes the coverage; the libraries hold the checks |
+| **Engineering specs** | none yet. A change proposal and a plan follow once this design is approved |
+| **Process** | tier 3, [spec-driven development](https://github.com/ouroboric-dev/ouroboric/blob/main/docs/4-ways-of-working/spec-driven-development.md) |
+
+**Decided** is the founder's, said in the conversation. **Proposed** is the author's call, with its reason.
+
+This design is the first of two that carry out decision 5 of the
+[operator journey audit](../../5-research/2026-12-23-operator-journey-audit.md) and answer its open doubt: what a
+realm is for. It builds on the [layers design](2026-12-23-layers-design.md). The second design covers a
+repository's environment, the process a project carries, and the retirement of realms.
+
+## 1. Summary
+
+A standard says what must be true of a codebase. A judge decides whether a codebase meets it. Today a realm holds
+both, fused in one script, and a realm must exist before a language can be used. This design separates them.
+
+```text
+layers                      repository                       a run
+──────                      ──────────                       ─────
+rules, each with            labels: what the                 the rules that bind
+"Applies to: <labels>"  ──► codebase is and what it  ──►     the repository, judged by
+labels, defined             is written in                    a panel of judges
+```
+
+- **Rules live in the layers** and say which labels they apply to.
+- **A repository labels itself,** in a guarded place: what it is (`backend-service`, `http-api`) and what it is
+  written in (`go`).
+- **A panel of judges** judges the work against the rules that bind the repository. A deterministic judge is a
+  check. A non-deterministic judge is a reviewer. A person is the last barrier behind both.
+- **The run's record says, for each rule, which judges covered it.**
+
+## 2. Intent
+
+**Decided.** The framework serves the product's vision: the operator defines the level of determinism and the
+place of the human in the loop that their needs call for.
+
+**Decided.** The standard and the judge are two things. How standards are defined was settled by the layers
+design. This design settles what judges and enforces them.
+
+**Decided.** A realm should not gate a language, and should not weld an opinion about architecture to a
+toolchain. The founder's cases: the four jobs of a realm do not need one realm per language; the React realm could
+not build a static page, because it required an API; and a language with no realm could not be used at all.
+
+## 3. Goals, non-goals, anti-goals
+
+### Goals
+
+- A rule binds every codebase it is meant for, in any language, and no other.
+- An operator chooses the mix of judges, and a layer can require a minimum.
+- A person can see, for one repository, which rules bind it and what judges each.
+- A fault in a check, once found, is not forgotten.
+- A codebase in a language nobody prepared can be judged on its first day.
+
+### Non-goals
+
+- **A repository's environment** (its dev container, its services), **templates, and where a project's process
+  lives.** They are the second design.
+- **Moving every rule out of today's realm scripts.** This design gives the rules a form and a place. The second
+  design moves them, realm by realm.
+- **An index or a market of shared checks.**
+
+### Anti-goals
+
+- **A rule that silently does not apply.** A rule that does not bind a repository says so in the record, with the
+  reason.
+- **A repository that escapes a rule by how it labels itself, unseen.**
+- **A judge that is a fallback for another.** Every judge on the panel is responsible for the whole job.
+
+## 4. What is there today
+
+- **A realm fuses the rule and its enforcement.** Each realm has a ladder of checks, scripts baked into the
+  sandbox image where the agent cannot edit them. The Go tool realm has six (`static`, `unit`, `tdd`, `deps`,
+  `security`, `docs`), the Go API realm adds `contract`, `authz` and `integration`, and the React realm has twelve,
+  with design tokens, screens and accessibility. The scripts are hardened: the Go `static` check verifies the
+  module cache against `go.sum`, because an agent could edit a cached dependency.
+- **The rules those scripts enforce are written nowhere else.** "A change has a failing test first" exists as
+  `go-tdd.sh` and `web-tdd.sh`, and as no rule with an ID. **Read:** one file under the realms' checks names a rule
+  ID.
+- **Rules with IDs exist for other things.** The layers hold rules as headings, `## <ID> (MUST|SHOULD|MAY) <title>`,
+  with a `Tightens:` line. Yggdrasil's `standards/realms.md` holds 29: the rules a realm itself must meet.
+- **A precedent for both ideas exists.** Each realm readiness rule has a scope (`all`, `build`, `document`,
+  `runtime`) that says which kind of realm it applies to, and a check that is `auto` (a script decides) or `human`.
+- **Reviewers are judges without the name.** The task loop runs reviewer sessions after the checks. Their prompts
+  are steps of the process library. They are not given the rules of the layers.
+- **A check's failure names the check,** not a rule.
+- **An exception names a rule and repositories,** and no program applies it.
+- **The spec stage picks a realm from a list written into its prompt.** A new realm means a new version of the
+  graph.
+
+## 5. The design
+
+### 5.1 Standards and judges
+
+**Decided.** A standard is a rule: what must be true. A judge decides whether a codebase meets it. They are
+written apart.
+
+**Decided.** There are two kinds of judge, and a person behind them:
+
+| | What it is | Its nature |
+| --- | --- | --- |
+| A deterministic judge | a check: a program | the same answer every time |
+| A non-deterministic judge | a reviewer: a model that reads the work against the written rules | broad, and it can miss or vary |
+| A person | the operator, at the approval points | the last barrier, in case the two above failed |
+
+**Decided.** The judges of a run are a panel. Once defined, all of them are responsible for the job; none takes
+over from another. A repository with only deterministic judges has its strengths and its gaps, and so has one with
+only non-deterministic judges. An operator who values tight guards uses both.
+
+**Proposed.** A rule with no judge is unjudged, and the record says so. It is not "judged by a person": the person
+stands behind the judges and is not one of them. A rule that needs a person's taste gets a non-deterministic judge
+that prepares the case, and an approval point where the person decides.
+
+### 5.2 Labels
+
+**Decided.** Labels connect rules to codebases, and they are defined on both sides. A rule says which labels it
+applies to. A repository classifies itself among the labels that exist, in a place the guardrails protect.
+
+**Decided.** Labels describe separate things: what a codebase is, and what it is written in. A Go service with an
+HTTP API carries all three: `go`, `backend-service`, `http-api`. A rule that every HTTP API provides OpenAPI
+documents binds it whatever its language. A rule that backend services follow a ports and adapters architecture
+binds it too. A rule that Go code uses one logging library binds any Go codebase, a service or a tool.
+
+**Proposed.** The layers define the labels, as they define rules. A layer's `standards/labels.yaml` lists each
+label with its meaning. A repository may carry only labels that its chain defines, so a label means one thing
+below the layer that defines it. A lower layer may add labels, and the file merges as a list does: it keeps every
+entry above.
+
+```yaml
+# standards/labels.yaml of a company
+version: 1
+labels:
+  go: code written in Go
+  backend-service: a long-running process that serves other programs
+  http-api: it serves requests over HTTP that other code depends on
+  web: it runs in a browser
+```
+
+**Proposed.** A repository's labels are in `.ygg/guardrails/labels.yaml`, beside the hierarchy file of the layers
+design. That folder is guarded in every repository, and its code owners are the repository's and those of the
+layer above. A repository with two parts labels its folders, so neither part takes the other's rules:
+
+```yaml
+# .ygg/guardrails/labels.yaml of a repository with an API and a front end
+version: 1
+labels: []                       # for the whole repository
+paths:
+  api/: [go, backend-service, http-api]
+  web/: [web]
+```
+
+**Proposed.** A repository that labels itself too little is the weak point: leaving out `http-api` escapes the
+OpenAPI rule. Three things answer it. The file is guarded, so a run that changes it stops. Its code owners approve
+a change at merge. And one judge has the job of questioning the labels: it reads the code and reports, for a
+person, a label that the code seems to deserve and the file lacks. Reading the files is used to question what a
+repository claims, and never to decide what applies.
+
+### 5.3 Which rules bind a repository
+
+**Decided.** A rule names its labels with logical operations. Some rules apply only to backend services written in
+Go, others to any Go codebase.
+
+**Proposed.** The rule carries one more line under its heading, beside `Tightens:`:
+
+```markdown
+## EX-GO-03 (MUST) A Go service logs through the company's logging library
+
+Tightens: none
+Applies to: go and backend-service
+```
+
+| Line | Binds |
+| --- | --- |
+| `Applies to: go and backend-service` | Go backend services |
+| `Applies to: go` | any Go codebase |
+| `Applies to: http-api or grpc-api` | either kind of API |
+| `Applies to: backend-service and not prototype` | backend services, except prototypes |
+| no line | every repository below the layer, as today |
+
+**Proposed.** Three rules keep it safe:
+
+- **Brackets are required** where `and` and `or` are mixed.
+- **A change of labels shows its effect.** With `not`, adding a label can make a rule stop binding. When a
+  repository's labels change, `ygg` lists the rules that start and that stop binding it, and the pull request of
+  the change shows the list.
+- **A lower layer does not narrow a rule.** A rule that tightens one above binds at least what that one binds.
+  Narrowing is a loosening, and a loosening is an exception.
+
+**Proposed.** `ygg layers show` prints, for a repository or a folder of it, each rule of its chain as bound or not
+bound, with the reason: the labels the rule asks for and the labels the repository has.
+
+### 5.4 Checks name their rules
+
+**Decided.** Every check names the rules it enforces.
+
+**Proposed.** A check is a part in a library, with a declaration beside its program:
+
+```yaml
+# a check's declaration
+name: go-tdd
+enforces: [EX-QA-01]             # the rules it judges
+applies_to: go                   # the codebases it can judge
+```
+
+- **`enforces`** names rules by ID. A check that enforces no rule is refused: the rule is written first.
+- **`applies_to`** is the check's own reach, in labels. One rule may have several checks, one for each language:
+  `go-tdd` and `web-tdd` both enforce `EX-QA-01`.
+- **A failure names the rule.** The result of a check carries the IDs it enforces, so the implementer and the
+  person read which standard the work broke.
+
+**Proposed.** The deterministic judges of a run are the checks, in the libraries the project uses, that enforce a
+rule binding the repository and whose own `applies_to` the repository meets. The process still decides when they
+run: after an attempt, before landing.
+
+**Proposed.** A rule may ask for a kind of judge, with a third line: `Judge: deterministic`. Such a rule, bound to
+a repository for which no check exists, fails before the run's first session, with the rule's name. Without the
+line, any judge of the panel may cover the rule.
+
+### 5.5 The non-deterministic judges, and the text of the rules
+
+**Decided.** The non-deterministic judges read the rules that bind the repository. Where the deterministic checks
+have a gap, a non-deterministic judge should catch it and raise it for a person to decide.
+
+**Proposed.** The rules reach the sessions as text. Odin gives the implementer and each reviewer the rules that
+bind the repository, or the folder a task works in: the ID, the word, the title and the body of each. This is the
+sharing of context and standards that the audit's decision 3 asks of the factory.
+
+**Proposed.** A reviewer reports each finding against a rule's ID where one applies. A finding against no rule is
+allowed and says so: it is the reviewer's own judgement.
+
+### 5.6 A layer's floor on the panel
+
+**Proposed.** The operator chooses the panel: which reviewers the process runs, and which libraries of checks the
+project uses. A layer may require a minimum, in the floor file of the layers design:
+
+```yaml
+# standards/hvergelmir/floor.yaml
+version: 1
+mode: key-points
+stops: [plan, merge]
+judges:
+  reviewers: 1                   # at least this many non-deterministic judges read the rules
+```
+
+Together with `Judge: deterministic` on a rule, that is the whole floor. It merges one way: a lower layer may ask
+for more, and not for less.
+
+### 5.7 The record of a run
+
+**Decided.** A person can see which judges covered each rule.
+
+**Proposed.** Each run writes a coverage file, and the pull request tool copies its summary:
+
+| Rule | Bound | Deterministic | Non-deterministic | Result |
+| --- | --- | --- | --- | --- |
+| `EX-QA-01` a failing test first | yes | `go-tdd` | 2 reviewers | met |
+| `EX-AP-02` an HTTP API has OpenAPI documents | yes | none | 2 reviewers | met |
+| `EX-GO-03` the logging library | no: lacks `backend-service` | | | |
+| `EX-BR-07` the brand voice | yes | none | none | unjudged |
+
+A language nobody prepared needs nothing special. The rules bind the repository through its labels, the judges of
+the panel judge it, and the table shows where no deterministic judge exists. Whether that is acceptable is the
+operator's choice, or a layer's.
+
+### 5.8 A gap in a check feeds back
+
+**Decided.** When a non-deterministic judge catches what a deterministic judge passed, the run reports it and
+files an item. It does not stop. This is the self-improving behaviour that Ouroboric values.
+
+**Proposed.** Two findings are kept apart:
+
+- **The work breaks a rule.** The loop handles it as today: the implementer gets the finding and fixes it, and the
+  run stops for a person only when the loop gives up.
+- **A check has a gap.** A reviewer's finding names a rule that a check enforces, on work that check passed. The
+  work is fixed in the loop. The gap is written into the run's record, shown in the pull request, and filed as an
+  item through the tracker the project uses, with the rule, the check and the evidence.
+
+### 5.9 Exceptions act
+
+**Proposed.** An exception already names a rule and the repositories it covers. Since checks name their rules, an
+unexpired exception switches off, for those repositories, the checks' verdict on that rule: the check still runs,
+its failure on that rule is recorded as excused, and the coverage file names the exception. The reviewers are
+given the exception with the rules.
+
+### 5.10 The spec chooses the stack
+
+**Decided.** The tech stack of new software is a design decision. It is stated in the brief, or the spec proposes
+it and a person approves it with the spec. The layers bound the choice: a company's rule may name the stacks it
+allows.
+
+**Proposed.** The spec states the labels of each repository it creates. The list of realms leaves the spec
+stage's prompt. How the new repository gets its first files is the second design.
+
+## 6. Approaches considered, and the order of work
+
+For how a rule finds its repositories:
+
+| Approach | For | Against |
+| --- | --- | --- |
+| **Labels on both sides** (chosen) | rules cross languages; "does not apply" is a visible fact; a layer can require | a repository can label itself too little |
+| Rules decide from the files | nothing to declare | a rule that decides it does not apply is a silent hole |
+| The repository lists the rules or suites it adopts | explicit | a repository leaves out what it finds inconvenient |
+
+For what judges: the author first proposed a non-deterministic judge that "takes over" where no check exists. The
+founder turned that down for the panel of §5.1.
+
+**Proposed** order of work. Each step is useful alone, and none changes a run until step 3:
+
+1. **Labels and binding.** The schemas of both label files; the `Applies to:` line and its check; `ygg layers show`
+   with bound and not bound. It follows steps 1 and 2 of the layers design.
+2. **Checks name rules.** The declaration of a check; rule IDs in a check's result; the coverage file.
+3. **The rules as text** to the implementer and the reviewers; findings against rule IDs.
+4. **The gap report** and its item.
+5. **The floor on the panel,** `Judge: deterministic`, and exceptions that act.
+6. **The judge that questions labels.**
+
+## 7. Changes to other documents
+
+- The layers design: the floor file gains `judges`; `.ygg/guardrails/` gains `labels.yaml`; `ygg layers show`
+  gains the bound rules.
+- `standards/README.md` of the company umbrella: the `Applies to:` and `Judge:` lines, and labels.
+- The stacks library draft: superseded in part. Its library of one folder per stack becomes a library of checks;
+  its other points are for the second design.
+- The process library design: a check becomes a part, beside the skill, the step, the loop and the graph.
+- The engineering spec: the check's result, the coverage file, the sessions' inputs, by change proposal.
+
+## 8. What comes after
+
+- **The second design:** the environment a repository declares, templates, the process a project carries, and the
+  move of each realm's rules and checks into this form.
+- **Skills that help an operator** write rules, labels and checks.
+
+## 9. Open questions
+
+- **How many rules fit in a session's context.** A company with hundreds of rules bound to one repository needs a
+  selection or a summary. It is not a problem at today's sizes.
+- **The cost of the reviewers reading the rules** on every task, in tokens.
+
+## 10. Left to the builder
+
+- The grammar of `Applies to:` within §5.3, and its error messages.
+- Where a check's declaration sits in a library.
+- The form of the coverage file.
+- The names of the first labels, with the founder, when the first rules are written.
+
+## 11. Success
+
+- A rule `Applies to: http-api` binds a Go service and a service in another language, and does not bind a static
+  page. `ygg layers show` prints all three, with the reasons.
+- A failing check tells the implementer the ID and the title of the rule it broke.
+- A repository in a language with no checks completes a run. Its coverage file shows each bound rule with the
+  reviewers that read it and "none" for the deterministic judge.
+- A reviewer catches a missing test that the test-first check passed. The run lands the corrected work, the pull
+  request lists the gap, and an item names the check.
+- A repository drops a label. A run that does so stops at `guardrail-change`, and the pull request of a hand
+  edit lists the rules that would stop binding.
+- A layer sets `Judge: deterministic` on a rule. A run on a bound repository with no check for it is refused
+  before its first session.
