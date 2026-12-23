@@ -5416,31 +5416,6 @@ moved.
   and after this leaf's pins have moved. `change`, `software` and `ui-design` are not edited. Test first.
 - **Status:** open. Reasoned (a reading of the graphs, 2026-12-23; not probed by a run).
 
-### B-556: the graph contract has no `resources` input
-
-- **Where:** `gungnir` (`schema/graph_types.go`, `schema/about.go`, and the schemas of the run state and run record).
-- **Problem:** an operator cannot give a run reference files, such as page briefs, reference documents and rules of
-  the company. `--brief` is one text, and the later sessions see only what was written from it. No graph input stands
-  for such files.
-- **Why it matters:** the factory is generic. What differs between products has to come in as inputs.
-- **Fix, decided with the founder (2026-12-23):** a built-in source `resources`, the files an operator gives a run.
-  Every agent node, loop and reviewer may declare it, wherever it stands. The run state and the run record may hold
-  `resources_sha256`, the hash of those files. This is the first of four steps: then B-557, B-558 and B-559, each
-  after the one before has merged and its pin has moved. This changes behaviour the spec states, so it goes through a
-  change proposal. Test first.
-- **Status:** open. Reasoned (a reading of the code, 2026-12-23; not probed by a run).
-
-### B-557: no shared step reads the operator's resource files
-
-- **Where:** `jormungandr` (the step manifests under `steps/`).
-- **Problem:** a session gets only the inputs its step declares, so a new input reaches nobody until the steps declare
-  it.
-- **Why it matters:** decided with the founder (2026-12-23): every agent session can read the resource files, from
-  design and spec to the implementer, the reviewers and the retrospective. Static checks are not sessions.
-- **Fix:** after B-556, and after this leaf's pin of `gungnir` has moved: each of the 18 product steps declares
-  `resources` in its input. The two `experiment-retro` steps do not. A test fails for a product step without it.
-- **Status:** open. Reasoned (a reading of the step manifests, 2026-12-23).
-
 ### B-558: `ygg run` cannot take the operator's resource files
 
 - **Where:** `odin` (the command line of `ygg run`, `internal/run` and `internal/engine`).
@@ -5525,6 +5500,32 @@ moved.
 - **Status:** open. Reasoned (a reading of the step manifests, 2026-12-23).
 
 ## Done
+
+### B-556: the graph contract has no `resources` input
+
+- **Where:** `gungnir` (`schema/graph_types.go`, `schema/about.go`, and the schemas of the run state and run record).
+- **Problem:** an operator cannot give a run reference files, such as page briefs, reference documents and rules of
+  the company. `--brief` is one text, and the later sessions see only what was written from it. No graph input stands
+  for such files.
+- **Why it matters:** the factory is generic. What differs between products has to come in as inputs.
+- **Fix, decided with the founder (2026-12-23):** a built-in source `resources`, the files an operator gives a run.
+  Every agent node, loop and reviewer may declare it, wherever it stands. The run state and the run record may hold
+  `resources_sha256`, the hash of those files. This is the first of four steps: then B-557, B-558 and B-559, each
+  after the one before has merged and its pin has moved. This changes behaviour the spec states, so it goes through a
+  change proposal. Test first.
+- **Status:** done: [gungnir#135](https://github.com/ouroboric-dev/gungnir/pull/135).
+
+### B-557: no shared step reads the operator's resource files
+
+- **Where:** `jormungandr` (the step manifests under `steps/`).
+- **Problem:** a session gets only the inputs its step declares, so a new input reaches nobody until the steps declare
+  it.
+- **Why it matters:** decided with the founder (2026-12-23): every agent session can read the resource files, from
+  design and spec to the implementer, the reviewers and the retrospective. Static checks are not sessions.
+- **Fix:** after B-556, and after this leaf's pin of `gungnir` has moved: each of the 18 product steps and both
+  implement loops (`loops/`, which define the implementer) declare `resources` in their input. The two `experiment-retro` steps do not. A test fails for a product step without it.
+- **Status:** done: [jormungandr#51](https://github.com/ouroboric-dev/jormungandr/pull/51). The loops were added at the
+  run's proposal gate: the item first named the 18 steps only.
 
 ### B-499: a run has no name a person can find it by
 
