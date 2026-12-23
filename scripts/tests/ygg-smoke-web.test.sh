@@ -27,12 +27,15 @@ export YGG_ENGINE_CHECK=0
 
 U="$T/umbrella"
 K="$U/odin/testdata/smoke-content"
-mkdir -p "$K" "$U/midgard-react/testdata/design-input" "$U/voluspa/graphs/software-web" "$U/jormungandr"
+mkdir -p "$K" "$U/midgard-react/testdata/design-input" "$U/voluspa/graphs/software-web" "$U/voluspa/graphs/redesign" "$U/jormungandr"
 printf ':root {}\n' >"$U/midgard-react/testdata/design-input/tokens.css"
 printf 'name: software-web\n' >"$U/voluspa/graphs/software-web/graph.yaml"
+printf 'name: redesign\n' >"$U/voluspa/graphs/redesign/graph.yaml"
 printf 'name: voluspa\n' >"$U/voluspa/library.yaml"
 cat >"$K/factory.example.yaml" <<'CFG'
 mode: unattended
+gates:
+  design: auto
 roles:
   planner: { agent: scripted, options: { script: /home/OPERATOR/yggdrasil/engine/odin/testdata/smoke-content/script.yaml } }
 sandbox:
@@ -44,6 +47,20 @@ cat >"$T/bin/ygg" <<'STUB'
 set -euo pipefail
 echo "$*" >>"$FAKE_DIR/args"
 [ "$1 $2" != "sandbox build" ] || exit 0
+# The redesign stops at its approval points one by one: run, then an approve for each.
+if [ "$1 $2" = "run approve" ] || [[ "$*" == *"--graph voluspa/redesign"* ]]; then
+  gates=(proposal-gate spec-gate ui-gate plan-gate)
+  if [ "$2" = approve ]; then n=$(($(cat "$FAKE_DIR/stop") + 1)); else
+    n=0; p="" prev=""
+    for a in "$@"; do [ "$prev" != --project ] || p="$a"; prev="$a"; done
+    mkdir -p "$p/.factory/runs/r2"
+    [ "$FAULT" != redesign-new-leaf ] || printf '  repos/api: {kind: leaf}\n' >>"$p/umbrella.yaml"
+  fi
+  [ "$FAULT" != redesign-blocked ] || [ "$n" -lt 1 ] || { echo "Run r2 failed."; exit 1; }
+  echo "$n" >"$FAKE_DIR/stop"
+  echo "Run r2 stopped at approval point ${gates[$n]}."
+  exit 3
+fi
 p="" prev=""
 for a in "$@"; do [ "$prev" != --project ] || p="$a"; prev="$a"; done
 [ "$FAULT" != not-done ] || exit 1
@@ -82,12 +99,15 @@ new_case; smoke
 check "a product that does what it should passes (exit $rc)" test "$rc" -eq 0
 check "it says PASS at the end" has "smoke-web: PASS"
 check "it runs software-web" grep -q -- "--graph voluspa/software-web" "$C/args"
+check "it then runs redesign on the product" grep -q -- "--graph voluspa/redesign" "$C/args"
+check "it leaves the redesign at its plan approval point" bash -c 'grep -q "run approve r2 ui-gate" "$1" && ! grep -q "run approve r2 plan-gate" "$1"' _ "$C/args"
+check "the redesign's config sets no gate to auto" bash -c '! grep -q "auto" "$1"/smoke-web-*/factory-redesign.yaml && grep -q "^mode: step-by-step" "$1"/smoke-web-*/factory-redesign.yaml' _ "$C/it"
 check "it starts the product and stops it" bash -c 'grep -q " up " "$1" && grep -q " down" "$1"' _ "$C/make"
 check "it starts the product under a name of its own" grep -q "name=ygg-smoke-web-" "$C/make"
 
 for case_ in "not-done:the run ended done" "api-leaf:one leaf" "no-contract:holds the outside contract" \
   "sandbox-database:no sandbox" "product-store:one service" "no-up:make up" "no-about:/about" "empty-page:/about" \
-  "not-forwarded:through its own server"; do
+  "not-forwarded:through its own server" "redesign-blocked:plan approval point" "redesign-new-leaf:plan approval point"; do
   new_case; export FAULT="${case_%%:*}"; smoke
   check "$FAULT fails (exit $rc)" test "$rc" -eq 1
   check "$FAULT is named" fails "${case_#*:}"

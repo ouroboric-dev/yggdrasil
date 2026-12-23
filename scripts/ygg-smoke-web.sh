@@ -10,7 +10,8 @@
 #   - no sandbox of the run started a database or a store;
 #   - the product's compose file has one service (the dev container's aside), and `make up` starts it;
 #   - / and /about answer with their heading and text to a request that runs no script;
-#   - the built app reads the outside API through its own server.
+#   - the built app reads the outside API through its own server;
+#   - voluspa/redesign then takes the product to its plan approval point, with no leaf added.
 # For the last, a copy of the product gets a compose.override.yaml with a stand-in for the service, and API_URL names
 # it. What the sessions say is scripted, so this proves the graph and the engine, not the prompts; that a brief that
 # asks for accounts stops at the spec is the prompt's part and is not checked. Needs what ygg-smoke-content.sh needs
@@ -58,10 +59,11 @@ odin="$(ygg_leaf "$umbrella" odin)" midgard="$(ygg_leaf "$umbrella" midgard-reac
 realms_dir="$(dirname "$midgard")"
 voluspa="$(ygg_leaf "$umbrella" voluspa)"
 [ -z "$library" ] || voluspa="$(cd "$library" 2>/dev/null && pwd)" || fail "no folder $library (--library)"
-[ -f "$voluspa/library.yaml" ] && [ -f "$voluspa/graphs/software-web/graph.yaml" ] ||
-  fail "$voluspa holds no library.yaml and graphs/software-web/graph.yaml (--library, or the umbrella's voluspa)"
+[ -f "$voluspa/library.yaml" ] && [ -f "$voluspa/graphs/software-web/graph.yaml" ] && [ -f "$voluspa/graphs/redesign/graph.yaml" ] ||
+  fail "$voluspa holds no library.yaml and the graphs software-web and redesign (--library, or the umbrella's voluspa)"
 kit="$odin/testdata/smoke-content" answers="$HERE/testdata/smoke-web"
-for f in "$kit/factory.example.yaml" "$answers/brief.md" "$answers/script.yaml" "$midgard/testdata/design-input/tokens.css"; do
+for f in "$kit/factory.example.yaml" "$answers/brief.md" "$answers/script.yaml" \
+  "$answers/redesign-brief.md" "$answers/redesign.yaml" "$midgard/testdata/design-input/tokens.css"; do
   [ -f "$f" ] || fail "$f is missing (--yggdrasil)"
 done
 ygg_guard smoke-web "$odin" "$any_ygg" 0 "${YGG_CMD:-}" || exit 2
@@ -81,6 +83,10 @@ sed -e "s|/home/OPERATOR/yggdrasil/engine/odin|$odin|g" -e "s|/home/OPERATOR/ygg
   -e "s|/home/OPERATOR/yggdrasil/realms|$realms_dir|g" -e "s|/home/OPERATOR/yggdrasil|$umbrella|g" -e "s|/home/OPERATOR/ygg|$dir|g" \
   -e "s|^\([[:space:]]*engine:\)[[:space:]]*unix://[^[:space:]#,}]*|\1 $engine|" -e "s|script: $kit/script\.yaml|script: $answers/script.yaml|g" "$kit/factory.example.yaml" >"$cfg"
 ygg_strip_mounts "$cfg"
+# The redesign's config: its own scripted answers; step-by-step refuses a gate set to auto, so the kit's gates: go.
+cfg2="$work/factory-redesign.yaml"
+sed -e "s|script: $answers/script\.yaml|script: $answers/redesign.yaml|g" -e 's|^mode:.*|mode: step-by-step|' \
+  -e '/^gates:/,/^[^[:space:]]/{/^gates:/d;/^[[:space:]]/d;}' "$cfg" >"$cfg2"
 
 mkdir -p "$p"
 git -C "$p" init -q -b main
@@ -121,15 +127,16 @@ ygg_run() { # ygg_run LOG CONFIG GRAPH [ARGS]: one `ygg run` in the project; set
   set -e
   R="$(comm -13 <(printf '%s\n' "$before") <(runs) | grep . | tail -n 1 || true)"
 }
-# A task that changes a contract stops for a person; it is approved with no note, as the operator would.
-approve_contracts() {
+# approve_stops LOG PATTERN: approves, with no note, as the operator would, each approval point the run R stops at whose
+# name matches the pattern. Any other stop ends the loop.
+approve_stops() {
   local gate n=0
   while [ "$rc" -eq 3 ] && [ -n "$R" ] && [ "$n" -lt 10 ]; do
-    gate="$(sed -n 's/^Run [^ ]* stopped at approval point \([a-z0-9.-]*\)\..*/\1/p' "$work/run.txt" | tail -n 1)"
-    [[ "$gate" == *-contract-gate ]] || break
+    gate="$(sed -n 's/^Run [^ ]* stopped at approval point \([a-z0-9.-]*\)\..*/\1/p' "$work/$1" | tail -n 1)"
+    [[ -n "$gate" && "$gate" =~ $2 ]] || break
     echo "smoke-web: approving $gate"
     set +e
-    eval "$ygg run approve '${R##*/}' '$gate' --project '$p'" 2>&1 | tee -a "$work/run.txt"
+    eval "$ygg run approve '${R##*/}' '$gate' --project '$p'" 2>&1 | tee -a "$work/$1"
     rc="${PIPESTATUS[0]}"
     set -e
     n=$((n + 1))
@@ -137,7 +144,7 @@ approve_contracts() {
 }
 
 ygg_run run.txt "$cfg" voluspa/software-web "--brief '$answers/brief.md' --design '$midgard/testdata/design-input'"
-approve_contracts
+approve_stops run.txt '-contract-gate$' # a task that changes its API contract stops for a person
 [ "$rc" -eq 0 ] && [ -d "$p/repos/web" ] && ok=0 || ok=1
 verdict "$ok" "the run ended done, with a web leaf (exit $rc; $work/run.txt)"
 [ "$ok" -eq 0 ] || finish
@@ -191,4 +198,11 @@ reads /about "About" "One photographer."
 got="$(page /api/stories)" || got=""
 [[ "$got" == *"A story from the stub"* ]] && ok=0 || ok=1
 verdict "$ok" "the built app reads the outside API through its own server"
+
+# A rework of the product (the change's step 7). It is left at its plan approval point: nothing is built again.
+ygg_run redesign-run.txt "$cfg2" voluspa/redesign "--brief '$answers/redesign-brief.md' --design '$midgard/testdata/design-input'"
+approve_stops redesign-run.txt '^(proposal|spec|ui)-gate$'
+[ "$rc" -eq 3 ] && grep -q -E 'stopped at approval point plan-gate\.' <<<"$(tail -n 3 "$work/redesign-run.txt")" &&
+  [ "$(grep -o 'repos/[a-z0-9-]*' "$p/umbrella.yaml" | sort -u | paste -s -d ' ' || true)" = repos/web ] && ok=0 || ok=1
+verdict "$ok" "a redesign of the product reaches its plan approval point, with one leaf (exit $rc; $work/redesign-run.txt)"
 finish
