@@ -460,7 +460,11 @@ faster.
 | The realm readiness rules (`standards/realms.md`) | removed; what still holds becomes rules for a pack |
 | The four realm repositories | archived, once their content is in the pack |
 
-- **The reference pack is one new repository,** the dedicated repository of §5.4 and the first pack of the
+- **The reference pack is named Forseti.** Decided: after the god of justice, who settles every dispute in his
+  hall. The founder waived the collision check that the naming rules ask for. The name is for this pack alone:
+  the concept stays the plain word "pack". Proposed: its repository is `ouroboric-dev/forseti`, a leaf of
+  Yggdrasil's umbrella under `libraries/`.
+- **Forseti is one new repository,** the dedicated repository of §5.4 and the first pack of the
   standards design: rules, checks, check images, templates and skills for Go tools, Go APIs and web front ends.
   Ouroboric's layer includes it at a commit, as any company or any single repository would.
 - **A converted check is as strict as the script it came from.** Each realm's tests of its checks move with the
@@ -517,6 +521,8 @@ change to its own engine again, and that run is the proof that the conversion is
   for a person); `OU-WI-09` (the dev container may name a Dockerfile); `OU-WI-05` (it names the runtime realm).
 - The charter and the requirements page: the realm leaves the vocabulary, and "a realm exists for the language"
   leaves the requirements.
+- The naming and mythology page of the company: the nine realms, the rule that names a realm leaf, and
+  Ginnungagap leave; Forseti joins the glossary.
 - The stacks library design (a draft): superseded by the reference pack.
 - The process library design: a project's `.ygg/process/` is a library; a library has an address.
 - `standards/realms.md`: removed at step 9.
@@ -531,7 +537,6 @@ change to its own engine again, and that run is the proof that the conversion is
 
 ## 9. Open questions
 
-- **The name and the place of the reference pack's repository.** Creating a repository is the founder's.
 - **Who publishes the base images and the checks' images,** once no realm builds one.
 - **How far real compose files fit the sandbox's rules** (step 6's spike).
 - **An image without the Debian-family C library.** It waits for a factory layer that does not need one.
