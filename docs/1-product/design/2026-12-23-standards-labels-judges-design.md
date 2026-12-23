@@ -11,7 +11,7 @@ style: direction
 | | |
 | --- | --- |
 | **Author** | the founder, with Claude Code (Fable 5.2), from a conversation held 2026-12-23 |
-| **Within** | Gungnir holds the schemas of labels and of a check's declaration, and resolves which rules bind a repository; Odin gives the rules to the sessions and writes the coverage; the libraries hold the checks |
+| **Within** | Gungnir holds the schemas of labels and of a check's declaration, and resolves which rules bind a repository; Odin gives the rules to the sessions and writes the coverage; each layer holds the checks of its rules |
 | **Engineering specs** | none yet. A change proposal and a plan follow once this design is approved |
 | **Process** | tier 3, [spec-driven development](https://github.com/ouroboric-dev/ouroboric/blob/main/docs/4-ways-of-working/spec-driven-development.md) |
 
@@ -60,6 +60,7 @@ not build a static page, because it required an API; and a language with no real
 
 - A rule binds every codebase it is meant for, in any language, and no other.
 - An operator chooses the mix of judges, and a layer can require a minimum.
+- One rule is judged the same way in every repository it binds.
 - A person can see, for one repository, which rules bind it and what judges each.
 - A fault in a check, once found, is not forgotten.
 - A codebase in a language nobody prepared can be judged on its first day.
@@ -78,6 +79,7 @@ not build a static page, because it required an API; and a language with no real
   reason.
 - **A repository that escapes a rule by how it labels itself, unseen.**
 - **A judge that is a fallback for another.** Every judge on the panel is responsible for the whole job.
+- **Double standards.** Two repositories under one rule, each with a judge of its own.
 
 ## 4. What is there today
 
@@ -205,7 +207,27 @@ bound, with the reason: the labels the rule asks for and the labels the reposito
 
 **Decided.** Every check names the rules it enforces.
 
-**Proposed.** A check is a part in a library, with a declaration beside its program:
+**Decided.** The layer that defines a standard defines its judges. A judge defined lower down would make double
+standards: a fault in one repository's judge would loosen a rule there while another repository enforces it well,
+and the judges would drift apart.
+
+**Proposed.** So a rule and its judges live in the same layer and change together, in one pull request, under the
+same owners:
+
+- **A layer carries the checks of its rules.** `ygg` takes them from the layers it resolved, at the same commit as
+  the rules. A project does not choose which library judges a rule of a layer above.
+- **A check enforces only rules of its own layer.** A check in a lower layer that names a rule from above is
+  refused. A lower layer that wants more writes a rule of its own that tightens the one above, and judges that.
+- **A new language is a contribution upward.** A team with a service in a language that the company's rule has no
+  check for adds the check to the company's layer, where the rule's owners review it. Every such service then has
+  it at once. Until then the coverage shows no deterministic judge for that rule.
+- **The reviewers' instructions on a rule** come from the layer that owns the rule, by the same reasoning.
+
+**Proposed.** One limit stays. The deterministic judges are then the same everywhere. The non-deterministic judges
+get the same instructions everywhere, and the operator still chooses the model that runs them, so two teams may
+get different judgements. A layer that names the allowed models would close that; the layers design set it aside.
+
+**Proposed.** A check is a part with a declaration beside its program:
 
 ```yaml
 # a check's declaration
@@ -220,8 +242,8 @@ applies_to: go                   # the codebases it can judge
 - **A failure names the rule.** The result of a check carries the IDs it enforces, so the implementer and the
   person read which standard the work broke.
 
-**Proposed.** The deterministic judges of a run are the checks, in the libraries the project uses, that enforce a
-rule binding the repository and whose own `applies_to` the repository meets. The process still decides when they
+**Proposed.** The deterministic judges of a run are the checks, in the layers of the repository's chain, that
+enforce a rule binding the repository and whose own `applies_to` the repository meets. The process still decides when they
 run: after an attempt, before landing.
 
 **Proposed.** A rule may ask for a kind of judge, with a third line: `Judge: deterministic`. Such a rule, bound to
@@ -242,8 +264,8 @@ allowed and says so: it is the reviewer's own judgement.
 
 ### 5.6 A layer's floor on the panel
 
-**Proposed.** The operator chooses the panel: which reviewers the process runs, and which libraries of checks the
-project uses. A layer may require a minimum, in the floor file of the layers design:
+**Proposed.** The layers give the checks of their rules. The operator chooses the rest of the panel: how many
+reviewers the process runs, and with which models. A layer may require a minimum, in the floor file of the layers design:
 
 ```yaml
 # standards/hvergelmir/floor.yaml
@@ -330,7 +352,8 @@ founder turned that down for the panel of §5.1.
 
 - The layers design: the floor file gains `judges`; `.ygg/guardrails/` gains `labels.yaml`; `ygg layers show`
   gains the bound rules.
-- `standards/README.md` of the company umbrella: the `Applies to:` and `Judge:` lines, and labels.
+- `standards/README.md` of the company umbrella: the `Applies to:` and `Judge:` lines, labels, and that a layer
+  carries the checks of its rules.
 - The stacks library draft: superseded in part. Its library of one folder per stack becomes a library of checks;
   its other points are for the second design.
 - The process library design: a check becomes a part, beside the skill, the step, the loop and the graph.
@@ -351,7 +374,7 @@ founder turned that down for the panel of §5.1.
 ## 10. Left to the builder
 
 - The grammar of `Applies to:` within §5.3, and its error messages.
-- Where a check's declaration sits in a library.
+- Where a layer keeps its checks, and the form of a check's declaration.
 - The form of the coverage file.
 - The names of the first labels, with the founder, when the first rules are written.
 
@@ -366,5 +389,6 @@ founder turned that down for the panel of §5.1.
   request lists the gap, and an item names the check.
 - A repository drops a label. A run that does so stops at `guardrail-change`, and the pull request of a hand
   edit lists the rules that would stop binding.
+- A check in a project that names a rule of its company is refused by `ygg layers check`.
 - A layer sets `Judge: deterministic` on a rule. A run on a bound repository with no check for it is refused
   before its first session.
