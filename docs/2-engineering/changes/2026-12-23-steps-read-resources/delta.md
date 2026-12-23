@@ -73,7 +73,7 @@ related: ["proposal.md"]
 - **R22** (modified), in jormungandr scenarios_test.go, the test of the scenarios step's manifest
   - Will read: The test of the scenarios step's manifest expects its input to equal []string{"spec", "contract", schema.SourceScenarioSteps, "design", "ui-design", "decisions", "rejection", "refusal", "date", "resources"}.
   - Reads now: want := []string{"spec", "contract", schema.SourceScenarioSteps, "design", "ui-design", "decisions", "rejection",
-    		"refusal", "date"}
+            "refusal", "date"}
 - **R23** (modified), in jormungandr change_steps_test.go, changeStepShapes
   - Will read: changeStepShapes expects these inputs, so TestTheChangeStepsParse pins them: proposal []string{"brief", "project", "decisions", "rejection", "date", "resources"}; change-spec []string{"proposal", "project", "realm_rules", "decisions", "rejection", "refusal", "date", "resources"}; change-plan []string{"spec", "proposal", "project", "decisions", "realm_rules", "rejection", "refusal", "date", "resources"}.
   - Reads now: {"proposal", []string{"brief", "project", "decisions", "rejection", "date"}, schema.ContractProposal},
@@ -82,8 +82,9 @@ related: ["proposal.md"]
     {"change-spec", []string{"proposal", "project", "realm_rules", "decisions", "rejection", "refusal", "date"}, schema.ContractDelta},
     {"change-plan", []string{"spec", "proposal", "project", "decisions", "realm_rules", "rejection", "refusal", "date"}, schema.ContractPlan},
     ```
+
 - **R24** (modified), in jormungandr bound_test.go, TestEachBoundStepsPromptNamesItsInputs
-  - Will read: TestEachBoundStepsPromptNamesItsInputs skips the one input named `resources`, by that name, with a comment that says why: the section Odin writes names the resource files, and a run without resource files has no such section. For every other input of contract, plan-bound and scenarios it still fails with "steps/<name>/prompt.md does not name its input `<in>`" when the prompt lacks the text "input `<in>`". Example: with "input `contract`" taken out of steps/plan-bound/prompt.md, the test fails.
+  - Will read: TestEachBoundStepsPromptNamesItsInputs skips the one input named `resources`, by that name, with a comment that says why: the section Odin writes names the resource files, and a run without resource files has no such section. For every other input of contract, plan-bound and scenarios it still fails with `"steps/<name>/prompt.md` does not name its input `<in>`" when the prompt lacks the text "input `<in>`". Example: with "input `contract`" taken out of steps/plan-bound/prompt.md, the test fails.
   - Reads now: for _, in := range parseStepFile(t, name).Input {
 
     ```text
@@ -92,6 +93,7 @@ related: ["proposal.md"]
         }
     }
     ```
+
 - **R25** (modified), in jormungandr bound_test.go, TestPlanBoundsManifestIsACopyOfPlans
   - Will read: The case "one more input" of TestPlanBoundsManifestIsACopyOfPlans replaces the end of plan-bound's input list as it now reads, ", date, resources]", with ", date, resources, brief]", and the drift test still finds that drift. The test does not stop with "plan-bound's manifest has no ...". planBoundManifestAsPlan stays as it is, and plan-bound's manifest still equals plan's but for its header, its name and the inputs contract and feature-scenarios.
   - Reads now: {"one more input", ", date]", ", date, brief]"},
@@ -103,6 +105,7 @@ related: ["proposal.md"]
     {"implement-scenarios gains an input", "implement-scenarios", ", rejection, refusal]",
         ", rejection, refusal, date]"},
     ```
+
 - **R27** (added), in jormungandr, a new test file (for example resources_test.go)
   - Will read: A new test reads every folder under steps/ and loops/. For each step other than experiment-retro-factory and experiment-retro-method, and for each loop, it fails when the manifest's input list (step.yaml or loop.yaml) does not hold `resources`. Its message names the manifest, for example "steps/design/step.yaml does not declare the input resources". On the manifests before this change it fails for each of the 18 product steps and both loops; after the change it passes. A step folder added later without `resources` makes it fail too.
 - **R28** (added), in jormungandr experiment_steps_test.go and steps/experiment-retro-*/step.yaml
