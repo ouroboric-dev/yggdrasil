@@ -1,0 +1,102 @@
+#!/usr/bin/env bash
+# Tests for ygg-smoke-web.sh (B-566).   scripts/tests/ygg-smoke-web.test.sh
+# A stub `ygg` makes the product a run of voluspa/software-web would make, a stub `make` stands for `make up`, and a
+# stub `curl` for the running product, each with the fault a case asks for. No model, no engine, no network, no money.
+# shellcheck disable=SC2329,SC2016 # check calls the helpers by name; the $ in the stubs' text is literal
+set -uo pipefail
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source-path=SCRIPTDIR source=hermetic.sh
+. "$HERE/hermetic.sh"
+HERMETIC_TOOLS="git jq sed python3" hermetic_enter "$@"
+S="$HERE/.."
+fail=0
+check() {
+  local d="$1"; shift
+  if "$@"; then echo "ok   $d"; else echo "FAIL $d"; fail=1; [ -z "${VERBOSE:-}" ] || sed 's/^/     | /' "$T/out"; fi
+}
+new_case() { C="$(mktemp -d "$T/case.XXXXXX")"; mkdir -p "$C/it"; printf 'sandbox:\n  engine: unix://%s/engine.sock\n' "$C" >"$C/it/factory.yaml"; export FAKE_DIR="$C" FAULT=""; : >"$C/args"; : >"$C/make"; }
+smoke() {
+  hermetic_path_ok "$PATH" || { echo "FAIL the test's PATH leaves its folder: $PATH"; exit 3; }
+  "$S/ygg-smoke-web.sh" --folder "$C/it" --yggdrasil "$T/umbrella" --any-ygg "$@" >"$T/out" 2>&1; rc=$?
+}
+has() { grep -q -F -- "$1" "$T/out"; }
+fails() { grep -q -E -- "^FAIL  .*$1" "$T/out"; }
+export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
+export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@example.invalid GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@example.invalid
+export YGG_ENGINE_CHECK=0
+
+U="$T/umbrella"
+K="$U/odin/testdata/smoke-content"
+mkdir -p "$K" "$U/midgard-react/testdata/design-input" "$U/voluspa/graphs/software-web" "$U/jormungandr"
+printf ':root {}\n' >"$U/midgard-react/testdata/design-input/tokens.css"
+printf 'name: software-web\n' >"$U/voluspa/graphs/software-web/graph.yaml"
+printf 'name: voluspa\n' >"$U/voluspa/library.yaml"
+cat >"$K/factory.example.yaml" <<'CFG'
+mode: unattended
+roles:
+  planner: { agent: scripted, options: { script: /home/OPERATOR/yggdrasil/engine/odin/testdata/smoke-content/script.yaml } }
+sandbox:
+  engine: unix:///mnt/wsl/podman-sockets/podman-machine-default/podman-user.sock
+CFG
+
+cat >"$T/bin/ygg" <<'STUB'
+#!/usr/bin/env bash
+set -euo pipefail
+echo "$*" >>"$FAKE_DIR/args"
+[ "$1 $2" != "sandbox build" ] || exit 0
+p="" prev=""
+for a in "$@"; do [ "$prev" != --project ] || p="$a"; prev="$a"; done
+[ "$FAULT" != not-done ] || exit 1
+web="$p/repos/web" box="$p/.factory/runs/r1/sandbox/box"
+mkdir -p "$web/contracts" "$box"
+printf '  repos/web: {kind: leaf}\n' >>"$p/umbrella.yaml"
+[ "$FAULT" != api-leaf ] || printf '  repos/api: {kind: leaf}\n' >>"$p/umbrella.yaml"
+echo 'openapi: 3.1.0' >"$web/contracts/api.openapi.yaml"
+echo 'https://stories.example.org' >"$web/outside-api.url"
+[ "$FAULT" != no-contract ] || rm "$web/contracts/api.openapi.yaml"
+git -C "$web" init -q -b main; git -C "$web" add -A; git -C "$web" commit -q -m web
+printf 'services:\n    fw:\n        image: x\n    work:\n        image: y\n' >"$box/compose.yaml"
+[ "$FAULT" != sandbox-database ] || printf '    postgres:\n        image: z\n' >>"$box/compose.yaml"
+printf 'services:\n  web:\n    build: .\n  work:\n    image: y\n' >"$p/compose.yaml"
+[ "$FAULT" != product-store ] || printf 'services:\n  s3:\n    image: z\n  web:\n    build: .\n  work:\n    image: y\nvolumes:\n  s3-data: {}\n' >"$p/compose.yaml"
+STUB
+cat >"$T/bin/make" <<'STUB'
+#!/usr/bin/env bash
+echo "$* port=${HOST_PORT_3000:-} name=${COMPOSE_PROJECT_NAME:-}" >>"$FAKE_DIR/make"
+[ "$FAULT" != no-up ] || [[ "$*" != *" up "* ]] || exit 2
+STUB
+cat >"$T/bin/curl" <<'STUB'
+#!/usr/bin/env bash
+url="${!#}"
+case "$url" in
+  */api/stories) [ "$FAULT" != not-forwarded ] || exit 22; echo '["A story from the stub"]' ;;
+  */about) [ "$FAULT" != no-about ] || exit 22
+    [ "$FAULT" != empty-page ] || { echo '<div id="root"></div>'; exit 0; }
+    echo '<h1>About</h1><p>One photographer.</p>' ;;
+  *) echo '<h1>Example Studio</h1><p>Photographs of weddings.</p>' ;;
+esac
+STUB
+chmod +x "$T/bin/ygg" "$T/bin/make" "$T/bin/curl"
+
+new_case; smoke
+check "a product that does what it should passes (exit $rc)" test "$rc" -eq 0
+check "it says PASS at the end" has "smoke-web: PASS"
+check "it runs software-web" grep -q -- "--graph voluspa/software-web" "$C/args"
+check "it starts the product and stops it" bash -c 'grep -q " up " "$1" && grep -q " down" "$1"' _ "$C/make"
+check "it starts the product under a name of its own" grep -q "name=ygg-smoke-web-" "$C/make"
+
+for case_ in "not-done:the run ended done" "api-leaf:one leaf" "no-contract:holds the outside contract" \
+  "sandbox-database:no sandbox" "product-store:one service" "no-up:make up" "no-about:/about" "empty-page:/about" \
+  "not-forwarded:through its own server"; do
+  new_case; export FAULT="${case_%%:*}"; smoke
+  check "$FAULT fails (exit $rc)" test "$rc" -eq 1
+  check "$FAULT is named" fails "${case_#*:}"
+done
+
+new_case; rm "$C/it/factory.yaml"; smoke
+check "no factory.yaml is refused (exit $rc)" test "$rc" -eq 2
+new_case; smoke --library "$T"
+check "a library with no software-web graph is refused (exit $rc)" test "$rc" -eq 2
+
+hermetic_done
+exit "$fail"
