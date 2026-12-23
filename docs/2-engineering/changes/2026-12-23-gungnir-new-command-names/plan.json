@@ -1,0 +1,49 @@
+{
+  "title": "Gungnir names the new ygg commands in its comments, schema text and docs",
+  "slug": "gungnir-new-command-names",
+  "goal": "Gungnir's own text names only the new ygg commands (ygg run retry, ygg run score, ygg run review, ygg view metrics, ygg view status, ygg project deps bump), and a new test, TestNoOldYggCommandNames, fails when any file of the leaf outside .git, .impeccable/records and plans directories names an old one.",
+  "decisions": [
+    {
+      "date": "2026-12-23",
+      "decision": "One task in engine/gungnir: the implementer commits the failing test TestNoOldYggCommandNames first, then changes the eleven lines in a second commit.",
+      "reason": "The whole change is under 100 lines in one leaf. The test and the text it guards belong together, and test-first order is kept by the two commits inside the task."
+    },
+    {
+      "date": "2026-12-23",
+      "decision": "The test walks every file of the leaf, skipping .git, .impeccable/records and any directory named plans.",
+      "reason": "The owner chose to search all of gungnir's own text outside the dated records and plans.",
+      "cites": ["q2"]
+    },
+    {
+      "date": "2026-12-23",
+      "decision": "The comment in schema/testdata/parts/graph.yaml changes from `ygg review` to `ygg run review`; Odin's and voluspa's copies are left alone.",
+      "reason": "The owner said `ygg review` is an old name in the leaf's text, and that the other copies are B-553 and B-555.",
+      "cites": ["q1", "q3"]
+    }
+  ],
+  "risks": [
+    "Five edited files are under schema/**, which guardrails.yaml guards: the run stops for a person to approve them. That stop is expected.",
+    "run-record.schema.json is a published contract; a byte-for-byte comparison in Odin would see the two changed descriptions.",
+    "The graph fixture's comment no longer matches the copies in Odin and voluspa (B-553, B-555); a check that compares comment text would fail.",
+    "The test's own file could match its own pattern; it must build the old names from parts or skip itself.",
+    "A badly written pattern could match prose such as `when ygg run runs` or `ygg models status`; the word boundaries and the fixed list of old names prevent it."
+  ],
+  "tasks": [
+    {
+      "id": "gungnir-new-command-names-T001",
+      "title": "A test that refuses old ygg command names, and the eleven lines changed to the new names",
+      "criteria": [
+        "TestNoOldYggCommandNames in old_command_names_test.go fails on the commit that adds it, naming the eleven lines listed in the task, each as `<file>:<line>: old command name \"<old>\"; use \"<new>\"`.",
+        "After the text changes, `go test -run '^TestNoOldYggCommandNames$' .` passes and a grep for `\\bygg (retry|score|deps bump|metrics|status|review)\\b` in the leaf, outside .git, .impeccable/records and plans directories, finds nothing.",
+        "The test does not flag `ygg run retry`, `ygg view status`, `ygg project deps bump`, `ygg models status` or `when ygg run runs` (checked by a table case in the same test file).",
+        "schema/run-record.schema.json still parses as JSON and differs from before only in the two description strings; graph.yaml differs only in the one comment; event names and values are unchanged.",
+        "`go build ./...`, `go vet ./...`, `go test -race ./...` and `golangci-lint run` pass, with every existing test passing."
+      ],
+      "named_test": "old_command_names_test.go: TestNoOldYggCommandNames",
+      "layer": "engine/gungnir",
+      "size": "S",
+      "depends_on": [],
+      "text": "ygg's old command names were removed. Gungnir's own text still names them. Replace each with its new name, and add a test that keeps them out.\n\nOld name -> new name:\n- `ygg retry` -> `ygg run retry`\n- `ygg score` -> `ygg run score`\n- `ygg review` -> `ygg run review`\n- `ygg metrics` -> `ygg view metrics`\n- `ygg status` -> `ygg view status`\n- `ygg deps bump` -> `ygg project deps bump`\n\nStep 1, commit first: the test. New file `old_command_names_test.go` at the leaf root, package `gungnir`, test `TestNoOldYggCommandNames`.\n- Walk every file under the leaf root (the package directory, `.`) with `filepath.WalkDir`. Skip the directories `.git`, `.impeccable/records` and any directory named `plans` (return `fs.SkipDir`). They may not exist; that is fine.\n- Skip the test's own file `old_command_names_test.go`, and also keep it free of matches: build the regular expression and the old names from parts (for example `\"yg\" + \"g \"`), so a grep finds no old name in it.\n- Match each line with the regular expression `\\bygg (retry|score|deps bump|metrics|status|review)\\b`.\n- For each match call `t.Errorf` with `<path relative to the leaf, slash-separated>:<line number>: old command name \"<old>\"; use \"<new>\"`, for example `event.go:50: old command name \"ygg retry\"; use \"ygg run retry\"`.\n- Put the matching in a small helper (for example `oldYggCommandNames(line string) []string`) and add a table test case in the same file: it finds `ygg retry` and `ygg deps bump`, and finds nothing in `ygg run retry`, `ygg run score`, `ygg run review`, `ygg view metrics`, `ygg view status`, `ygg project deps bump`, `ygg models status` and `when ygg run runs`. Build these old-name strings from parts too.\n- On this commit the test fails and names exactly the eleven lines below.\n\nStep 2, the second commit: change only these comment and description texts. Change nothing else on these lines.\n1. `event.go` line 50, trailing comment on `EventTaskRetried`: `(ygg retry)` -> `(ygg run retry)`.\n2. `event.go` line 60, trailing comment on `EventDepsBump`: `// ygg deps bump ran a stage on a product` -> `// ygg project deps bump ran a stage on a product`.\n3. `event.go` line 67, trailing comment on `EventJudged`: `(ygg score)` -> `(ygg run score)`.\n4. `schema/decisions.go` line 46: `` `ygg score` `` -> `` `ygg run score` ``.\n5. `schema/event_test.go` line 147: `(ygg retry, spec §7.3)` -> `(ygg run retry, spec §7.3)`.\n6. `schema/run-record.schema.json` line 5, the top-level `description`: `the JSON of ygg metrics --json` -> `the JSON of ygg view metrics --json`.\n7. `schema/run-record.schema.json` line 226: `\"Null when there are none, as ygg metrics --json writes it.\"` -> `\"Null when there are none, as ygg view metrics --json writes it.\"`.\n8. `schema/run_view.go` line 116, comment on `RunViewLoop`: `as ygg status gives them` -> `as ygg view status gives them`.\n9. `docs/architecture.md` line 146: `` the ledger fields that `ygg metrics` reads `` -> `` the ledger fields that `ygg view metrics` reads ``.\n10. `docs_test.go` line 47, comment above `TestTheArchitecturePageNamesWhatMetricsReads`: `` `ygg metrics` `` -> `` `ygg view metrics` ``.\n11. `schema/testdata/parts/graph.yaml` line 120, comment: `ygg review shows them.` -> `ygg run review shows them.`\n\nWhat stays: the event names and values (`task_retried`, `deps_bump`, `judged` and the rest); every field, type, required list and bound of run-record.schema.json; every node, edge and key of graph.yaml; the names docs/architecture.md must hold (`dispute_ignored`, `ygg.finding.origin`, `ygg.routing.bench`, `ygg.routing.baseline`, `ygg.routing.threshold`, `ygg.factory.version`); guardrails.yaml; prose such as `when ygg run runs` in process/; go.mod and go.sum. Add no dependency. Write no file outside engine/gungnir.\n\nThe edits under schema/** are guarded by guardrails.yaml: the run stops for a person to approve them. That is expected; do not change guardrails.yaml."
+    }
+  ]
+}
