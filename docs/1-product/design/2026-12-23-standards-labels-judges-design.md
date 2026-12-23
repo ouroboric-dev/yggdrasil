@@ -85,22 +85,26 @@ not build a static page, because it required an API; and a language with no real
 
 - **A realm fuses the rule and its enforcement.** Each realm has a ladder of checks, scripts baked into the
   sandbox image where the agent cannot edit them. The Go tool realm has six (`static`, `unit`, `tdd`, `deps`,
-  `security`, `docs`), the Go API realm adds `contract`, `authz` and `integration`, and the React realm has twelve,
-  with design tokens, screens and accessibility. The scripts are hardened: the Go `static` check verifies the
+  `security`, `docs`). The Go API realm has eight: it has no `docs` rung and adds `contract`, `authz` and
+  `integration`. The React realm has twelve, with design tokens, screens and accessibility. The scripts are hardened: the Go `static` check verifies the
   module cache against `go.sum`, because an agent could edit a cached dependency.
 - **The rules those scripts enforce are written nowhere else.** "A change has a failing test first" exists as
   `go-tdd.sh` and `web-tdd.sh`, and as no rule with an ID. **Read:** one file under the realms' checks names a rule
   ID.
 - **Rules with IDs exist for other things.** The layers hold rules as headings, `## <ID> (MUST|SHOULD|MAY) <title>`,
-  with a `Tightens:` line. Yggdrasil's `standards/realms.md` holds 29: the rules a realm itself must meet.
+  with a `Tightens:` line. Yggdrasil's `standards/realms.md` holds 28: the rules a realm itself must meet.
 - **A precedent for both ideas exists.** Each realm readiness rule has a scope (`all`, `build`, `document`,
-  `runtime`) that says which kind of realm it applies to, and a check that is `auto` (a script decides) or `human`.
+  `runtime`) that says which kind of realm it applies to, and a check that is `auto` (a script decides), `human`,
+  or both.
 - **Reviewers are judges without the name.** The task loop runs reviewer sessions after the checks. Their prompts
   are steps of the process library. They are not given the rules of the layers.
 - **A check's failure names the check,** not a rule.
-- **An exception names a rule and repositories,** and no program applies it.
-- **The spec stage picks a realm from a list written into its prompt.** A new realm means a new version of the
-  graph.
+- **An exception names a rule and repositories.** One program applies one: `check-repos.sh --check images` passes
+  a deviation from `OU-WI-05` while an unexpired exception covers it. `check_standards.py` only validates the
+  records. No run applies an exception. (The layers design says a floor's exception is the first that a program
+  applies; that sentence is wrong and is corrected with this design.)
+- **The spec stage picks a realm from a list written into its prompt.** The prompt is a step of Jormungandr, so a
+  new realm means a new version of that step. The session also gets the realms and their versions as an input.
 
 ## 5. The design
 
@@ -166,7 +170,9 @@ paths:
 **Proposed.** A repository that labels itself too little is the weak point: leaving out `http-api` escapes the
 OpenAPI rule. Three things answer it. The file is guarded, so a run that changes it stops. Its code owners approve
 a change at merge. And one judge has the job of questioning the labels: it reads the code and reports, for a
-person, a label that the code seems to deserve and the file lacks. Reading the files is used to question what a
+person, a label that the code seems to deserve and the file lacks. It is a non-deterministic judge that a graph
+runs once in a run, not in each task's loop. Its report goes to the run's record and to an item, as a gap does,
+and never to the implementer, who cannot change the guarded file. Reading the files is used to question what a
 repository claims, and never to decide what applies.
 
 ### 5.3 Which rules bind a repository
@@ -195,8 +201,8 @@ Applies to: go and backend-service
 
 - **Brackets are required** where `and` and `or` are mixed.
 - **A change of labels shows its effect.** With `not`, adding a label can make a rule stop binding. When a
-  repository's labels change, `ygg` lists the rules that start and that stop binding it, and the pull request of
-  the change shows the list.
+  repository's labels change, the lint of the repository prints the rules that start and that stop binding it. The
+  reviewer of the pull request reads the list in the lint's output; nothing comments on the pull request.
 - **A lower layer does not narrow a rule.** A rule that tightens one above binds at least what that one binds.
   Narrowing is a loosening, and a loosening is an exception.
 
@@ -223,9 +229,14 @@ same owners:
   it at once. Until then the coverage shows no deterministic judge for that rule.
 - **The reviewers' instructions on a rule** come from the layer that owns the rule, by the same reasoning.
 
-**Proposed.** One limit stays. The deterministic judges are then the same everywhere. The non-deterministic judges
-get the same instructions everywhere, and the operator still chooses the model that runs them, so two teams may
-get different judgements. A layer that names the allowed models would close that; the layers design set it aside.
+**Proposed.** The deterministic judges are then the same everywhere. The non-deterministic judges get the same
+instructions everywhere, and the operator still chooses the process and the model that run them, so two teams may
+get different judgements.
+
+**Decided.** The answer to that is a path, and no requirement: a layer that needs its rules judged one way
+defines the graphs too, and requires them. The reviewers, their number and their place in the process are then
+the layer's. An operator or a project's owner takes this path when they see the need. The form of a rule that
+requires a process is the second design's, as the layers design says.
 
 **Proposed.** A check is a part with a declaration beside its program:
 
@@ -243,8 +254,24 @@ applies_to: go                   # the codebases it can judge
   person read which standard the work broke.
 
 **Proposed.** The deterministic judges of a run are the checks, in the layers of the repository's chain, that
-enforce a rule binding the repository and whose own `applies_to` the repository meets. The process still decides when they
-run: after an attempt, before landing.
+enforce a rule binding the repository and whose own `applies_to` the repository meets. The process still decides
+when they run: after an attempt, before landing.
+
+**Proposed.** This design does not yet choose a run's checks by labels. Until the second design, a repository
+still pins a realm, the realm's ladder decides which checks run and in which order, and the checks stay baked in
+the realm's image. What this design adds to them is the declaration: each check of a realm gains `enforces` and
+`applies_to` in the realm's `pack.yaml`, and the rules it enforces are written in Yggdrasil's layer. The refusal
+of a check that names a rule of another layer starts when the checks move into the layers. So does a run on a
+language that no realm serves, and so do checks that run in a labelled folder: until then `paths:` serves the
+binding, `ygg layers show` and the text of the rules.
+
+**Proposed.** A check says which rule each failure is about. A failure in a check's result gains an optional
+`rule`. A check that enforces one rule need not set it; a check that enforces several sets it on every failure.
+The coverage of §5.7 and the exceptions of §5.9 work by rule from that field.
+
+**Proposed.** Some rules are judged outside a run: by the lint of a repository, as the docs standard and the
+repository's settings are today. A check's declaration says where it runs, `run` or `lint`, and the coverage shows
+a lint check as the deterministic judge of its rule, with no result from the run.
 
 **Proposed.** A rule may ask for a kind of judge, with a third line: `Judge: deterministic`. Such a rule, bound to
 a repository for which no check exists, fails before the run's first session, with the rule's name. Without the
@@ -305,16 +332,22 @@ files an item. It does not stop. This is the self-improving behaviour that Ourob
 
 - **The work breaks a rule.** The loop handles it as today: the implementer gets the finding and fixes it, and the
   run stops for a person only when the loop gives up.
-- **A check has a gap.** A reviewer's finding names a rule that a check enforces, on work that check passed. The
-  work is fixed in the loop. The gap is written into the run's record, shown in the pull request, and filed as an
-  item through the tracker the project uses, with the rule, the check and the evidence.
+- **A check has a gap.** The reviewer says so: a finding carries a mark that names the check and why it should
+  have caught the fault. Reviewers only ever see work that passed every check, so a finding on a rule that has a
+  check is not a gap by itself; most rules are broader than their checks. The work is fixed in the loop. A gap
+  counts when the finding stood: the implementer fixed it, and no one overruled it. It is written into the run's
+  record, shown in the pull request, and filed through the tracker the project uses, with the rule, the check and
+  the evidence. One open item exists for each pair of check and rule: a later gap of the same pair adds its
+  evidence to that item. A person decides, at the item, whether the gap is real. With no tracker, the record and
+  the pull request carry it.
 
 ### 5.9 Exceptions act
 
 **Proposed.** An exception already names a rule and the repositories it covers. Since checks name their rules, an
 unexpired exception switches off, for those repositories, the checks' verdict on that rule: the check still runs,
-its failure on that rule is recorded as excused, and the coverage file names the exception. The reviewers are
-given the exception with the rules.
+its failure on that rule is recorded as excused, and the coverage file names the exception. A check whose
+failures are all excused counts as passed for the loop; one with any other failure still fails. The reviewers
+are given the exception with the rules.
 
 ### 5.10 The spec chooses the stack
 
@@ -322,8 +355,11 @@ given the exception with the rules.
 it and a person approves it with the spec. The layers bound the choice: a company's rule may name the stacks it
 allows.
 
-**Proposed.** The spec states the labels of each repository it creates. The list of realms leaves the spec
-stage's prompt. How the new repository gets its first files is the second design.
+**Proposed.** The spec states the labels of each repository it creates. For such a repository the rules are
+bound when the spec is approved, and a rule that asks for a deterministic judge it lacks is refused then, not
+before the first session. Odin writes `.ygg/guardrails/labels.yaml` into the repository's first commit from the
+approved spec, as it writes the pins today. The list of realms leaves the spec stage's prompt with the second
+design, which also says how the new repository gets its first files.
 
 ## 6. Approaches considered, and the order of work
 
@@ -341,8 +377,12 @@ founder turned that down for the panel of §5.1.
 **Proposed** order of work. Each step is useful alone, and none changes a run until step 3:
 
 1. **Labels and binding.** The schemas of both label files; the `Applies to:` line and its check; `ygg layers show`
-   with bound and not bound. It follows steps 1 and 2 of the layers design.
-2. **Checks name rules.** The declaration of a check; rule IDs in a check's result; the coverage file.
+   with bound and not bound. The rules that exist get their lines in this step, with the founder: today none has
+   one, so all 47 of Ouroboric's and Yggdrasil's would bind every repository, and the realm readiness rules are
+   meant for realm repositories only. It follows steps 1 and 2 of the layers design, which is accepted and not
+   yet built.
+2. **Checks name rules.** The rules that today's realm checks enforce are written, with IDs. Each realm check gets
+   its declaration; a failure gets its `rule`; the coverage file.
 3. **The rules as text** to the implementer and the reviewers; findings against rule IDs.
 4. **The gap report** and its item.
 5. **The floor on the panel,** `Judge: deterministic`, and exceptions that act.
@@ -356,7 +396,9 @@ founder turned that down for the panel of §5.1.
   carries the checks of its rules.
 - The stacks library draft: superseded in part. Its library of one folder per stack becomes a library of checks;
   its other points are for the second design.
-- The process library design: a check becomes a part, beside the skill, the step, the loop and the graph.
+- The process library design: a check becomes a part with a declaration. A library's levels today are steps,
+  loops and graphs, and skills come from Havamal by another way; where a layer keeps its checks is for the
+  second design.
 - The engineering spec: the check's result, the coverage file, the sessions' inputs, by change proposal.
 
 ## 8. What comes after
@@ -383,8 +425,9 @@ founder turned that down for the panel of §5.1.
 - A rule `Applies to: http-api` binds a Go service and a service in another language, and does not bind a static
   page. `ygg layers show` prints all three, with the reasons.
 - A failing check tells the implementer the ID and the title of the rule it broke.
-- A repository in a language with no checks completes a run. Its coverage file shows each bound rule with the
-  reviewers that read it and "none" for the deterministic judge.
+- A rule binds a repository whose realm has no check for it. The run's coverage file shows the rule with the
+  reviewers that read it and "none" for the deterministic judge. (A run on a language that no realm serves is a
+  success criterion of the second design.)
 - A reviewer catches a missing test that the test-first check passed. The run lands the corrected work, the pull
   request lists the gap, and an item names the check.
 - A repository drops a label. A run that does so stops at `guardrail-change`, and the pull request of a hand
