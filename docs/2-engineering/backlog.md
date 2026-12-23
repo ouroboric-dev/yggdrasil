@@ -5325,13 +5325,16 @@ moved.
 ### B-530: there is no GitHub adapter
 
 - **Where:** `bifrost`, at `integrations/bifrost`. **Depends on** B-529 and B-575.
-- **Fix:** `bifrost-github`, design §5.6 and §5.4.
+- **Fix:** `bifrost-github`, design §5.6 and §5.4. **Decided** (2026-12-23): `ygg` tells the adapter which labels are
+  states, in `mapped_states` (B-574, B-575), rather than the adapter taking only labels with a fixed prefix.
 - **Status:** open.
 
 ### B-531: there is no beads adapter
 
 - **Where:** `bifrost`, at `integrations/bifrost`. **Depends on** B-529.
-- **Fix:** `bifrost-beads`, design §5.6.
+- **Fix:** `bifrost-beads`, design §5.6. **Decided** (2026-12-23): `bd` has one `closed` status, so the `dropped` stage
+  needs a custom status, and the adapter's docs say so. Its tests run against a fake `bd`, and this item stays open
+  until the adapter has been tried with a real one.
 - **Status:** open.
 
 ### B-532: what an agent finds outside its task is lost
@@ -5523,7 +5526,7 @@ moved.
   the project's stage map, each once. It tells the adapter which words are states and never which stage one is: `ygg`
   alone applies the map. An adapter that does not need it ignores it, and the protocol version stays 1. The conformance
   suite sends it, built from its setup's states, with a case where the tracker also holds a label that is not in the
-  list, run where the setup can provoke it. Record the field in design §5.2 and §5.4 by hand. Test first.
+  list, run where the setup can provoke it. Test first.
 - **Status:** open.
 
 ### B-575: `ygg` does not send the mapped state words to an adapter
