@@ -5403,6 +5403,21 @@ moved.
   goes through a change proposal. Related: B-388 to B-393.
 - **Status:** reasoned (a reading of the code and the graph's prompts, 2026-12-23; not probed by a run).
 
+### B-551: a change to a web app cannot get a UI design
+
+- **Where:** `voluspa` (`graphs/change/graph.yaml`, and the `ui-design` graph part).
+- **Problem:** `change` and `change-small` serve `nidavellir-go` only, and their task loop binds `ui-design` to null.
+  `change-small` has no spec, by design. Only `software` and its copies design screens. So a change to the screens of
+  an existing product with a React leaf and a Go API leaf has no graph that plans and builds it with a UI design and
+  its approval gate.
+- **Why it matters:** redesigning a product that is already built is ordinary work, and it has to run through the
+  factory like a new product does.
+- **Fix, to be designed:** a change graph, or `change` extended, that serves `midgard-react` and `helheim-go`, includes
+  `voluspa/ui-design` after the spec, with the `ui` gate before the plan, and gives the design to the tasks. It reads
+  the earlier approved screens, so a screen that stays is not designed again. A change that names no UI leaf skips the
+  design, as `software` does. Related: B-550.
+- **Status:** reasoned (a reading of the graphs, 2026-12-23; not probed by a run).
+
 ## Done
 
 ### B-499: a run has no name a person can find it by
