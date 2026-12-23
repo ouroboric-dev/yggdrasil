@@ -53,6 +53,18 @@ continues this work.
 
 In A and B the line "claude held the real token" must say `False`.
 
+## Result
+
+**Run** by the operator on 2026-12-23, with Claude Code 2.1.357 and a subscription token: control PASS, A PASS,
+B PASS. In A and B the gateway saw two requests, both answered 200, and "claude held the real token" was `False`.
+
+- A gateway can keep a subscription token out of the agent's environment.
+- The gateway needs to add nothing. In A it only replaced the `Authorization` header. Claude Code sent no OAuth beta
+  value of its own (its `anthropic-beta` list held eight values, none of them an OAuth one), and the requests still
+  passed.
+- This is one version of Claude Code, one model call of one word, on one day. It proves the route, not a long
+  session with tools, and not that a later version behaves the same.
+
 ## The second check: a secret manager with `ygg run`
 
 Decision 6 also says a credential may come from a command. `ygg` reads the token from its own environment, so this
