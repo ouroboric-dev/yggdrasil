@@ -476,3 +476,61 @@ is direction until its own pull request is approved.
 - The wording of the two reasons of section 1.4: the founder gave the idea and asked that it not be taken as final.
 - The "do not use it for" list of section 1.4: not objected to, and not explicitly decided.
 - Whether a guarded path stops an agent from editing a check that lives in the repository (section 7.1).
+
+## 9. State at the end of 2026-12-23, and what is left
+
+**[DECIDED]** in the conversations of 2026-12-23, after sections 5 and 8 were written. This section is the place to
+start from when the work continues.
+
+### 9.1 The designs
+
+| Design | Decisions | State |
+| --- | --- | --- |
+| [Layers](../1-product/design/2026-12-23-layers-design.md) | 4 | accepted and merged; not built |
+| [Project shapes](../1-product/design/2026-12-23-project-shapes-design.md) | 3 and 7 | accepted and merged; not built |
+| Standards, labels and judges | 5, first part | accepted; its pull request is open |
+| A repository's environment, the process a project carries, the end of realms | 5, second part | agreed in conversation; not written |
+| The credential gateway | 6 | not started; the spike passed (branch `spike/credential-gateway`) |
+
+Every design sits on the layers design.
+
+### 9.2 What is decided for the design not yet written
+
+- **The realm is retired as a concept,** and the realm names with it. No number of anything is required.
+- **A repository's environment is its own standard files.** **[READ]** The factory generates a hardened container
+  setup and refuses most keys of a dev container file (Gleipnir, `sandbox/validate.go`), so the repository's
+  Dockerfile is the environment, its compose file names the services, and the dev container file stays for people.
+- **The stack is a decision of the spec.** For a new repository the factory writes the environment and the checks
+  and stops for the operator's approval, unless the standards say otherwise.
+- **A check runs in the repository's container, read-only, or in a container of its own:** chosen per check.
+- **A rule has a subject:** a request, the process, an artifact of a type, or code that a task changed. The judges
+  apply to the work at each node, not to the repository as a whole. A standard's owner defines how it is
+  evaluated, a classification of the work included. A standard that no judge can evaluate may not deserve to
+  exist.
+- **[ANALYSIS]** An agent never chooses the labels of its own work: they come from fixed facts (the artifact's
+  type, the graph's shape, the files a task changed and the guarded map of folders to labels) or from a judge the
+  layer defined. "A layer requires a process" is then a rule whose subject is the process.
+- **A project carries its own graphs, steps, loops and skills,** guarded and read at the starting commit. Shared
+  libraries are fetched by address and commit.
+- **The four realm repositories become the first pack** of rules and checks, with templates, a base image and
+  skills.
+
+### 9.3 How it is built
+
+- **Yggdrasil is pre-alpha with one operator.** Breaking things is accepted where it lets the work move faster:
+  no period in which the old and the new shapes both work.
+- **This initiative may be built from outside the factory,** by agent sessions with pull requests a person
+  approves, test first. The factory may be broken meanwhile, and builds itself again at the end.
+
+### 9.4 What is left, in order
+
+1. Write the fourth design, from 9.2.
+2. Write the gateway design.
+3. Skills and tools for agents that drive `ygg`; then a tutorial.
+4. One plan to build the designs as one initiative.
+
+Owed besides: a one-line correction to the layers design (§5.4: a floor's exception is not the first that a
+program applies); the points the reviewers left for the change proposals (guard `.ygg/factory.yaml` in runs, the
+name of the delivered branch, the isolation of a pack's programs); and the documents that still call Asgard a
+realm or a leaf. Of the repairs B-578 to B-587: B-584 to B-586 are done; B-581, B-583 and the open part of B-587
+are answered by the project shapes design; the others are probably overtaken by this initiative.
