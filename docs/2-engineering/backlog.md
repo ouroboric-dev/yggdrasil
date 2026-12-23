@@ -7004,20 +7004,33 @@ Small, and worth doing soon: one word in each script, and one test per rung.
   hand).
 - **Status:** open.
 
-### B-542: the leaves still say the old command names in their own help, messages, docs and graph text
+### B-542: gungnir still says the old command names in its comments, schema text and docs
 
-- **Where:** `odin` (`internal/cli` messages and help, `docs/architecture.md`, `DESIGN.md`, `PRODUCT.md`, the README),
-  `gungnir` (`event.go`, the schema's decisions and run view text, `docs/architecture.md`), `voluspa` (the
-  `ui-design` and `software` graph text and its architecture doc) and `niflheim-local` (its architecture doc). One item
-  per leaf, since a run changes one leaf.
-- **Problem:** B-538 moved the callers in the umbrella and in this repo's guides; the leaves say `ygg approve`,
-  `ygg status`, `ygg metrics` and the rest in messages a person reads, in text an agent reads (voluspa's graph files
-  tell sessions which command to run) and in tests. With the aliases gone (B-539) those messages name commands that do
-  not exist.
-- **Fix:** replace each old name with its new one in the leaf's own text, tests first where a test pins a message
-  (the test fails on the old name), and run the leaf's checks. Do odin's together with B-539, since the notice and
-  the messages go in one change. Dated records under `.impeccable/records` and plans are history and stay.
-- **Status:** open. Depends on B-538; the odin part goes with B-539.
+- **Where:** `gungnir` (`event.go`, `schema/decisions.go`, `schema/run-record.schema.json`, `schema/run_view.go`, `schema/event_test.go`, `docs_test.go`, `docs/architecture.md` and the graph fixture `schema/testdata/parts/graph.yaml`).
+- **Problem:** B-538 moved the callers in the umbrella and in this repo's guides, and B-539 removed the old names from `ygg`. Gungnir's comments, its schema descriptions and its architecture page say `ygg retry`, `ygg score`, `ygg deps bump`, `ygg metrics` and `ygg status`. A person or an agent who follows that text runs a command that does not exist (`ygg approve` is now `ygg run approve`; the table is in the proposal `docs/2-engineering/changes/2026-12-21-ygg-commands-from-scripts/proposal.md`).
+- **Fix:** replace each old name with its new one in the leaf's own text, tests first where a test pins the text (the test fails on the old name), and run the leaf's checks. Dated records under `.impeccable/records` and plans are history and stay.
+- **Status:** open. B-538 and B-539 are done.
+
+### B-553: voluspa's graph text and architecture doc still say the old command names
+
+- **Where:** `voluspa` (`software/graph.yaml`, `graphs/ui-design/graph.yaml` and `docs/architecture.md`).
+- **Problem:** B-538 moved the callers in the umbrella and in this repo's guides, and B-539 removed the old names from `ygg`. The graph files tell a session which command to run (`ygg review`), and the architecture page says it too. A person or an agent who follows that text runs a command that does not exist (`ygg approve` is now `ygg run approve`; the table is in the proposal `docs/2-engineering/changes/2026-12-21-ygg-commands-from-scripts/proposal.md`).
+- **Fix:** replace each old name with its new one in the leaf's own text, tests first where a test pins the text (the test fails on the old name), and run the leaf's checks. Dated records under `.impeccable/records` and plans are history and stay.
+- **Status:** open. B-538 and B-539 are done.
+
+### B-554: niflheim-local's architecture doc still says `ygg starter`
+
+- **Where:** `niflheim-local` (`docs/architecture.md`).
+- **Problem:** B-538 moved the callers in the umbrella and in this repo's guides, and B-539 removed the old names from `ygg`. The page says `ygg starter`, which is now `ygg project init`. A person or an agent who follows that text runs a command that does not exist (`ygg approve` is now `ygg run approve`; the table is in the proposal `docs/2-engineering/changes/2026-12-21-ygg-commands-from-scripts/proposal.md`).
+- **Fix:** replace each old name with its new one in the leaf's own text, tests first where a test pins the text (the test fails on the old name), and run the leaf's checks. Dated records under `.impeccable/records` and plans are history and stay.
+- **Status:** open. B-538 and B-539 are done.
+
+### B-555: odin's comments and test comments still say the old command names
+
+- **Where:** `odin` (the Go comments of `internal/cli`, `internal/engine`, `internal/run`, `internal/runclean` and `internal/services`, and the test fixtures under `testdata`).
+- **Problem:** B-538 moved the callers in the umbrella and in this repo's guides, and B-539 removed the old names from `ygg`. B-539 replaced every message, help text and doc a person reads; the comments and the fixtures still name `ygg approve`, `ygg status`, `ygg runs rm` and others. A fixture is data a test compares: change one only with its test, and leave the rest. A person or an agent who follows that text runs a command that does not exist (`ygg approve` is now `ygg run approve`; the table is in the proposal `docs/2-engineering/changes/2026-12-21-ygg-commands-from-scripts/proposal.md`).
+- **Fix:** replace each old name with its new one in the leaf's own text, tests first where a test pins the text (the test fails on the old name), and run the leaf's checks. Dated records under `.impeccable/records` and plans are history and stay.
+- **Status:** open. B-538 and B-539 are done.
 
 ### B-543: three umbrella tests fail on main and nothing runs them
 
