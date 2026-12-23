@@ -133,6 +133,8 @@ tracker holds. No adapter existed yet, so the protocol stays version 1.
   tracker's reason.
 - `add` carries an id of its own, and so does the comment of an `update`. The same id sent twice leaves one item, or one
   comment, edited in place.
+- **Decided** (2026-12-23): An adapter ignores a request field that it does not know. A future field that must not be
+  ignored needs a new protocol version.
 - Standard error is a log. A credential never appears in any output.
 - **Proposed:** `ygg` ends an adapter that runs longer than a fixed time (60 seconds).
 

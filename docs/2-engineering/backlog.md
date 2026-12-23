@@ -5526,7 +5526,10 @@ moved.
   the project's stage map, each once. It tells the adapter which words are states and never which stage one is: `ygg`
   alone applies the map. An adapter that does not need it ignores it, and the protocol version stays 1. The conformance
   suite sends it, built from its setup's states, with a case where the tracker also holds a label that is not in the
-  list, run where the setup can provoke it. Test first.
+  list, run where the setup can provoke it. An adapter ignores a request field that it does not know, and a future field
+  that must not be ignored needs a new protocol version (design §5.2): say so in the protocol's comments, make the
+  schema's request definitions accept a field they do not name (the answer definitions stay strict), and test that an adapter that does not know
+  `mapped_states` still answers a request that carries it. Test first.
 - **Status:** open.
 
 ### B-575: `ygg` does not send the mapped state words to an adapter
