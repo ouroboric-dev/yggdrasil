@@ -43,7 +43,7 @@ Files:
 
 The program needs no credential: no code of it reads `YGG_TRACKER_TOKEN` or any environment variable (`os.Getenv`, `os.LookupEnv`, `os.Environ`), and none imports `os/exec`.
 
-## bifrost-backlog-adapter-T002: get and list read items and their Stage: lines from <scope>/backlog.md
+## bifrost-backlog-adapter-T002: get and list read items and their Stage: lines from `<scope>/backlog.md`
 
 - **Acceptance criteria:**
   - [ ] On a copy of testdata/handwritten.md, get of B-001 answers ref and key B-001, title first, state ready and the body without its Stage line and edge empty lines; get of B-099 answers not_found.
@@ -169,7 +169,7 @@ Add to `trackers/backlog/file.go` the comments of an item: the text of each Repo
   - [ ] delete of B-002 in a copy of testdata/handwritten.md removes only its section, leaves the `Next id:` line as it was, get of B-002 then answers not_found, and the next add takes B-010; delete of B-999 answers not_found and the file stays byte for byte.
   - [ ] `go test ./...` runs trackertest.Run against the built bifrost-backlog and reports no failed case; `go test -v ./...` names each skipped case with its reason.
   - [ ] TestNoGit finds the same HEAD, no new commit, and `git status --porcelain` holding only ` M backlog.md ` after every operation; TestNoExec finds no non-test file that imports os/exec.
-  - [ ] docs/architecture.md no longer says that no adapter is built, and has a section bifrost-backlog naming the tracker type backlog.md, the file <scope>/backlog.md, the six Stage words, the Stage, Report, Next id and request-id lines, and where add puts an item.
+  - [ ] docs/architecture.md no longer says that no adapter is built, and has a section bifrost-backlog naming the tracker type backlog.md, the file `<scope>/backlog.md`, the six Stage words, the Stage, Report, Next id and request-id lines, and where add puts an item.
 - **Named test:** trackers/backlog/conformance_test.go: TestConformance
 - **Layer:** integrations/bifrost
 - **Size:** M
