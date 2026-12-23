@@ -5504,7 +5504,7 @@ moved.
 - **Problem:** design §5.2. **Depends on** B-564.
 - **Fix:** when the answer to `list` has `left_out` above 0, `ygg backlog list` says the number on standard error, apart
   from its own count of items whose state the stage map does not name. Test first.
-- **Status:** open.
+- **Status:** done: odin #276.
 
 ### B-561: the spec session is not told the runtime realm's version
 
