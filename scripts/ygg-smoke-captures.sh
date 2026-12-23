@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The capture smoke (change reviewer-screenshots, RS-T13): one run of the `software` graph with SCRIPTED agents on a real
-# container engine, on one project of a made-up Example Studio with one web leaf. No model, no credentials, no money.
+# container engine, on one project of a made-up Example Studio with an API leaf and a web leaf. No model, no credentials, no money.
 #   ygg-smoke-captures.sh [--build] [--folder DIR] [--yggdrasil DIR] [--design DIR] [--any-ygg]
 # The run's one task builds one screen, status, that has one failure state, unavailable (the health check answers 503).
 # The capture rung photographs 2 views, each built and as its prototype, in light and dark at 3 widths: 24 pictures.
@@ -187,7 +187,8 @@ if what == "files":
 # a reviewer's transcript: what, folder, path of the transcript
 t = json.load(open(sys.argv[3]))
 if what == "reviewer":
-    want = [".ygg-inputs/screens/" + n for n in names]
+    who = t["node"].split("-implement-", 1)[1]  # each reviewer has its own copy of the pictures
+    want = [".ygg-inputs/%s/screens/%s" % (who, n) for n in names]
     if t.get("images") != want or t.get("image_bytes") != [f["bytes"] for f in files]:
         sys.exit(1)
     m = re.search(r"^## Input: screens\n(.*?)(?=^## Input: |\Z)", t["prompt"], re.M | re.S)

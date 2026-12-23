@@ -111,11 +111,11 @@ def transcript(who, listed, delivered):
     if listed:
         entries = [{"screen": n.split(".")[0], "state": "" if n.split(".")[1] == "_" else n.split(".")[1], "address": "/status",
                     "mode": n.split(".")[2], "width": int(n.split(".")[3]), "side": n.split(".")[4],
-                    "picture": ".ygg-inputs/screens/" + n} for n in listed]
+                    "picture": ".ygg-inputs/%s/screens/" % who + n} for n in listed]
         prompt += "\n## Input: screens\n\nThese %d pictures are the built screens.\n\n```json\n%s\n```\n" % (len(entries), json.dumps(entries, indent=2))
     doc = {"role": "reviewer", "node": node + "-" + who, "attempt": 1, "prompt": prompt}
     if delivered:
-        doc["images"] = [".ygg-inputs/screens/" + n for n in delivered]
+        doc["images"] = [".ygg-inputs/%s/screens/" % who + n for n in delivered]
         doc["image_bytes"] = [f["bytes"] for f in files][:len(delivered)]
     json.dump(doc, open(os.path.join(r, "transcripts", "%s-%s-1.json" % (node, who)), "w"))
 transcript("spec-compliance", names, names[:-1] if env("FAKE_SHORT_LIST") else names)
@@ -249,7 +249,7 @@ check "and makes nothing" nothing_made
 
 # --- the fixtures ---
 check "the scripted answers say Example Studio and read images" bash -c 'grep -q "Example Studio" "$1/script.yaml" && grep -q "^images: true$" "$1/script.yaml"' _ "$F"
-check "every scripted session of the run is there" bash -c 'for k in design spec conformance ui-design plan reuse-review status-t001-implement status-t001-implement-spec-compliance status-t001-implement-simplicity status-t001-implement-quality retro; do grep -q "^  $k:$" "$1/script.yaml" || exit 1; done' _ "$F"
+check "every scripted session of the run is there" bash -c 'for k in design spec conformance ui-outline ui-recipes ui-screen-status plan reuse-review status-t001-implement status-t001-implement-spec-compliance status-t001-implement-simplicity status-t001-implement-quality retro; do grep -q "^  $k:$" "$1/script.yaml" || exit 1; done' _ "$F"
 check "the plan's one task lists the screen and its state with the answer" bash -c 'grep -q "\"state\": \"unavailable\", \"answer\": {\"method\": \"GET\", \"path\": \"/api/healthz\", \"status\": 503}" "$1/script.yaml"' _ "$F"
 check "the fixtures hold no real company's name" bash -c '! grep -q -i -E "talita|tali\.photo|ouroboric" "$1/script.yaml" "$1/brief.md"' _ "$F"
 
