@@ -34,7 +34,7 @@ New package `internal/resources` (new file `internal/resources/resources.go`, te
 - an entry with another key: `resources: entry <n> has the key <k>; an entry has only path and about`; no path: `resources: entry <n> has no path`; no about or an empty one: `resources: <path> has no about`; an about with a line break: `resources: <path>: about is one line`;
 - a path that is not `fs.ValidPath` or not equal to `path.Clean` of itself (absolute, `..`, `.`, empty element, backslash): `resources: <path> is not a path inside the folder`; the path `resources.yaml`: `resources: resources.yaml cannot list itself`; a path given twice: `resources: <path> is listed twice`.
 
-(<n> counts entries from 1.)
+(`<n>` counts entries from 1.)
 
 The folder. Walk DIR once with `fs.WalkDir`, stat only, reading no bytes yet:
 
