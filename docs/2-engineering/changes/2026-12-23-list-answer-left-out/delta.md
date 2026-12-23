@@ -22,6 +22,7 @@ related: ["proposal.md"]
       }
     }
     ```
+
 - **R2** (added), in engine/gungnir schema/tracker-protocol.schema.json, $defs/answer-describe, answer-get, answer-add, answer-update, answer-delete and answer-failed
   - Will read: Only a successful `list` answer takes `left_out`. The definitions `answer-describe`, `answer-get`, `answer-add`, `answer-update`, `answer-delete` and `answer-failed` stay unchanged, with `additionalProperties: false`. So `ValidateTrackerAnswer` returns a `*schema.ValidationError` for each of these answers when it carries `left_out`: a valid describe answer with `"left_out":1` added; a valid get answer with `"left_out":0` added; a valid add answer with `"left_out":1` added; `{"version":1,"op":"update","left_out":1}`; `{"version":1,"op":"delete","left_out":1}`; and the failed list answer `{"version":1,"op":"list","error":{"kind":"unreachable","message":"down"},"left_out":1}`. The same answers without `left_out` still pass.
 - **R3** (modified), in engine/gungnir tracker_protocol.go, type TrackerAnswer

@@ -5478,7 +5478,7 @@ moved.
 - **Fix:** the answer to `list` takes an optional `left_out`, a whole number of 0 or more: the items the adapter holds
   and could not give. No other operation's answer takes it. Test first. The protocol version stays 1: no adapter
   exists yet.
-- **Status:** open.
+- **Status:** done: gungnir #136.
 
 ### B-565: `ygg backlog list` does not say what an adapter left out
 
