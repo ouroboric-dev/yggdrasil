@@ -17,7 +17,12 @@ help: ## List the targets
 sync: ## Bring every submodule, and theirs, to the latest main of its origin (OU-WI-11)
 	@scripts/sync-submodules.sh
 
+# The tests run as the caller's user ID, never as root. They look that ID up, so the container gives it an account first
+# (GitHub's runner is 1001, which the image does not know). go test stops a package after 10 minutes by default, and
+# internal/cli takes most of that on a CI runner.
 test: ## Run odin's tests inside the umbrella, with every module and realm at its pin
-	$(DOCKER) run --rm $(RUN_FLAGS) --user $(shell id -u):$(shell id -g) -v "$(CURDIR)":/src -w /src \
+	$(DOCKER) run --rm $(RUN_FLAGS) --user 0:0 -v "$(CURDIR)":/src -w /src \
 		--tmpfs /home/ci:exec,mode=1777 -e HOME=/home/ci -e GOTOOLCHAIN=local -e GOFLAGS=-mod=readonly $(GO_IMAGE) \
-		go test -skip '$(TEST_SKIP)' ./engine/odin/...
+		sh -ec 'getent passwd $(shell id -u) >/dev/null || useradd -M -N -d /home/ci -u $(shell id -u) ci; \
+		exec setpriv --reuid=$(shell id -u) --regid=$(shell id -g) --clear-groups \
+		go test -timeout 15m -skip "$$1" ./engine/odin/...' sh '$(TEST_SKIP)'
