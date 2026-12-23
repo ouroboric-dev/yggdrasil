@@ -467,6 +467,12 @@ faster.
 - **Forseti is one new repository,** the dedicated repository of §5.4 and the first pack of the
   standards design: rules, checks, check images, templates and skills for Go tools, Go APIs and web front ends.
   Ouroboric's layer includes it at a commit, as any company or any single repository would.
+- **Forseti's CI publishes its images, and their Dockerfiles sit beside them.** Decided. The images of the
+  checks and the base images of the templates go to the organisation's registry, and a declaration names each by
+  digest, so everyone who includes Forseti at one commit runs the same tools. Anyone may build an image again
+  from its Dockerfile and compare, or build it locally where pulling is forbidden. Proposed: `ygg` pulls before
+  the first session, outside the sandbox, and only the digests that the resolved layers name. A company that
+  allows no outside registry copies the images to its own, and its layer says where.
 - **A converted check is as strict as the script it came from.** Each realm's tests of its checks move with the
   check, and pass against it before the realm is archived.
 - **No fallback.** When the realm fields go, a project that still pins one is refused with the command that
@@ -537,7 +543,6 @@ change to its own engine again, and that run is the proof that the conversion is
 
 ## 9. Open questions
 
-- **Who publishes the base images and the checks' images,** once no realm builds one.
 - **How far real compose files fit the sandbox's rules** (step 6's spike).
 - **An image without the Debian-family C library.** It waits for a factory layer that does not need one.
 
