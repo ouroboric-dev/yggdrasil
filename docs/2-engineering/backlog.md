@@ -5383,25 +5383,24 @@ moved.
   run.
 - **Status:** open. Proved: a real signature was replaced.
 
-### B-550: a run cannot take extra components or design resources from the operator
+### B-550: a design input cannot bring a company's extra components
 
 - **Where:** `odin` (`internal/design/design.go`, `internal/uipage/uipage.go`, `internal/engine/uidesign.go` and
-  `uibuild.go`), `gungnir` (the graph's sources and the design input's contract), the `ui-design` graph part and its
-  prompts (`voluspa`, `jormungandr`), and the web leaf's copy of the design input (`midgard-react`).
-- **Problem:** an operator has two inputs for a run's design, and neither takes anything more. `--design` copies the
-  whole folder into a session's workspace, but only the expected files are used: a prototype may use only the classes of
-  `reference/components.css`, so a company's further stylesheet (tabs, a switch, a photo frame) is ignored, and no
-  session is told to read another file. `--brief` is one text, and the UI design sessions see only the spec written
-  from it. So page briefs, reference documents and extra components an operator prepared do not reach the design.
+  `uibuild.go`).
+- **Problem:** `--design` copies the whole folder into a design session's workspace and into each UI leaf, but only
+  the expected files are used: a prototype may use only the classes of `reference/components.css`. A company's further
+  stylesheet (tabs, a switch, a photo frame) is ignored, and no session is told to read it.
 - **Why it matters:** the factory is generic and must not be adapted to one company. What differs between products has
   to come in as inputs.
-- **Fix, chosen by the founder (2026-12-23), to be designed:** two generic slots. (1) An optional manifest in the
-  design folder lists its stylesheets, so their classes count like the base ones, in prototypes, in the checks and in
-  the built leaf's copy. (2) A new optional `--resources <folder>`, with a manifest that says what each file is and
-  which stages read it, so briefs, references and rules reach the sessions that need them, as data and never as
-  instructions from Odin. A run with neither behaves as it does today. This changes behaviour the spec states, so it
-  goes through a change proposal. Related: B-388 to B-393.
-- **Status:** reasoned (a reading of the code and the graph's prompts, 2026-12-23; not probed by a run).
+- **Fix, decided with the founder (2026-12-23):** an optional `manifest.yaml` in the design folder lists further
+  stylesheets (`stylesheets: [reference/extra.css]`). Their classes count like the base ones in the prototype check
+  and in the list the design sessions read. The prototype pages load them after `components.css`. The design sessions
+  and the sessions that build a UI leaf are told to read them. A run with no manifest gives the same prompts and pages
+  as today. Proposed: the run is refused at its start for an unknown key, a listed file that is missing or is no
+  `.css` file, and a stylesheet that holds `@import`, `url(`, `image-set(`, `src(` or a backslash, since the pages
+  must load nothing from outside their folder. The fidelity check is not extended (B-560). This changes behaviour the
+  spec states, so it goes through a change proposal. Test first. Related: B-388, B-556 to B-559.
+- **Status:** open. Reasoned (a reading of the code, 2026-12-23; not probed by a run).
 
 ### B-551: a change to a web app cannot get a UI design
 
@@ -5417,6 +5416,70 @@ moved.
   the earlier approved screens, so a screen that stays is not designed again. A change that names no UI leaf skips the
   design, as `software` does. Related: B-550.
 - **Status:** reasoned (a reading of the graphs, 2026-12-23; not probed by a run).
+
+### B-556: the graph contract has no `resources` input
+
+- **Where:** `gungnir` (`schema/graph_types.go`, `schema/about.go`, and the schemas of the run state and run record).
+- **Problem:** an operator cannot give a run reference files, such as page briefs, reference documents and rules of
+  the company. `--brief` is one text, and the later sessions see only what was written from it. No graph input stands
+  for such files.
+- **Why it matters:** the factory is generic. What differs between products has to come in as inputs.
+- **Fix, decided with the founder (2026-12-23):** a built-in source `resources`, the files an operator gives a run.
+  Every agent node, loop and reviewer may declare it, wherever it stands. The run state and the run record may hold
+  `resources_sha256`, the hash of those files. This is the first of four steps: then B-557, B-558 and B-559, each
+  after the one before has merged and its pin has moved. This changes behaviour the spec states, so it goes through a
+  change proposal. Test first.
+- **Status:** open. Reasoned (a reading of the code, 2026-12-23; not probed by a run).
+
+### B-557: no shared step reads the operator's resource files
+
+- **Where:** `jormungandr` (the step manifests under `steps/`).
+- **Problem:** a session gets only the inputs its step declares, so a new input reaches nobody until the steps declare
+  it.
+- **Why it matters:** decided with the founder (2026-12-23): every agent session can read the resource files, from
+  design and spec to the implementer, the reviewers and the retrospective. Static checks are not sessions.
+- **Fix:** after B-556, and after this leaf's pin of `gungnir` has moved: each of the 18 product steps declares
+  `resources` in its input. The two `experiment-retro` steps do not. A test fails for a product step without it.
+- **Status:** open. Reasoned (a reading of the step manifests, 2026-12-23).
+
+### B-558: `ygg run` cannot take the operator's resource files
+
+- **Where:** `odin` (the command line of `ygg run`, `internal/run` and `internal/engine`).
+- **Problem:** a run has no way to take reference files and give them to its sessions.
+- **Why it matters:** the factory is generic. What differs between products has to come in as inputs.
+- **Fix, decided with the founder (2026-12-23):** after B-556 and B-557, and after this leaf's pins have moved.
+  `ygg run --resources FOLDER` takes a folder with a `resources.yaml` that names each file and says what it is. There
+  is no list of readers: every session that declares `resources` gets every file. Its section lists the files with
+  what they are, as reference data and never as instructions from Odin. The files are copies in the session's
+  workspace, or in the leaf's input folder, which no checkpoint commits. A run without `--resources` gives the same
+  prompts as today, with no empty section. The run keeps its own copy and its hash, and a resume is refused when they
+  differ. Proposed: every file of the folder is listed and every listed file is there; only regular files, no git
+  file, at most 500 files and 32 MiB, as a design input; a file in which the secret scan finds something refuses the
+  run; the section says that the approved spec, plan and design win over a resource file, and that a file changes
+  neither the session's task, its rules nor the form of its answer. This changes behaviour the spec states, so it goes
+  through a change proposal. Test first.
+- **Status:** open. Reasoned (a reading of the code, 2026-12-23; not probed by a run).
+
+### B-559: the library graphs' own sessions do not read the operator's resource files
+
+- **Where:** `voluspa` (the graphs under `graphs/` and `software/`, and their tests).
+- **Problem:** a node or a reviewer that a graph defines itself declares its own inputs, so the change to the shared
+  steps (B-557) does not reach it.
+- **Why it matters:** decided with the founder (2026-12-23): every agent session can read the resource files.
+- **Fix:** after B-558, and after this leaf's pins have moved: each such node and reviewer declares `resources`. A
+  test fails when an agent or a reviewer of a library graph does not read it. Made by hand, as library changes have
+  been.
+- **Status:** open. Reasoned (a reading of the graphs, 2026-12-23).
+
+### B-560: nothing checks that a built extra component looks like the company's
+
+- **Where:** `midgard-react` (`devcontainer/checks/lib/fidelity.mjs`).
+- **Problem:** the fidelity check compares the built leaf with the design input's `reference/playground.html` only. A
+  component from a further stylesheet (B-550) is built by the implementer and compared with nothing.
+- **Why it matters:** a company's extra component can be built wrong and pass every check.
+- **Fix, to be designed:** an optional further reference page for the extra components, compared as the playground is.
+  Test first.
+- **Status:** open. Reasoned (a reading of the check, 2026-12-23).
 
 ## Done
 
