@@ -5390,20 +5390,6 @@ moved.
   run.
 - **Status:** open. Proved: a real signature was replaced.
 
-### B-551: no graph rebuilds the screens of an existing product
-
-- **Where:** `voluspa` (a new graph under `graphs/redesign`, and the graph tests).
-- **Problem:** `change` and `change-small` serve `nidavellir-go` only, and their task loop binds `ui-design` to null.
-  `software` and its copies design screens, but their sessions never see the existing code. So a rebuild of the screens
-  of an existing product with a React leaf and a Go API leaf has no graph that specifies, designs and plans it.
-- **Why it matters:** redesigning a product that is already built is ordinary work, and it has to run through the
-  factory like a new product does.
-- **Fix, decided with the founder (2026-12-23):** a new graph `voluspa/redesign` that writes a full spec of the product
-  as it will be, as the
-  [redesign graph proposal](changes/2026-12-23-redesign-graph/proposal.md) says, with the steps of B-562. After B-562,
-  and after this leaf's pins have moved. `change`, `software` and `ui-design` are not edited. Test first.
-- **Status:** open. Reasoned (a reading of the graphs, 2026-12-23; not probed by a run).
-
 ### B-560: nothing checks that a built extra component looks like the company's
 
 - **Where:** `midgard-react` (`devcontainer/checks/lib/fidelity.mjs`).
@@ -5413,19 +5399,6 @@ moved.
 - **Fix, to be designed:** an optional further reference page for the extra components, compared as the playground is.
   Test first.
 - **Status:** open. Reasoned (a reading of the check, 2026-12-23).
-
-### B-562: no step specifies or plans a rebuild of an existing product
-
-- **Where:** `jormungandr` (new step folders `steps/redesign-spec`, `steps/redesign-conformance` and
-  `steps/redesign-plan`, and their tests).
-- **Problem:** `spec` reads a design doc and never the project. `plan` reads the UI design and never the project.
-  `change-plan` reads the project and never the UI design. `conformance` counts a restatement of what the project
-  already does as a deviation.
-- **Why it matters:** B-551 needs a spec, a review of it and a plan that start from the code the product has.
-- **Fix, decided with the founder (2026-12-23):** the three steps of the
-  [redesign graph proposal](changes/2026-12-23-redesign-graph/proposal.md). After B-557: all three declare `resources`. The
-  existing steps and prompts are not edited. Test first.
-- **Status:** open. Reasoned (a reading of the step manifests, 2026-12-23).
 
 ### B-566: no graph builds a web app that has no API
 
@@ -5541,6 +5514,35 @@ moved.
 - **Status:** open.
 
 ## Done
+
+### B-551: no graph rebuilds the screens of an existing product
+
+- **Where:** `voluspa` (a new graph under `graphs/redesign`, and the graph tests).
+- **Problem:** `change` and `change-small` serve `nidavellir-go` only, and their task loop binds `ui-design` to null.
+  `software` and its copies design screens, but their sessions never see the existing code. So a rebuild of the screens
+  of an existing product with a React leaf and a Go API leaf has no graph that specifies, designs and plans it.
+- **Why it matters:** redesigning a product that is already built is ordinary work, and it has to run through the
+  factory like a new product does.
+- **Fix, decided with the founder (2026-12-23):** a new graph `voluspa/redesign` that writes a full spec of the product
+  as it will be, as the
+  [redesign graph proposal](changes/2026-12-23-redesign-graph/proposal.md) says, with the steps of B-562. After B-562,
+  and after this leaf's pins have moved. `change`, `software` and `ui-design` are not edited. Test first.
+- **Status:** done: [voluspa#47](https://github.com/ouroboric-dev/voluspa/pull/47). `scripts/ygg-smoke-redesign.sh` passes
+  on a product that already exists, with scripted agents (2026-12-23). No run with real models has used the graph yet.
+
+### B-562: no step specifies or plans a rebuild of an existing product
+
+- **Where:** `jormungandr` (new step folders `steps/redesign-spec`, `steps/redesign-conformance` and
+  `steps/redesign-plan`, and their tests).
+- **Problem:** `spec` reads a design doc and never the project. `plan` reads the UI design and never the project.
+  `change-plan` reads the project and never the UI design. `conformance` counts a restatement of what the project
+  already does as a deviation.
+- **Why it matters:** B-551 needs a spec, a review of it and a plan that start from the code the product has.
+- **Fix, decided with the founder (2026-12-23):** the three steps of the
+  [redesign graph proposal](changes/2026-12-23-redesign-graph/proposal.md). After B-557: all three declare `resources`. The
+  existing steps and prompts are not edited. Test first.
+- **Status:** done: [jormungandr#52](https://github.com/ouroboric-dev/jormungandr/pull/52) and
+  [jormungandr#54](https://github.com/ouroboric-dev/jormungandr/pull/54).
 
 ### B-567: the umbrella drops the moved scripts and sources the helpers from its pinned yggdrasil
 

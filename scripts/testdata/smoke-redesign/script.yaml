@@ -1,0 +1,119 @@
+# The scripted agents' answers for the redesign smoke (ygg-smoke-redesign.sh; B-551): the sessions of the graph
+# voluspa/redesign, run on the product that odin's content kit builds (an API and a web app that shows its version).
+# The redesign changes one screen, home: a line below the heading. The API stays.
+# yamllint disable rule:braces rule:line-length
+images: true
+steps:
+  proposal:
+    - result:
+        status: ok
+        summary: wrote the proposal
+        usage: { in: 1000, out: 100, turns: 2 }
+        output: |
+          {"title": "Redesign the home page", "slug": "redesign",
+           "why": "The gallery takes a new design, and its one screen is rebuilt against it.",
+           "changes": ["The home page says Galleries, redrawn. below its heading."],
+           "unchanged": ["The API, its routes and its contract."],
+           "leaves": ["repos/web"],
+           "success": ["The home page shows the new line, the health line and the version."],
+           "risks": [], "decisions": [], "open_questions": []}
+  spec:
+    - result:
+        status: ok
+        summary: wrote the spec of the product as it will be
+        usage: { in: 1000, out: 100, turns: 2 }
+        output: |
+          {"title": "Gallery, redesigned", "slug": "redesign",
+           "summary": "The gallery as it will be: the same API, and a home page rebuilt against the new design.",
+           "architecture": "repos/api serves /api/healthz and /api/version; repos/web reads both through its generated API client.",
+           "interfaces": "GET /api/healthz and GET /api/version, unchanged.",
+           "data_model": "None, unchanged.",
+           "acceptance_criteria": "Screen home: redesigned. It shows the heading, the line Galleries, redrawn., the health line and the version, and a button that asks again. GET /api/version still answers {\"version\": \"0.1.0\"}.",
+           "security": "Nothing changes.",
+           "testing": "A unit test of the home view and the end-to-end smoke test.",
+           "decisions": [], "deviations": [],
+           "leaves": {"runtime": {"realm": "niflheim-local", "realm_version": "0.2.0"},
+                      "leaves": {"repos/api": {"realm": "helheim-go", "realm_version": "0.3.0", "description": "The gallery's API."},
+                                 "repos/web": {"realm": "midgard-react", "realm_version": "0.2.0", "description": "The gallery's web app.", "consumes": ["repos/api"]}}}}
+  conformance:
+    - result: { status: ok, summary: the spec stays inside the proposal, usage: { in: 500, out: 50, turns: 1 }, output: '{"deviation": false}' }
+  ui-outline:
+    - result:
+        status: ok
+        summary: outlined the one screen
+        usage: { in: 1000, out: 100, turns: 2 }
+        output: |
+          {"title": "Gallery", "slug": "redesign",
+           "summary": "The home page of the gallery, redrawn.",
+           "shells": [],
+           "screens": [{"id": "home", "name": "Home", "address": "/", "purpose": "Shows whether the API is up and which version it is.",
+                        "first_read": "Whether the API is up.", "primary_action": "Ask the API again", "density": "balanced",
+                        "shell": "", "components": []}],
+           "flows": [], "components": []}
+  ui-recipes:
+    - result: { status: ok, summary: no component of its own, usage: { in: 500, out: 50, turns: 1 }, output: '{"components": []}' }
+  ui-screen-home:
+    - result:
+        status: ok
+        summary: redesigned the home screen
+        usage: { in: 1000, out: 100, turns: 2 }
+        output: |
+          {"id": "home",
+           "layout": "One column: the heading, the new line, the health line, the version line, and the button that asks again.",
+           "sections": [{"name": "Status", "content": "The line Galleries, redrawn.; the health line after the check icon; the line API version: 0.1.0; a button that asks the API again."}],
+           "base_components": ["button"], "product_components": [],
+           "prototype": "<main class=\"ds-page\"><section class=\"ds-stack\"><h1>Gallery</h1><p>Galleries, redrawn.</p><p><svg data-icon=\"check\"></svg>API: ok</p><p>API version: 0.1.0</p><button class=\"ds-btn\" data-variant=\"outlined\" type=\"button\">Reload</button></section></main>"}
+  plan:
+    - result:
+        status: ok
+        summary: wrote the plan
+        usage: { in: 1000, out: 100, turns: 2 }
+        output: |
+          {"title": "Redesign the home page", "slug": "redesign", "goal": "The home page is rebuilt against the new design.",
+           "decisions": [], "risks": [],
+           "tasks": [
+            {"id": "redesign-T001", "title": "The home screen is redrawn",
+             "criteria": ["The home screen shows Galleries, redrawn. below its heading.", "It still shows the health line, the version line and the Reload button."],
+             "named_test": "src/screens/home/view.test.tsx", "layer": "repos/web", "size": "S", "depends_on": [],
+             "text": "In src/screens/home/view.tsx, show the line Galleries, redrawn. directly below the heading, as the UI design draws it. Keep the health line, the version line and the Reload button.",
+             "screens": [{"screen": "home"}]}]}
+  reuse-review:
+    - result: { status: ok, summary: nothing to remove, usage: { in: 500, out: 50, turns: 1 }, output: '{"verdict": "Nothing to remove.", "items": []}' }
+  redesign-t001-implement:
+    - actions:
+        - run:
+            argv:
+              - sh
+              - -c
+              - |
+                cat >> src/screens/home/view.test.tsx <<'EOF'
+
+                describe("HomeView, redrawn", () => {
+                  it("says below its heading that the galleries are redrawn", () => {
+                    show({ state: "ready", api: "ok", version: "0.1.0", retry: () => {} });
+                    expect(screen.getByText("Galleries, redrawn.")).toBeInTheDocument();
+                  });
+                });
+                EOF
+        - run:
+            argv:
+              - sed
+              - -i
+              - 's|^\( *\)<h1>Gallery</h1>$|&\n\1<p className="text-small text-muted-foreground">Galleries, redrawn.</p>|'
+              - src/screens/home/view.tsx
+        - run: { argv: [npm, ci, --no-audit, --no-fund] }
+      result: { status: ok, summary: the home screen is redrawn, usage: { in: 2000, out: 200, turns: 4 }, output: '{"summary": "done"}' }
+  redesign-t001-implement-spec-compliance:
+    - result: { status: ok, output: '{"findings": []}' }
+  redesign-t001-implement-simplicity:
+    - result: { status: ok, output: '{"findings": []}' }
+  redesign-t001-implement-quality:
+    - result: { status: ok, output: '{"findings": []}' }
+  retro:
+    - result:
+        status: ok
+        summary: looked back at the run
+        usage: { in: 1000, out: 100, turns: 2 }
+        output: |
+          {"went_well": [{"category": "automated-checks", "severity": "low", "text": "The task passed its check ladder in its first attempt.", "block": "implement", "evidence": ["task:redesign-T001"]}],
+           "went_wrong": [], "suggestions": []}
