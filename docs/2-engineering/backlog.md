@@ -5581,6 +5581,8 @@ path, a scratch `YGG_HOME` and a scratch work folder, unless it says **read**.
 - **Fix:** find what differs between a run that passes and one that fails, and fix it. Test first.
 - **Status:** open.
 
+## Done
+
 ### B-590: the capture smoke fails at `ui-outline`: its scripted answers predate the three UI design stages
 
 - **Where:** yggdrasil (`scripts/ygg-smoke-captures.sh`, `scripts/testdata/smoke-captures/script.yaml`).
@@ -5589,7 +5591,10 @@ path, a scratch `YGG_HOME` and a scratch work folder, unless it says **read**.
   `voluspa`, not rerun at older pins): the graph got the `ui-outline` stage on 2026-12-06 (UI-D07), and the answers
   have none. The run stops there, so a later fault would be hidden.
 - **Fix:** give the script an answer for each node the graph has, and run the smoke on a real engine. Test first.
-- **Status:** open.
+- **Status:** done (2026-12-23). The script answers the three UI stages. Two more faults were behind the first: the
+  web leaf calls an API the product did not have, so `midgard-react` 0.3.0 gave it the standalone template, and `odin`
+  gives each reviewer its own folder of pictures. The scripted product has an API leaf and a runtime realm now, and
+  the check reads each reviewer's folder. The smoke passed on a real engine.
 
 ### B-591: the screen smoke fails at `ui-outline`: its scripted reviewer reads no images
 
@@ -5600,9 +5605,9 @@ path, a scratch `YGG_HOME` and a scratch work folder, unless it says **read**.
   run stops there, so a later fault would be hidden.
 - **Fix:** as the message says, the scripted reviewer says that it reads images; then answer what the graph asks
   after that, and run the smoke on a real engine. Test first.
-- **Status:** open.
-
-## Done
+- **Status:** done (2026-12-23). The script says that its sessions read images and answers the three UI stages. The
+  plans list each screen in the task that builds it, the product has an API leaf, and the checks read the `ui-outline`
+  transcript. Both runs passed on a real engine.
 
 ### B-589: the product start of `niflheim-local` cannot start a web app that has no API
 
