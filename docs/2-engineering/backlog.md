@@ -5490,29 +5490,6 @@ moved.
   guarded and the bot cannot push them, so a person pushes them.
 - **Status:** open.
 
-### B-572: a realm's pack cannot describe a standalone leaf
-
-- **Where:** `gungnir` (`schema/pack.go` and `schema/pack.schema.json`).
-- **Problem:** `pack.yaml` gives a realm one shape of its leaf: one template, one set of needs and settings. A web
-  leaf that consumes no leaf needs another one (B-566).
-- **Why it matters:** it is the first step of B-566: Odin and the web realm build on it.
-- **Fix, decided with the founder (2026-12-23):** as the
-  [web-only product proposal](changes/2026-12-23-web-only-product/proposal.md) says under "The web realm has a second
-  shape" and "Odin and the runtime realm". Two parts, both in this item. Test first.
-  1. `leaf` takes an optional block `standalone`: `template` (required, a folder of the realm that holds the files of
-     `first_commit`), `needs`, `settings`, `make`, `checks` (the ladder) and `commands` (by check name: replaces or
-     adds to the pack's `checks`, for this shape only). The load refuses an unknown key, and it checks needs,
-     settings, make commands and ladder as it checks them for `leaf`. A standalone leaf consumes no leaf, so a
-     setting with `consumes` is refused. A ladder without `captures` or without the check of `contract_copy`, or with
-     `renders`, is refused, and so is the block beside `leaf.contract`. With `contract_copy`, the standalone template
-     need not hold the copy.
-  2. A method of the pack returns it as a standalone leaf sees it: the block's `needs` and `settings` (none is
-     inherited), its template, `commands` laid over `checks`, and the block's `make` and ladder, or the leaf's where
-     it names none. A pack without the block returns itself. A change to the returned value does not change the pack.
-  A pack without the block loads and behaves as before. The steps are in the change's
-  [tasks](changes/2026-12-23-web-only-product/tasks.md).
-- **Status:** open. Reasoned (a reading of the pack loader, 2026-12-23; not probed by a run).
-
 ### B-573: Odin reads one shape of a realm's leaf, whatever the leaf consumes
 
 - **Where:** `odin` (`internal/run`, `internal/engine`, `internal/starter`, `internal/services`, `go.mod`).
@@ -5537,6 +5514,30 @@ moved.
 - **Status:** open. Reasoned (a reading of Odin's use of the pack, 2026-12-23; not probed by a run).
 
 ## Done
+
+### B-572: a realm's pack cannot describe a standalone leaf
+
+- **Where:** `gungnir` (`schema/pack.go` and `schema/pack.schema.json`).
+- **Problem:** `pack.yaml` gives a realm one shape of its leaf: one template, one set of needs and settings. A web
+  leaf that consumes no leaf needs another one (B-566).
+- **Why it matters:** it is the first step of B-566: Odin and the web realm build on it.
+- **Fix, decided with the founder (2026-12-23):** as the
+  [web-only product proposal](changes/2026-12-23-web-only-product/proposal.md) says under "The web realm has a second
+  shape" and "Odin and the runtime realm". Two parts, both in this item. Test first.
+  1. `leaf` takes an optional block `standalone`: `template` (required, a folder of the realm that holds the files of
+     `first_commit`), `needs`, `settings`, `make`, `checks` (the ladder) and `commands` (by check name: replaces or
+     adds to the pack's `checks`, for this shape only). The load refuses an unknown key, and it checks needs,
+     settings, make commands and ladder as it checks them for `leaf`. A standalone leaf consumes no leaf, so a
+     setting with `consumes` is refused. A ladder without `captures` or without the check of `contract_copy`, or with
+     `renders`, is refused, and so is the block beside `leaf.contract`. With `contract_copy`, the standalone template
+     need not hold the copy.
+  2. A method of the pack returns it as a standalone leaf sees it: the block's `needs` and `settings` (none is
+     inherited), its template, `commands` laid over `checks`, and the block's `make` and ladder, or the leaf's where
+     it names none. A pack without the block returns itself. A change to the returned value does not change the pack.
+  A pack without the block loads and behaves as before. The steps are in the change's
+  [tasks](changes/2026-12-23-web-only-product/tasks.md).
+- **Status:** done: [gungnir#137](https://github.com/ouroboric-dev/gungnir/pull/137); the change folder is
+  `changes/2026-12-23-pack-standalone-leaf`.
 
 ### B-567: the umbrella drops the moved scripts and sources the helpers from its pinned yggdrasil
 
