@@ -29,7 +29,7 @@ steps:
            "testing": "A Go test of the handler.",
            "decisions": [], "deviations": [],
            "leaves": {"runtime": {"realm": "niflheim-local", "realm_version": "0.2.0"},
-                      "leaves": {"repos/api": {"realm": "helheim-go", "realm_version": "0.2.0", "description": "The API of Example Studio."}}}}
+                      "leaves": {"repos/api": {"realm": "helheim-go", "realm_version": "0.3.0", "description": "The API of Example Studio."}}}}
   plan:
     - result:
         status: ok
