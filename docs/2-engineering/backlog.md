@@ -5585,8 +5585,7 @@ path, a scratch `YGG_HOME` and a scratch work folder, unless it says **read**.
 
 ### B-587: a project inside a company umbrella passes `ygg doctor`, then fails at the first task
 
-- **Where:** odin, `internal/tree` and `internal/cli` (doctor); gungnir, `sandbox.go` (the git-folder rule); odin's
-  `README.md` (the paragraph on `--project`) and `docs/3-using/operations/first-change-on-yggdrasil.md`.
+- **Where:** odin, `internal/tree` and `internal/cli` (doctor), and `README.md` (the paragraph on `--project`).
 - **Problem:** **proved** on 2026-12-23 with scripted agents on a real engine. A project that is a submodule of a
   company umbrella (the company sets `root: true`) gets `OK tree` from `ygg doctor`. A run of `voluspa/change` then
   holds its proposal, spec and plan sessions, publishes them, and fails:
@@ -5594,8 +5593,10 @@ path, a scratch `YGG_HOME` and a scratch work folder, unless it says **read**.
   With real agents the planning sessions are paid for before the refusal. The README and the runbook describe this
   shape as one that works.
 - **Fix:** refuse before the first session, in the checks a run makes at its start and in `ygg doctor`, with a
-  message that says to clone the project by itself. Correct the two documents. Whether the sandbox should accept
-  the shape is for the design that follows the audit's decisions 3 and 7.
+  message that says to clone the project by itself. Correct the README. The runbook of the umbrella,
+  "First change on Yggdrasil" under `docs/3-using/operations/`, is corrected by hand with the pointer move. The
+  sandbox rule that refuses the shape (Gungnir's git-folder rule) does not change here: whether the sandbox should
+  accept the shape is for the design that follows the audit's decisions 3 and 7.
 - **Status:** open.
 
 ### B-588: a `render` test of `midgard-react` fails now and then where a browser is installed
