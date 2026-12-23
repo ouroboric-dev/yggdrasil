@@ -8,9 +8,6 @@ GO_IMAGE := ghcr.io/ouroboric-dev/mirror/golang:1.26.12-bookworm@sha256:3b99e9aa
 DOCKER ?= docker
 # Rootless Podman: make test DOCKER=podman RUN_FLAGS=--userns=keep-id
 RUN_FLAGS ?=
-# B-559: the legacy voluspa graphs do not declare `resources` yet. Take this skip away with that item.
-TEST_SKIP := ^TestTheSoftwareGraphFromPartsResolvesToTheLegacyGraph$$
-
 help: ## List the targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | sed -E 's/:.*## /\t/' | sort
 
@@ -25,4 +22,4 @@ test: ## Run odin's tests inside the umbrella, with every module and realm at it
 		--tmpfs /home/ci:exec,mode=1777 -e HOME=/home/ci -e GOTOOLCHAIN=local -e GOFLAGS=-mod=readonly $(GO_IMAGE) \
 		sh -ec 'getent passwd $(shell id -u) >/dev/null || useradd -M -N -d /home/ci -u $(shell id -u) ci; \
 		exec setpriv --reuid=$(shell id -u) --regid=$(shell id -g) --clear-groups \
-		go test -timeout 15m -skip "$$1" ./engine/odin/...' sh '$(TEST_SKIP)'
+		go test -timeout 15m ./engine/odin/...'
