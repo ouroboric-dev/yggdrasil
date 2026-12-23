@@ -5456,6 +5456,51 @@ moved.
   product with `redesign`.
 - **Status:** open. Reasoned (a reading of the `spec` prompt and the realm's pack, 2026-12-23; not probed by a run).
 
+### B-568: factory runs read realms and libraries from a shared checkout that moves under them
+
+- **Where:** the operator's `factory.yaml` (`realms`, `libraries`), the umbrella's `scripts/ygg-backlog-run.sh`, and
+  `odin` if the run is to hold its own copy. First of B-568 to B-571.
+- **Problem:** a run of a backlog item works in its own clone, but reads realms and libraries from the folders
+  `factory.yaml` names, here a `products/yggdrasil` checkout that other work also uses. A sync or a pointer move there
+  reaches a live run, or stops it. **Observed** (2026-12-23): the B-565 run `20261223-103100-cd284b` could not go on
+  after its approval: "the realm nidavellir-go changed since the run started (it was eeaf6f87c10a and is now
+  d23541eeffc6)". The checkout had moved to the realm's `main` about 90 seconds after the run started, and the run was
+  dropped and started again. **Reported** by another session, not examined here: the pointer move of B-557 did the same.
+- **Fix, to be designed:** a run reads realms and libraries that nothing else moves, such as those of its own clone at
+  their pins.
+- **Status:** open.
+
+### B-569: the Go `deps` and `security` checks' typed results are refused though the check exits 0
+
+- **Where:** `nidavellir-go` (`devcontainer/checks/go-deps.sh`, `go-security.sh`) or `gleipnir`
+  (`sandbox/assets/ygg-check-result.mjs`).
+- **Problem:** **Observed** (run `20261223-043257-0e6b21`): on every task attempt both checks exit 0 and their typed
+  result says `passed: false`, so it is refused: "the check's result contradicts its exit code (exit 0, timed out false,
+  passed false)". The check still passes or fails by its exit code (`gleipnir` `checks/checks.go`), so nothing lands
+  unchecked; what is lost is the typed result. The converter says `passed: false` when it finds a failure in the tool's
+  JSON, whatever the exit code. **Not diagnosed:** which failure it finds. The log of the step shows no vulnerability.
+- **Fix:** find what the converter reads as a failure, and make the two agree. Test first.
+- **Status:** open.
+
+### B-570: the dependency alerts on yggdrasil's main have not been triaged
+
+- **Where:** yggdrasil.
+- **Problem:** **Reported** by another session, not examined: GitHub reports 43 dependency alerts on `main`, 1 critical
+  and 2 high.
+- **Fix:** triage them: for each, say whether the code it names ships or runs, and update, dismiss with the reason, or
+  file an item.
+- **Status:** open.
+
+### B-571: CI runs neither yggdrasil's `scripts/tests` nor the umbrella's
+
+- **Where:** yggdrasil's and the umbrella's CI workflows.
+- **Problem:** **Reported** by another session, not examined here: neither repo's CI runs its `scripts/tests`. B-543
+  found three umbrella tests failing on `main` for this reason, repaired them by hand (umbrella #271), and left open
+  whether CI runs them.
+- **Fix:** a fast-tests job in each repo that runs the tests needing no engine and no money. The workflow files are
+  guarded and the bot cannot push them, so a person pushes them.
+- **Status:** open.
+
 ## Done
 
 ### B-558: `ygg run` cannot take the operator's resource files
