@@ -5581,6 +5581,29 @@ path, a scratch `YGG_HOME` and a scratch work folder, unless it says **read**.
 - **Fix:** find what differs between a run that passes and one that fails, and fix it. Test first.
 - **Status:** open.
 
+### B-590: the capture smoke fails at `ui-outline`: its scripted answers predate the three UI design stages
+
+- **Where:** yggdrasil (`scripts/ygg-smoke-captures.sh`, `scripts/testdata/smoke-captures/script.yaml`).
+- **Problem:** **Observed** (2026-12-23, `main` at `2d3cbd1`, on a real engine): the run fails with "node ui-outline:
+  the agent failed: scripted: the script has no attempt 1 for node \"ui-outline\"". **Reasoned** (the history of
+  `voluspa`, not rerun at older pins): the graph got the `ui-outline` stage on 2026-12-06 (UI-D07), and the answers
+  have none. The run stops there, so a later fault would be hidden.
+- **Fix:** give the script an answer for each node the graph has, and run the smoke on a real engine. Test first.
+- **Status:** open.
+
+### B-591: the screen smoke fails at `ui-outline`: its scripted reviewer reads no images
+
+- **Where:** yggdrasil (`scripts/ygg-smoke-screens.sh`, `scripts/testdata/smoke-screens/`).
+- **Problem:** **Observed** (2026-12-23, `main` at `2d3cbd1`, on a real engine): the first run fails with "node
+  ui-outline: the role reviewer (model none) declares the input screens, and its adapter scripted reads no images".
+  **Reasoned:** the graph moved past the script; no realm version is named, and it was not rerun at older pins. The
+  run stops there, so a later fault would be hidden.
+- **Fix:** as the message says, the scripted reviewer says that it reads images; then answer what the graph asks
+  after that, and run the smoke on a real engine. Test first.
+- **Status:** open.
+
+## Done
+
 ### B-589: the product start of `niflheim-local` cannot start a web app that has no API
 
 - **Where:** `niflheim-local` (`templates/product/start.sh`, `templates/starter/compose.yaml.tmpl`).
@@ -5591,9 +5614,9 @@ path, a scratch `YGG_HOME` and a scratch work folder, unless it says **read**.
   [web-only product proposal](changes/2026-12-23-web-only-product/proposal.md) says. A product with no API leaf starts
   its web app alone, and a service is rendered only when a leaf needs it. A product with an API starts as before. Test
   first.
-- **Status:** open.
-
-## Done
+- **Status:** done by hand:
+  [niflheim-local#15](https://github.com/ouroboric-dev/niflheim-local/pull/15). `start.sh` was run by hand with no
+  Postgres and no store; no run and no smoke on a real engine covers the standalone start yet.
 
 ### B-584: the spend journal is outside `~/.ygg/`, and no page for operators names it
 
