@@ -1,0 +1,58 @@
+{
+  "title": "ygg sends the mapped state words to an adapter",
+  "slug": "send-mapped-states",
+  "goal": "Every tracker request ygg sends through `Config.Do` (describe, get, list, add, update, delete; from `ygg backlog` and from a run started with `--item`) carries `mapped_states`: every state word of the umbrella.yaml stage map, each once, in stage flow order and then as listed, left out when the map has no word. odin's gungnir pin moves to the commit that has the field. Nothing else a command does or prints changes.",
+  "decisions": [
+    {
+      "date": "2026-12-23",
+      "decision": "Build the whole change as one task in engine/odin: the gungnir pin, the change in `Config.Do`, its tests in internal/backlog and internal/cli, and the docs paragraph.",
+      "reason": "Every request goes through `Config.Do`, so one change of about fifteen lines covers R1 to R7. The cli tests of R6 and R7 would pass after a separate Do task and so could not be a task of their own; they belong to the task that makes them pass."
+    },
+    {
+      "date": "2026-12-23",
+      "decision": "Order the words by stage in `gungnir.AllTrackerStages()` order, then as umbrella.yaml lists them; do not sort.",
+      "reason": "The owner chose this order at the proposal gate.",
+      "cites": ["q1"]
+    },
+    {
+      "date": "2026-12-23",
+      "decision": "Move odin's gungnir requirement and go.sum to v0.0.0-20261223153558-2e407a6d3cb7, with checksums from the Go tool only.",
+      "reason": "The pinned 27a569af9137 predates gungnir #138, and odin builds with GOWORK=off against its pin.",
+      "cites": ["q2"]
+    },
+    {
+      "date": "2026-12-23",
+      "decision": "Leave `mapped_states` out when the stage map lists no word; add no refusal.",
+      "reason": "The owner chose this; the schema refuses an empty list.",
+      "cites": ["q3"]
+    }
+  ],
+  "risks": [
+    "The sandbox may not reach the module proxy, so `GOWORK=off go mod download` cannot compute the go.sum lines. The builder then says so in the report and writes no checksum by hand.",
+    "The new gungnir commit may bring other changes that break an odin build or test; the builder must run the changed packages and `go build ./...` with GOWORK=off.",
+    "A run test with the R2 stage map has no `active` or `review` state, so a move to such a stage gives the same warning it gives today; a test that expects a move must use a stage the map has, or turn moves off.",
+    "An adapter that refuses unknown request fields would now fail; the protocol says adapters ignore them, and bifrost's adapters do."
+  ],
+  "tasks": [
+    {
+      "id": "send-mapped-states-T001",
+      "title": "Config.Do sends mapped_states on every tracker request",
+      "criteria": [
+        "With `Tracker.Stages` `{triage: [open], ready: [\"ygg:ready\"], done: [closed]}` and the entry `scope: acme/shop`, `url: https://api.github.com`, `Do(ctx, TrackerRequest{Op: TrackerOpGet, Key: \"K-1\"})` writes exactly `{\"version\":1,\"op\":\"get\",\"key\":\"K-1\",\"mapped_states\":[\"open\",\"ygg:ready\",\"closed\"],\"target\":{\"scope\":\"acme/shop\",\"url\":\"https://api.github.com\"}}` to the adapter's standard input; `{done: [closed], triage: [open, new]}` gives `[\"open\",\"new\",\"closed\"]`; an empty map gives no `mapped_states` key.",
+        "For each of the six operations, with the R2 map and with an empty map, `schema.ValidateTrackerRequest` returns nil for the bytes `Do` writes.",
+        "Every recorded request of `ygg backlog list`, `get`, `add`, `update` and `delete --yes` (describe included), and of a run started with `ygg run start --item` (start describe and get, the revision get at a stop, the update of each moment, `ended: given up` from `ygg run rm`, a pending update sent again), carries `\"mapped_states\":[\"open\",\"ygg:ready\",\"closed\"]`; output, standard error, exit codes and written files are as before.",
+        "go.mod requires github.com/ouroboric-dev/gungnir v0.0.0-20261223153558-2e407a6d3cb7, go.sum holds its two tool-computed lines and none of the old version, and `GOWORK=off go build ./...`, `go vet ./...` and `go test ./...` pass.",
+        "docs/architecture.md's `ygg backlog` paragraph holds the new sentences on `mapped_states`."
+      ],
+      "named_test": "internal/backlog/adapter_test.go TestDoMappedStates",
+      "layer": "engine/odin",
+      "size": "M",
+      "depends_on": [],
+      "text": "Every request ygg sends to a tracker adapter gains the field `mapped_states` (gungnir's `TrackerRequest.MappedStates`, `json:\"mapped_states,omitempty\"`, declared just before `Target`). It lists every state word of the project's stage map, so an adapter can tell a state from another word such as a label. It says nothing about stages: ygg alone still applies the map.\n\nWrite the tests first; they fail now because no request carries `mapped_states`.\n\n1. The gungnir pin. In `go.mod`, change the requirement `github.com/ouroboric-dev/gungnir v0.0.0-20261223131940-27a569af9137` to `v0.0.0-20261223153558-2e407a6d3cb7` (the merge of gungnir #138, the first with `MappedStates`). Update `go.sum` with the Go tool only (`GOWORK=off go mod download github.com/ouroboric-dev/gungnir@v0.0.0-20261223153558-2e407a6d3cb7`, or `GOWORK=off go mod tidy`): it must hold that version's module line and `/go.mod` line, and no line of the old version. Never write a checksum by hand; if the tool cannot reach the module in the sandbox, say so in the report. Change no other dependency and add no module.\n\n2. The code, in `internal/backlog/adapter.go`, function `(*Config).Do`. Beside `req.Version = ...` and `req.Target = ...`, set `req.MappedStates` whatever the caller put there: walk `gungnir.AllTrackerStages()` in order (triage, ready, active, review, done, dropped), and for each stage append the words of `c.Tracker.Stages[stage]` in the order the map lists them, each word once (skip a word already added). Do not sort. A stage missing from the map adds nothing. When no word results, set `req.MappedStates = nil`, so the key is left out (never `[]`). A small unexported helper in the same file is fine. Change nothing else: not the answer checks (version, op, token redaction, item checks), not `Resolve`, not `TrackerStages.Check`, and add no refusal of a map with no words.\n\n3. Tests in `internal/backlog/adapter_test.go`. Add `TestDoMappedStates` (t.Parallel()), using the existing `fakeAdapter` and `doRetry` helpers, setting `c.Tracker.Stages` and `c.Entry.URL` as needed:\n- R2 map `gungnir.TrackerStages{\"triage\": {\"open\"}, \"ready\": {\"ygg:ready\"}, \"done\": {\"closed\"}}`, entry URL `https://api.github.com`, scope `acme/shop`: a get of `K-1` writes exactly the bytes `{\"version\":1,\"op\":\"get\",\"key\":\"K-1\",\"mapped_states\":[\"open\",\"ygg:ready\",\"closed\"],\"target\":{\"scope\":\"acme/shop\",\"url\":\"https://api.github.com\"}}` (compare the recorded `stdin` with whitespace trimmed).\n- `{done: [closed], triage: [open, new]}` gives `[\"open\",\"new\",\"closed\"]`.\n- A caller that sets `MappedStates: []string{\"x\"}` still gets the map's words.\n- An empty map (`gungnir.TrackerStages{}`) writes no `mapped_states` key.\n- For each of describe, get, list, add, update and delete, with the R2 map and with an empty map, `schema.ValidateTrackerRequest(stdin)` (package `github.com/ouroboric-dev/gungnir/schema`) returns nil. Give each op the fields its schema needs (for example a key for get, update and delete, a title for add).\nAny existing test of `internal/backlog` or `internal/cli` that pins the bytes of a request gains only the `mapped_states` key; no other expected byte changes.\n\n4. Tests in `internal/cli`. Every new top-level test calls `t.Parallel()` first or has a `// serial: <why>` line.\n- In `internal/cli/backlog_test.go`, add `TestBacklogMappedStates`: use `backlogSetup`, then overwrite the project's `umbrella.yaml` with the same owner, visibility and tracker type as `backlogUmbrella` but `stages: {triage: [open], ready: [\"ygg:ready\"], done: [closed]}`. Run `list`, `get <key>`, `add`, `update` and `delete <key> --yes` through `runBacklog` with answers that use those states. With the `requests` helper, check that every recorded request, the describe each sends first included, has `MappedStates` equal to `[\"open\",\"ygg:ready\",\"closed\"]`, and that exit codes and output are what the same commands give today.\n- In `internal/cli/runitem_test.go`, add `TestRunItemMappedStates`: build a run project as the existing run-item tests do (`itemSetup`, then `itemEdit` to replace the stages block with the R2 map), start with `ygg run start --item <key>` against the recording adapter, and drive the run through its moments as `TestRunItemStarted`, `TestRunItemStops`, `TestRunItemGivenUp` and the pending-resend test do (`started`, `needs you` with its revision get, `delivered`, `ended: given up` from `ygg run rm`, and an update sent again from `tracker-pending.json`). Check every recorded request carries `[\"open\",\"ygg:ready\",\"closed\"]`, and that the fake token appears in no file the run writes. The R2 map has no `active` or `review` state: a move to such a stage behaves as it does today with such a map; assert only on what today's code does.\n\n5. Docs. In `docs/architecture.md`, in the `ygg backlog` paragraph, right after the sentence that ends `with a fixed 60-second limit.`, add: \"Every request carries `mapped_states`: every state word of the stage map, each once, in stage flow order (triage, ready, active, review, done, dropped) and then as the map lists them. It says nothing about stages; `ygg` alone applies the map. With no state word in the map, the field is left out.\" Keep the front matter.\n\nThe token stays out of every request and every file, as today. No path that odin's guardrails.yaml guards is changed. Run the changed packages, then `GOWORK=off go build ./...` and `GOWORK=off go vet ./...`."
+    }
+  ],
+  "notes": [
+    "The spec writes the cli commands as `ygg backlog get`; the proposal's `show` is that command.",
+    "One task only: the cli tests of R6 and R7 pass as soon as `Config.Do` changes, so they cannot prove a task of their own."
+  ]
+}
