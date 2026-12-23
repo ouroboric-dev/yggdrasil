@@ -7124,17 +7124,32 @@ Small, and worth doing soon: one word in each script, and one test per rung.
   the command passes the same checks; then it is removed with its row in `AGENTS.md`. Needs `doctor --host` to exist.
 - **Status:** open. Depends on `ygg doctor --host`.
 
-### B-541: the maintainers' smoke scripts move from the umbrella to this repo
+### B-541: the maintainers' smoke scripts and the helpers they call move to this repo
 
-- **Where:** the umbrella's `scripts/` (`ygg-smoke-*.sh` except `ygg-smoke-pi.sh`, `ygg-probe-services.sh`,
-  `experiment-freeze-proof.sh`, their tests and `scripts/testdata`) and this repo's `scripts/`.
+- **Where:** this repo's `scripts/` (new files); the source is the umbrella's `scripts/`. Neither is a leaf, so a run
+  cannot take it: it is done by hand.
 - **Problem:** the proposal says they are Yggdrasil proving itself, need its kits and fixtures, and belong here so
-  open-source users can run them; they sit in the company umbrella today and the umbrella's `AGENTS.md` lists each.
-- **Fix:** move them with their tests and fixtures in one pull request here, fix their paths, remove them from the
-  umbrella in one pull request there, and replace their rows in the umbrella's `AGENTS.md` table with one row that
-  points here. It spans two repos, so decide first whether a run can take the yggdrasil half (the umbrella half is by
-  hand).
-- **Status:** open.
+  open-source users can run them. They sit in the company umbrella and call helpers that sit there too, so they cannot
+  run from a checkout of this repo alone.
+- **Fix:** add to this repo's `scripts/`, with their tests and the `scripts/testdata` folders only they read: the
+  `ygg-smoke-*.sh` (except `ygg-smoke-pi.sh`, which becomes `ygg doctor --host --deep`, B-540), `ygg-probe-services.sh`,
+  `experiment-freeze-proof.sh`, and the helpers they call: `ygg-engine.sh`, `ygg-build.sh`, `ygg-build-facts.sh`,
+  `ygg-evidence.sh`, `ygg-cost.sh`, `ygg-repair-path.sh` and `lib/` (`clipboard.sh`, `ygg-config.sh`, `ygg-home.sh`,
+  `ygg-leaf.sh`). `ygg_default_umbrella` gives this checkout itself. Each moved test passes in this repo. The umbrella
+  keeps its copies until B-566, so nothing breaks between the two.
+- **Status:** open. The operator decided on 2026-12-23 that `ygg-smoke-real.sh` moves too and that the helpers move as one
+  copy (the proposal is amended).
+
+### B-566: the umbrella drops the moved scripts and sources the helpers from its pinned yggdrasil
+
+- **Where:** the umbrella's `scripts/` and `AGENTS.md`. Not a leaf: by hand.
+- **Problem:** after B-541 the scripts and helpers exist twice.
+- **Fix:** remove the moved scripts, tests and fixtures from the umbrella. Every script of the umbrella that sources or
+  calls a moved helper (`ygg-proof-run.sh`, `ygg-reviewer-bench.*`, `ygg-backlog-run.sh`, `ygg-run-prs.sh`,
+  `ygg-gate-send.sh`, `ygg-clean.sh`, `ygg-models.sh`, `ygg-gpu.sh`, `experiment*` and the rest) uses
+  `products/yggdrasil/scripts/` instead. Replace the `AGENTS.md` rows of the moved scripts with one row that points
+  to this repo. Every remaining umbrella test passes.
+- **Status:** open. Needs B-541 merged and the umbrella's pin moved.
 
 ### B-542: gungnir still says the old command names in its comments, schema text and docs
 
