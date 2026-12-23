@@ -7157,12 +7157,12 @@ Small, and worth doing soon: one word in each script, and one test per rung.
   `experiment-freeze-proof.sh`, and the helpers they call: `ygg-engine.sh`, `ygg-build.sh`, `ygg-build-facts.sh`,
   `ygg-evidence.sh`, `ygg-cost.sh`, `ygg-repair-path.sh` and `lib/` (`clipboard.sh`, `ygg-config.sh`, `ygg-home.sh`,
   `ygg-leaf.sh`). `ygg_default_umbrella` gives this checkout itself. Each moved test passes in this repo. The umbrella
-  keeps its copies until B-566, so nothing breaks between the two.
+  keeps its copies until B-567, so nothing breaks between the two.
 - **Status:** done by hand, not by a run (yggdrasil #463 and the pull request of its lib tests): the scripts, helpers, tests
-  and fixtures are here; the umbrella keeps its copies until B-566. The operator decided on 2026-12-23 that
+  and fixtures are here; the umbrella keeps its copies until B-567. The operator decided on 2026-12-23 that
   `ygg-smoke-real.sh` moves too and that the helpers move as one copy (the proposal is amended).
 
-### B-566: the umbrella drops the moved scripts and sources the helpers from its pinned yggdrasil
+### B-567: the umbrella drops the moved scripts and sources the helpers from its pinned yggdrasil
 
 - **Where:** the umbrella's `scripts/` and `AGENTS.md`. Not a leaf: by hand.
 - **Problem:** after B-541 the scripts and helpers exist twice.
