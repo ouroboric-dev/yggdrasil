@@ -5513,6 +5513,32 @@ moved.
   A change to what a leaf that exists consumes stays refused, as today.
 - **Status:** open. Reasoned (a reading of Odin's use of the pack, 2026-12-23; not probed by a run).
 
+### B-576: no step specifies a product that is only a web app
+
+- **Where:** `jormungandr` (a new step folder `steps/web-spec`, and its tests).
+- **Problem:** the `spec` step gives every web app an API leaf. Its prompt says a product with a web app has two
+  leaves, so a product that is only a web app is specified with a Go API it does not use (B-566).
+- **Why it matters:** the graph for a web app with no API cannot be built without this step.
+- **Fix, decided with the founder (2026-12-23):** as the
+  [web-only product proposal](changes/2026-12-23-web-only-product/proposal.md) says under "A new step and a new graph"
+  and "The outside API". A new step `web-spec`, with the role, inputs, output and parameters of `spec`. Test first.
+  - It writes a `ygg.spec/v1` spec of a product with one leaf: `repos/web`, of the realm `midgard-react`, that
+    consumes nothing, and a runtime line. It takes each realm's version from `realm_rules` and names no version itself.
+  - It answers `blocked`, with the reason, for a brief that needs what the proposal's non-goals name: forms that send
+    data, accounts, uploads, payments or data of the product's own; an outside API that needs a key or a session;
+    pages whose address has a parameter.
+  - The product's pages are written as HTML at build time, so they can be read without scripts. The spec gives the
+    list of addresses.
+  - A brief or resource file may give the contract of a public, read-only API that another party runs. The spec then
+    holds that contract as given, its paths start with `/api/`, the app reads it through its own server when a page is
+    opened, the address of the service is named in a file of the leaf that `API_URL` overrides, and a page stays
+    readable when the service does not answer.
+  - The step is new. No existing step, prompt or manifest changes, so no fingerprint of an existing graph moves.
+- **Note:** built ahead of the proposal's order by the founder's decision of 2026-12-23. The prompt describes what
+  Odin and the web realm do by the proposal, which B-573 and the realm's step have not built yet. Check its text again
+  when step 5's turn comes, before its pin moves.
+- **Status:** open. Reasoned (a reading of the `spec` prompt, 2026-12-23; not probed by a run).
+
 ## Done
 
 ### B-572: a realm's pack cannot describe a standalone leaf
