@@ -1,6 +1,6 @@
 ---
 title: Layers design doc
-status: proposed
+status: accepted
 date: 2026-12-23
 related: [../charter.md, ../users.md, ../../5-research/2026-12-23-operator-journey-audit.md, ../../3-using/explanation/what-the-factory-requires-of-a-project.md, ../../2-engineering/backlog.md]
 style: direction
