@@ -417,6 +417,26 @@ changes the charter, a spec or the code until its own pull request does.
 - The realms other than `nidavellir-go` were not read check by check.
 - The body of the draft multi-leaf design was not read.
 
+### 7.1 Checked afterwards, on 2026-12-23
+
+Two of the checks above were then made, with scripted agents on the real container engine, in a scratch folder, at no
+cost. **[WALKED]** for each:
+
+- **A realm that wraps existing checks works.** A private realm whose image is one `FROM` line and whose checks are
+  `unit: [make, test]` and an `accept` ran `voluspa/change` to the end: the task landed and the pointer moved. The
+  engine asked for no baked check and no rung name but `accept`, with a `sandbox.acceptance` section, which the
+  graph's move needs. The graph's `serves: [nidavellir-go]` did not stop the other realm.
+- **Such a check is one the agent can edit.** In a second run the scripted implementer replaced the Makefile's
+  `test` target with an `echo` and added a test that always fails. The run ended done and the commit landed. No
+  `guardrails.yaml` was in the leaf, so whether a guarded path stops this was not tested.
+- **A project inside a company umbrella is refused, and late.** `ygg doctor` accepts the tree. The run then holds
+  its proposal, spec and plan sessions, publishes them, and fails at the first task: `the sandbox didn't start: git dir "..." is not
+  inside <project>/.git/modules`. With real agents the planning sessions would be paid for before the
+  refusal. A project that is a plain clone inside the company folder is refused too. This confirms the contradiction
+  of section 3.4.
+- Still not checked: a secret manager with `ygg run`, and the credential gateway. A kit for the gateway is on the
+  branch `spike/credential-gateway`; it needs the founder's token for one command.
+
 ## 8. Where this stands, and what comes next
 
 This section is the place to resume from. It was written on 2026-12-23, after the seven decisions.
@@ -455,5 +475,4 @@ is direction until its own pull request is approved.
 - Whether a Claude subscription token works through a gateway (decision 6). To be answered by the spike.
 - The wording of the two reasons of section 1.4: the founder gave the idea and asked that it not be taken as final.
 - The "do not use it for" list of section 1.4: not objected to, and not explicitly decided.
-- Whether the checks of section 7 should be made before the designs that rest on them: a secret manager with
-  `ygg run`, a realm that wraps existing checks, and a project inside a company umbrella with the sandbox on.
+- Whether a guarded path stops an agent from editing a check that lives in the repository (section 7.1).
