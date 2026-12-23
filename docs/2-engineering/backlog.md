@@ -5513,6 +5513,29 @@ moved.
   [tasks](changes/2026-12-23-web-only-product/tasks.md).
 - **Status:** open. Reasoned (a reading of the pack loader, 2026-12-23; not probed by a run).
 
+### B-573: Odin reads one shape of a realm's leaf, whatever the leaf consumes
+
+- **Where:** `odin` (`internal/run`, `internal/engine`, `internal/starter`, `internal/services`, `go.mod`).
+- **Problem:** a pack can now describe a standalone leaf (B-572), and Odin reads only the shape of a leaf with an API.
+- **Why it matters:** it is the second step of B-566: the web realm cannot ship its second shape before Odin reads it.
+- **Fix, decided with the founder (2026-12-23):** as the
+  [web-only product proposal](changes/2026-12-23-web-only-product/proposal.md) says under "Odin and the runtime realm"
+  (its lines: "it reads the shape that the leaf's `consumes` selects", and "given the rules of both shapes, each under
+  its own heading"). A leaf whose pack has `leaf.standalone` and that consumes no leaf is standalone: the leaves file
+  or `umbrella.yaml` says what it consumes, and nothing else says so. Test first, with a test realm that has the block.
+  1. `go.mod` takes `gungnir` at its main, which has `(*Pack).Standalone()`. No other module dependency.
+  2. Wherever Odin reads the template, first commit, needs, settings, make commands, checks or check ladder of a leaf,
+     it reads them from `Standalone()` for a standalone leaf: `init` (the leaf it creates and the needs it asks for),
+     the starter files, the checks and captures of its tasks, and the sandboxes. A needs check of a project counts
+     each shape it holds: a project may hold a standalone leaf and a leaf with an API from one realm.
+  3. The realm rules input gives the rules of each leaf's shape: the `AGENTS.md` of the template that shape uses. A
+     session that runs before the leaves file exists is given both, each under its own heading, and the heading of the
+     standalone one says that it is for a leaf that consumes no leaf.
+  4. A realm without the block, and a leaf that consumes a leaf, behave as before: every existing test passes
+     unchanged.
+  A change to what a leaf that exists consumes stays refused, as today.
+- **Status:** open. Reasoned (a reading of Odin's use of the pack, 2026-12-23; not probed by a run).
+
 ## Done
 
 ### B-567: the umbrella drops the moved scripts and sources the helpers from its pinned yggdrasil
