@@ -1,6 +1,6 @@
 ---
 title: "The beads adapter runs bd in a container and syncs proposal"
-status: proposed
+status: accepted
 date: 2026-12-24
 related: ["../../../1-product/design/2026-12-22-tracker-adapters-design.md", "../../backlog.md"]
 ---
@@ -17,7 +17,7 @@ This proposal makes the adapter support both setups, and makes it keep the remot
 
 - Bifrost: `bifrost-beads` runs `bd` in one of two ways, which the operator's entry chooses. `host` is today's way and the default: `bd` on `PATH`. `container` is new: the adapter starts a container of an image that the operator names, with the database folder mounted and nothing else of the host.
 - Bifrost: one function starts every `bd` container, in one of two shapes. The plain shape has no network. The sync shape has a network and the socket of an SSH agent. Nothing else differs between them. Each container is new, is removed when its command ends, has at most 1 CPU and 1 GB, and carries a name that starts with a fixed word, `bifrost-beads` unless the entry names another.
-- Bifrost: the adapter syncs. It pulls before an operation and pushes after one that changed the tracker, with `bd`'s own commands. In the container setup a sync runs in a container of the sync shape, and no other command does. In the host setup `bd` syncs as the operator's own git would.
+- Bifrost: the adapter syncs, with `bd`'s own commands. It pulls before an operation that changes the tracker and pushes after it. A read answers from the local copy, and pulls first only when that copy is older than a few minutes. In the container setup a sync runs in a container of the sync shape, and no other command does. In the host setup `bd` syncs as the operator's own git would.
 - Bifrost: the adapter refuses, changing nothing, when the image is missing, the engine does not answer, or the agent is not running or holds no key. The message says what is missing. The adapter never builds an image, never starts an agent, and never reads, copies or mounts a key file.
 - Bifrost: `bifrost-beads` gains a second face for a person's scripts: it runs one `bd` command, or one sync, through that same function. A script that wraps `bd` for people calls it and starts no `bd` container of its own.
 - Gungnir and Odin: an entry of `trackers` in `factory.yaml` gains settings for its adapter, and `ygg` hands them to the adapter with each request. The settings of beads are the way to run `bd`, the image, the word that container names start with, the agent's socket, and whether to sync.
@@ -59,7 +59,7 @@ The leaves the change expects to touch:
 
 - Any process that reaches the agent's socket can push to the tracker's repository. The socket goes only to sync containers, never to a factory sandbox. The damage of a misuse is bounded: the key reaches one repository, and git history undoes a push.
 - During a sync, third-party code runs with a network and can sign. It runs in a new container that holds nothing of earlier commands, which is why no container is kept running in this change.
-- A pull before each operation costs a network round trip, so a list of many items may be slow. The order of work measures it before anything is tuned.
+- A pull costs about five seconds (see Measured), so the adapter does not pull before every read. A read may then show a copy that is a few minutes old. The answer says how old the copy is when it was not pulled.
 - Two machines that change the same item before either syncs: `bd` keeps the later change, and undoes a pull that it cannot merge. The adapter then refuses and says that a person decides. It never discards a side.
 - The company's script comes to need the adapter's program built, as its other scripts need `ygg` built.
 - The adapter gains reach to the container engine. Its environment stays explicit: the engine's address and the socket's path, and no other variable more than today.
@@ -86,7 +86,7 @@ The leaves the change expects to touch:
 
 - **q1:** How do an adapter's settings reach it? Proposed: a `settings` map of text values in the entry of `trackers`, which `ygg` passes in each request's `target`. The entry is in the operator's file, so a repository can never name an image, a socket or an engine. The other way is a file of the adapter's own beside the database.
   (Who can answer: the author; the founder may overrule)
-- **q2:** When does the adapter pull? Proposed: once before each operation, and a pull that fails refuses a change and lets a read answer from the local copy with a warning that it may be stale.
+- **q2:** When does the adapter pull? Proposed: before each change, and before a read only when the last pull is more than five minutes old; the limit is a setting. A pull that fails refuses a change, and lets a read answer from the local copy with a warning that it may be stale.
   (Who can answer: the author; the founder may overrule)
 - **q3:** What does a failed push after a change answer? Proposed: the change stands on this machine, and the adapter's answer says it was not sent, so that `ygg` keeps it with its unsent updates and a later operation sends it. Does the host setup sync by default? Proposed: no, since today's operators did not ask for network use; the container setup does.
   (Who can answer: the founder)
@@ -95,6 +95,20 @@ The leaves the change expects to touch:
 - **q5:** How does the company's script find the adapter's program? Proposed: as it finds `ygg`, from the umbrella's checkout, and it refuses with the build command when the program is missing.
   (Who can answer: the author; the founder may overrule)
 
+## Measured
+
+On 2026-12-25, on one machine, with `bd` 1.4.2, a tracker of about 30 items, and a new container for each line (1 CPU, 1 GB):
+
+| Operation | Time |
+| --- | --- |
+| A container that does nothing | 0.9 s |
+| `list`, `show` | 1.3 to 1.5 s |
+| A pull | 4.9 s |
+| A push with nothing new | 5.5 s |
+| A query of the remote over SSH, with no `bd` | 2.5 s |
+
+So a new container for each operation is fast enough, and no container needs to be kept running. A pull before every read is not: it would add about five seconds to each. A tracker of a few hundred items is not measured yet.
+
 ## Notes
 
-Built outside the factory, by agent sessions with pull requests a person approves, test first. The order of work: a small proof first, that `bd` in a new container per operation is fast enough for a list of a few hundred items; then Gungnir, Odin, Bifrost, the documents, and the company's script last. The dashboard of the company's setup is a container that is already kept running, with no network; running commands inside it is one way to the later step, and is not part of this change.
+Built outside the factory, by agent sessions with pull requests a person approves, test first. The order of work: the same measurement on a tracker of a few hundred items first; then Gungnir, Odin, Bifrost, the documents, and the company's script last. The dashboard of the company's setup is a container that is already kept running, with no network; running commands inside it is one way to the later step, and is not part of this change.
