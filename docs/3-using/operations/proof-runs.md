@@ -14,8 +14,15 @@ Two rules hold for every run:
 
 - The suites folder is only ever passed by path (`--suites`). Nobody lists it, reads it or searches it, and no agent
   touches it. The script checks it with `test -d` and nothing more.
-- The credentials file is never printed. The script checks it without reading it and loads it only inside the run's
-  subshell.
+- The credentials file is never printed. The script loads it only inside subshells of its own: for `ygg doctor`, for the
+  run and for the filters of the output.
+
+The credentials file is optional for the smoke scripts of this repository. Without the file, each credential comes from
+another source:
+
+- `ygg-smoke-real.sh` makes its own config, which names no command for a credential. Set the variables in your shell.
+- `ygg-smoke-realms.sh` and `ygg-smoke-loop.sh` use the `factory.yaml` of your work folder. Name a command there for each
+  credential, or set the variables in your shell.
 
 ## Before the first run
 

@@ -7,7 +7,8 @@
 #   2. makes the project DIR/smoke-loop if it is missing (never touches an existing one: the state that an
 #      earlier run left in it is allowed: the untracked .factory/ and a moved repos/<leaf> pointer; any
 #      other change stops the script);
-#   3. loads the credentials from FILE in a subshell, without printing them;
+#   3. loads the credentials file FILE, when there is one, in a subshell, without printing it (with none, ygg has
+#      them from its config or its environment, or says that it does not);
 #   4. with --build, builds the sandbox images;
 #   5. runs the realm and keeps its raw output in DIR/h11-run.txt (shown live as ygg prints it: do not paste
 #      that file, paste the report);
@@ -39,7 +40,6 @@ odin="${YGG_ODIN:-$(ygg_leaf "$(ygg_default_umbrella "$HERE")" odin)}"
 want="${YGG_CLI_VERSION:-0.89.0}"
 export PATH="$dir/dc/node_modules/.bin:$PATH"
 [ -f "$dir/factory.yaml" ] || { echo "smoke-loop: $dir/factory.yaml is missing; copy odin/testdata/smoke-loop/factory.example.yaml there and set the mount" >&2; exit 2; }
-[ -f "$envfile" ] || { echo "smoke-loop: the credentials file $envfile is missing" >&2; exit 2; }
 got="$(devcontainer --version 2>/dev/null | head -n 1 || true)"
 [ "$got" = "$want" ] || { echo "smoke-loop: devcontainer CLI is '${got:-missing}', want $want; put the right one first on PATH" >&2; exit 2; }
 
@@ -70,10 +70,8 @@ out="$dir/h11-run.txt"
 # The credentials live only in this subshell; nothing here prints them.
 set +e
 (
-  set -a
-  # shellcheck source=/dev/null
-  . "$envfile"
-  set +a
+  # shellcheck source-path=SCRIPTDIR source=lib/load-env.sh
+  YGG_LOAD_ENV_FILE="$envfile" . "$HERE/lib/load-env.sh"
   if [ "$build" -eq 1 ]; then eval "$ygg sandbox build --config '$dir/factory.yaml' --realm '$realm'"; fi
   eval "$ygg run --project '$project' --config '$dir/factory.yaml' --graph '$realm'"
 ) 2>&1 | tee "$out"
@@ -83,10 +81,9 @@ echo "smoke-loop: the run ended with exit code $rc (0 done, 1 a node failed, 3 s
 
 report="$dir/h11-report.txt"
 # The report is made with the credentials in its environment, so that it can remove their exact values.
-( set -a
-  # shellcheck source=/dev/null
-  . "$envfile"
-  set +a
+(
+  # shellcheck source-path=SCRIPTDIR source=lib/load-env.sh
+  YGG_LOAD_ENV_FILE="$envfile" . "$HERE/lib/load-env.sh"
   YGG_CMD="$ygg" "$HERE/ygg-evidence.sh" --config "$dir/factory.yaml" --output "$out" ${clip[@]+"${clip[@]}"} "$project"
 ) | tee "$report"
 echo "smoke-loop: the report is in $report" >&2

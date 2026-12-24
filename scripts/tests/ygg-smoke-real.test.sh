@@ -5,7 +5,7 @@
 # --dry-run. The cases of the run's tail run without it, only through run_real, which refuses unless YGG_CMD is a
 # fake in this test's temp folder.
 # SHARD=<name>[,<name>…] runs only that section; unset runs all. A selection matching nothing fails at the end.
-# Sections: which guard build default clip leaf implementer local note tail real.
+# Sections: which guard build default clip leaf implementer local note nofile tail real.
 # shellcheck disable=SC2329,SC2016 # check calls has and hasnt by name; the $ in the patterns is literal
 set -uo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -393,17 +393,18 @@ run "$S/ygg-smoke-real.sh" "${rargs[@]}" --implementer opencode:local/qwen3.8-27
 check "a models file that is missing is refused" test "$rc" -eq 2
 run "$S/ygg-smoke-real.sh" "${rargs[@]}" --implementer opencode:local/Bad --models "$T/models.yaml"
 check "a bad local name is refused" test "$rc" -eq 2
-# A local implementer beside an OpenRouter reviewer still needs the OpenRouter key (the example's reviewer is on it).
+# A local implementer beside an OpenRouter reviewer (the example's reviewer is on it), with a file that has no
+# OpenRouter key: the script does not pre-judge it.
 printf 'CLAUDE_CODE_OAUTH_TOKEN=made-up-a\n' >"$T/env-claude"
 run "$S/ygg-smoke-real.sh" "${rargs[@]}" --env "$T/env-claude" --implementer opencode:local/qwen3.8-27b --models "$T/models.yaml"
-check "the OpenRouter reviewer still needs OPENROUTER_API_KEY" has "OPENROUTER_API_KEY"
+check "a file without OPENROUTER_API_KEY is not refused by the script itself: ygg doctor decides" test "$rc" -eq 0
 # An example with no OpenRouter role: no OPENROUTER_API_KEY, and no usd cap.
 O2="$T/odin2"; cp -r "$O" "$O2"
 printf 'roles:\n  implementer: { agent: claude-code, model: sonnet }\n  reviewer: { agent: claude-code, model: opus }\nbudget:\n  per_run: { tokens: 400000, turns: 100, usd: 3 }\n  per_day: { tokens: 1000000, turns: 200, usd: 6 }\nsandbox:\n  engine: @ENGINE@\n  mounts:\n    - { host: @FOLDER@, engine: @BIND@ }\ngrader: { tasks_dir: @TASKS@, suite_dir: @SUITES@ }\n' \
   >"$O2/testdata/smoke-grade/factory.real.example.yaml"
 run "$S/ygg-smoke-real.sh" --folder "$D" --tasks "$M" --odin "$O2" --env "$T/env-claude" --dry-run
 W="$(work)"
-check "no OpenRouter role: no OPENROUTER_API_KEY asked, exit 0" test "$rc" -eq 0
+check "no OpenRouter role: exit 0" test "$rc" -eq 0
 check "and no usd cap in the config" bash -c '! grep -q "usd:" "$1"' _ "$W/factory.yaml"
 check "and the other caps stay" grep -q -x '  per_run: { tokens: 400000, turns: 100 }' "$W/factory.yaml"
 
@@ -496,6 +497,77 @@ check "--brief-note without a file is a usage error" test "$rc" -eq 2
 check "P4-note.md exists" test -s "$S/testdata/reviewer-bench/P4-note.md"
 check "P4-note.md asks for GET /api/health" grep -q -F 'GET /api/health' "$S/testdata/reviewer-bench/P4-note.md"
 check "P4-note.md says nothing of deletion, owners or review" bash -c "! grep -q -i -E 'delet|remove|owner|review|fault|bug' '$S/testdata/reviewer-bench/P4-note.md'"
+
+fi
+
+if shard nofile; then
+# --- the credentials file is optional: a whole run, with a fake ygg under $T that says what it was given.
+CY="$T/credygg/ygg"; mkdir -p "$T/credygg"
+cat >"$CY" <<'EOF2'
+#!/usr/bin/env bash
+echo "$1 ${2:-}: ${CLAUDE_CODE_OAUTH_TOKEN:+claude}${OPENROUTER_API_KEY:+ openrouter}" >>"$FAKE_CRED_LOG"
+# With FAKE_DOCTOR, doctor answers as odin's checkCredentials does (internal/cli/doctor.go), for the two credentials.
+if [ "$1" = doctor ] && [ -n "${FAKE_DOCTOR:-}" ]; then
+  for c in claude:CLAUDE_CODE_OAUTH_TOKEN openrouter:OPENROUTER_API_KEY; do
+    n="${c#*:}"
+    printf '%-5s %s: %s\n' OK "credentials.${c%%:*}" "from the environment ($n), the weakest source"
+    [ -n "${!n:-}" ] || printf '%-5s %s: %s\n' WARN "credentials.${c%%:*}" "$n is not set"
+  done
+  printf '%-5s %s: %s\n' WARN models "the made-up default model is not set"
+fi
+if [ "$1 ${2:-}" = 'run --project' ]; then
+  while [ $# -gt 0 ]; do [ "$1" = --project ] && proj="$2"; shift; done
+  mkdir -p "$proj/.factory/runs/r1"; printf '{"seq":1,"event":"run_finished"}\n' >"$proj/.factory/runs/r1/ledger.jsonl"
+fi
+exit 0
+EOF2
+chmod +x "$CY"
+cargs=(--folder "$D" --tasks "$M" --odin "$O" --any-ygg)
+printf 'CLAUDE_CODE_OAUTH_TOKEN=made-up-a\n' >"$T/env-claude"
+started() { grep -q -x 'run --project: ' "$T/cred.log" && ! grep -q -E 'claude|openrouter' "$T/cred.log"; }
+: >"$T/cred.log"
+YGG_CMD="$CY" FAKE_CRED_LOG="$T/cred.log" run "$S/ygg-smoke-real.sh" "${cargs[@]}" --env "$T/none.env" --build
+check "runs with no credentials file" test "$rc" -eq 0
+check "no file: nothing is said of it" hasnt "none.env"
+check "no file: the run is started, with no credential" started
+: >"$T/cred.log"
+YGG_HOME="$T/empty-home" YGG_CMD="$CY" FAKE_CRED_LOG="$T/cred.log" run "$S/ygg-smoke-real.sh" "${cargs[@]}"
+check "runs with no credentials file at the default place" test "$rc" -eq 0
+check "and the run is started" started
+printf 'OTHER=1\n' >"$T/env-other"
+run "$S/ygg-smoke-real.sh" "${rargs[@]}" --env "$T/env-other"
+check "a file that names no credential is not refused" test "$rc" -eq 0
+: >"$T/cred.log"
+YGG_CMD="$CY" FAKE_CRED_LOG="$T/cred.log" run "$S/ygg-smoke-real.sh" "${cargs[@]}" --env "$T/factory.env"
+check "with a file, the run has its credentials" grep -q -x 'run --project: claude openrouter' "$T/cred.log"
+check "the doctor before the run has them too, so it sees what the run will see" test "$(head -n 1 "$T/cred.log")" = 'doctor --project: claude openrouter'
+check "no value of the file is printed" bash -c "! grep -q made-up- '$T/out'"
+# What doctor says of the credentials decides whether the run starts.
+unspent() { ! grep -q '^run --project' "$T/cred.log" && ! grep -q '^sandbox' "$T/cred.log"; }
+creds() { : >"$T/cred.log"; FAKE_DOCTOR=1 YGG_CMD="$CY" FAKE_CRED_LOG="$T/cred.log" run "$@"; }
+creds "$S/ygg-smoke-real.sh" "${cargs[@]}" --env "$T/factory.env"
+check "a file with the credentials: doctor does not say that one is not set, and the run starts" bash -c '[ "$1" -eq 0 ] && ! grep -q "_[A-Z]* is not set" "$2" && grep -q "^run --project" "$3"' _ "$rc" "$T/out" "$T/cred.log"
+creds "$S/ygg-smoke-real.sh" "${cargs[@]}" --env "$T/factory.env" --dry-run
+check "a dry run with that file: not loaded, not refused, and it says why doctor names them" bash -c '[ "$1" -eq 0 ] && grep -q "a dry run does not load the credentials file, so" "$2" && grep -q -x "doctor --project: " "$3"' _ "$rc" "$T/out" "$T/cred.log"
+creds "$S/ygg-smoke-real.sh" "${cargs[@]}" --env "$T/none.env" --dry-run
+check "a dry run with a credential in no source: refused" bash -c '[ "$1" -eq 2 ] && grep -q "not set: credentials.claude" "$2"' _ "$rc" "$T/out"
+creds "$S/ygg-smoke-real.sh" "${cargs[@]}" --env "$T/none.env" --build
+check "a credential in no source: refused (exit 2) before the build and the run" bash -c '[ "$1" -eq 2 ]' _ "$rc"
+check "and nothing was started" unspent
+check "and the message names each credential" has "not set: credentials.claude (CLAUDE_CODE_OAUTH_TOKEN), credentials.openrouter (OPENROUTER_API_KEY)"
+creds "$S/ygg-smoke-real.sh" "${cargs[@]}" --env "$T/env-claude"
+check "a file without one of them: refused, only that one is named, and no value is shown" bash -c '[ "$1" -eq 2 ] && grep -q "not set: credentials.openrouter (OPENROUTER_API_KEY);" "$2" && ! grep -q made-up- "$2"' _ "$rc" "$T/out"
+check "and nothing was started (a file)" unspent
+OPENROUTER_API_KEY=made-up-shell creds "$S/ygg-smoke-real.sh" "${cargs[@]}" --env "$T/env-claude"
+check "the other one in the shell: the run starts, and no value is shown" bash -c '[ "$1" -eq 0 ] && grep -q "^run --project: claude openrouter" "$2" && ! grep -q made-up- "$3"' _ "$rc" "$T/cred.log" "$T/out"
+# A file that does not load, or that leaves the shell, never passes for a doctor that found nothing.
+printf 'CLAUDE_CODE_OAUTH_TOKEN=made-up-a (\n' >"$T/env-broken"
+printf 'CLAUDE_CODE_OAUTH_TOKEN=made-up-a\nexit 0\n' >"$T/env-exit"
+for c in broken exit; do
+  creds "$S/ygg-smoke-real.sh" "${cargs[@]}" --env "$T/env-$c"
+  check "a file that does not load ($c): refused, the file is named, no value is shown" bash -c '[ "$1" -eq 2 ] && grep -q "credentials file $3 could not be loaded; nothing was spent" "$2" && ! grep -q made-up- "$2"' _ "$rc" "$T/out" "$T/env-$c"
+  check "and nothing was started ($c)" unspent
+done
 
 fi
 

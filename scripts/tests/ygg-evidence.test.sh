@@ -18,6 +18,8 @@ has() { grep -q -F -- "$1" "$T/out"; }
 hasnt() { ! grep -q -F -- "$1" "$T/out"; }
 export HOME="$T/home"; mkdir -p "$HOME"
 export YGG_ENGINE_CHECK=0 # the engine environment has its own test (ygg-engine.test.sh)
+# The fake ygg writes what it finds in these two into its files: never the shell's own.
+unset CLAUDE_CODE_OAUTH_TOKEN OPENROUTER_API_KEY
 
 SECRET='sekret-value-0123456789'
 # A fake ygg: `run` writes a ledger (with a retry line and a line that leaks the secret) and exits with
@@ -25,6 +27,7 @@ SECRET='sekret-value-0123456789'
 mkdir -p "$T/bin"
 cat > "$T/bin/ygg" <<'EOF'
 #!/usr/bin/env bash
+echo "$1 ${2:-}: ${CLAUDE_CODE_OAUTH_TOKEN:+loaded}" >>"${FAKE_CRED_LOG:-/dev/null}"
 case "$1" in
   status) echo "run:      $2"; echo "status:   done" ;;
   doctor) echo "OK    config: fake" ;;
@@ -131,6 +134,22 @@ run "$S/ygg-smoke-loop.sh" "${args[@]}"
 check "another change is refused" test "$rc" -eq 2
 check "and the refusal names the file" has "dirty.txt"
 
+# The credentials file is optional: without one, nothing is loaded and nothing refuses.
+rm -f "$PR/dirty.txt"
+: >"$T/cred.log"
+FAKE_CRED_LOG="$T/cred.log" FAKE_RUN_RC=0 run "$S/ygg-smoke-loop.sh" --build --folder "$D" --env "$T/none.env" --graph "$T/realm"
+check "loop: runs with no credentials file" test "$rc" -eq 0
+check "loop: and says nothing of the file" hasnt "none.env"
+check "loop: the build and the run were started, with no credential" bash -c "grep -q -x 'sandbox build: ' '$T/cred.log' && grep -q -x 'run --project: ' '$T/cred.log' && ! grep -q loaded '$T/cred.log'"
+check "loop: the report is made" has "# ygg evidence: run 20261017-000000-000001"
+: >"$T/cred.log"
+YGG_HOME="$T/empty-home" FAKE_CRED_LOG="$T/cred.log" FAKE_RUN_RC=0 run "$S/ygg-smoke-loop.sh" --folder "$D" --graph "$T/realm"
+check "loop: runs with no credentials file at the default place" bash -c "[ $rc = 0 ] && grep -q -x 'run --project: ' '$T/cred.log'"
+: >"$T/cred.log"
+FAKE_CRED_LOG="$T/cred.log" FAKE_RUN_RC=0 bash -x "$S/ygg-smoke-loop.sh" "${args[@]}" >"$T/out" 2>&1
+check "loop: with a file, the run and the report have the credential" bash -c "grep -q -x 'run --project: loaded' '$T/cred.log' && grep -q -x 'run report: loaded' '$T/cred.log'"
+check "loop: and no trace shows its value, even under bash -x" bash -c "! grep -q -F -- 'CLAUDE_CODE_OAUTH_TOKEN=$SECRET' '$T/out'"
+
 # --- ygg-smoke-realms.sh.
 R="$T/ygg-realms"; mkdir -p "$R"
 rargs=(--folder "$R" --env "$T/factory.env")
@@ -155,6 +174,24 @@ sleep 1
 FAKE_RUN_RC=0 run "$S/ygg-smoke-realms.sh" "${rargs[@]}"
 projects=("$R"/smoke-realms-*/)
 check "each run gets a project of its own" test "${#projects[@]}" -eq 2
+
+# The credentials file is optional here too.
+: >"$T/cred.log"
+sleep 1
+FAKE_CRED_LOG="$T/cred.log" FAKE_RUN_RC=0 run "$S/ygg-smoke-realms.sh" --build --folder "$R" --env "$T/none.env"
+check "realms: runs with no credentials file" test "$rc" -eq 0
+check "realms: and says nothing of the file" hasnt "none.env"
+check "realms: the build and the run were started, with no credential" bash -c "grep -q -x 'sandbox build: ' '$T/cred.log' && grep -q -x 'run --project: ' '$T/cred.log' && ! grep -q loaded '$T/cred.log'"
+check "realms: the report is made" has "# ygg evidence: run 20261017-000000-000001"
+: >"$T/cred.log"
+sleep 1
+YGG_HOME="$T/empty-home" FAKE_CRED_LOG="$T/cred.log" FAKE_RUN_RC=0 run "$S/ygg-smoke-realms.sh" --folder "$R"
+check "realms: runs with no credentials file at the default place" bash -c "[ $rc = 0 ] && grep -q -x 'run --project: ' '$T/cred.log'"
+: >"$T/cred.log"
+sleep 1
+FAKE_CRED_LOG="$T/cred.log" FAKE_RUN_RC=0 bash -x "$S/ygg-smoke-realms.sh" "${rargs[@]}" >"$T/out" 2>&1
+check "realms: with a file, the run and the report have the credential" bash -c "grep -q -x 'run --project: loaded' '$T/cred.log' && grep -q -x 'run report: loaded' '$T/cred.log'"
+check "realms: and no trace shows its value, even under bash -x" bash -c "! grep -q -F -- 'CLAUDE_CODE_OAUTH_TOKEN=$SECRET' '$T/out'"
 
 # The same script runs the content smoke run: another graph, a brief, and a tag for its files.
 printf 'a brief\n' > "$T/brief.md"
