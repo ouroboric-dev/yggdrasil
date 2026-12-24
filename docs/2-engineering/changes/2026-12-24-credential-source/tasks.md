@@ -106,10 +106,12 @@ name and a fragment of the message.
   - [ ] The error adds `; with no terminal, unlock the secret tool first` when the holder was told there is none.
   - [ ] The command's standard error reaches the writer the holder was given; its standard output reaches nothing
         but the holder.
+  - [ ] The command's environment is the holder's, less `CLAUDE_CODE_OAUTH_TOKEN`, `OPENROUTER_API_KEY` and each
+        tracker's `token_env` variable: a secret tool is never handed another credential.
   - [ ] `Tracker` does the same for a tracker entry: `token.command`, else `token_env`, else no token.
 - **Named test:** `internal/credentials/holder_test.go`: `TestGetRunsTheCommandOnce`, `TestGetFromTheEnvironment`,
   `TestGetTrimsOneLineEnd`, `TestAFailedCommandNeverPrintsItsOutput`, `TestTheCommandIsLimited`,
-  `TestTracker`
+  `TestTracker`, `TestACommandIsGivenNoCredentialVariable`
 - **Layer:** engine/odin
 - **Size:** M
 - **Depends on:** credential-source-T001 (and Odin's `go.mod` at the Gungnir that holds it, in this pull request)
@@ -141,7 +143,10 @@ func (h *Holder) Tracker(ctx context.Context, t schema.FactoryTracker) (token st
 func EnvVar(name string) string // claude -> CLAUDE_CODE_OAUTH_TOKEN, openrouter -> OPENROUTER_API_KEY
 ```
 
-The command runs with `exec.CommandContext`, the holder's `environ` as its environment, `Stdin` nil, `Stdout` a
+The command runs with `exec.CommandContext`, the holder's `environ` less the credential variables as its
+environment (`TestACommandIsGivenNoCredentialVariable`: a config with `claude` by a command and `openrouter` and a
+tracker by variables, a script that writes the names of its environment to a file, and none of the three names in
+it), `Stdin` nil, `Stdout` a
 writer that stops at `maxOutput` and reports the overflow, `Stderr` the holder's writer, `WaitDelay` two seconds.
 A failure is cached like a success: a second `Get` returns the same error and runs nothing.
 

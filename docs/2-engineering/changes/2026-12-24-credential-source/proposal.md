@@ -15,7 +15,7 @@ The accepted credential gateway design (2026-12-24) keeps a model provider's tok
 - Odin: a new package holds the credentials of one `ygg` process. It runs a source's command with no shell, at most once, at the first need, and keeps the answer in memory. A credential with no command is read from the environment, as today.
 - Odin: `ygg` refuses a config that names a credential command when the config file lies inside a git work tree.
 - Odin: the agent adapters, the tracker and `ygg run report --redact` take a credential from that holder and no longer from `os.Getenv`.
-- Odin: every program that `ygg` starts on the host gets an environment without the credential variables. The one exception is a `ygg` that the dashboard starts, which needs them when the source is the environment.
+- Odin: every program that `ygg` starts on the host gets an environment without the credential variables. A credential's own command is one of those programs. Two exceptions: the session command, which gets the one credential it needs, and a `ygg` that the dashboard starts, which needs them when the source is the environment.
 - Odin: `ygg doctor` names the source of each credential that a role or a tracker needs, and says that the environment is the weakest source. It runs no command.
 - Scripts, in yggdrasil and in the company umbrella: the credentials file becomes optional. A script that finds none loads nothing and lets `ygg` find its credentials.
 - Documents: Odin's and Gungnir's architecture pages, the proof runs page, and the company's host guide, which shows the command source with three secret tools.
