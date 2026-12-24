@@ -8,7 +8,9 @@
 # A failed session shows up as a retry, run_paused, node_failed or run_failed line: paste those lines when a failure is not the agent's, so gleipnir/failure/failure.go can learn its words.
 # Redaction: the value of every environment variable whose name has TOKEN, KEY, SECRET, PASSWORD or
 # CREDENTIAL (8 characters or more) is replaced, and so are common token shapes (sk-..., ghp_...,
-# github_pat_..., Bearer ...). Read the report before you paste it anyway.
+# github_pat_..., Bearer ...). A credential that comes from a command in the config is in no variable, so this script does
+# not know it: only `ygg run report --redact` hides it, in its own part of the report (with --config), and the end of
+# the run output (--output) is covered by the token shapes alone. Read the report before you paste it anyway.
 # YGG_CMD (or --ygg) is the command that runs ygg; the default is `ygg` if it is on PATH, otherwise
 # `go run ./cmd/ygg` in $YGG_ODIN (default: the odin folder next to this repo in the umbrella).
 # --clip also copies the report to the clipboard (wl-copy in a Wayland session, xclip in an X one).
