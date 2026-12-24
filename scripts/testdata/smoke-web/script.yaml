@@ -1,0 +1,316 @@
+# The scripted agents' answers for the web-only smoke (ygg-smoke-web.sh): voluspa/software-web on a product that is
+# one web leaf, with a home page that reads an outside API and an About page.
+# yamllint disable rule:braces rule:line-length
+images: true
+steps:
+  design:
+    - result:
+        status: ok
+        summary: "wrote the design"
+        usage: { in: 1000, out: 100, turns: 2 }
+        output: |
+          {"title": "Studio site", "slug": "site", "summary": "A home page with the stories and an About page.", "goals": "A visitor learns what the studio does and reads its story titles.", "non_goals": "No forms, no accounts, no data of its own.", "success_criteria": "The home page lists the stories and the About page says who works there.", "context": "Another party serves the stories.", "product_at_user_level": "Two pages.", "decisions": [], "open_questions": []}
+  spec:
+    - result:
+        status: ok
+        summary: "wrote the spec of one web leaf"
+        usage: { in: 1000, out: 100, turns: 2 }
+        output: |
+          {"title": "Studio site", "slug": "site", "summary": "Two pages written at build time; the home page reads the stories of an outside API.", "architecture": "repos/web holds the two pages; its server forwards /api/stories to the outside service.", "interfaces": "Addresses: / and /about. The outside contract, as given: openapi: 3.1.0\ninfo: { title: stories, description: The stories of an outside service., version: \"1\" }\nservers:\n  - url: https://stories.example.org\npaths:\n  /api/stories:\n    get:\n      operationId: listStories\n      summary: List the stories\n      tags: [stories]\n      responses:\n        \"200\":\n          description: The stories.\n          content:\n            application/json:\n              schema: { type: array, items: { type: string } }\n              example: [\"A wedding by the sea\"]\n", "data_model": "The product has no data of its own. It reads the story titles as the outside contract gives them.", "acceptance_criteria": "/ shows the heading Example Studio and the story titles; /about says who works there; each page reads with scripts off.", "security": "Public pages; nothing is stored.", "testing": "Unit tests of the views and end-to-end tests of both pages.", "decisions": [], "deviations": [], "leaves": {"runtime": {"realm": "niflheim-local", "realm_version": "0.2.0"}, "leaves": {"repos/web": {"realm": "midgard-react", "realm_version": "0.3.0", "description": "The product's web app.", "consumes": []}}}}
+  conformance:
+    - result: { status: ok, summary: the spec stays inside the design, usage: { in: 500, out: 50, turns: 1 }, output: '{"deviation": false}' }
+  ui-outline:
+    - result:
+        status: ok
+        summary: "outlined the two screens"
+        usage: { in: 1000, out: 100, turns: 2 }
+        output: |
+          {"title": "Studio", "slug": "site", "summary": "A home page and an About page.", "shells": [], "screens": [{"id": "home", "name": "Home", "address": "/", "purpose": "Says what the studio does and lists its stories.", "first_read": "The studio's name.", "primary_action": "Read a story's title", "density": "balanced", "shell": "", "components": []}, {"id": "about", "name": "About", "address": "/about", "purpose": "Says who works at the studio.", "first_read": "Who works here.", "primary_action": "Read about the studio", "density": "balanced", "shell": "", "components": []}], "flows": [], "components": []}
+  ui-recipes:
+    - result: { status: ok, summary: no component of its own, usage: { in: 500, out: 50, turns: 1 }, output: '{"components": []}' }
+  ui-screen-home:
+    - result:
+        status: ok
+        summary: "designed the home screen"
+        usage: { in: 1000, out: 100, turns: 2 }
+        output: |
+          {"id": "home", "layout": "One column.", "sections": [{"name": "Content", "content": "Example Studio"}], "base_components": [], "product_components": [], "prototype": "<main class=\"ds-page\"><section class=\"ds-stack\"><h1>Example Studio</h1><p>Photographs of weddings.</p><ul class=\"ds-stack\"><li>A wedding by the sea</li></ul></section></main>"}
+  ui-screen-about:
+    - result:
+        status: ok
+        summary: "designed the about screen"
+        usage: { in: 1000, out: 100, turns: 2 }
+        output: |
+          {"id": "about", "layout": "One column.", "sections": [{"name": "Content", "content": "About"}], "base_components": [], "product_components": [], "prototype": "<main class=\"ds-page\"><section class=\"ds-stack\"><h1>About</h1><p>One photographer.</p></section></main>"}
+  plan:
+    - result:
+        status: ok
+        summary: "wrote the plan"
+        usage: { in: 1000, out: 100, turns: 2 }
+        output: |
+          {"title": "Studio site", "slug": "site", "goal": "The two pages.", "decisions": [], "risks": [], "tasks": [{"id": "site-T001", "title": "The home and About pages", "criteria": ["The home page shows Example Studio and the story titles of the outside API.", "/about says who works at the studio.", "Both pages show their heading and text with scripts off."], "named_test": "src/screens/home/view.test.tsx", "layer": "repos/web", "size": "M", "depends_on": [], "text": "Build the home page with the stories of the outside API and the About page. Copy the contract to contracts/api.openapi.yaml and name the service in outside-api.url.", "contract": "openapi: 3.1.0\ninfo: { title: stories, description: The stories of an outside service., version: \"1\" }\nservers:\n  - url: https://stories.example.org\npaths:\n  /api/stories:\n    get:\n      operationId: listStories\n      summary: List the stories\n      tags: [stories]\n      responses:\n        \"200\":\n          description: The stories.\n          content:\n            application/json:\n              schema: { type: array, items: { type: string } }\n              example: [\"A wedding by the sea\"]\n", "screens": [{"screen": "home"}, {"screen": "about"}]}]}
+  reuse-review:
+    - result: { status: ok, summary: nothing to remove, usage: { in: 500, out: 50, turns: 1 }, output: '{"verdict": "Nothing to remove.", "items": []}' }
+  site-t001-implement:
+    - actions:
+        - write:
+            path: src/screens/home/view.test.tsx
+            content: |
+              import { render, screen } from "@testing-library/react";
+              import { describe, expect, it } from "vitest";
+              import type { HomeScreen } from "./screen";
+              import { HomeView } from "./view";
+
+              // A view's test builds the screen object by hand and renders the view.
+              function show(stories: HomeScreen["stories"]) {
+                render(<HomeView screen={{ title: "Example Studio", intro: "Photographs of weddings.", stories }} />);
+              }
+
+              describe("HomeView", () => {
+                it("shows the studio's own content while the stories load", () => {
+                  show({ state: "loading" });
+                  expect(screen.getByRole("heading", { name: "Example Studio" })).toBeInTheDocument();
+                  expect(screen.getByText("Photographs of weddings.")).toBeInTheDocument();
+                  expect(screen.getByText("Loading the stories.")).toBeInTheDocument();
+                });
+
+                it("lists the story titles", () => {
+                  show({ state: "ready", titles: ["A wedding by the sea"] });
+                  expect(screen.getByText("A wedding by the sea")).toBeInTheDocument();
+                });
+
+                it("says when there is no story yet", () => {
+                  show({ state: "ready", titles: [] });
+                  expect(screen.getByText("No stories yet.")).toBeInTheDocument();
+                });
+
+                it("stays readable when the service does not answer", () => {
+                  show({ state: "unreachable" });
+                  expect(screen.getByRole("heading", { name: "Example Studio" })).toBeInTheDocument();
+                  expect(screen.getByText("The stories cannot be read now.")).toBeInTheDocument();
+                });
+              });
+        - write:
+            path: src/screens/about/view.test.tsx
+            content: |
+              import { render, screen } from "@testing-library/react";
+              import { describe, expect, it } from "vitest";
+              import { AboutView } from "./view";
+
+              describe("AboutView", () => {
+                it("says who works at the studio", () => {
+                  render(<AboutView screen={{ title: "About", who: "One photographer." }} />);
+                  expect(screen.getByRole("heading", { name: "About" })).toBeInTheDocument();
+                  expect(screen.getByText("One photographer.")).toBeInTheDocument();
+                });
+              });
+        - write:
+            path: contracts/api.openapi.yaml
+            content: |
+              openapi: 3.1.0
+              info: { title: stories, description: The stories of an outside service., version: "1" }
+              servers:
+                - url: https://stories.example.org
+              paths:
+                /api/stories:
+                  get:
+                    operationId: listStories
+                    summary: List the stories
+                    tags: [stories]
+                    responses:
+                      "200":
+                        description: The stories.
+                        content:
+                          application/json:
+                            schema: { type: array, items: { type: string } }
+                            example: ["A wedding by the sea"]
+        - write:
+            path: outside-api.url
+            content: |
+              https://stories.example.org
+        - write:
+            path: src/lib/api.ts
+            content: |
+              import createClient from "openapi-fetch";
+              import type { paths } from "@/api/schema";
+
+              let client: ReturnType<typeof createClient<paths>> | undefined;
+
+              /** The client of the outside API, made when it is first used: the build writes the pages with no window. */
+              export function api() {
+                client ??= createClient<paths>({ baseUrl: window.location.origin, fetch: (request) => globalThis.fetch(request) });
+                return client;
+              }
+        - write:
+            path: src/screens/home/screen.ts
+            content: |
+              /** The home screen: what it shows and can do, in UI terms. */
+              export type HomeScreen = {
+                title: string;
+                intro: string;
+                stories: { state: "loading" } | { state: "unreachable" } | { state: "ready"; titles: string[] };
+              };
+        - write:
+            path: src/screens/home/hook.ts
+            content: |
+              import { useQuery } from "@tanstack/react-query";
+              import { api } from "@/lib/api";
+              import type { HomeScreen } from "./screen";
+
+              async function readStories(): Promise<string[]> {
+                const { data, response } = await api().GET("/api/stories");
+                if (data) return data;
+                throw new Error(`unexpected answer ${response.status}`);
+              }
+
+              /** The home screen. Its own content is the site's, so the build writes it; the stories are read when it is opened. */
+              export function useHome(): HomeScreen {
+                const stories = useQuery({ queryKey: ["stories"], queryFn: readStories, retry: false });
+                const read: HomeScreen["stories"] = stories.isError
+                  ? { state: "unreachable" }
+                  : stories.data
+                    ? { state: "ready", titles: stories.data }
+                    : { state: "loading" };
+                return { title: "Example Studio", intro: "Photographs of weddings.", stories: read };
+              }
+        - write:
+            path: src/screens/home/view.tsx
+            content: |
+              import type { HomeScreen } from "./screen";
+
+              function Stories({ stories }: { stories: HomeScreen["stories"] }) {
+                if (stories.state === "loading") return <p>Loading the stories.</p>;
+                if (stories.state === "unreachable") return <p>The stories cannot be read now.</p>;
+                if (stories.titles.length === 0) return <p>No stories yet.</p>;
+                return (
+                  <ul className="ds-stack">
+                    {stories.titles.map((title) => (
+                      <li key={title}>{title}</li>
+                    ))}
+                  </ul>
+                );
+              }
+
+              export function HomeView({ screen }: { screen: HomeScreen }) {
+                return (
+                  <main className="ds-page">
+                    <section className="ds-stack">
+                      <h1>{screen.title}</h1>
+                      <p>{screen.intro}</p>
+                      <Stories stories={screen.stories} />
+                    </section>
+                  </main>
+                );
+              }
+        - write:
+            path: src/screens/about/screen.ts
+            content: |
+              /** The About screen: what it shows, in UI terms. */
+              export type AboutScreen = { title: string; who: string };
+        - write:
+            path: src/screens/about/hook.ts
+            content: |
+              import type { AboutScreen } from "./screen";
+
+              export function useAbout(): AboutScreen {
+                return { title: "About", who: "One photographer." };
+              }
+        - write:
+            path: src/screens/about/view.tsx
+            content: |
+              import type { AboutScreen } from "./screen";
+
+              export function AboutView({ screen }: { screen: AboutScreen }) {
+                return (
+                  <main className="ds-page">
+                    <section className="ds-stack">
+                      <h1>{screen.title}</h1>
+                      <p>{screen.who}</p>
+                    </section>
+                  </main>
+                );
+              }
+        - write:
+            path: src/routes/about.tsx
+            content: |
+              import { useAbout } from "@/screens/about/hook";
+              import { AboutView } from "@/screens/about/view";
+
+              export function About() {
+                return <AboutView screen={useAbout()} />;
+              }
+        - write:
+            path: src/routes/pages.ts
+            content: |
+              /**
+               * The addresses of the app, one for each route. The build writes an HTML file for each, with its title and
+               * description, so a search engine and a link preview read the page without scripts. The build fails when this list
+               * and the router's routes differ. An address takes no parameter.
+               */
+              export const pages = [
+                { path: "/", title: "Example Studio", description: "Photographs of weddings." },
+                { path: "/about", title: "About", description: "Who works at Example Studio." },
+                { path: "/styleguide", title: "Styleguide" },
+              ] as const;
+        - write:
+            path: src/router.tsx
+            content: |
+              import { createRootRoute, createRoute, createRouter, Outlet, type RouterHistory } from "@tanstack/react-router";
+              import { Home } from "@/routes";
+              import { About } from "@/routes/about";
+              import { NotFound } from "@/routes/not-found";
+              import { Styleguide } from "@/routes/styleguide";
+
+              // A provider that every page needs goes in the root route's component, so that the build and the browser draw the
+              // same page. The build and main.tsx already give the queries their client.
+              const root = createRootRoute({ component: () => <Outlet />, notFoundComponent: NotFound });
+              const index = createRoute({ getParentRoute: () => root, path: "/", component: Home });
+              const about = createRoute({ getParentRoute: () => root, path: "/about", component: About });
+              // Every component in every state. No page of the product links to it.
+              const styleguide = createRoute({ getParentRoute: () => root, path: "/styleguide", component: Styleguide });
+              const routeTree = root.addChildren([index, about, styleguide]);
+
+              /** The app's router. The build passes a history in memory; the browser uses its own. */
+              export function createAppRouter(history?: RouterHistory) {
+                return createRouter({ routeTree, history });
+              }
+
+              export const router = createAppRouter();
+
+              declare module "@tanstack/react-router" {
+                interface Register {
+                  router: typeof router;
+                }
+              }
+        - write:
+            path: e2e/smoke.spec.ts
+            content: |
+              import { expect, test } from "@playwright/test";
+
+              test("the home page shows its heading and the stories", async ({ page }) => {
+                await page.goto("/");
+                await expect(page.getByRole("heading", { name: "Example Studio" })).toBeVisible();
+                await expect(page.getByText("A wedding by the sea")).toBeVisible();
+              });
+
+              test("the about page says who works at the studio", async ({ page }) => {
+                await page.goto("/about");
+                await expect(page.getByRole("heading", { name: "About" })).toBeVisible();
+                await expect(page.getByText("One photographer.")).toBeVisible();
+              });
+        - run: { argv: [npm, ci, --no-audit, --no-fund] }
+        - run: { argv: [npm, run, gen:api] }
+      result: { status: ok, summary: the two pages, usage: { in: 2000, out: 200, turns: 4 }, output: '{"summary": "done"}' }
+  site-t001-implement-spec-compliance:
+    - result: { status: ok, output: '{"findings": []}' }
+  site-t001-implement-simplicity:
+    - result: { status: ok, output: '{"findings": []}' }
+  site-t001-implement-quality:
+    - result: { status: ok, output: '{"findings": []}' }
+  retro:
+    - result:
+        status: ok
+        summary: "looked back at the run"
+        usage: { in: 1000, out: 100, turns: 2 }
+        output: |
+          {"went_well": [], "went_wrong": [], "suggestions": []}

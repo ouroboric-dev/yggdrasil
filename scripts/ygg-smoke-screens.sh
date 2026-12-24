@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
 # The screen smoke (change screen-model, SM-T09): two runs of the `software` graph with SCRIPTED agents on a real
-# container engine, on one project of a made-up Example Studio with one web leaf. No model, no credentials, no money.
+# container engine, on one project of a made-up Example Studio with an API leaf and a web leaf. No model, no credentials, no money.
 #   ygg-smoke-screens.sh [--build] [--folder DIR] [--yggdrasil DIR] [--design DIR] [--any-ygg]
 # The first run creates the web leaf from midgard-react's template. Its first task writes a screen in the screen
 # model's parts; its second task's first attempt writes a view that calls fetch, and its second attempt moves the
 # call into a hook. The second run adds a screen to the same project. It prints PASS or FAIL for:
 #   - each run ended done;
-#   - the first run's ui-design session was told of no earlier design ("None.");
+#   - the first run's ui-outline session was told of no earlier design ("None.");
 #   - the leaf's main holds screen-model.md, and the first task passed the rung boundaries, which read the leaf;
 #   - the view that calls fetch failed that rung with its file, line and rule, and the second attempt was told them;
-#   - the second run's ui-design prompt holds the first design's screen and its component, in the section
+#   - the second run's ui-outline prompt holds the first design's screen and its component, in the section
 #     earlier_ui (the same words anywhere else in the prompt do not count).
 # NOTE lines then say what the second run did to the project, for a person to read; they are no checks. The scripted
 # agents answer from testdata/smoke-screens/ whatever they are told, so nothing here shows that a model would use
@@ -185,7 +185,7 @@ finding="src/screens/visit/view.tsx:7: screen-model/global:"
 ygg_run first
 first_rc=$run_rc first_R="$R" first_folder=""
 if [ -n "$R" ]; then
-  check "first run: the ui-design session was told of no earlier design (earlier_ui: None.)" earlier "$R/transcripts/ui-design-1.json" none
+  check "first run: the ui-outline session was told of no earlier design (earlier_ui: None.)" earlier "$R/transcripts/ui-outline-1.json" none
   check "first run: the web leaf's main holds screen-model.md" git -C "$project/repos/web" cat-file -e main:screen-model.md
   check "first run: status-T001, in the new web leaf, passed boundaries, which read the leaf ($R/logs/status-t001-implement-1-boundaries.log)" \
     passed_boundaries status-t001-implement 1
@@ -203,10 +203,10 @@ if [ "$first_rc" -ne 0 ] || [ -z "$first_R" ]; then
 else
   ygg_run second
   if [ -n "$R" ]; then
-    check "second run: the ui-design prompt holds the first design's screen status (from $first_folder, with its prototype's file)" \
-      earlier "$R/transcripts/ui-design-1.json" screen status "$first_folder"
-    check "second run: the ui-design prompt holds the first design's component status-card (from $first_folder, with its recipe)" \
-      earlier "$R/transcripts/ui-design-1.json" component status-card "$first_folder"
+    check "second run: the ui-outline prompt holds the first design's screen status (from $first_folder, with its prototype's file)" \
+      earlier "$R/transcripts/ui-outline-1.json" screen status "$first_folder"
+    check "second run: the ui-outline prompt holds the first design's component status-card (from $first_folder, with its recipe)" \
+      earlier "$R/transcripts/ui-outline-1.json" component status-card "$first_folder"
     check "second run: contact-T001, in the same web leaf, passed boundaries" passed_boundaries contact-t001-implement 1
     # What the second run did to the project: read, not judged (backlog: adding to an existing product).
     screens="$(git -C "$project/repos/web" ls-tree --name-only main src/screens/ 2>/dev/null | sed 's|.*/||' | paste -sd' ' || true)"

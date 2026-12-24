@@ -130,7 +130,7 @@ The contact page."
 
 status-card"
 fi
-prompt "$R/transcripts/ui-design-1.json" "# UI design
+prompt "$R/transcripts/ui-outline-1.json" "# UI design
 
 ## Input: spec
 
@@ -157,9 +157,9 @@ check "ygg ran twice" runs 2
 check "the web leaf's first task passed boundaries" passes "first run: .*status-T001.* passed boundaries"
 check "the fetch view failed with file, line and rule" passes "src/screens/visit/view.tsx:7: screen-model/global"
 check "the second attempt was told the finding" passes "second attempt .* told .*src/screens/visit/view.tsx:7"
-check "the first design saw no earlier design" passes "first run: .*ui-design.*None"
-check "the second design is shown the first screen" passes "second run: .*ui-design.* screen status "
-check "the second design is shown the first component" passes "second run: .*ui-design.* component status-card "
+check "the first design saw no earlier design" passes "first run: .*ui-outline.*None"
+check "the second design is shown the first screen" passes "second run: .*ui-outline.* screen status "
+check "the second design is shown the first component" passes "second run: .*ui-outline.* component status-card "
 check "what the second run shows is noted" has "NOTE  "
 P="$(find "$C/it" -mindepth 2 -maxdepth 2 -type d -name project)"
 check "both runs used one project" [ "$(grep -c -F -- "--project $P " "$C/args")" -eq 2 ]
@@ -194,9 +194,9 @@ new_case; FAKE_NOT_TOLD=1 smoke
 check "a second attempt not told the finding fails" fails "second attempt .* told"
 new_case; FAKE_NO_SCREEN=1 smoke
 check "a second design without the first screen: exit 1" [ "$rc" -eq 1 ]
-check "a second design without the first screen fails (the spec's word does not count)" fails "second run: .*ui-design.* screen status "
+check "a second design without the first screen fails (the spec's word does not count)" fails "second run: .*ui-outline.* screen status "
 new_case; FAKE_NO_COMPONENT=1 smoke
-check "a second design without the first component fails" fails "second run: .*ui-design.* component status-card "
+check "a second design without the first component fails" fails "second run: .*ui-outline.* component status-card "
 new_case; FAKE_RUN1_RC=3 smoke
 check "a first run that stops: exit 1" [ "$rc" -eq 1 ]
 check "a first run that stops is named with its exit code" fails "first run: ygg run ended done \(exit 3"
@@ -204,7 +204,7 @@ check "a first run that stops starts no second run" runs 1
 new_case; FAKE_RUN2_RC=1 smoke
 check "a second run that fails: exit 1" [ "$rc" -eq 1 ]
 check "a second run that fails is named" fails "second run: ygg run ended done \(exit 1"
-check "its design's input is still judged" passes "second run: .*ui-design.* screen status "
+check "its design's input is still judged" passes "second run: .*ui-outline.* screen status "
 
 # --- refusals, before anything is made ---
 made() { [ -n "$(find "$C/it" -maxdepth 1 -name 'smoke-screens-*')" ]; }
@@ -251,7 +251,7 @@ check "and makes nothing" nothing_made
 line_of_fetch="$(awk '/^  status-t002-implement:$/ {task=1} task && /path: src\/screens\/visit\/view.tsx$/ {view=1; getline; n=0; next} view {n++; if (index($0, "fetch(")) {print n; exit}}' "$F/first.yaml")"
 check "the view of the first attempt calls fetch on line 7" [ "$line_of_fetch" = 7 ]
 check "the scripted answers hold no real company's name" bash -c 'grep -q "Example Studio" "$1/first.yaml" && grep -q "Example Studio" "$1/second.yaml"' _ "$F"
-check "every scripted session of both runs is there" bash -c 'for k in design spec conformance ui-design plan reuse-review retro; do grep -q "^  $k:$" "$1/first.yaml" && grep -q "^  $k:$" "$1/second.yaml" || exit 1; done' _ "$F"
+check "every scripted session of both runs is there" bash -c 'for k in design spec conformance ui-outline plan reuse-review retro; do grep -q "^  $k:$" "$1/first.yaml" && grep -q "^  $k:$" "$1/second.yaml" || exit 1; done' _ "$F"
 
 hermetic_done
 if [ "$fail" -ne 0 ]; then echo "ygg-smoke-screens.test: FAILED (the folder $T is left)"; exit 1; fi

@@ -1,0 +1,53 @@
+# The scripted agents' answers for the web-only smoke's redesign (ygg-smoke-web.sh): voluspa/redesign on the product
+# the first run built, up to the plan approval point.
+# yamllint disable rule:braces rule:line-length
+images: true
+steps:
+  proposal:
+    - result:
+        status: ok
+        summary: wrote the proposal
+        usage: { in: 1000, out: 100, turns: 2 }
+        output: |
+          {"title": "Rework the studio's site", "slug": "redesign", "why": "The studio takes a new design.", "changes": ["The home page says below its heading that the studio also photographs families."], "unchanged": ["The stories the home page reads, and the service they come from."], "leaves": ["repos/web"], "success": ["The home page shows the new line and the story titles."], "risks": [], "decisions": [], "open_questions": []}
+  spec:
+    - result:
+        status: ok
+        summary: wrote the spec of the product as it will be
+        usage: { in: 1000, out: 100, turns: 2 }
+        output: |
+          {"title": "Studio site, redesigned", "slug": "redesign", "summary": "Two pages rebuilt against the new design; the stories are read as today.", "architecture": "repos/web holds the two pages; its server forwards /api/stories to the outside service.", "interfaces": "Addresses: / and /about. GET /api/stories, as contracts/api.openapi.yaml of repos/web has it.", "data_model": "The product has no data of its own.", "acceptance_criteria": "Screen home: redesigned. It shows the heading, the new line and the story titles. Screen about: redesigned. It says who works at the studio.", "security": "Nothing changes.", "testing": "Unit tests of the views and the end-to-end tests.", "decisions": [], "deviations": [], "leaves": {"runtime": {"realm": "niflheim-local", "realm_version": "0.2.0"}, "leaves": {"repos/web": {"realm": "midgard-react", "realm_version": "0.3.0", "description": "The product's web app.", "consumes": []}}}}
+  conformance:
+    - result: { status: ok, summary: the spec stays inside the proposal, usage: { in: 500, out: 50, turns: 1 }, output: '{"deviation": false}' }
+  ui-outline:
+    - result:
+        status: ok
+        summary: outlined the two screens
+        usage: { in: 1000, out: 100, turns: 2 }
+        output: |
+          {"title": "Studio", "slug": "redesign", "summary": "The two pages, redrawn.", "shells": [], "screens": [{"id": "home", "name": "Home", "address": "/", "purpose": "Says what the studio does and lists its stories.", "first_read": "The studio's name.", "primary_action": "", "density": "balanced", "shell": "", "components": []}, {"id": "about", "name": "About", "address": "/about", "purpose": "Says who works at the studio.", "first_read": "Who works here.", "primary_action": "", "density": "balanced", "shell": "", "components": []}], "flows": [], "components": []}
+  ui-recipes:
+    - result: { status: ok, summary: no component of its own, usage: { in: 500, out: 50, turns: 1 }, output: '{"components": []}' }
+  ui-screen-home:
+    - result:
+        status: ok
+        summary: redesigned the home screen
+        usage: { in: 1000, out: 100, turns: 2 }
+        output: |
+          {"id": "home", "layout": "One column.", "sections": [{"name": "Content", "content": "Example Studio"}], "base_components": [], "product_components": [], "prototype": "<main class=\"ds-page\"><section class=\"ds-stack\"><h1>Example Studio</h1><p>We also photograph families.</p><ul class=\"ds-stack\"><li>A wedding by the sea</li></ul></section></main>"}
+  ui-screen-about:
+    - result:
+        status: ok
+        summary: redesigned the about screen
+        usage: { in: 1000, out: 100, turns: 2 }
+        output: |
+          {"id": "about", "layout": "One column.", "sections": [{"name": "Content", "content": "About"}], "base_components": [], "product_components": [], "prototype": "<main class=\"ds-page\"><section class=\"ds-stack\"><h1>About</h1><p>One photographer.</p></section></main>"}
+  plan:
+    - result:
+        status: ok
+        summary: wrote the plan
+        usage: { in: 1000, out: 100, turns: 2 }
+        output: |
+          {"title": "Rework the studio's site", "slug": "redesign", "goal": "The two pages, redrawn.", "decisions": [], "risks": [], "tasks": [{"id": "redesign-T001", "title": "The pages are redrawn", "criteria": ["The home page says that the studio also photographs families.", "The story titles are read as before."], "named_test": "src/screens/home/view.test.tsx", "layer": "repos/web", "size": "S", "depends_on": [], "text": "In src/screens/home/view.tsx, show the line We also photograph families. below the heading, as the UI design draws it. Draw src/screens/about/view.tsx as the UI design draws it.", "screens": [{"screen": "home"}, {"screen": "about"}]}]}
+  reuse-review:
+    - result: { status: ok, summary: nothing to remove, usage: { in: 500, out: 50, turns: 1 }, output: '{"verdict": "Nothing to remove.", "items": []}' }

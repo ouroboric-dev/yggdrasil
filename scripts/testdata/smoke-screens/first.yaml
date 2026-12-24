@@ -5,6 +5,7 @@
 # line 7 of src/screens/visit/view.tsx; its test holds this file to that.
 # The documents are the sessions' answers, each a contract's JSON, in the flow style and at the length they have.
 # yamllint disable rule:braces rule:line-length
+images: true
 steps:
   design:
     - result:
@@ -14,7 +15,7 @@ steps:
         output: |
           {"title": "Studio status", "slug": "status",
            "summary": "Example Studio says on the web whether it takes bookings and visits.",
-           "goals": "A visitor sees whether the studio takes bookings.", "non_goals": "No login, no API of its own.",
+           "goals": "A visitor sees whether the studio takes bookings.", "non_goals": "No login, no new route of the API.",
            "success_criteria": "The status page and the visit page each say one thing.",
            "context": "Example Studio is a made-up photography studio.",
            "product_at_user_level": "A visitor opens a page and reads whether the studio takes bookings.",
@@ -26,29 +27,37 @@ steps:
         usage: { in: 1000, out: 100, turns: 2 }
         output: |
           {"title": "Studio status", "slug": "status", "summary": "A web app with a status page and a visit page.",
-           "architecture": "repos/web only; it reads the health path of its contract.",
+           "architecture": "repos/api and repos/web; the web app reads the health path of its contract.",
            "interfaces": "GET /api/healthz, as the template's contract has it.", "data_model": "None.",
            "acceptance_criteria": "/status and /visit each say whether the studio takes bookings.",
            "security": "The pages read nothing private.", "testing": "A unit test of each view.",
            "decisions": [], "deviations": [],
-           "leaves": {"leaves": {"repos/web": {"realm": "midgard-react", "realm_version": "0.3.0", "description": "The web app of Example Studio."}}}}
+           "leaves": {"runtime": {"realm": "niflheim-local", "realm_version": "0.2.0"},
+           "leaves": {"repos/api": {"realm": "helheim-go", "realm_version": "0.3.0", "description": "The API of Example Studio."},
+           "repos/web": {"realm": "midgard-react", "realm_version": "0.3.0", "description": "The web app of Example Studio.", "consumes": ["repos/api"]}}}}
   conformance:
     - result: { status: ok, summary: the spec stays inside the design, usage: { in: 500, out: 50, turns: 1 }, output: '{"deviation": false}' }
-  ui-design:
+  ui-outline:
+    - result:
+        status: ok
+        summary: outlined the screens
+        usage: { in: 1000, out: 100, turns: 2 }
+        output: |
+          {"title": "Studio status", "slug": "status", "summary": "A visitor reads whether Example Studio takes bookings.", "shells": [], "screens": [{"id": "status", "name": "Studio status", "address": "/status", "purpose": "Says whether Example Studio takes bookings.", "first_read": "One sentence: checking, open or closed.", "primary_action": "", "density": "balanced", "shell": "", "components": ["status-card"]}], "flows": [], "components": [{"name": "status-card", "purpose": "Says one thing about the studio."}]}
+  ui-recipes:
+    - result:
+        status: ok
+        summary: wrote the recipes
+        usage: { in: 1000, out: 100, turns: 2 }
+        output: |
+          {"components": [{"name": "status-card", "purpose": "Says one thing about the studio.", "parts": [{"part": "root", "state": "base", "tokens": [{"property": "gap", "tokens": ["--space-2"]}], "layout": [{"property": "display", "value": "grid"}]}, {"part": "text", "state": "base", "tokens": [{"property": "padding", "tokens": ["--space-1"]}], "layout": []}]}]}
+  ui-screen-status:
     - result:
         status: ok
         summary: designed the status screen
         usage: { in: 1000, out: 100, turns: 2 }
         output: |
-          {"title": "Studio status", "slug": "status", "summary": "A visitor reads whether Example Studio takes bookings.",
-           "screens": [{"id": "status", "name": "Studio status", "purpose": "Says whether Example Studio takes bookings.",
-             "layout": "A heading above one card.", "sections": [{"name": "Status", "content": "One sentence: checking, open or closed."}],
-             "base_components": ["message"], "product_components": ["status-card"],
-             "prototype": "<main><h1>Studio status</h1><div data-component=\"status-card\"><p data-part=\"text\">Example Studio takes bookings</p></div></main>"}],
-           "flows": [],
-           "components": [{"name": "status-card", "purpose": "Says one thing about the studio.", "parts": [
-             {"part": "root", "state": "base", "tokens": [{"property": "gap", "tokens": ["--space-2"]}], "layout": [{"property": "display", "value": "grid"}]},
-             {"part": "text", "state": "base", "tokens": [{"property": "padding", "tokens": ["--space-1"]}], "layout": []}]}]}
+          {"id": "status", "layout": "A heading above one card.", "sections": [{"name": "Status", "content": "One sentence: checking, open or closed."}], "base_components": ["message"], "product_components": ["status-card"], "prototype": "<main class=\"ds-page\"><section class=\"ds-stack\"><h1>Studio status</h1><div data-component=\"status-card\"><p data-part=\"text\">Example Studio takes bookings</p></div></section></main>"}
   plan:
     - result:
         status: ok
@@ -60,6 +69,7 @@ steps:
            "tasks": [
             {"id": "status-T001", "title": "The status page", "criteria": ["/status says whether the studio takes bookings.", "The page uses the component status-card."],
              "named_test": "src/screens/status/view.test.tsx", "layer": "repos/web", "size": "S", "depends_on": [],
+             "screens": [{"screen": "status"}],
              "text": "Build the screen status at /status, with the component status-card of the UI design."},
             {"id": "status-T002", "title": "The visit page", "criteria": ["/visit says whether a visit can be booked.", "The view does not call the API."],
              "named_test": "src/screens/visit/view.test.tsx", "layer": "repos/web", "size": "S", "depends_on": ["status-T001"],
