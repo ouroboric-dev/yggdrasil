@@ -157,15 +157,17 @@ trackers:
   the system shows for as long as the process lives. `ygg` still gives it to no session, and takes it out of
   the environment of everything it starts.
 - **The tracker's token gets the same source,** and is still handed to the tracker adapter in that one
-  program's environment. Changing the protocol is a later matter.
+  program's environment. Decided: changing the protocol is a later matter.
 
 **Decided.** Each `ygg` command that needs a credential runs the command of its source. Nothing is kept running
 between commands. How often the operator is asked is the tool's matter: most remember an unlock for a time.
 
 **Proposed.** `ygg` asks only for the credentials that the command at hand will use, and at most once in its
-life. A `ygg` that was started with no terminal, such as an approval from the dashboard or a detached one, works
-while the tool is unlocked, and fails with a plain message when the tool needs to ask. The helper of §8 ends
-that limit.
+life.
+
+**Decided.** A `ygg` that was started with no terminal, such as an approval from the dashboard or a detached
+one, works while the tool is unlocked, and fails with a plain message when the tool needs to ask. That is
+accepted for the first build. The helper of §8 ends the limit.
 
 ### 5.2 What `ygg` does with it on the host
 
