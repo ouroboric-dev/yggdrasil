@@ -207,11 +207,12 @@ layer that owns it, and the setting that broke it. `ygg doctor` runs the same ch
 rule, with its owner and its end date. **Proposed:** an exception to a floor names the file and the key as its
 `rule`, such as `hvergelmir/floor.yaml#stops.plan`, because a data rule has no ID.
 
-**Proposed.** An exception to a floor is the first exception that a program applies, so it carries its effect as
+**Proposed.** An exception to a floor is the first exception that a run applies, so it carries its effect as
 data, in a new field `allows`: for `stops`, the approval points it takes off the list; for `mode`, the loosest
 mode it allows. `ygg` computes the floor of a run as the merged floor, less the unexpired exceptions whose `scope`
-covers the run's repository. The scope stays a list of repositories, and never names an operator. The run's record
-names each exception it applied.
+covers the run's repository. (One program applies an exception today, outside any run: `check-repos.sh --check
+images` passes a deviation from `OU-WI-05` while an unexpired exception covers it.) The scope stays a list of
+repositories, and never names an operator. The run's record names each exception it applied.
 
 ### 5.5 Defaults, and what stays on the operator's machine
 
