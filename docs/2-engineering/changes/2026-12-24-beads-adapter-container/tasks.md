@@ -30,7 +30,7 @@ writes its named test first and sees it fail on the parent commit. The commands 
 - A program is started as an argument list, with no shell.
 - The container's arguments are the table of R11, in one place. A test compares the whole argument list, not parts.
 - Every top-level test in Odin's `internal/cli` starts with `t.Parallel()` or carries `// serial: <why>`.
-- A test sets `XDG_STATE_HOME` to a folder of its own, so none writes into the operator's state.
+- A test sets `HOME` to a folder of its own, so none writes into the operator's state.
 - The other two adapters, their tests and their conformance setups do not change.
 - A behaviour change carries its lines of the leaf's architecture page in the same pull request.
 - Never use the company's tracker, its key or its agent to try something out.
@@ -57,10 +57,17 @@ Inputs that the delta implies and that are most likely to bite. Each has its tes
         first table, `create`, `update`, `comments add`, a push with one change, and the size of the database folder.
   - [ ] It gives the sum for each operation of the protocol, by the commands that the adapter runs: an `add` is
         pull, `list`, `create`, `update`, `show`, push.
+  - [ ] The first table's checks are timed too: `podman image exists`, `ssh-add -l` and `bd dolt remote list`, together.
   - [ ] It gives the longest of the five runs too, and the shares of R18 are confirmed or changed from it: each share
-        is at least twice the median. When the shares do not fit into 55 seconds, the work stops and the founder decides.
+        is at least twice the median. When the shares do not fit into 55 seconds, the work stops and the founder
+        decides.
   - [ ] It says what `bd dolt remote list` prints, and that a push goes to that address and nowhere else, also when
         `sync.remote` in `.beads/config.yaml` names another one. When it does not, R13 needs another check first.
+  - [ ] It gives the text that is in `.beads/config.yaml` before a `bd bootstrap` beside what `bd dolt remote list`
+        prints after it. When `bd` rewrites the address, R13 compares with the rewritten form, and the delta says
+        which.
+  - [ ] It says whether the folder of a tracker that was made by hand (`bd init`) holds a `.git`, and whether one made
+        by `bd bootstrap` does. When one does, R9 would refuse it: the work stops and the founder decides.
   - [ ] It says what a container that is killed in the middle of a pull leaves behind, and that the next pull works.
 - **Named test:** none; this task writes no code. Its proof is the table, with the date, the `bd` version and the
   commands.
@@ -133,6 +140,8 @@ These tests of today change, and no other:
 - `TestFactoryTrackers` compares two entries with `!=`, which a map forbids: `reflect.DeepEqual` in its place.
 - `TestTrackerRequestWritesItsTarget` counts the fields of `TrackerTarget`: 3 in place of 2.
 - `TestRunNamesSubtests` counts the cases of the suite: 25 in place of 21.
+- `TestValidateTrackerRequestRefusesAMissingVersion` and `TestValidateTrackerAnswerRefusesABadVersion` want version 2
+  refused: the version that they want refused becomes 3, and 2 stays refused for `describe`.
 
 The sample adapter in `trackertest/testdata/adapter` learns version 2 and one setting. The architecture page names the
 version, the settings, the two words, the three fields and the four cases, and the comment on `TrackerRequest` says that
@@ -146,13 +155,13 @@ version 2 is what its rule asks for. `docs_test.go` looks for them.
   - [ ] An adapter whose `describe` answers `versions: [1]` is refused for an entry with settings, with the message of
         R5 and exit code 2, by `list`, `get`, `add`, `update`, `delete` and `run start --item`; it was asked for
         `describe` alone. A kept update of a run stays kept, with a warning.
-  - [ ] With settings the adapter's environment holds the `XDG_STATE_HOME` of `ygg`; without settings it does not.
   - [ ] With `run: container` the adapter's environment holds `CONTAINER_HOST` with the config's `sandbox.engine`,
         also when `ygg` has another `CONTAINER_HOST`. With `run: host`, or no settings, it holds none.
   - [ ] `run: container` in a config with no `sandbox.engine`, or with a `sandbox.mounts` entry, is refused with the
         messages of R6 and exit code 2, and the adapter did not run.
-  - [ ] Every command of `ygg backlog` prints a warning for `not_sent`, beside an error too; `list` and `get` print one
-        for `stale` and the age for `as_of`; standard output, with and without `--json`, and the exit code are as without them.
+  - [ ] Every command of `ygg backlog` prints a warning for `not_sent`, beside an error too; `list` and `get` print
+        one for `stale` and the age for `as_of`; standard output, with and without `--json`, and the exit code are as
+        without them.
   - [ ] A run whose update is answered with `not_sent` goes on, saves the item's new state, warns, and leaves no
         `tracker-pending.json`. An update that is answered `unreachable` is kept as before.
 - **Named test:** `internal/backlog/adapter_test.go`: `TestDoPassesTheSettings`,
@@ -165,11 +174,12 @@ version 2 is what its rule asks for. `docs_test.go` looks for them.
 
 ### What the plan says
 
-`Config.Do` is the one way to the adapter, so it holds the rule: for an entry with settings and an operation other than
-`describe`, it asks for `describe` once, keeps the answer in the `Config`, refuses without version 2, and then sends
-version 2 with `c.Entry.Settings`. It checks that the answer has the version of the request, and takes an error of
-version 1 too. With an error it returns the answer beside it, so that `not_sent` is not lost. `backlog.Resolve` adds `CONTAINER_HOST` after its loop over the
-environment, and refuses beside its other refusals, before it asks for the token. One helper writes the lines:
+`Config.Do` is the one way to the adapter, so it holds the rule: for an entry with settings and an operation other
+than `describe`, it asks for `describe` once, keeps the answer in the `Config`, refuses without version 2, and then
+sends version 2 with `c.Entry.Settings`. It checks that the answer has the version of the request, and takes an error
+of version 1 too. With an error it returns the answer beside it, so that `not_sent` is not lost. `backlog.Resolve`
+adds `CONTAINER_HOST` after its loop over the environment, and refuses beside its other refusals, before it asks for
+the token. One helper writes the lines:
 
 ```go
 // internal/backlog/adapter.go
@@ -245,8 +255,8 @@ These tests of today change, and no other: `TestDescribe` (the versions), and `T
 ## beads-adapter-container-T005: Bifrost syncs a change
 
 - **Acceptance criteria:**
-  - [ ] A change runs the check of the remote, a pull, its commands and a push, in that order. Only the pull and the push
-        have a network and the socket.
+  - [ ] A change runs the check of the remote, a pull, its commands and a push, in that order. Only the pull and the
+        push have a network and the socket.
   - [ ] A change is refused with the message of R18, and no container started, with the agent stopped, with no key, with
         another key and with two keys. It is refused, and the database is unchanged, when the pull fails, when the lock
         is taken past its share, and when the database's remote is another one, or there are two or none.
@@ -258,14 +268,20 @@ These tests of today change, and no other: `TestDescribe` (the versions), and `T
   - [ ] With a fake that waits in the lock, the pull, the work, the push and the removal, each alone and all together,
         the adapter answers within the whole limit. A change with too little time left has written nothing. One that is
         cut off in a write says that the change may have been made, and leaves the mark.
-  - [ ] The state folder is the one of R14, with mode 0700, for a scope folder given directly and through a link. A link
-        in place of a folder or of each of the four files is not followed: the change is refused and the link's target
-        is unchanged. No file is written into the scope folder.
+  - [ ] The state folder is the one of R14, with mode 0700, for a scope folder given directly and through a link, and
+        the same with `XDG_STATE_HOME` set, not set and set to another folder. A link in place of a folder or of each
+        file is not followed: the change is refused and the link's target is unchanged. No file is written into the
+        scope folder.
+  - [ ] A mark that is made while the push runs is there after it. A push that fails, and an adapter that is killed in
+        its push, leave a mark that the next change sends. No sync removes `held`.
+  - [ ] When the lock, the checks and the pull each use their whole share, the change still runs. With a second less it
+        is refused before its first command.
   - [ ] A `bd` error reaches the answer without the key file that it names: `/home/x/.ssh/id_test`, `~/.ssh/id_test`,
         `.ssh/id_test`, `"/home/x/my keys/id test"`, and `Load key "id_test"`.
-- **Named test:** `trackers/beads/sync_test.go`: `TestAChangeSyncs`, `TestAChangeNeedsAPull`, `TestTheRemoteIsTheOneNamed`,
-  `TestAChangeThatIsNotSent`, `TestASyncEndsInTime`, `TestNoKeyPathInAnAnswer`; `trackers/beads/state_test.go`:
-  `TestStateFolder`, `TestStateFollowsNoLink`; `trackers/beads/agent_test.go`: `TestCheckAgent`
+- **Named test:** `trackers/beads/sync_test.go`: `TestAChangeSyncs`, `TestAChangeNeedsAPull`,
+  `TestTheRemoteIsTheOneNamed`, `TestAChangeThatIsNotSent`, `TestASyncEndsInTime`, `TestNoKeyPathInAnAnswer`;
+  `trackers/beads/state_test.go`: `TestStateFolder`, `TestStateFollowsNoLink`, `TestNoMarkIsLost`;
+  `trackers/beads/agent_test.go`: `TestCheckAgent`
 - **Layer:** integrations/bifrost
 - **Size:** M
 - **Depends on:** beads-adapter-container-T004
@@ -281,7 +297,7 @@ func openState(scope string) (*state, error)
 // sync.go
 var now = time.Now // tests set it
 // limits are the shares of R18; tests shorten them.
-var limits = struct{ lock, checks, pull, work, push, remove, beforeWrite time.Duration }{ /* R18 */ }
+var limits = struct{ lock, checks, pull, work, push, remove, beforeWork, beforeWrite time.Duration }{ /* R18 */ }
 
 // sync pulls, and pushes when push is set, under the lock that the caller holds.
 func (r *runner) sync(ctx context.Context, push bool) error
@@ -316,14 +332,18 @@ run in parallel.
   - [ ] A read that finds the mark pulls and pushes first, however recent the copy is, and then holds none of the three
         texts. When it cannot, it answers, holds `not_sent`, and the mark stays. An answer with an error holds
         `not_sent` too.
+  - [ ] A read that waited for the lock while another command pulled and pushed runs no sync of its own.
+  - [ ] With `held` alone, a read with a recent copy does not sync and holds `not_sent`; one with an old copy pulls and
+        pushes, holds none of the three texts, and `held` stays.
   - [ ] For each operation of the protocol, only the containers of a pull and a push have a network and the socket.
   - [ ] With `run: host` and `sync: yes`, `bd` gets `SSH_AUTH_SOCK` for the pull and the push alone, and only when
         `socket` is set; `ssh-add` never runs.
   - [ ] An entry that syncs is no longer refused, and the conformance suite passes with a container that syncs,
         `not-sent` and `stale-read` included. With no settings no state folder is made.
 - **Named test:** `trackers/beads/read_test.go`: `TestAReadNeedsNoAgent`, `TestTheAgeOfTheCopy`,
-  `TestAReadSendsWhatIsUnsent`, `TestTheHostSyncs`; `trackers/beads/container_test.go`: `TestOnlyASyncHasANetwork`;
-  `trackers/beads/conformance_test.go`: `TestConformanceWithSync`
+  `TestAReadSendsWhatIsUnsent`, `TestAReadLooksAgain`, `TestAHeldMark`, `TestTheHostSyncs`;
+  `trackers/beads/container_test.go`: `TestOnlyASyncHasANetwork`; `trackers/beads/conformance_test.go`:
+  `TestConformanceWithSync`
 - **Layer:** integrations/bifrost
 - **Size:** M
 - **Depends on:** beads-adapter-container-T005
@@ -348,12 +368,18 @@ page of Bifrost gains R13 to R18 as they are then built.
   - [ ] `bd` runs one container of the plain shape through `containerArgs`, passes output and exit code (0, 7, 126)
         through, and passes standard input only for an argument `-` or one that ends in `=-`.
   - [ ] `--changes` makes the mark before the container starts, and holds the lock shared while it runs. When a sync
-        holds the lock past `--wait`, the command goes on, and the mark is there at the end although the sync removed it.
+        holds the lock past `--wait`, the command goes on, and the mark is there after both have ended, whichever ends
+        last.
   - [ ] `sync` pulls and pushes, removes the mark and exits 0; on a failure of the pull or the push it prints one line
-        that starts with `not synced:` and exits 1. It gives up the same way when a change still runs after `--wait`.
-  - [ ] `bootstrap` writes `.beads/config.yaml` with the remote and runs `bd bootstrap --yes` once in the sync shape;
-        a scope folder that has a `.beads` is refused.
-  - [ ] `status` prints its three lines and starts no program. `mark` makes the mark.
+        that starts with `not synced:` and exits 1. It gives up the same way when a change still runs after `--wait`,
+        and when a pull or a push hangs: the container is removed and the lock is free.
+  - [ ] `bootstrap` runs `bd bootstrap --yes` once in the sync shape, on a new folder whose config holds the remote; a
+        remote with a quote, a hash or a colon and a space in it reads back as it was. Then the scope folder holds
+        `.beads`, and `status` shows the time. A scope folder that has a `.beads` is refused.
+  - [ ] A `bootstrap` that fails, or that exits 0 without `metadata.json`, leaves the scope folder as it was, and a
+        second one succeeds.
+  - [ ] `status` prints its three lines and starts no program. `mark` makes the mark; `mark --release` leaves
+        `not-sent`.
   - [ ] A bad command line, a bad setting, a missing image, an engine or an agent that is not there are one line that
         starts with `bifrost-beads:`, exit code 125 and no container. So is `run=container` without `CONTAINER_HOST`.
   - [ ] `bd -- dolt push`, `--json dolt push`, `--actor me dolt --json pull` are refused and name `sync`; `create "dolt
@@ -400,19 +426,23 @@ into Bifrost's architecture page beside the `bd` version.
 - **Acceptance criteria:**
   - [ ] `scripts/beads.sh` holds no `podman run` of `bd`: its one `run` is the dashboard's, and the test greps for it.
   - [ ] Each reading command calls `bifrost-beads bd` once, without `--changes`; each changing one calls it with
-        `--changes`, then `bifrost-beads sync`; `setup` calls `bootstrap` on the new folder. All go through
+        `--changes`, then `bifrost-beads sync`; `setup` calls `bootstrap` on the data folder, and `status`
+        then shows the time of the first copy. All go through
         `ygg-engine.sh run`.
   - [ ] Without the program the script exits 2 and prints the build command, and nothing has started. `agent` and a
         read-only `dashboard` work without it; `status` says that it is missing, beside what it can still tell.
   - [ ] `status` shows the last sync and an unsent change from `bifrost-beads status`, and `dashboard start --write`
-        calls `mark`. The script makes no `lock`, `not-sent` or `last-sync` in the data folder.
+        calls `mark --hold` first. `dashboard stop` calls `mark --release`, and so does the next `status`, `sync` or
+        `dashboard` command after a dashboard that ended by itself. The script makes no `lock`, `not-sent` or
+        `last-sync` in the data folder.
   - [ ] An old `not-sent` in the data folder leads to one `mark`, before the old files are removed; when `mark` fails
         they stay.
   - [ ] A `sync` that exits 1 and one that exits 125 each give one line `NOT SYNCED:`, and a command before it keeps its
         own exit code.
   - [ ] The cases of today on exit codes, `NOT SYNCED:`, `may not have run`, the agent gate, `TRACKER_NO_SYNC` and
-        `TRACKER_LOCK_WAIT` pass, with the mark read from the program and not from the data folder; those on the arguments of a `bd` container have moved to Bifrost (T004, T007), and
-        the pull request lists each one with its new place.
+        `TRACKER_LOCK_WAIT` pass, with the mark read from the program and not from the data folder; those on the
+        arguments of a `bd` container have moved to Bifrost (T004, T007), and the pull request lists each one with its
+        new place.
   - [ ] No case shows that the script gives a program the path of the private key, `ssh-keygen` and `ssh-add` apart.
 - **Named test:** `scripts/tests/beads.test.sh`: "bd runs through bifrost-beads", "a missing bifrost-beads names the
   build command", "the script starts no bd container of its own"
@@ -424,12 +454,19 @@ into Bifrost's architecture page beside the `bd` version.
 
 `bd_run`, `lock`, `unlock` and the body of `sync_now` go. One function builds the settings from the script's own:
 `run=container`, `image`, `name=ouroboric-beads`, `actor`, `socket`, `remote` from the repository's name, and
-`fingerprint` from `ssh-keygen -lf` on the `.pub` file, which `agent_state` computes today. The first clone still goes
-into a new folder that is moved into place; `bootstrap` writes its config. The build command is
-`go build -C <yggdrasil>/integrations/bifrost -o "$(go env GOPATH)/bin/bifrost-beads" ./trackers/beads/cmd/bifrost-beads`,
-where `<yggdrasil>` is the folder above `YGG_SCRIPTS`. The program's exit code 125 meets the script's branch for a
-container that did not start, which asks the engine and the image what was wrong, as today. The script writes
-`NOT SYNCED:` from the line `not synced:` or `bifrost-beads:` and adds its own advice. The test puts a fake `bifrost-beads` in
+`fingerprint` from `ssh-keygen -lf` on the `.pub` file, which `agent_state` computes today. `clone_database` goes too:
+`bootstrap` makes the new folder, moves it into place and removes it. The build command is `go build -C
+<yggdrasil>/integrations/bifrost -o "$(go env GOPATH)/bin/bifrost-beads" ./trackers/beads/cmd/bifrost-beads`, where
+`<yggdrasil>` is the folder above `YGG_SCRIPTS`. The program's exit code 125 meets the script's branch for a container
+that did not start, which asks the engine and the image what was wrong, as today. The script writes `NOT SYNCED:` from
+the line `not synced:` or `bifrost-beads:` and adds its own advice. The test puts a fake `bifrost-beads` in
 `BIFROST_BEADS_CMD`, which records its arguments and answers as the fake `podman` does for `bd` today.
 `docs/2-engineering/task-tracker.md` gains the program among the requirements and the build among the steps, and the
 row of `AGENTS.md` names it.
+
+An older checkout of the script, in a worktree for example, keeps its own `lock`, `not-sent` and `last-sync` in the data
+folder. Beside the adapter it has no lock in common with it, and neither sees the other's mark. So merging this task is
+not enough: an entry of a `factory.yaml` names the company's database only when every checkout in use on that machine
+holds the new script. `docs/2-engineering/task-tracker.md` says this, with the command that shows it
+(`grep -l BIFROST_BEADS_CMD <checkout>/scripts/beads.sh`). A mark that an older script leaves is taken over by the next
+command of the new one.

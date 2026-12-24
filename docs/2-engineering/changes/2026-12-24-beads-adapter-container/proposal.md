@@ -62,7 +62,7 @@ The leaves the change expects to touch:
 - A pull costs about five seconds (see Measured), so the adapter does not pull before every read. A read may then show a copy that is a few minutes old. The answer says how old the copy is when it was not pulled.
 - Two machines that change the same item before either syncs: `bd` keeps the later change, and undoes a pull that it cannot merge. The adapter then refuses and says that a person decides. It never discards a side.
 - The company's script comes to need the adapter's program built, as its other scripts need `ygg` built.
-- The adapter gains reach to the container engine. Its environment stays explicit: the engine's address for a container, and the operator's state folder, where the adapter keeps its mark of an unsent change out of reach of the containers. The socket's path is a setting.
+- The adapter gains reach to the container engine. Its environment stays explicit: the engine's address for a container, and no other variable more than today. The socket's path is a setting. The adapter keeps its mark of an unsent change in the operator's home folder, out of reach of the containers.
 - beads moves fast and one of its upgrades cannot be undone. An image pins `bd`, and the adapter still names the versions it was tested with.
 
 ## Decisions
