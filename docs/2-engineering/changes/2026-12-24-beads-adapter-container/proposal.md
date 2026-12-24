@@ -17,10 +17,10 @@ This proposal makes the adapter support both setups, and makes it keep the remot
 
 - Bifrost: `bifrost-beads` runs `bd` in one of two ways, which the operator's entry chooses. `host` is today's way and the default: `bd` on `PATH`. `container` is new: the adapter starts a container of an image that the operator names, with the database folder mounted and nothing else of the host.
 - Bifrost: one function starts every `bd` container, in one of two shapes. The plain shape has no network. The sync shape has a network and the socket of an SSH agent. Nothing else differs between them. Each container is new, is removed when its command ends, has at most 1 CPU and 1 GB, and carries a name that starts with a fixed word, `bifrost-beads` unless the entry names another.
-- Bifrost: the adapter syncs, with `bd`'s own commands. It pulls before an operation that changes the tracker and pushes after it. A read answers from the local copy, and pulls first only when that copy is older than a few minutes. In the container setup a sync runs in a container of the sync shape, and no other command does. In the host setup `bd` syncs as the operator's own git would.
-- Bifrost: the adapter refuses, changing nothing, when the image is missing or the engine does not answer. It refuses a change also when the agent is not running, holds no key or holds another key than the one the settings name. A read needs the agent only for a pull, and answers from the local copy, with a warning, when it cannot have one. The message says what is missing. The adapter never builds an image, never starts an agent, and never reads, copies or mounts a key file.
+- Bifrost: the adapter syncs, with `bd`'s own commands. It pulls before an operation that changes the tracker and pushes after it. A read answers from the local copy, and syncs first only when that copy is older than a few minutes or holds a change that was not sent. In the container setup a sync runs in a container of the sync shape, and no other command does. In the host setup `bd` syncs as the operator's own git would.
+- Bifrost: the adapter refuses, changing nothing, when the image is missing or the engine does not answer. It refuses a change also when the agent is not running, holds no key or holds another key than the one the settings name. A read needs the agent only for a sync, and answers from the local copy, with a warning, when it cannot have one. The message says what is missing. The adapter never builds an image, never starts an agent, and never reads, copies or mounts a key file.
 - Bifrost: `bifrost-beads` gains a second face for a person's scripts: it runs one `bd` command, or one sync, through that same function. A script that wraps `bd` for people calls it and starts no `bd` container of its own.
-- Gungnir and Odin: an entry of `trackers` in `factory.yaml` gains settings for its adapter, and `ygg` hands them to the adapter with each request. The settings of beads are the way to run `bd`, the image, the word that container names start with, the agent's socket and the fingerprint of its key, whether to sync, the age at which a read pulls, and the name that `bd` records with a change.
+- Gungnir and Odin: an entry of `trackers` in `factory.yaml` gains settings for its adapter, and `ygg` hands them to the adapter with each request, in a version 2 of the tracker protocol that it uses for such an entry alone. The settings of beads are the way to run `bd`, the image, the word that container names start with, the agent's socket and the fingerprint of its key, whether to sync, the one remote that a sync may reach, the age at which a read pulls, and the name that `bd` records with a change.
 - Odin: the adapter's environment gains what it needs to reach the engine, and only for an entry whose settings ask for a container.
 - Documents: the tracker adapters design (§5.6, the beads column and its notes), Bifrost's architecture page, and a how-to page for an operator who sets up beads as a tracker, in either setup.
 - The company umbrella: `scripts/beads.sh` starts its `bd` containers through the adapter's program. It keeps what is the operator's: the image's build, the key, the agent and the dashboard.
@@ -62,7 +62,7 @@ The leaves the change expects to touch:
 - A pull costs about five seconds (see Measured), so the adapter does not pull before every read. A read may then show a copy that is a few minutes old. The answer says how old the copy is when it was not pulled.
 - Two machines that change the same item before either syncs: `bd` keeps the later change, and undoes a pull that it cannot merge. The adapter then refuses and says that a person decides. It never discards a side.
 - The company's script comes to need the adapter's program built, as its other scripts need `ygg` built.
-- The adapter gains reach to the container engine. Its environment stays explicit: the engine's address and the socket's path, and no other variable more than today.
+- The adapter gains reach to the container engine. Its environment stays explicit: the engine's address for a container, and the operator's state folder, where the adapter keeps its mark of an unsent change out of reach of the containers. The socket's path is a setting.
 - beads moves fast and one of its upgrades cannot be undone. An image pins `bd`, and the adapter still names the versions it was tested with.
 
 ## Decisions
@@ -86,11 +86,13 @@ The leaves the change expects to touch:
 - **Decided 2026-12-25:** the adapter pulls before each change, and before a read only when the last pull is older than five minutes; the limit is a setting. A failed pull refuses a change, and lets a read answer from the local copy with a warning that it may be stale.
   Was q2, accepted by the founder. A copy with no record of a pull, and a last pull in the future, count as too old.
 - **Decided 2026-12-25:** when a push fails after a change, the change stands on this machine, the adapter's answer says that it was not sent, `ygg` keeps it with its unsent updates, and a later operation sends it. The host setup does not sync by default; the container setup does.
-  Was q3, accepted by the founder. How the change is kept is in the delta (R7), with a point for the founder to confirm.
+  Was q3, accepted by the founder. The delta (R7) has one point for the founder to confirm: `ygg` warns, and the local database keeps the change.
 - **Decided 2026-12-25:** the adapter learns the engine's address from `sandbox.engine` of the same config, handed over by `ygg`.
   Was q4, accepted by the founder. The operator names the engine once.
 - **Decided 2026-12-25:** the company's script finds the adapter's program as it finds `ygg`, and refuses with the build command when it is missing.
   Was q5, accepted by the founder.
+- **Decided 2026-12-25:** an entry that asks for a container is refused when the config sets `sandbox.mounts`.
+  The author's call, which the founder may overrule. The cost: a host whose engine needs a path map, such as WSL, cannot use the container setup yet.
 
 ## Open questions
 
