@@ -7,7 +7,7 @@ related: ["../../../1-product/design/2026-12-23-layers-design.md", "../../../1-p
 
 ## Why
 
-The accepted layers design (2026-12-23) puts a company's rules in layers that form a tree, and lets any company have them with the `ygg` binary. This proposal is its steps 1 and 2 (L1 and L2), and order 3 of the operator journey initiative in the roadmap. After it, one command shows what binds a repository, and the checker script is retired.
+The accepted layers design (2026-12-23) puts a company's rules in layers that form a tree, and lets any company have them with the `ygg` binary. This proposal is its steps 1 and 2 (L1 and L2), and order 3 of the operator journey initiative in the roadmap. After it, one command shows what binds a repository, and the checker script is retired as its last step.
 
 What is there today:
 
@@ -25,7 +25,7 @@ So a company other than Ouroboric needs Ouroboric's script to have layers, and n
 - Gungnir: the schema of `.ygg/guardrails/hierarchy.yaml`: `version`, an optional `parent` and an optional list `children`. A repository's address is an `https` or `ssh` URL with no credential in it. Every other form is refused, a local path included.
 - Gungnir: a new package resolves the chain. It reads `parent:` from the repository, fetches that layer at the head of its default branch, and repeats up to the top. It refuses a ring of parents. A layer that cannot be read is a refusal with its name.
 - Gungnir: the same package holds the checks of the script: headings, data files and exceptions, with the script's rules and its exit codes (0 passes, 1 finds a problem, 2 could not check).
-- Gungnir: it checks the link too. The chain comes from `parent:`, and the layer above must list the repository as a child. The "Standards" list of `AGENTS.md` is no longer compared.
+- Gungnir: it checks the link too. The chain comes from `parent:`, and the layer above must list the repository as a child. The new check does not read the "Standards" list of `AGENTS.md`. The script compares that list until it is removed.
 - Gungnir: it warns when the code owners file has no entry for `.ygg/guardrails/`.
 - Gungnir: a small command beside `guardrails` runs these checks, with a `.pre-commit-hooks.yaml` so that a repository's lint can build it from Gungnir's source at a tag. Gungnir gets its first tag.
 - Odin: `ygg layers show` prints the chain of the repository in the current folder, each rule with its layer, the merged data files, and the exceptions in force. It changes nothing.
@@ -33,8 +33,10 @@ So a company other than Ouroboric needs Ouroboric's script to have layers, and n
 - Odin: `.ygg/guardrails/**` is always guarded in a run, as `guardrails.yaml` is today, whether or not the repository has a list (q3).
 - Every repository of Ouroboric's tree gets its `hierarchy.yaml`, in a pull request of its own. The company umbrella, at the top, names no parent and lists the children that are not its submodules (q6).
 - Baselines: Yggdrasil's, then Ouroboric's, gains `.ygg/guardrails/**`. This order keeps the check green, because a lower list must hold every entry of the one above.
-- Lint: the base CI's `standards` piece and each repository's hook move from the script to the new command, `bifrost` included. Both umbrellas also run `--children` in their lint, and the company umbrella runs it once a day, over the whole tree.
-- The company umbrella: `check_standards.py`, its test and its hook are removed last. `new-repo.sh` writes a `hierarchy.yaml`. The `check-brand` hook, which is in the same Python package, stays.
+- Lint: the base CI's `standards` piece and each repository gain the new hook beside the script's, and `bifrost` gains both. Both umbrellas also run `--children` in their lint, and the company umbrella runs it once a day, over the whole tree.
+- Code owners: every repository below the top gets a code owners entry for `.ygg/guardrails/`, and its ruleset requires the owners' review. An entry without that rule stops nothing. The founder makes the team it names and sets the rule (q4).
+- The company umbrella: `new-repo.sh` writes a `hierarchy.yaml`. The `check-brand` hook, which is in the same Python package as the script, stays.
+- **The last step retires the script,** and it has two conditions (q2): the daily check from above runs over the whole tree, and the code owners entries exist and are enforced in every repository below the top. Then the script's hook leaves each repository, and `check_standards.py`, its test and its hook are removed. Until both hold, the script stays.
 - Documents: Odin's and Gungnir's architecture pages, the company's `standards/README.md`, its table of scripts, the base CI page, and a note at §9.5 of the tree and standards design.
 
 ## What does not change
@@ -55,7 +57,7 @@ The leaves the change expects to touch:
 - engine/odin
 - the yggdrasil umbrella (its hierarchy file, baseline, lint, documents)
 - the company umbrella (its hierarchy file, baseline, lint, scripts, documents)
-- every other repository of the tree: one `hierarchy.yaml` and one hook entry each, and no code
+- every other repository of the tree: one `hierarchy.yaml`, one hook entry and one code owners entry each, and no code
 
 ## Success criteria
 
@@ -64,13 +66,17 @@ The leaves the change expects to touch:
 - In a clone of `yggdrasil` whose baseline drops `.github/workflows/**`, `ygg layers check` exits 1 and names the file, the entry and `ouroboric`, the layer that set it.
 - In a clone of the company umbrella, `ygg layers check --children` prints one line for each repository of the tree, `asgard`, the libraries and the realms among them, and exits 0. When one of them has no `parent:`, it exits 1 and names that repository.
 - Two repositories that are not Ouroboric's, with no umbrella and no submodule: the upper holds a baseline and lists the lower as a child. The lower's lint fails when it loosens the baseline.
-- Each case of `scripts/tests/check-standards.test.sh` has a Go test with the same verdict, or a line in the change's tasks that says why the design ends it. On every repository of the tree, the script and the new command give the same verdict on the same day, before the script is removed.
+- Each case of `scripts/tests/check-standards.test.sh` has a Go test with the same verdict, or a line in the change's tasks that says why the design ends it. On every repository of the tree, the script and the new command give the same verdict on the same day.
 - A `parent:` of the form `ext::...`, `file://...` or `-...`, and one that holds a password, is refused before git starts.
-- After the change, `git grep check_standards` in the company umbrella finds only dated records.
+- Before the script is removed, two things are shown. The daily check has a green run that names every repository of the tree. And in each repository below the top, a trial pull request that removes `parent:` is blocked on GitHub until a code owner reviews it.
+- While the script stays, a repository that has dropped its `parent:` and breaks a rule of a layer above still fails its own lint, by the script.
+- After the last step, `git grep check_standards` in the company umbrella finds only dated records.
 
 ## Risks
 
-- **A repository could leave its layers more quietly than today.** The script derives the chain from above, so a repository that drops a level fails its own lint. With `parent:`, a repository that removes the line is the top of its own tree, and its own lint passes. Only the layer above sees it. The script must not go before the daily check from above runs (q2).
+- **A repository could leave its layers more quietly than today.** The script derives the chain from above, so every rule above binds a repository whatever its own files say. With `parent:`, a repository that removes the line is the top of its own tree: its own lint passes, and no rule above binds it there. So the script stays until the daily check and the code owners entries are both there (q2). The script does not read `hierarchy.yaml`. While it stays, a dropped `parent:` escapes no rule, and lint still does not name the edit.
+- **A gap remains after that.** Lint will not fail on a hand edit that drops `parent:`. The owners' review is then the only stop before the merge, and an owner can miss the line. A repository's admin can switch that review off. The daily check finds the lost link up to a day after the merge, not before it.
+- **Two checks run side by side for a time with no fixed end.** The last step waits for the founder's team and rulesets. Until then lint runs both, a link is stated in two files, and the two can disagree.
 - **A hook without a file checks nothing.** For the same reason, a repository that gets the new hook before its `hierarchy.yaml` passes with no layer above. The file goes first. The last line of a check always names the chain it used, so an empty one is visible.
 - **A repository's file names an address that `ygg` fetches with the operator's own access.** A hostile file could name a git helper that runs a program, a local path, or a host inside the operator's network. The schema refuses the first two. The third stays: a person who checks a repository they do not trust makes one request to a host it names.
 - **A layer's text reaches a terminal and an agent.** `ygg layers show` prints headings that others wrote. Control characters are escaped, and the text is data, never an instruction.
@@ -80,7 +86,7 @@ The leaves the change expects to touch:
 - **Lint needs Go.** The script's hook needs Python only. The new hook compiles Gungnir's source where the lint runs, which may add time or need a download. This is not measured.
 - **Projects that work today.** The roadmap says that order 3 breaks none, and no part of a run reads a layer here. The one new stop is for a task that changes `.ygg/guardrails/**`, a folder that no repository has yet. Repositories pinned to the script's tag keep working after the script is removed, because the tag stays.
 - **It touches guarded files:** Gungnir's `schema/**`, Odin's `internal/guardrail/**`, and `standards/**` of both umbrellas. Each edit adds or tightens. A reviewer must check that none removes an entry.
-- **The work spans the whole tree,** so it lands as many pull requests in an order: Gungnir and its tag, Odin, the hierarchy files, the baselines, the hooks, the daily check, then the script's removal. The daily check is a workflow file, which the pull-request bot cannot push, so the operator pushes that branch.
+- **The work spans the whole tree,** so it lands as many pull requests in an order: Gungnir and its tag, Odin, the hierarchy files, the baselines, the hooks, the daily check, the code owners entries, then the script's removal. The daily check is a workflow file, which the pull-request bot cannot push, so the operator pushes that branch.
 
 ## Decisions
 
@@ -145,11 +151,11 @@ Decided for the initiative:
 
 - **q1:** What does an operator type? Proposed: `ygg layers show` and `ygg layers check`, with `--children`, as the design has them. `ygg layers` alone prints its help, as the other groups do. Gungnir's command is `layers check`, and the hook is `check-layers`.
   (Who can answer: the founder, who types them)
-- **q2:** What replaces the strength of a chain worked out from above? Today a repository that drops a level fails its own lint. Proposed: follow the design. The daily `--children` check must run in the company umbrella, over every repository, before the script is removed. The alternative is an optional argument of the hook that names the layer a repository must sit under, as `--root` does today. It keeps today's strength and is a second place to state the link.
+- **q2:** When may the script go, given that it holds something the new check cannot? The script works out the chain from above, so the rules above bind a repository whatever its own files say. With the new check alone, a hand edit that drops `parent:` passes the repository's own lint and frees it from every rule above. Proposed: the script stays, beside the new check, until both of these hold: the daily `--children` check runs over the whole tree, and every repository below the top has a code owners entry for `.ygg/guardrails/` that its ruleset enforces. With the guard in a run (q3), those are the design's three defences. The script stays, and not a hook argument that names the required layer, because the script exists and keeps today's strength with no new code. Its limit: it does not read `hierarchy.yaml`, so until the code owners entries exist a dropped `parent:` escapes no rule, but nothing at the merge names it. The argument would name it, because lint would fail on the edit itself. It costs a small addition to the new check and one more place to state the link. The gap that remains after the script goes, in plain words: lint will not fail on the edit, an owner who reviews it can miss it, and the daily check reports it up to a day after the merge. The founder's other choice is to accept a wider gap: remove the script as soon as the daily check runs, without waiting for the code owners entries. Then a dropped `parent:` frees the repository from the rules above, nothing at the merge names it, and the daily check is the first to report it.
   (Who can answer: the founder, because it changes a guardrail)
 - **q3:** Does the built-in guard of `.ygg/guardrails/**` in a run come now, or with step 4? The design decides the guard and does not place it. Proposed: now. Otherwise a run could change `parent:` without a stop from the day the files land.
   (Who can answer: the founder, because it edits Odin's guarded guardrail check)
-- **q4:** Does Ouroboric add code owners files now? The design decides that they name the owners, no repository has one, and a committed file must not name a personal account. Proposed: build the warning now, and add the files when the founder has made a team in the organisation. Until then every check prints one warning.
+- **q4:** Who are the code owners, and when do the entries come? The design decides that they name the owners, no repository has a code owners file, and a committed file must not name a personal account. Proposed: the entries name a team of the organisation, and they are part of this change. The founder makes the team and sets each ruleset to require its review; agents write the files. Nothing else waits for this except the script's removal (q2). Until an entry exists, the new check prints one warning.
   (Who can answer: the founder)
 - **q5:** Is a repository whose layer above does not list it an error, or a warning? Proposed: an error that prints the line the layer above must add. An unlisted child is one the check from above never sees. The cost: a new repository's lint fails until the layer above lists it.
   (Who can answer: the founder)
@@ -172,4 +178,4 @@ Built outside the factory, by agent sessions with pull requests a person approve
 
 One spike comes before the tasks are written: the hook. On a branch of Gungnir, a command that only prints its version runs as a pre-commit hook in one repository's lint on GitHub. It answers whether Go is there, and how long the first and the cached run take. If it fails, how the check reaches a repository's lint must be decided again. A second, smaller proof fetches one private layer with an operator's own git settings (q8).
 
-The four open items of the frozen backlog about the script end here: B-402 (`new-repo.sh`), B-403 (children that are not checked), B-404 (q9) and B-405 (a message about a chain in `AGENTS.md`, which is no longer checked). Closing them is a step in the tasks.
+The four open items of the frozen backlog about the script end with its removal: B-402 (`new-repo.sh`), B-403 (children that are not checked), B-404 (q9) and B-405 (a message about a chain in `AGENTS.md`, which is no longer checked). Closing them is a step in the tasks.
