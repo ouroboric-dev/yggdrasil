@@ -1,6 +1,6 @@
 ---
 title: "A credential comes from a command tasks"
-status: draft
+status: accepted
 date: 2026-12-24
 related: ["delta.md", "proposal.md"]
 ---
