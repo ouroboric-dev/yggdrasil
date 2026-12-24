@@ -49,9 +49,9 @@
 #      the ygg line; then the score; with --from-leaf, whether a finding took the repair path (ygg-repair-path.sh:
 #      raised, fixed, closed, or the missing step; also added to report.txt); and the COST read from the ledger.
 #      --clip copies the whole report.txt to the clipboard (wl-copy or xclip).
-# The credentials file is loaded by ygg_load_env (lib/ygg-home.sh) in the subshell that runs ygg, as the other smoke
-# scripts do, and nothing in this script reads, echoes or copies it. The exit code is the run's (0 done, 1 a node failed,
-# 3 stopped, 4 paused, 5 done with tasks given up, 124 the wall clock ended it) or 2 for a refusal before it.
+# The credentials file is loaded by lib/load-env.sh in the subshell that runs ygg, as the other smoke scripts do, and
+# nothing in this script reads, echoes or copies it. The exit code is the run's (0 done, 1 a node failed, 3 stopped,
+# 4 paused, 5 done with tasks given up, 124 the wall clock ended it) or 2 for a refusal before it.
 # Defaults: DIR=$HOME/ygg-it, FILE=$HOME/.config/ouroboric/factory.env. For tests and other machines: YGG_CMD (how
 # ygg runs), YGG_ODIN (the odin folder), YGG_CLI_VERSION
 # (default 0.89.0). The engine environment comes from ygg-engine.sh (YGG_ENGINE_CHECK=0 skips it).
@@ -323,7 +323,8 @@ out="$work/run.txt"
 set +e
 (
   { set +x; } 2>/dev/null # no trace after the load either, even under bash -x or SHELLOPTS=xtrace
-  ygg_load_env "$envfile"
+  # shellcheck source-path=SCRIPTDIR source=lib/load-env.sh
+  YGG_LOAD_ENV_FILE="$envfile" . "$HERE/lib/load-env.sh"
   if [ "$build" -eq 1 ]; then eval "$ygg sandbox build --config '$work/factory.yaml' --realm '$realm'"; fi
   eval "timeout --signal=INT --kill-after=2m '$wall' $run"
 ) 2>&1 | tee "$out"
@@ -335,7 +336,8 @@ report="$work/report.txt"
 ( { set +x; } 2>/dev/null # as above
   echo "$ygg_line"
   if [ -n "$note_line" ]; then echo "$note_line"; echo "$derived_line"; fi
-  ygg_load_env "$envfile"
+  # shellcheck source-path=SCRIPTDIR source=lib/load-env.sh
+  YGG_LOAD_ENV_FILE="$envfile" . "$HERE/lib/load-env.sh"
   YGG_CMD="$ygg" "$HERE/ygg-evidence.sh" --config "$work/factory.yaml" --output "$out" "$project"
 ) | tee "$report" || echo "smoke-real: no evidence report: the run left no ledger" >&2
 

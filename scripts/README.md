@@ -6,7 +6,7 @@ the kits and fixtures they read are in `scripts/testdata/`.
 
 - **Helpers:** `ygg-engine.sh`, `ygg-build.sh` and `ygg-build-facts.sh` (the build of `ygg` and its guard against a stale
   one), `ygg-evidence.sh`, `ygg-cost.sh`, `ygg-repair-path.sh`, and `lib/` (`ygg-home.sh`, `ygg-config.sh`,
-  `ygg-leaf.sh`, `clipboard.sh`). A script's default yggdrasil is this checkout.
+  `ygg-leaf.sh`, `clipboard.sh`, `load-env.sh`). A script's default yggdrasil is this checkout.
 - **The company's scripts:** `ygg-smoke-change.sh --backlog` runs `ygg-backlog-run.sh` and `ygg-run-prs.sh`, and
   `experiment-freeze-proof.sh` runs `experiment-freeze.py`, `experiment_thaw.py` and `experiment_kpis.py`. Those belong to
   the company umbrella, so they are found in its `scripts/` folder when this checkout sits at

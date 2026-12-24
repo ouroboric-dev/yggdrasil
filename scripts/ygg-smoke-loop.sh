@@ -70,7 +70,8 @@ out="$dir/h11-run.txt"
 # The credentials live only in this subshell; nothing here prints them.
 set +e
 (
-  ygg_load_env "$envfile"
+  # shellcheck source-path=SCRIPTDIR source=lib/load-env.sh
+  YGG_LOAD_ENV_FILE="$envfile" . "$HERE/lib/load-env.sh"
   if [ "$build" -eq 1 ]; then eval "$ygg sandbox build --config '$dir/factory.yaml' --realm '$realm'"; fi
   eval "$ygg run --project '$project' --config '$dir/factory.yaml' --graph '$realm'"
 ) 2>&1 | tee "$out"
@@ -80,7 +81,9 @@ echo "smoke-loop: the run ended with exit code $rc (0 done, 1 a node failed, 3 s
 
 report="$dir/h11-report.txt"
 # The report is made with the credentials in its environment, so that it can remove their exact values.
-( ygg_load_env "$envfile"
+(
+  # shellcheck source-path=SCRIPTDIR source=lib/load-env.sh
+  YGG_LOAD_ENV_FILE="$envfile" . "$HERE/lib/load-env.sh"
   YGG_CMD="$ygg" "$HERE/ygg-evidence.sh" --config "$dir/factory.yaml" --output "$out" ${clip[@]+"${clip[@]}"} "$project"
 ) | tee "$report"
 echo "smoke-loop: the report is in $report" >&2

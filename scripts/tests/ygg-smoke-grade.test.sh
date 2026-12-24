@@ -445,9 +445,9 @@ bash -x "$S/ygg-smoke-real.sh" "${rargs[@]}" >"$T/out" 2>&1
 check "a run under bash -x leaves no credential value in the output" test -z "$(grep -F -e "$MARK_A" -e "$MARK_B" "$T/out")"
 check "nor in any saved file" test -z "$(grep -rl -e "$MARK_A" -e "$MARK_B" "$(newest "smoke-real-*")" 2>/dev/null | head -n 1)"
 # The script does not read the credentials file: every line that names it is on this list.
-bad="$(grep -n 'envfile' "$S/ygg-smoke-real.sh" | grep -v -E 'envfile=|--env\)|ygg_load_env "\$envfile"' || true)"
+bad="$(grep -n 'envfile' "$S/ygg-smoke-real.sh" | grep -v -E 'envfile=|--env\)|YGG_LOAD_ENV_FILE="\$envfile" \. ' || true)"
 check "the only use of the credentials file is the load" test -z "$bad"
-check "exactly two lines source the credentials file, both in subshells" test "$(grep -c '^[[:space:]]*ygg_load_env "\$envfile"' "$S/ygg-smoke-real.sh")" -eq 2
+check "exactly two lines source the credentials file, both in subshells" test "$(grep -c '^[[:space:]]*YGG_LOAD_ENV_FILE="\$envfile" \. "\$HERE/lib/load-env\.sh"$' "$S/ygg-smoke-real.sh")" -eq 2
 check "the credentials file is not read by cat, head, tail, sed or awk" test -z "$(grep -E '(cat|head|tail|sed|awk|cut) [^|]*envfile' "$S/ygg-smoke-real.sh")"
 
 fi
