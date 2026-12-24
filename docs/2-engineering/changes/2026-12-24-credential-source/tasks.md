@@ -101,7 +101,7 @@ name and a fragment of the message.
   - [ ] `Get` of a credential with no command returns the value of its variable in the environment the holder was
         given, and `ErrNotSet` when it is absent or empty.
   - [ ] A command that exits with a failure, prints nothing, prints more than 64 KiB or runs past `Timeout`
-        returns an error that begins `credentials.<name>: the command <program> ` and holds neither the output nor
+        returns an error that begins `credentials.<name>: the command <program>` and holds neither the output nor
         the arguments.
   - [ ] The error adds `; with no terminal, unlock the secret tool first` when the holder was told there is none.
   - [ ] The command's standard error reaches the writer the holder was given; its standard output reaches nothing
