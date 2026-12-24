@@ -5327,13 +5327,12 @@ moved.
 - **Where:** `bifrost`, at `integrations/bifrost`. **Depends on** B-529 and B-575.
 - **Fix:** `bifrost-github`, design §5.6 and §5.4. **Decided** (2026-12-23): `ygg` tells the adapter which labels are
   states, in `mapped_states` (B-574, B-575), rather than the adapter taking only labels with a fixed prefix.
-- **Merged** (2026-12-23): bifrost #5, tested against a fake GitHub only. This item stays open until the adapter has
-  been tried against real GitHub, and the founder approves that trial first.
-- **To check against real GitHub:** labels that differ only in case; labels dropped without an error when the token has
-  no push access; how long `list` with `state=all` takes on a large repository against the 60 seconds `ygg` allows;
-  whether a copy of the adapter's hidden id marker, in an issue anyone opens on a public repository, is answered to a
-  repeated `add`.
-- **Status:** open.
+- **Merged** (2026-12-23): bifrost #5, tested against a fake GitHub only. The founder approved a trial
+  against real GitHub.
+- **Tried** (2026-12-24): the third trial against real GitHub passed all 22 checks, after bifrost #7 and #8 fixed what
+  the first two showed: state labels in another letter case, GitHub's late list, and the numbers of deleted issues.
+- **Not covered by the trial:** B-596, B-597 and B-598.
+- **Status:** done: bifrost #5, #7 and #8.
 
 ### B-532: what an agent finds outside its task is lost
 
@@ -7635,4 +7634,31 @@ Small, and worth doing soon: one word in each script, and one test per rung.
 - **Fix:** make a placeholder in angle brackets and a bare `*` of code a code span, surround a fence with blank lines,
   and keep hard tabs inside fences. Test first, with strings of those records, and run the real tool on every rendered
   record before calling it done.
+- **Status:** open.
+
+### B-596: whether a repeated `add` can answer with an issue that somebody else opened
+
+- **Where:** `bifrost` (`trackers/github`).
+- **Problem:** a question of B-530 that its trial did not cover: on a public repository anyone can open an issue, and a
+  repeated `add` finds its issue by the adapter's hidden id marker.
+- **Fix:** test first, against the fake GitHub: an issue of another author with a copy of the marker is not the answer
+  to a repeated `add`. How the adapter knows its own issues is a choice for the proposal, with the reason.
+- **Status:** open.
+
+### B-597: labels that GitHub drops when the token may not set them
+
+- **Where:** `bifrost` (`trackers/github`).
+- **Problem:** a question of B-530 that its trial did not cover: GitHub may drop the labels of a new or changed issue
+  without an error when the token has no push access. The state of an item is a label, so it would be lost unseen.
+- **Fix:** try it with such a token (an operator runs the trial), teach the fake what GitHub does, then make the adapter
+  answer with an error when the issue GitHub returns lacks the label it asked for. Test first.
+- **Status:** open.
+
+### B-598: the time of a GitHub `list` on a large repository is not known
+
+- **Where:** `bifrost` (`trackers/github`).
+- **Problem:** a question of B-530 that its trial did not cover: `list` reads every issue with `state=all`, and `ygg`
+  allows an adapter 60 seconds.
+- **Fix:** measure it on a repository with several thousand issues and write the number down. Change the adapter only if
+  the number asks for it.
 - **Status:** open.
