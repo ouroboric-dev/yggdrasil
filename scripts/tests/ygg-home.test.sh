@@ -68,5 +68,31 @@ check "  and guesses no path" bash -c "! grep -q 'ygg-it' '$T/out'"
 YGG_HOME=rel run 'ygg_folder ""'
 check "a relative YGG_HOME stops ygg_folder too" bash -c "[ $rc = 2 ]" && has YGG_HOME
 
+# ygg_load_env: the credentials file is optional. Every value here is made up.
+V='made-up-value-0123456789'
+E="$T/env"; mkdir -p "$E/dir.env" "$E/path"
+printf 'MADE_UP_A=%s\nexport MADE_UP_B=%s\n' "$V" "$V" >"$E/factory.env"
+run "set -eu; ygg_load_env '$E/none.env'; echo \"rc=\$? a=\${MADE_UP_A-unset}\""
+check "load_env: a missing file is success, and says nothing" bash -c "[ $rc = 0 ] && [ \"\$(cat '$T/out')\" = 'rc=0 a=unset' ]"
+run "set -eu; ygg_load_env '$E/dir.env'; echo \"rc=\$?\""
+check "load_env: a folder is not loaded, and says nothing" bash -c "[ $rc = 0 ] && [ \"\$(cat '$T/out')\" = 'rc=0' ]"
+run "set -eu; ygg_load_env '$E/factory.env'; bash -c '[ \"\$MADE_UP_A\" = $V ] && [ \"\$MADE_UP_B\" = $V ] && echo exported'; case \$- in *a*) echo allexport-on ;; esac"
+check "load_env: a file's names are exported, it prints nothing of them, and set -a is off after" bash -c "[ $rc = 0 ] && [ \"\$(cat '$T/out')\" = exported ]"
+run "set -xv; ygg_load_env '$E/factory.env'; case \$- in *x*v* | *v*x*) echo both-restored ;; esac"
+check "load_env: under set -xv no value is traced or echoed" bash -c "! grep -q '$V' '$T/out'"
+check "  and both options are on again after" has "both-restored"
+printf 'MADE_UP_A=%s\nMADE_UP_B=(%s\n' "$V" "$V" >"$E/broken.env"
+run "ygg_load_env '$E/broken.env'; echo \"rc=\$?\""
+check "load_env: a file that does not load returns 1" has "rc=1"
+check "  names the file" has "the credentials file $E/broken.env could not be loaded"
+check "  and shows none of its contents" bash -c "! grep -q -e '$V' -e MADE_UP '$T/out'"
+printf 'MADE_UP_A=abc %s\nMADE_UP_B=x$%s\n' "$V" unset_name >"$E/words.env"
+run "set -u; ygg_load_env '$E/words.env'; true"
+check "load_env: what the shell would say about a line's words is not shown" bash -c "! grep -q -e '$V' -e unset_name '$T/out'"
+printf 'MADE_UP_A=from-path\n' >"$E/path/bare.env"
+printf 'MADE_UP_A=from-cwd\n' >"$E/bare.env"
+run "cd '$E'; PATH='$E/path':\$PATH; ygg_load_env bare.env; echo \"\$MADE_UP_A\""
+check "load_env: a name with no slash is the file of this folder, never one on PATH" is "from-cwd"
+
 [ "$fail" -eq 0 ] && echo "ygg-home.test.sh: all ok" || echo "ygg-home.test.sh: FAILURES"
 exit "$fail"

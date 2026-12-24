@@ -380,15 +380,12 @@ MARK_B='sekret-openrouter-9876543210'
 # the guard (ygg-smoke-real.test.sh is), so they pass --any-ygg.
 rargs=(--folder "$D" --tasks "$M" --odin "$T/odin" --env "$T/factory.env" --any-ygg)
 run "$S/ygg-smoke-real.sh" "${rargs[@]}" --dry-run
-check "a missing credentials file is refused" test "$rc" -eq 2
-printf 'CLAUDE_CODE_OAUTH_TOKEN=%s\n' "$MARK_A" >"$T/factory.env"
-run "$S/ygg-smoke-real.sh" "${rargs[@]}" --dry-run
-check "a credentials file with one name missing is refused" test "$rc" -eq 2
-check "and the refusal names the missing variable" has "OPENROUTER_API_KEY"
-check "and prints no value" hasnt "$MARK_A"
+check "a missing credentials file is not refused" test "$rc" -eq 0
 printf 'CLAUDE_CODE_OAUTH_TOKEN=%s\nOPENROUTER_API_KEY=\n' "$MARK_A" >"$T/factory.env"
+sleep 1
 run "$S/ygg-smoke-real.sh" "${rargs[@]}" --dry-run
-check "a name with no value is refused" test "$rc" -eq 2
+check "a file with a name that has no value is not refused" test "$rc" -eq 0
+check "and prints no value" hasnt "$MARK_A"
 printf 'export CLAUDE_CODE_OAUTH_TOKEN=%s\nOPENROUTER_API_KEY=%s\n' "$MARK_A" "$MARK_B" >"$T/factory.env"
 rm -f "$T/args.log"
 sleep 1
@@ -448,9 +445,9 @@ bash -x "$S/ygg-smoke-real.sh" "${rargs[@]}" >"$T/out" 2>&1
 check "a run under bash -x leaves no credential value in the output" test -z "$(grep -F -e "$MARK_A" -e "$MARK_B" "$T/out")"
 check "nor in any saved file" test -z "$(grep -rl -e "$MARK_A" -e "$MARK_B" "$(newest "smoke-real-*")" 2>/dev/null | head -n 1)"
 # The script does not read the credentials file: every line that names it is on this list.
-bad="$(grep -n 'envfile' "$S/ygg-smoke-real.sh" | grep -v -E 'envfile=|--env\)|\[ -f "\$envfile" \]|grep -c -E "[^"]*" "\$envfile"|\. "\$envfile"|\$envfile (has|is missing)|source=|FILE' || true)"
-check "the only uses of the credentials file are the existence test, grep -c on a name, and the subshell load" test -z "$bad"
-check "exactly two lines source the credentials file, both in subshells" test "$(grep -c '^[[:space:]]*\. "\$envfile"' "$S/ygg-smoke-real.sh")" -eq 2
+bad="$(grep -n 'envfile' "$S/ygg-smoke-real.sh" | grep -v -E 'envfile=|--env\)|ygg_load_env "\$envfile"' || true)"
+check "the only use of the credentials file is the load" test -z "$bad"
+check "exactly two lines source the credentials file, both in subshells" test "$(grep -c '^[[:space:]]*ygg_load_env "\$envfile"' "$S/ygg-smoke-real.sh")" -eq 2
 check "the credentials file is not read by cat, head, tail, sed or awk" test -z "$(grep -E '(cat|head|tail|sed|awk|cut) [^|]*envfile' "$S/ygg-smoke-real.sh")"
 
 fi

@@ -9,7 +9,8 @@
 # on PATH (or in DIR/dc/node_modules/.bin), the engine up . It
 #   1. checks the devcontainer CLI version, and stops with a reason if one is wrong;
 #   2. makes a new project DIR/smoke-realms-<time> (an umbrella with no leaves: the run decides its leaves);
-#   3. loads the credentials from FILE in a subshell, without printing them;
+#   3. loads the credentials file FILE, when there is one, in a subshell, without printing it (with none, ygg has
+#      them from its config or its environment, or says that it does not);
 #   4. with --build, builds the sandbox images of every realm in the realm folder;
 #   5. runs the realm and keeps its raw output in DIR/h13-run.txt (shown live as ygg prints it: do not paste
 #      that file, paste the report);
@@ -55,7 +56,6 @@ if [ "${YGG_ENGINE_CHECK:-1}" = 1 ]; then
   eval "$engine_env"
 fi
 [ -f "$dir/factory.yaml" ] || { echo "smoke-realms: $dir/factory.yaml is missing; copy odin/testdata/smoke-realms/factory.example.yaml there and set the engine, the mount and realms.dir" >&2; exit 2; }
-[ -f "$envfile" ] || { echo "smoke-realms: the credentials file $envfile is missing" >&2; exit 2; }
 grep -q '^realms:' "$dir/factory.yaml" || { echo "smoke-realms: $dir/factory.yaml has no realms section: realms.dir says where the leaf realms are" >&2; exit 2; }
 case "$graph" in */*) ;; *) grep -q '^graphs:' "$dir/factory.yaml" || { echo "smoke-realms: $dir/factory.yaml has no graphs section: the run is given a graph by name ($graph), and graphs.dir says where it is" >&2; exit 2; } ;; esac
 [ -z "$brief" ] || [ -f "$brief" ] || { echo "smoke-realms: the brief $brief is missing" >&2; exit 2; }
@@ -80,10 +80,7 @@ out="$dir/$tag-run.txt"
 # The credentials live only in this subshell; nothing here prints them.
 set +e
 (
-  set -a
-  # shellcheck source=/dev/null
-  . "$envfile"
-  set +a
+  ygg_load_env "$envfile"
   if [ "$build" -eq 1 ]; then eval "$ygg sandbox build --config '$dir/factory.yaml' --all"; fi
   eval "$ygg run --project '$project' --config '$dir/factory.yaml' --graph '$graph' ${brief:+--brief '$brief'} ${design:+--design '$design'}"
 ) 2>&1 | tee "$out"
@@ -93,10 +90,7 @@ echo "smoke-realms: the run ended with exit code $rc (0 done, 1 a node failed, 3
 
 report="$dir/$tag-report.txt"
 # The report is made with the credentials in its environment, so that it can remove their exact values.
-( set -a
-  # shellcheck source=/dev/null
-  . "$envfile"
-  set +a
+( ygg_load_env "$envfile"
   YGG_CMD="$ygg" "$HERE/ygg-evidence.sh" --config "$dir/factory.yaml" --output "$out" ${clip[@]+"${clip[@]}"} "$project"
 ) | tee "$report"
 echo "smoke-realms: the report is in $report" >&2

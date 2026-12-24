@@ -4,18 +4,16 @@
 #   ygg-smoke-real.sh [--dry-run] [--build] [--folder DIR] [--env FILE] [--tasks DIR] [--odin DIR] [--wall TIME] [--clip]
 #                     [--from-leaf LEAF] [--implementer AGENT:MODEL] [--models FILE] [--brief-note FILE] [--any-ygg]
 # The suite is the PUBLIC sample suite of the task (no hidden suite of smoke-notes exists); the agents never mount
-# it. Needs DIR/factory.yaml (it names the engine; this script never writes it), the credentials file, the
+# it. Needs DIR/factory.yaml (it names the engine; this script never writes it), the
 # devcontainer CLI 0.89.0, jq and python3, the engine up, and a checkout of `mimir`. It
 #   1. checks the engine, the tools and the task, and that the ygg is not stale: when a build from --odin does not
 #      give the ygg, the one from PATH, or YGG_CMD when it is one executable file (a YGG_CMD of several words is
 #      used unchecked, and the script says so), must have build facts (BINARY.build.txt, written by
 #      scripts/ygg-build.sh) that name the HEAD of the odin checkout and the binary's SHA-256. A ygg with no facts, or other ones, is refused
 #      ("run scripts/ygg-build.sh"); --any-ygg skips the check and says so; a dry run prints the result only;
-#   2. checks the credentials file WITHOUT reading it: the file exists, and each name the roles need is on one line
-#      with a value after it (grep -c counts the lines; no value is printed or kept). A claude-code role needs
-#      CLAUDE_CODE_OAUTH_TOKEN and an opencode or pi role on openrouter/... needs OPENROUTER_API_KEY; a local role needs
-#      none. The roles are the example's, with --implementer applied. If none is on OpenRouter, the "usd" caps
-#      are taken out of the config (only a paid API bills dollars);
+#   2. reads the roles from the example, with --implementer applied. The credentials file is optional and is not
+#      checked: a role that has no credential is refused by ygg itself (its doctor, or the run). If no role is on
+#      OpenRouter, the "usd" caps are taken out of the config (only a paid API bills dollars);
 #   3. makes DIR/smoke-real-<time> with the project, the public suite and the factory.yaml filled from the
 #      example (its caps are the real ones). With --implementer AGENT:MODEL, its implementer line is replaced
 #      (AGENT is claude-code, opencode or pi; an opencode or pi MODEL is openrouter/<model> or local/<name>, a model of the
@@ -45,14 +43,14 @@
 #      build facts), then
 #      runs `ygg doctor` on that config. A config that doctor refuses stops the script before any money is spent;
 #   5. with --dry-run, stops here and prints what it would run, and what it would do after the run;
-#   6. otherwise runs `ygg run` under `timeout` (--wall, default 90m) with the credentials loaded in a subshell
-#      only, and keeps the raw output in DIR/smoke-real-<time>/run.txt (shown live: do not paste that file);
+#   6. otherwise runs `ygg run` under `timeout` (--wall, default 90m) with the credentials file, when there is one,
+#      loaded in a subshell only, and keeps the raw output in DIR/smoke-real-<time>/run.txt (shown live: do not paste that file);
 #   7. prints the evidence report (credentials removed) and keeps it in DIR/smoke-real-<time>/report.txt, with
 #      the ygg line; then the score; with --from-leaf, whether a finding took the repair path (ygg-repair-path.sh:
 #      raised, fixed, closed, or the missing step; also added to report.txt); and the COST read from the ledger.
 #      --clip copies the whole report.txt to the clipboard (wl-copy or xclip).
-# The credentials are loaded by `. FILE` in the subshell that runs ygg, as the other smoke scripts do, and nothing
-# in this script echoes, greps for a value, or copies them. The exit code is the run's (0 done, 1 a node failed,
+# The credentials file is loaded by ygg_load_env (lib/ygg-home.sh) in the subshell that runs ygg, as the other smoke
+# scripts do, and nothing in this script reads, echoes or copies it. The exit code is the run's (0 done, 1 a node failed,
 # 3 stopped, 4 paused, 5 done with tasks given up, 124 the wall clock ended it) or 2 for a refusal before it.
 # Defaults: DIR=$HOME/ygg-it, FILE=$HOME/.config/ouroboric/factory.env. For tests and other machines: YGG_CMD (how
 # ygg runs), YGG_ODIN (the odin folder), YGG_CLI_VERSION
@@ -166,16 +164,12 @@ if [ -n "$leaf" ]; then
   [ -n "$template" ] || fail "$realm/pack.yaml has no line for the leaf repos/notes with a template"
 fi
 
-# The credentials file: its existence, and the two names. grep -c prints a count and nothing else; the file's
-# lines are never shown, stored or compared. A name needs one line, with something after the equals sign.
-[ -f "$envfile" ] || fail "the credentials file $envfile is missing"
-# The roles the config will have: the example's, with the implementer given. The names and the model list follow.
+# The roles the config will have: the example's, with the implementer given. The model list follows.
 roles_text="$(sed -n '/^roles:/,/^[^ ]/p' "$example" | grep -E '^  [a-z]+:' || true)"
 if [ -n "$implementer" ]; then
   roles_text="$(printf '%s\n' "$roles_text" | grep -v '^  implementer:' || true)"$'\n'"  implementer: { agent: $impl_agent, model: $impl_model }"
 fi
-need_claude=0 need_router=0 need_local=0
-grep -q -E 'agent:[[:space:]]*claude-code' <<<"$roles_text" && need_claude=1
+need_router=0 need_local=0
 grep -q -E 'model:[[:space:]]*openrouter/' <<<"$roles_text" && need_router=1
 grep -q -E 'model:[[:space:]]*local/' <<<"$roles_text" && need_local=1
 # The server holds one model at a time (spec 5.2.1): roles on two local models are refused before anything is made.
@@ -188,14 +182,6 @@ if [ -n "$models" ]; then
   models="$(readlink -f -- "$models")"
   [[ $models =~ ^[A-Za-z0-9._/@+-]+$ ]] || fail "--models '$models' has a character outside A-Za-z0-9._/@+- (no spaces); it goes into factory.yaml"
 fi
-names=()
-[ "$need_claude" -eq 0 ] || names+=(CLAUDE_CODE_OAUTH_TOKEN)
-[ "$need_router" -eq 0 ] || names+=(OPENROUTER_API_KEY)
-for name in ${names[@]+"${names[@]}"}; do
-  n="$(grep -c -E "^(export[[:space:]]+)?${name}=[^[:space:]]" "$envfile" || true)"
-  [ "$n" = 1 ] || fail "$envfile has $n line(s) that set $name with a value; it needs exactly 1"
-done
-
 work="$dir/smoke-real-$(date +%Y%m%d-%H%M%S)"
 mkdir -p "$work/suites/$task/$suite" "$work/project"
 cp -r "$public/tests" "$work/suites/$task/$suite/tests"
@@ -336,11 +322,8 @@ out="$work/run.txt"
 # The credentials live only in this subshell; nothing here prints them.
 set +e
 (
-  { set +x; } 2>/dev/null # no trace of the sourced assignments, even under bash -x or SHELLOPTS=xtrace
-  set -a
-  # shellcheck source=/dev/null
-  . "$envfile"
-  set +a
+  { set +x; } 2>/dev/null # no trace after the load either, even under bash -x or SHELLOPTS=xtrace
+  ygg_load_env "$envfile"
   if [ "$build" -eq 1 ]; then eval "$ygg sandbox build --config '$work/factory.yaml' --realm '$realm'"; fi
   eval "timeout --signal=INT --kill-after=2m '$wall' $run"
 ) 2>&1 | tee "$out"
@@ -352,10 +335,7 @@ report="$work/report.txt"
 ( { set +x; } 2>/dev/null # as above
   echo "$ygg_line"
   if [ -n "$note_line" ]; then echo "$note_line"; echo "$derived_line"; fi
-  set -a
-  # shellcheck source=/dev/null
-  . "$envfile"
-  set +a
+  ygg_load_env "$envfile"
   YGG_CMD="$ygg" "$HERE/ygg-evidence.sh" --config "$work/factory.yaml" --output "$out" "$project"
 ) | tee "$report" || echo "smoke-real: no evidence report: the run left no ledger" >&2
 

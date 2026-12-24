@@ -14,8 +14,10 @@ Two rules hold for every run:
 
 - The suites folder is only ever passed by path (`--suites`). Nobody lists it, reads it or searches it, and no agent
   touches it. The script checks it with `test -d` and nothing more.
-- The credentials file is never printed. The script checks it without reading it and loads it only inside the run's
-  subshell.
+- The credentials file is never printed. The script loads it only inside the run's subshell. The file is the fallback
+  and the weakest source of a credential: `factory.yaml` can name a command that answers from a secret tool, and then
+  you need no file. The
+  [host setup guide](https://github.com/ouroboric-dev/ouroboric/blob/main/docs/2-engineering/host-setup.md) shows how.
 
 ## Before the first run
 
@@ -41,7 +43,7 @@ sudo mkdir -p "/run/user/$(id -u)" && sudo chown "$(id -u):$(id -g)" "/run/user/
 In the OpenRouter dashboard, check that the key's limit is $25 a month and see what is left of it.
 
 Check what the runs need and nothing more. Both lines print only a fact and a number, never a value; do not open the
-suites folder or the credentials file:
+suites folder or the credentials file. The second line is only for a setup with a credentials file:
 
 ```zsh
 test -d $WORK/hidden-suites/client-gallery-lite/v2 && echo "the v2 suite folder is there"
@@ -270,8 +272,9 @@ Never edit `factory.yaml` while a process holds the run; a stop at `budget-cap` 
 approve.
 
 The raw fallback runs without the wall clock, the filter, `run.txt` or the report, so use it only if the script cannot.
-Then the credentials must be in the shell that runs it, and nowhere else. Open a fresh shell, load them without printing
-them, run the printed raw command, and close the shell:
+If your config names a command for each credential, `ygg` gets them itself. With a credentials file, the credentials
+must be in the shell that runs it, and nowhere else. Open a fresh shell, load them without printing them, run the
+printed raw command, and close the shell:
 
 ```zsh
 set -a; . ~/.ygg/factory.env; set +a
