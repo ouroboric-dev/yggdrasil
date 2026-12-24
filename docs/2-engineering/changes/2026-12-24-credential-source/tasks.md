@@ -389,8 +389,10 @@ same sentence. The example config `scripts/testdata/proof/factory.proof.example.
         the message of R11, and starts nothing.
   - [ ] `resume`, `retry`, `approve` and `reject` refuse the same way, and leave the run as it was: the approval
         or rejection is not recorded, and the same command succeeds once the credential has a source.
-  - [ ] A role on a local model, and a credential that no role of this process uses, are not asked for.
-  - [ ] A credential with a command has its command run once at the start, as today.
+  - [ ] A role on a local model, a credential that no role of the graph uses, and the tracker's token of a run
+        with no item are not asked for.
+  - [ ] Every variable is looked at before any command runs; a command runs once at the start, as today.
+  - [ ] A refused command has written nothing to the run's files and sent no kept tracker update.
 - **Named test:** `internal/credentials/need_test.go`: `TestNeedRefusesACredentialWithNoSource`,
   `TestNeedAsksOnlyForTheRolesGiven`; `internal/cli`: `TestRunRefusesAtTheStartWithNoSource`,
   `TestApproveRefusedForNoSourceIsNotRecorded`
@@ -401,6 +403,6 @@ same sentence. The example config `scripts/testdata/proof/factory.proof.example.
 ### What the plan says
 
 `Holder.Need` returns the failure for a variable that is not set too, in the words of R11; it is called before the
-command records an answer or starts a session. The tracker's token of the run's project is asked for through
-`Holder.Tracker` at the same place, only when its entry names a `token_env`. `ygg doctor` keeps its warning (R8):
+command records an answer, sends a kept tracker update or starts a session. For a run of a tracker item, the
+token of the run's project is asked for through `Holder.Tracker` at the same place. `ygg doctor` keeps its warning (R8):
 it runs no command and refuses nothing.
