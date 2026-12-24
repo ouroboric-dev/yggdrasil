@@ -12,12 +12,19 @@ phase, with one exception: [B-061](#b-061-since-odin-15-the-first-tasks-acceptan
 blocks real runs of the client gallery, and Phase 5c's real runs, until it is fixed. Each other item is graded
 **Minor** by its effect on a person using the factory.
 
+## This file is frozen
+
+Since 2026-12-24 the company's tasks are in its task tracker, Beads. Do not add an item here: file each new task, defect
+and follow-up in the tracker, with `scripts/beads.sh` of the company umbrella
+([the page](https://github.com/ouroboric-dev/ouroboric/blob/main/docs/2-engineering/task-tracker.md)). The items below
+stay valid, with their `B-nnn` ids, until they are moved to the tracker. That move is planned and has no date.
+
 ## How to use this file
 
 - Pick an item when you touch the code it names, or when a phase has room.
 - An item that changes behavior the spec states MUST go through a [change proposal](changes/README.md).
 - Fix an item with a failing test first. Then move it to [Done](#done) with the pull request's link.
-- Add new items at the end of **Open**, with the next number. Never reuse a number.
+- Add no new item: [this file is frozen](#this-file-is-frozen). Never reuse a number.
 - Each item says whether the reviewer **proved** it with a probe or only **reasoned** about it.
 
 Code locations are pinned to the commits named in each section, because lines move. Search by the
