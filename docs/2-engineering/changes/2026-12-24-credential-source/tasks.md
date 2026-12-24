@@ -11,7 +11,7 @@ related: ["delta.md", "proposal.md"]
 of a credential goes through. The real `ygg` program takes the credential variables out of its own environment once
 the holder has read them, so that no program it starts inherits one.
 
-**Spec:** [the proposal](proposal.md), [the delta](delta.md) (R1 to R10), and the
+**Spec:** [the proposal](proposal.md), [the delta](delta.md) (R1 to R11), and the
 [credential gateway design](../../../1-product/design/2026-12-24-credential-gateway-design.md) §5.1 and §5.2.
 
 **How it is built:** outside the factory, one pull request for each task, in the order below. Each task writes its
@@ -354,9 +354,10 @@ marker file, and asserts that it does not exist.
 
 ### What the plan says
 
-One function in `scripts/lib/ygg-home.sh`, `ygg_load_env FILE`, which sources FILE under `set -a` when it is a
-regular file and returns 0 otherwise; it is called inside the subshell that runs `ygg`, where each script sources
-the file today. The checks that refuse a missing file or a missing name go. `docs/3-using/operations/proof-runs.md`
+One snippet, `scripts/lib/load-env.sh`, sourced as `YGG_LOAD_ENV_FILE="$envfile" . "$HERE/lib/load-env.sh"`: it
+sources the file under `set -a` when it is a regular file, at the level of the caller (a function would lose a
+`declare` line of the file), and returns 0 when it loaded or there is no file, 1 when the file did not load, 2 when
+the variable is not set. It is sourced inside the subshell that runs `ygg`, where each script sourced the file. The checks that refuse a missing file or a missing name go. `docs/3-using/operations/proof-runs.md`
 says the file is the fallback and points to the host guide. If a test file named above does not exist, the case
 goes into the test that covers the script today.
 
@@ -371,12 +372,35 @@ goes into the test that covers the script today.
   `scripts/tests/experiment-frozen-task.test.sh`: a new case in each, "runs with no credentials file"
 - **Layer:** the company umbrella
 - **Size:** M
-- **Depends on:** credential-source-T008 (it uses `ygg_load_env` from the pinned yggdrasil)
+- **Depends on:** credential-source-T008 (it sources `lib/load-env.sh` from the pinned yggdrasil)
 
 ### What the plan says
 
-The three scripts call `ygg_load_env` where they source the file. `ygg-proof-run.sh` drops its check of the
+The three scripts source `lib/load-env.sh` where they sourced the file. `ygg-proof-run.sh` drops its check of the
 names in the file. `docs/2-engineering/host-setup.md` gains the section and loses the sentence that the file is
 the place of the tokens; the `AGENTS.md` row of the proof run and `docs/1-company/budget.md` are checked for the
 same sentence. The example config `scripts/testdata/proof/factory.proof.example.yaml` gains a commented
 `credentials` block.
+
+## credential-source-T010: a run refuses at the start when a credential it needs has no source
+
+- **Acceptance criteria:**
+  - [ ] `ygg run` with a role whose credential has no command and no variable refuses before any session, with
+        the message of R11, and starts nothing.
+  - [ ] `resume`, `retry`, `approve` and `reject` refuse the same way, and leave the run as it was: the approval
+        or rejection is not recorded, and the same command succeeds once the credential has a source.
+  - [ ] A role on a local model, and a credential that no role of this process uses, are not asked for.
+  - [ ] A credential with a command has its command run once at the start, as today.
+- **Named test:** `internal/credentials/need_test.go`: `TestNeedRefusesACredentialWithNoSource`,
+  `TestNeedAsksOnlyForTheRolesGiven`; `internal/cli`: `TestRunRefusesAtTheStartWithNoSource`,
+  `TestApproveRefusedForNoSourceIsNotRecorded`
+- **Layer:** engine/odin
+- **Size:** S
+- **Depends on:** credential-source-T007
+
+### What the plan says
+
+`Holder.Need` returns the failure for a variable that is not set too, in the words of R11; it is called before the
+command records an answer or starts a session. The tracker's token of the run's project is asked for through
+`Holder.Tracker` at the same place, only when its entry names a `token_env`. `ygg doctor` keeps its warning (R8):
+it runs no command and refuses nothing.
