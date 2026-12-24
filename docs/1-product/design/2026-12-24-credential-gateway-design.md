@@ -1,6 +1,6 @@
 ---
 title: Credential gateway design doc
-status: proposed
+status: accepted
 date: 2026-12-24
 related: [../charter.md, 2026-12-23-layers-design.md, 2026-12-23-environment-and-process-design.md, ../../5-research/2026-12-23-operator-journey-audit.md]
 style: direction
