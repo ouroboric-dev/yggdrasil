@@ -199,7 +199,8 @@ Gateway func(role schema.Role) (*GatewayNeed, error)
   - [ ] `Models("sonnet")` gives `claude-sonnet-5-5`, `Models("opus")` gives `claude-opus-5-5`, and
         each full name on the lists gives itself, `claude-sonnet-5` among them. `haiku`, `claude-opus-4-1`,
         `claude-sonnet-5[1m]` and `Sonnet` are errors that name what the lists hold.
-  - [ ] Lists with an unknown key, a key twice or an entry with no origin do not load. Lists for another version than
+  - [ ] Lists with an unknown key, a key twice or an entry with no origin do not load. Nor do lists with one of the
+        two parts missing, or with a part of another version than `version`. Lists for another version than
         `sandbox.ClaudeCode` fail `TestTheListsNameThePinnedVersion`.
   - [ ] Fuzzing for one minute finds no body that the check passes and that `encoding/json` reads with a field that is
         not on the lists.
@@ -237,8 +238,9 @@ recorder writes a place, such as `messages[].content[]<tool_use>.input`, is the 
         network is closed with no answer.
   - [ ] When standard input closes, and when it is silent for eight seconds, the program ends and open requests are
         cut. A test build shortens the time.
-  - [ ] On Linux, `/proc/<pid>/mem` of the program cannot be opened by another process of the same user, and its limit
-        on core files is 0.
+  - [ ] On Linux, `/proc/<pid>/mem` of the program cannot be opened by another process of the same user. Its core limit
+        is 0 before it reads its first line, also when it was started with no limit and with
+        `GOTRACEBACK=crash`.
 - **Requirement:** R9, the placeholders and the listening of R10, R13
 - **Named test:** `gateway/program/feed_test.go`: `TestFeed`, `TestABadTokenEndsIt`, `TestPlaceholders`,
   `TestEndCutsASession`, `TestItListensOnOneAddress`, `TestSilenceEndsIt`, `TestItsMemoryIsClosed`
@@ -270,6 +272,8 @@ recorder writes a place, such as `messages[].content[]<tool_use>.input`, is the 
         `rejected`. Two sessions get a 401 each and the own request gets 200: no `rejected`. The own request gets 403,
         429, 500 or no answer: no `rejected`. It gets 401: `rejected`, after that one request. Ten 401s in a minute
         cause one own request.
+  - [ ] A request past a limit is refused before its body is read as JSON: with a body that is no JSON, it gets the
+        status of the limit and not 400.
   - [ ] The fifth request of a session at once, and a body past 32 MiB in all, get 503. A body of 33 MiB gets 413.
         Another session goes on. With each session at its limits, the program's memory stays below the limit that
         `ygg` sets.
@@ -296,8 +300,8 @@ recorder writes a place, such as `messages[].content[]<tool_use>.input`, is the 
         is refused before a pull.
   - [ ] The code that starts the gateway shows a reason that the program defines, shows `unknown reason` for any other
         text on its standard error, and keeps 4 KiB of 1 MB.
-  - [ ] The whole argument list of the start equals the one in the test, with the token, the placeholder and the
-        addresses in none of it.
+  - [ ] The whole argument list of the start equals the one in the test, with `--ulimit core=0` in it, and the token,
+        the placeholder and the addresses in none of it.
   - [ ] On a real engine: the image holds the program, the lists and the certificates, and no shell. The token that
         the test made is not in `podman inspect`, `podman logs`, the container's environment or a host command line,
         and is not in what `podman image save` gives.
@@ -359,15 +363,24 @@ a person can start the gateway by hand with a token of their own.
         tell.
   - [ ] A file with no entry is read as today, through `fd`. When that cannot be read: cannot tell.
   - [ ] While `ygg run clean` holds a lock that it took with `takeLock`, the file holds its entry.
-  - [ ] A list of locks that cannot be opened: cannot tell. A file that is not there, and a list with no line for the
-        inode: not held.
+  - [ ] A list of locks that cannot be opened: cannot tell. A file that is not there, and a short list with no line
+        for the inode: not held.
   - [ ] An entry with a negative number, with letters, with 1 MB of text or with a line break in it is no entry.
   - [ ] A `Take` that fails because the lock is held leaves the file as it was.
+  - [ ] **A long list of locks.** While another lock is taken and released without a pause, no look at any of 150 held
+        locks says "not held". A list that lacks the lock is read again, also when it is the same as before or came
+        in one full piece. A short list is read once.
+  - [ ] With a long list that lacks the lock, and an entry that names a live process: held when that process has the
+        file open, and cannot tell when its `fd` cannot be read. A process that ended and was not reaped is not asked.
+  - [ ] A "cannot tell" of one reading stays when a later reading merely lacks the lock.
+  - [ ] `Take` refuses a lock file that is a link, or whose folder is one, and writes nothing through it.
   - [ ] `Held` is gone, and the module builds.
 - **Requirement:** R25
 - **Named test:** `internal/lock/lock_test.go`: `TestTheFileNamesItsHolder`, `TestHeldByTheFileAlone`,
   `TestAnotherProcessWithTheSameID`, `TestCannotTell`, `TestAnEntryOfAnEarlierHolder`, `TestABadEntry`,
-  `TestAFailedTakeChangesNothing`; `internal/runclean/apply_test.go`: `TestTakeLockNamesItsHolder`
+  `TestAFailedTakeChangesNothing`, `TestEachHeldLockIsSeenWhileOneComesAndGoes`, `TestAListInPiecesIsReadAgain`,
+  `TestALongListWithoutTheLockAsksTheEntrysProcess`, `TestTakeFollowsNoLink`;
+  `internal/runclean/apply_test.go`: `TestTakeLockNamesItsHolder`
 - **Shown by:** `go test ./internal/lock ./internal/runclean`
 - **Layer:** engine/odin
 - **Size:** M
@@ -388,11 +401,22 @@ one function that writes the entry. `takeLock` calls that function, and keeps it
         clean` and `ygg run rm` of another run of the project stop nothing of it; the dashboard answers a gate with
         that sentence and starts no `ygg`.
   - [ ] The same for a bump whose runs lock cannot be read.
+  - [ ] With that signal, `ygg run retry`, the renaming of a run and the dashboard do not say that the run is running,
+        or to wait for its end. The dashboard names `ygg run approve <id> <gate>` or `ygg run reject <id> <gate>`. The
+        renaming says to try again later, and names no command that starts work. `ygg run retry` of a run that is not
+        done names `ygg run resume <id>`, and says that this continues the run when the lock is free, which can start
+        paid sessions.
+  - [ ] With that signal, `ygg run retry` of a run that is done, with a task given up, goes on to open the run. When
+        another process holds the run's lock or the project's, it refuses, and `run.json`, the ledger and each leaf are
+        as they were. When both are free, it takes up the task.
+  - [ ] `ygg run clean` names what it could not tell, and the run. It names `/proc/locks` only when that list is what it
+        could not read.
   - [ ] With a signal that can be read, each prints what it prints today. The golden files change in no line.
   - [ ] A live run on a real btrfs folder, or a fake of one, is called running by each.
 - **Requirement:** R26
 - **Named test:** `internal/run/state_test.go`: `TestLockedHasThreeAnswers`; `internal/cli/unknown_lock_test.go`:
-  `TestEachCommandSaysItCannotTell`; `internal/graphserve/write_test.go`: `TestNoAnswerWhenItCannotTell`
+  `TestEachCommandSaysItCannotTell`, `TestRetryOfADoneRunTakesTheRealLock`;
+  `internal/graphserve/write_test.go`: `TestNoAnswerWhenItCannotTell`
 - **Shown by:** `go test ./internal/run ./internal/cli ./internal/graphserve`
 - **Layer:** engine/odin
 - **Size:** M
@@ -406,6 +430,11 @@ one function that writes the entry. `takeLock` calls that function, and keeps it
   - [ ] With an entry that an earlier holder left, it reads the `fd` folders as today.
   - [ ] It skips a project when it cannot tell, and the summary names the reason. The other projects are still
         cleaned.
+  - [ ] It reads a long list of locks by the rule of R25: a list that lacks a held lock once, and shows it at the next
+        reading, skips the project. It reads the list with a buffer that holds all of it, or more than a page, and a
+        test shows how its reader reads.
+  - [ ] When only an open lock file speaks for a live run, it looks again after a moment. It skips the project when the
+        file is still open, and does not when a reader had it open for that moment alone.
   - [ ] `ygg-regroup.sh` refuses, with nothing changed, while a process named `ygg` runs whose `cwd` cannot be read.
         With `--force-cwd` it goes on.
   - [ ] The cases of today pass unchanged.
@@ -429,10 +458,11 @@ one function that writes the entry. `takeLock` calls that function, and keeps it
   - [ ] `ended` that comes late is waited for, and one that never comes is not waited for longer than R9 says.
   - [ ] When the run ends, is interrupted or panics, the gateway and its network are removed. A resume first removes
         what a killed `ygg` left.
+  - [ ] The core limit of `ygg` is 0 before the credential's command runs, and so is that of the gateway's client.
   - [ ] No output, no file and no command line of the test holds the token or a placeholder.
 - **Requirement:** R18 without its refusals, the address look-up of R10, the waiting of R9, and R1 for what Odin writes
 - **Named test:** `internal/gateway/gateway_test.go`: `TestTheOrderOfTheLines`, `TestNoGatewayWithoutANeed`,
-  `TestTheAddresses`, `TestEndedIsWaitedFor`, `TestWhatIsLeftIsRemoved`, `TestNothingHoldsTheToken`
+  `TestTheAddresses`, `TestEndedIsWaitedFor`, `TestWhatIsLeftIsRemoved`, `TestNoCoreDump`, `TestNothingHoldsTheToken`
 - **Shown by:** `go test ./internal/gateway`
 - **Layer:** engine/odin
 - **Size:** M
