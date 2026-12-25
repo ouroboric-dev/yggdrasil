@@ -1,0 +1,702 @@
+---
+title: "Claude Code reaches its provider through a gateway tasks"
+status: accepted
+date: 2026-12-25
+related: ["delta.md", "proposal.md"]
+---
+
+**Goal:** a Claude Code session holds a placeholder, a gateway outside the sandbox holds the token, and no agent or
+model can print it.
+
+**Approach:** the recording becomes a script, and its free part completes the lists. Beside it, every reader of a live
+run learns to say "cannot tell". Gungnir gains the fields. Gleipnir gains the gateway as a program that a person can
+run by hand, then its place in a sandbox. Odin gains its part while no session uses it. Then one pull request in
+Gleipnir and one in Odin switch every session over. A proof with a made-up token runs on a build beside the installed
+`ygg`, before the umbrella's pointers move. A real run follows, before the company takes the new version.
+
+**Spec:** [the proposal](proposal.md), [the delta](delta.md) (R1 to R27 and R29), and the
+[credential gateway design](../../../1-product/design/2026-12-24-credential-gateway-design.md) §5.2 to §5.5.
+
+**How it is built:** outside the factory, one pull request for each task, in an order that the table below allows. A
+task with code writes its named test first and sees it fail on the parent commit. The commands of a leaf are
+`go test ./...` and `go vet ./...`, also with `GOWORK=off`; a script's test is the file named in its task.
+
+## Constraints of every task
+
+- **No agent and no model can print the token (R1).** No test, log, message, record or pull request holds a credential.
+  An agent that builds a task never has one: it uses a made-up token, which the test makes at its start. A test that
+  looks for the made-up token also plants it in one place and finds it there.
+- No agent opens a credentials file or prints an environment. Only T018 needs a real token, and a person runs it.
+- No test but those named "on a real engine" uses an engine or a network. A stand-in provider listens on `127.0.0.1`
+  or on an internal network, and its certificate comes from the test.
+- No flag, variable or line of the pipe serves a test. A test build sets a value at link time, as the model gate's does.
+- A task states its references as inputs. An agent that lacks one stops and says so, and does not look for it on the
+  internet.
+- A task that says **guarded** touches a path that a `guardrails.yaml` guards, or a guardrail itself. Its pull request
+  says so in its first line, for the person who approves it. No task takes an entry off such a list.
+- `sandbox/assets/egress.sh` does not change. No task touches Odin's `internal/engine/gates.go` or `land.go`, which are
+  guarded. If one turns out to need it, it stops and says so.
+- Every top-level test in Odin's `internal/cli`, `internal/run` and `internal/engine` starts with `t.Parallel()` or
+  carries `// serial: <why>`.
+- A behaviour change carries its lines of the leaf's architecture page in the same pull request.
+- Tests on a real engine go through `scripts/ygg-engine.sh`, and remove what they made by name.
+
+## The tasks at a glance
+
+| Task | What it gives | Depends on | Guarded | Needs |
+| --- | --- | --- | --- | --- |
+| T001 | the recording as a script | nothing | no | an engine |
+| T002 | Gungnir's fields | nothing | yes | |
+| T003 | the lists and the check of a body | T022 | yes | |
+| T004 | the program: pipe, placeholders, life | T003 | yes | |
+| T005 | the program: passing, reports, limits, the 401 | T004 | yes | |
+| T006 | the image and its start: a gateway to run by hand | T005 | yes | an engine |
+| T007 | the sandbox's firewall joins the gateway's network | T002 | yes | an engine |
+| T008 | the lock file names its holder | nothing | yes | |
+| T009 | no reader calls a live run ended | T008 | no | |
+| T010 | the two scripts read the same signal | T008 | no | |
+| T011 | Odin starts, feeds and stops a gateway | T002, T006 | no | |
+| T012 | Odin judges a failed session by the gateway's report | T020, T021 | no | |
+| T013 | `ygg doctor`, `ygg run clean` and `ygg sandbox build` know it | T006, T009 | no | |
+| T014 | the adapter takes a placeholder and no token | T002, T003, T006, T007, T011, T012, T013 | no | |
+| T015 | **the switch** | T014 | no | |
+| T016 | the umbrella's pointers move, with the documents | T017 | no | |
+| T017 | the proof with a made-up token, on a build beside the installed one | T015 | no | an engine |
+| T018 | the real run, on the same build | T017 | no | **a person, with the real token** |
+| T020 | Jormungandr's pause does not claim a used-up quota | nothing | no | |
+| T021 | Odin restarts a gateway, gives up, and keeps its log | T011 | no | |
+| T022 | the free part completes the lists | T001 | no | an engine |
+
+There is no T019. It was the mark on `ygg`, which is now a change of its own, filed in the company's task tracker.
+
+T001, T002, T008 and T020 can start at once. T001, T022, T008, T009 and T010 are useful without the rest: the first two
+are what a move of the pin needs, and the others mend what a reader says of a live run today.
+
+**The order of the switch.** Odin takes Gleipnir by its commit, so T014 must not be on Gleipnir's `main` before Odin has
+all that it needs from there. Between T014 and T015 no other pull request merges in Gleipnir. From T014 until T017 has
+passed, no pull request moves the umbrella's pointer of Gleipnir or Odin: T017 and T018 run on a build of the merged
+leaves, made with `ygg-build.sh --out FILE --beside-path`. The umbrella's pointers move after T017 has passed (T016).
+The company's pin of yggdrasil, which is the release, moves after T018 has passed. It moves only to an umbrella whose
+Gleipnir has the same `gateway/` and `claudecode/` as the build of T018, or after T018 was run again. So a
+list that is too short is found before an operator meets it.
+
+Every pull request needs a person's approval. A guarded one needs that person to read the guarded part.
+
+## Review focus
+
+Inputs that the delta implies and that are most likely to bite. Each has its test in the task named.
+
+1. An empty token, a token with a line break, and a beat that comes first (T004).
+2. A placeholder of a session that has ended, with a request still open (T004).
+3. A key twice, once written with an escape; a key with another letter case; `container` inside free data and outside
+   it (T003).
+4. `thinking` contents, a `content` that is a string, and a request that is not streamed (T003, T005).
+5. A path with `quota` in it that the gateway refused, and a refused `count_tokens` after a good answer (T012).
+6. A second 401 to the same session, and a session that causes 401s on purpose (T005).
+7. A 429 with `allowed`, with `allowed_warning`, with no header, and with a value that nobody has seen (T005, T012).
+8. A gateway that dies between a request and the report on it (T005, T021).
+9. A process id that was given to another process, and an entry that an earlier holder left (T008).
+10. Lists for another version than the pinned one, and lists made from a crafted request (T001, T003).
+11. `cache_control` on a content where no short session had it (T022).
+
+## credential-gateway-claude-code-T001: the recording is a script
+
+- **Acceptance criteria:**
+  - [ ] The script has the parts of R17: `--stand-in`, `--provider`, `--lists FILE` and `--clean`. `--provider` with
+        no token, an empty, a short and a broken one exits 2, and nothing was sent.
+  - [ ] With a made-up token, `--stand-in` runs the eleven sessions of the wider recording.
+  - [ ] `--lists` on the records of 2026-12-25 writes a file that holds every entry of the program's own sessions, by
+        path, each with its origin. `thinking` contents are in it. Run twice, it writes the same bytes.
+  - [ ] The crafted request and the probes in those records give no entry: `fallbacks`, `helper`, `container`,
+        `mcp_servers` and a `source.type` of `url` are not in the file, and neither is their path.
+  - [ ] A record of a session of the program that holds a `source.type` of `url` makes `--lists` print it as a way out,
+        exit 1 and write nothing.
+  - [ ] No record and no output holds the made-up token, a placeholder, a planted text, an identifier or a limit's
+        value. The test plants each and finds it when the check is pointed at a file that has it.
+  - [ ] After `kill -9` of the script, its gateway is gone within 20 seconds, and `--clean` removes the rest by name.
+- **Requirement:** R17
+- **Named test:** `scripts/tests/ygg-gateway-record.test.sh`, with a fake engine; the sessions themselves are shown by
+  the run on a real engine
+- **Shown by:** `scripts/ygg-gateway-record.sh --stand-in --out DIR`
+- **Layer:** the yggdrasil umbrella (`scripts/`, `scripts/testdata/gateway/`)
+- **Size:** M
+- **Depends on:** nothing
+- **Inputs:** the scripts and the records of the two proofs of 2026-12-25, handed to the task as files; no page of the
+  internet
+
+### What the plan says
+
+The proof's scripts are the start: the recorder, the stand-in, the sessions and the summary. The recorder already
+decides free data by place and writes no string. It names the session of each request, so a crafted one can be told
+from the program's. The records of the wider recording were made with the subscription, and hold names only. They become
+test data, so that no one needs to record this version again.
+
+## credential-gateway-claude-code-T002: Gungnir names a gateway for a sandbox and for a session
+
+**Guarded:** `sandbox*.go`.
+
+- **Acceptance criteria:**
+  - [ ] A spec with `Gateway: {Network, Name, Port}` is valid, also beside `Models`. Each value that `ModelServer`
+        refuses is refused, with `gateway` in the message.
+  - [ ] A gateway with the network or the name of the model server, and a service with the name of either, are
+        refused.
+  - [ ] `fmt.Sprintf` with `%v`, `%+v` and `%#v` on a `Task` with a gateway prints neither the address nor the
+        placeholder. So does an error that wraps it.
+  - [ ] A spec without `Gateway` and a task without one behave as before: the tests of today pass unchanged.
+  - [ ] `agent.Registry` gives a role's `GatewayNeed`, nil for an adapter without the function, and nil for a local
+        model.
+- **Requirement:** R2, R3
+- **Named test:** `sandbox_gateway_test.go`: `TestGatewayIsValidated`, `TestGatewaySharesNoName`; `agent_test.go`:
+  `TestATaskNeverPrintsItsPlaceholder`; `agent/spec_test.go`: `TestGatewayNeed`
+- **Shown by:** `go test ./... -run 'Gateway|Placeholder'`
+- **Layer:** engine/gungnir
+- **Size:** S
+- **Depends on:** nothing
+
+### What the plan says
+
+```go
+// sandbox.go
+type Gateway struct {
+	Network string
+	Name    string
+	Port    int
+}
+
+// agent.go
+// SessionGateway is how one session reaches its provider. It has a String and a GoString that hide both.
+type SessionGateway struct{ URL, Placeholder string }
+
+// agent/spec.go
+type GatewayNeed struct {
+	Provider string   // "anthropic"
+	Models   []string // the full names a session of the role may ask for
+}
+
+// In Spec; nil for an adapter that uses no gateway.
+Gateway func(role schema.Role) (*GatewayNeed, error)
+```
+
+## credential-gateway-claude-code-T003: Gleipnir holds the lists and checks a body against them
+
+**Guarded:** the task adds `gateway/**` to `guardrails.yaml`, in its first commit.
+
+- **Acceptance criteria:**
+  - [ ] Every request of the program's own sessions in both parts of the recording passes, rebuilt from its record with
+        made-up texts.
+  - [ ] Each of these is refused, and the reason names it: another `model`; `fallbacks` with another model; a tool
+        with a `model`; `speed`; `service_tier`; an unknown field at the top level, in a message, in a content, in a
+        `source`, in a tool and in `output_config`; `Model` beside `model`; an unknown value of `anthropic-beta`.
+  - [ ] On `count_tokens`, a body with `system`, with `thinking`, with a picture or with a tool's result is refused,
+        unless T022 recorded it on that path. A beta value that only `/v1/messages` has is refused there too.
+  - [ ] Each of the five ways out is refused, in a message and inside a tool's result, on both paths. It is refused
+        too when a test puts it on the lists, and `Load` refuses those lists.
+  - [ ] A tool's input and a tool's schema that hold `model`, `container` and `{"source": {"type": "url"}}` pass.
+  - [ ] Refused as no such JSON: a key twice, `mod\u0065l` beside `model`, two objects, a list, an empty body, bytes
+        that are not UTF-8, and a nesting of 10,000.
+  - [ ] `content` as a string and as a list, a message with the role `system` and an `output_config`, `stream` true,
+        false and absent, and `thinking` contents pass.
+  - [ ] `Models("sonnet")` gives `claude-sonnet-5-5`, `Models("opus")` gives `claude-opus-5-5`, and
+        each full name on the lists gives itself, `claude-sonnet-5` among them. `haiku`, `claude-opus-4-1`,
+        `claude-sonnet-5[1m]` and `Sonnet` are errors that name what the lists hold.
+  - [ ] Lists with an unknown key, a key twice or an entry with no origin do not load. Lists for another version than
+        `sandbox.ClaudeCode` fail `TestTheListsNameThePinnedVersion`.
+  - [ ] Fuzzing for one minute finds no body that the check passes and that `encoding/json` reads with a field that is
+        not on the lists.
+- **Requirement:** R4, R5, and the body of R6
+- **Named test:** `gateway/lists_test.go`: `TestLists`, `TestListsRefuse`, `TestModels`,
+  `TestTheListsNameThePinnedVersion`; `gateway/program/check_test.go`: `TestTheRecordingPasses`, `TestABodyIsRefused`,
+  `TestTheWaysOutAreClosed`, `TestFreeData`, `FuzzCheck`; `gateway/guardrails_test.go`: `TestTheGatewayIsGuarded`
+- **Shown by:** `go test ./gateway/...`
+- **Layer:** engine/gleipnir
+- **Size:** M
+- **Depends on:** credential-gateway-claude-code-T022
+
+### What the plan says
+
+The folder is `gateway/`, with `lists/claude-code.json` and `program/`. The program has the standard library only and
+is embedded as source, as the model gate is, so the package that starts it and the program share no code. The check
+walks the tokens of `json.Decoder` with a stack of places, so it needs no second copy of the body. The way that the
+recorder writes a place, such as `messages[].content[]<tool_use>.input`, is the key of the lists.
+
+## credential-gateway-claude-code-T004: the gateway takes the token over a pipe and knows its sessions
+
+**Guarded:** `gateway/**`.
+
+- **Acceptance criteria:**
+  - [ ] With a good token, addresses and a beat, the program prints `ready` and listens. Before the token it listens
+        on nothing.
+  - [ ] An empty token, one of 19 characters, one with a space, one with a carriage return, a `beat` as the first
+        line, a line that is no JSON and a second `token` each end the program with a reason. No output holds the
+        value or its length.
+  - [ ] A request with no placeholder, a wrong one, one that differs in its last character and one of a session that
+        has ended gets 401. Its body was never read, and the stand-in counted no request.
+  - [ ] At `end`, an open request of that session is cut, one of another session goes on, and `ended` comes after both
+        facts are true.
+  - [ ] The program listens on the address of the internal network alone. A connection from an address outside that
+        network is closed with no answer.
+  - [ ] When standard input closes, and when it is silent for eight seconds, the program ends and open requests are
+        cut. A test build shortens the time.
+  - [ ] On Linux, `/proc/<pid>/mem` of the program cannot be opened by another process of the same user, and its limit
+        on core files is 0.
+- **Requirement:** R9, the placeholders and the listening of R10, R13
+- **Named test:** `gateway/program/feed_test.go`: `TestFeed`, `TestABadTokenEndsIt`, `TestPlaceholders`,
+  `TestEndCutsASession`, `TestItListensOnOneAddress`, `TestSilenceEndsIt`, `TestItsMemoryIsClosed`
+- **Shown by:** `go test ./gateway/program`
+- **Layer:** engine/gleipnir
+- **Size:** M
+- **Depends on:** credential-gateway-claude-code-T003
+
+## credential-gateway-claude-code-T005: the gateway passes a request, reports on it, and confirms a 401
+
+**Guarded:** `gateway/**`.
+
+- **Acceptance criteria:**
+  - [ ] A good request reaches the stand-in with the token, the same bytes as its body, the headers of the list and no
+        other, and the `oauth-` value also when the session left it out. The placeholder is in nothing that the
+        stand-in got. `host` is `api.anthropic.com`, also when the session sent another one.
+  - [ ] A streamed answer arrives piece by piece, one that is not streamed arrives whole, and a compressed one arrives
+        as it was sent. The provider's status and headers are unchanged. A redirect is passed and not followed.
+  - [ ] Every other method, path and query is refused, with an escaped slash, a doubled slash and a dot segment among
+        them. `HEAD /api/hello` gets 401 and no `refused` line.
+  - [ ] Each status of R8 is shown by one case. A name of 200 characters with a line break and an escape sequence is
+        cut and made visible in the answer and in the report. A path and a field's name that hold a placeholder show
+        `[placeholder]` in its place, also when the cut would fall inside it.
+  - [ ] The certificate of another name, and one that no known authority signed, end the request. The stand-in got no
+        byte of it.
+  - [ ] The provider's 429 is reported with `rejected`, `allowed`, `allowed_warning` and `absent`. A value with a space
+        or of 33 characters is reported as `allowed` when it begins so, and else as `other`.
+  - [ ] **The 401:** the stand-in answers 401 to one session, twice, and 200 to the gateway's own request: no
+        `rejected`. Two sessions get a 401 each and the own request gets 200: no `rejected`. The own request gets 403,
+        429, 500 or no answer: no `rejected`. It gets 401: `rejected`, after that one request. Ten 401s in a minute
+        cause one own request.
+  - [ ] The fifth request of a session at once, and a body past 32 MiB in all, get 503. A body of 33 MiB gets 413.
+        Another session goes on. With each session at its limits, the program's memory stays below the limit that
+        `ygg` sets.
+  - [ ] A broken connection to the stand-in is reported as `cut`.
+  - [ ] After a 429 on `/v1/messages` and then a refused `count_tokens`, `ended` holds the 429. After a 429 and then a
+        refused request on an unknown path, it holds the refusal.
+- **Requirement:** R6, R7, R8, the dialling of R10, R11, R12, and the reports of R9
+- **Named test:** `gateway/program/pass_test.go`: `TestAGoodRequest`, `TestStreams`, `TestPathsAndMethods`,
+  `TestRefusals`, `TestTheCertificate`, `TestLimits`, `TestCut`; `gateway/program/reject_test.go`:
+  `TestA401IsConfirmed`
+- **Shown by:** `go test ./gateway/program`
+- **Layer:** engine/gleipnir
+- **Size:** L
+- **Depends on:** credential-gateway-claude-code-T004
+- **Inputs:** the provider's page on token counting, for the form of the gateway's own request, and the check of
+  2026-12-25 in the proposal's Notes
+
+## credential-gateway-claude-code-T006: a gateway runs in its container, and the pinned program works through it
+
+**Guarded:** `gateway/**`.
+
+- **Acceptance criteria:**
+  - [ ] The tag changes with each input: the program, the lists, the Containerfile and the base. A base with no digest
+        is refused before a pull.
+  - [ ] The code that starts the gateway shows a reason that the program defines, shows `unknown reason` for any other
+        text on its standard error, and keeps 4 KiB of 1 MB.
+  - [ ] The whole argument list of the start equals the one in the test, with the token, the placeholder and the
+        addresses in none of it.
+  - [ ] On a real engine: the image holds the program, the lists and the certificates, and no shell. The token that
+        the test made is not in `podman inspect`, `podman logs`, the container's environment or a host command line,
+        and is not in what `podman image save` gives.
+  - [ ] On a real engine, against the stand-in: a session of the pinned program with a task of three tools completes
+        through the gateway. So do a read-only one with `ygg-submit`, one with `thinking`, and one that compacts its
+        context. No request but `HEAD /api/hello` was refused.
+  - [ ] On a real engine: two sessions, whose first requests the stand-in holds open until both are there, both
+        complete, each with its own placeholder.
+  - [ ] From a container on the default network, the gateway's port is closed at both of its addresses.
+  - [ ] A start on an address that was used before gives the gateway that address again.
+- **Requirement:** R14, the standard error of R9, and R1 for the container
+- **Named test:** `gateway/start_test.go`: `TestTheArgumentsOfTheStart`, `TestTheTag`, `TestTheReasonOfAnEnd`;
+  `gateway/integration_test.go`, with the build tag `sandbox`: `TestGatewayHoldsTheTokenAlone`,
+  `TestThePinnedProgramWorksThroughIt`, `TestTwoSessionsAtOnce`
+- **Shown by:** `go test ./gateway`, and `go test -tags sandbox ./gateway` on a real engine
+- **Layer:** engine/gleipnir
+- **Size:** L
+- **Depends on:** credential-gateway-claude-code-T005
+
+### What the plan says
+
+The stand-in stands in for `api.anthropic.com` through a test build of the program, with the test's own authority.
+That build has another tag than the image of a run, and the test shows that `Image()` never names it. After this task
+a person can start the gateway by hand with a token of their own.
+
+## credential-gateway-claude-code-T007: a sandbox's firewall joins the gateway's network
+
+**Guarded:** `sandbox/**`.
+
+- **Acceptance criteria:**
+  - [ ] A spec with `Gateway` gives a compose file in which `fw` alone joins the external network `gateway`, and a
+        line `<name> <port>` in the services file. With `Models` too, both networks are there.
+  - [ ] A spec without it gives the files of `sandbox/testdata`, byte for byte.
+  - [ ] Refused before the start: the network on `work` or on a service, another external network, another name for
+        it, and a network for which the engine says anything but `true`.
+  - [ ] On a real engine: the work container connects to the gateway's port and to no other port of it, and cannot
+        connect to `api.anthropic.com` on port 443, by name or by address.
+- **Requirement:** R15
+- **Named test:** `sandbox/gateway_test.go`: `TestTheFirewallJoinsTheGateway`, `TestOnlyTheFirewallJoins`,
+  `TestTheNetworkIsInternal`; `sandbox/integration_gateway_test.go`: `TestSandboxReachesTheGatewayAlone`
+- **Shown by:** `go test ./sandbox`, and the integration test on a real engine
+- **Layer:** engine/gleipnir
+- **Size:** M
+- **Depends on:** credential-gateway-claude-code-T002
+
+## credential-gateway-claude-code-T008: the lock file names the process that holds it
+
+**Guarded:** Odin's `internal/lock/**`.
+
+- **Acceptance criteria:**
+  - [ ] After `Take`, the file is exactly the line of R25, `<pid> <start>`, also when a longer entry was
+        there. After a release and a second `Take` by another process, it holds the second one's.
+  - [ ] With a fake `/proc` whose `fd` folders cannot be read and a list in which only the inode matches, the lock is
+        held, from the file alone.
+  - [ ] The same with a process id that belongs to a process with another start time: cannot tell, and never "not
+        held".
+  - [ ] **An entry that an earlier holder left,** and a line with the inode of another process whose `fd` can be read:
+        held when that process has the file open, and not held when it does not. When its `fd` cannot be read: cannot
+        tell.
+  - [ ] A file with no entry is read as today, through `fd`. When that cannot be read: cannot tell.
+  - [ ] While `ygg run clean` holds a lock that it took with `takeLock`, the file holds its entry.
+  - [ ] A list of locks that cannot be opened: cannot tell. A file that is not there, and a list with no line for the
+        inode: not held.
+  - [ ] An entry with a negative number, with letters, with 1 MB of text or with a line break in it is no entry.
+  - [ ] A `Take` that fails because the lock is held leaves the file as it was.
+  - [ ] `Held` is gone, and the module builds.
+- **Requirement:** R25
+- **Named test:** `internal/lock/lock_test.go`: `TestTheFileNamesItsHolder`, `TestHeldByTheFileAlone`,
+  `TestAnotherProcessWithTheSameID`, `TestCannotTell`, `TestAnEntryOfAnEarlierHolder`, `TestABadEntry`,
+  `TestAFailedTakeChangesNothing`; `internal/runclean/apply_test.go`: `TestTakeLockNamesItsHolder`
+- **Shown by:** `go test ./internal/lock ./internal/runclean`
+- **Layer:** engine/odin
+- **Size:** M
+- **Depends on:** nothing
+
+### What the plan says
+
+`Held` has two callers, `run.Locked` and `bumpRunning`. In this task both call `HeldOrUnknown` and read "cannot tell"
+as "held", which stops nothing by mistake. T009 gives each reader its own answer. The start time is the one that
+`procStart` in `internal/run/state.go` reads; it moves to `internal/lock`, with the
+one function that writes the entry. `takeLock` calls that function, and keeps its own rules on folders and links.
+
+## credential-gateway-claude-code-T009: no command calls a live run ended when it cannot tell
+
+- **Acceptance criteria:**
+  - [ ] With a signal that cannot be read, for a run whose `run.json` says that it runs: `ygg doctor` and `ygg view
+        status` say `cannot tell whether a ygg works on this run`; `ygg run retry` refuses with exit code 2; `ygg run
+        clean` and `ygg run rm` of another run of the project stop nothing of it; the dashboard answers a gate with
+        that sentence and starts no `ygg`.
+  - [ ] The same for a bump whose runs lock cannot be read.
+  - [ ] With a signal that can be read, each prints what it prints today. The golden files change in no line.
+  - [ ] A live run on a real btrfs folder, or a fake of one, is called running by each.
+- **Requirement:** R26
+- **Named test:** `internal/run/state_test.go`: `TestLockedHasThreeAnswers`; `internal/cli/unknown_lock_test.go`:
+  `TestEachCommandSaysItCannotTell`; `internal/graphserve/write_test.go`: `TestNoAnswerWhenItCannotTell`
+- **Shown by:** `go test ./internal/run ./internal/cli ./internal/graphserve`
+- **Layer:** engine/odin
+- **Size:** M
+- **Depends on:** credential-gateway-claude-code-T008
+
+## credential-gateway-claude-code-T010: the company's two scripts read the same signal
+
+- **Acceptance criteria:**
+  - [ ] `ygg-clean.sh` skips a project whose lock file names a live process, with a list of locks that shows only the
+        inode and an `fd` folder that cannot be read.
+  - [ ] With an entry that an earlier holder left, it reads the `fd` folders as today.
+  - [ ] It skips a project when it cannot tell, and the summary names the reason. The other projects are still
+        cleaned.
+  - [ ] `ygg-regroup.sh` refuses, with nothing changed, while a process named `ygg` runs whose `cwd` cannot be read.
+        With `--force-cwd` it goes on.
+  - [ ] The cases of today pass unchanged.
+- **Requirement:** R27
+- **Named test:** `scripts/tests/ygg-clean.test.sh` and `scripts/tests/ygg-regroup.test.sh`, new cases
+- **Shown by:** the two test files
+- **Layer:** the company umbrella
+- **Size:** S
+- **Depends on:** credential-gateway-claude-code-T008
+
+## credential-gateway-claude-code-T011: Odin starts, feeds and stops a gateway
+
+- **Acceptance criteria:**
+  - [ ] A fake gateway gets, in this order: the token, the addresses, then beats, and a `begin` and an `end` around
+        each session. A session starts only after `ready`.
+  - [ ] A graph with no role that needs one starts none, and looks up no address.
+  - [ ] A host for which the look-up gives an IPv6 address first gives the gateway its IPv4 addresses alone. A later
+        look-up that fails, or gives no IPv4 address, keeps those of before. A first one that does stops the run before
+        a session, with a message that names `api.anthropic.com`.
+  - [ ] The same `begin` never comes twice with one placeholder, over 1,000 tries.
+  - [ ] `ended` that comes late is waited for, and one that never comes is not waited for longer than R9 says.
+  - [ ] When the run ends, is interrupted or panics, the gateway and its network are removed. A resume first removes
+        what a killed `ygg` left.
+  - [ ] No output, no file and no command line of the test holds the token or a placeholder.
+- **Requirement:** R18 without its refusals, the address look-up of R10, the waiting of R9, and R1 for what Odin writes
+- **Named test:** `internal/gateway/gateway_test.go`: `TestTheOrderOfTheLines`, `TestNoGatewayWithoutANeed`,
+  `TestTheAddresses`, `TestEndedIsWaitedFor`, `TestWhatIsLeftIsRemoved`, `TestNothingHoldsTheToken`
+- **Shown by:** `go test ./internal/gateway`
+- **Layer:** engine/odin
+- **Size:** M
+- **Depends on:** credential-gateway-claude-code-T002, credential-gateway-claude-code-T006
+
+### What the plan says
+
+The package `internal/gateway` stands between `internal/run`, which starts sandboxes, and Gleipnir's `gateway`. No
+session uses it before T015: the adapters of this moment name no `GatewayNeed`.
+
+## credential-gateway-claude-code-T012: Odin judges a failed session by the gateway's report
+
+- **Acceptance criteria:**
+  - [ ] A table test has a case for each row of R19, in its order, with the kind, the exit code and whether a loop
+        attempt was spent. The ledger's next `loop_attempt` has the same number after each row that spends none.
+  - [ ] Two rows that both fit: the first decides. One such case is a cap on tokens with a refusal as the last answer.
+  - [ ] A 429 with `rejected`, with `other` and with a value that nobody has seen, such as `exceeded`, pauses at the
+        first try with exit code 4, also with the words `Server is temporarily limiting requests (not your usage
+        limit)`.
+  - [ ] A 429 with `allowed`, with `allowed_warning` and with `absent` is tried three more times, also with the words
+        `You've hit your session limit`. A good answer in between goes on. When the tries are used up, the run pauses
+        with exit code 4. When the last try ends on a broken connection, it stops with exit code 1.
+  - [ ] The message at a pause gives the value, and only that for `rejected` says that a quota is used up. After a
+        resume, the next `loop_attempt` has the same number.
+  - [ ] A refused path that holds `quota` does not pause the run.
+  - [ ] A refused or failed `count_tokens` after the last answer on `/v1/messages` decides nothing and gives a warning.
+        A session whose messages all went to another path, which was refused, is a fault of the factory.
+  - [ ] After a refusal of a path, query, field, type, value or model, the message ends with the sentence of R19, and no
+        line tells the operator to resume without an update. After a 503 for a limit, it does not.
+  - [ ] A session that was refused something at its start and fails later for its own reason spends an attempt. One
+        that succeeds gives a warning.
+  - [ ] `rejected` ends the sessions beside the one that met it. A 403 does not, and the run stops when they are done:
+        with reviewers side by side, and in a fanout with `parallel: 2`.
+  - [ ] A session with no request and a request with an unknown placeholder while it ran: a fault of the factory.
+        Without the second: as today.
+  - [ ] A session without a gateway is judged by the adapter alone, and the cases of `failure_test.go` pass unchanged.
+  - [ ] No message holds `Failed to authenticate`.
+- **Requirement:** R19, R20
+- **Named test:** `internal/engine/gateway_verdict_test.go`: `TestHowAFailedSessionIsJudged`, `TestA429`,
+  `TestARejectedTokenEndsEverySession`, `TestA403LetsTheOthersFinish`, `TestARefusalAndASuccess`
+- **Shown by:** `go test ./internal/engine -run 'Judged|429|Rejected|403|Refusal'`
+- **Layer:** engine/odin
+- **Size:** M
+- **Depends on:** credential-gateway-claude-code-T020, credential-gateway-claude-code-T021
+
+### What the plan says
+
+The judgement is one function that takes the result, the error and the gateway's `ended` report, and gives the result
+or a `*gungnir.SessionError`. `session` in `internal/engine/session.go` calls it before `jormungandr.Classify`, so the
+retrier and the pause stay as they are. The try function that `session` gives to the retrier already gets
+the number of the try. At the last one, `n > r.Setup.Backoff.Retries`, it returns `FailureQuota` in place of
+`FailureTransient` for a 429. The task also changes the three places in `internal/cli/cli.go` and the line of the README
+that say what exit code 4 means. A fault of the factory is `FailureInfra`, which stops a run with no loop attempt today.
+
+## credential-gateway-claude-code-T013: the commands of an operator know the gateway
+
+- **Acceptance criteria:**
+  - [ ] `ygg sandbox build` builds the gateway's image once, also with several realms, and prints its tag.
+  - [ ] `ygg doctor` says that the image is there, or that it is missing with the command that builds it. It names
+        each role whose session still gets a credential, such as `opencode` on OpenRouter.
+  - [ ] It names a gateway container and a network that a killed `ygg` left, and `ygg run clean` removes both. It
+        leaves those of a live run, and those for which it cannot tell.
+  - [ ] A gateway of another project is reported and left.
+- **Requirement:** R23, and the build of R14
+- **Named test:** `internal/cli/gateway_test.go`: `TestSandboxBuildBuildsTheGateway`, `TestDoctorAndTheGateway`,
+  `TestCleanRemovesAGateway`
+- **Shown by:** `go test ./internal/cli -run Gateway`
+- **Layer:** engine/odin
+- **Size:** M
+- **Depends on:** credential-gateway-claude-code-T006, credential-gateway-claude-code-T009
+
+### What the plan says
+
+The line of `ygg doctor` on the image is printed only when a role has a `GatewayNeed`, so nothing changes for an
+operator before T015.
+
+## credential-gateway-claude-code-T014: the Claude Code adapter takes a placeholder and no token
+
+- **Acceptance criteria:**
+  - [ ] The session's command has `ANTHROPIC_BASE_URL` with the address and `CLAUDE_CODE_OAUTH_TOKEN` with the
+        placeholder. With a token in the environment that the adapter can read, the token is nowhere in the command.
+  - [ ] A task without a gateway is refused with the message of R16, and no process started.
+  - [ ] A task whose list of allowed variables names one of the six is refused as today, and so is one that names
+        `CLAUDE_CODE_OAUTH_TOKEN`.
+  - [ ] `Hosts` gives none. `Gateway` gives `anthropic` and one full name for `sonnet`, for `opus` and for each full
+        name on the lists, and an error that names them for `haiku`.
+- **Requirement:** R16, and `Spec.Gateway` of R3
+- **Named test:** `claudecode/gateway_test.go`: `TestASessionGetsAPlaceholder`, `TestNoGatewayNoSession`,
+  `TestTheModelsOfARole`, `TestTheTokenVariableIsRefused`; the golden files
+  of the command change in these two variables alone
+- **Shown by:** `go test ./claudecode ./adapters ./contract`
+- **Layer:** engine/gleipnir
+- **Size:** S
+- **Depends on:** credential-gateway-claude-code-T002, credential-gateway-claude-code-T003,
+  credential-gateway-claude-code-T006, credential-gateway-claude-code-T007,
+  credential-gateway-claude-code-T011, credential-gateway-claude-code-T012,
+  credential-gateway-claude-code-T013
+
+### What the plan says
+
+This is the last pull request in Gleipnir before the switch. Odin's `go.mod` moves past it in T015 and not before,
+because an Odin without the gateway could start no Claude Code session with it. Whatever Odin still needs from Gleipnir
+is merged before it, and between the two no other pull request merges in Gleipnir. The two pull requests are prepared
+together and merged one after the other, since a `ygg` built from the newest leaves refuses those sessions in between.
+It refuses, and never passes a token.
+
+## credential-gateway-claude-code-T015: the switch: every Claude Code session goes through the gateway
+
+- **Acceptance criteria:**
+  - [ ] A run with a Claude Code role starts its gateway before its first sandbox. The specs of a leaf's, a reviewer's
+        and a scratch sandbox name it. Those of a snapshot, a release, a drawing and a bump do not.
+  - [ ] No sandbox of such a run has `api.anthropic.com` in its list of hosts.
+  - [ ] Each refusal of R18 comes with exit code 2, before the credential's command runs: the test's command writes a
+        file, and the file is not there.
+  - [ ] A run with only scripted, OpenCode, pi or local roles starts no gateway, and its sandbox files are those of
+        before.
+  - [ ] A run that an older `ygg` started and that is resumed starts a gateway and goes on.
+  - [ ] An approval from the dashboard, with no terminal, starts a gateway of its own.
+  - [ ] The made-up token is in no file of the run's folder, no event and no output after a run that was done, one
+        that was refused, one that was killed and one whose provider answers 401.
+- **Requirement:** R18, R24, R1 for a whole run
+- **Named test:** `internal/run/gateway_test.go`: `TestWhichSandboxesGetAGateway`, `TestTheRefusalsComeFirst`,
+  `TestARunWithoutOneIsUnchanged`; `internal/cli/gateway_run_test.go`: `TestARunHidesTheToken`,
+  `TestAResumeOfAnOlderRun`
+- **Shown by:** `go test ./...`
+- **Layer:** engine/odin
+- **Size:** M
+- **Depends on:** credential-gateway-claude-code-T014
+
+### What the plan says
+
+The umbrella's pointers do not move with this pull request (T016). The way back is the build before it. An operator
+runs `ygg sandbox build` once after it. The pull request says both in its body, for the release note.
+
+## credential-gateway-claude-code-T016: the umbrella takes the switch, and the documents say what is true
+
+- **Acceptance criteria:**
+  - [ ] The pointers of Gungnir, Jormungandr, Gleipnir and Odin move together to the commits that T017 proved, or to
+        later ones on which `ygg-smoke-gateway.sh` was run again and passed. The body names the commits and the line
+        `smoke-gateway: PASS`.
+  - [ ] The body says that an operator runs `ygg sandbox build` once, and that the company's pin of yggdrasil waits for
+        T018.
+  - [ ] Each document of R29 says what the delta says, and none says that a Claude Code session gets a token.
+  - [ ] The operations page has, for each message of R19, what to do. It says how a move of the pin goes: who records,
+        with which command, what it costs, and which test fails until then.
+  - [ ] The requirements page and the audit brief stay as they are, since the promise is whole only after step 3. The
+        pages say that a session of OpenCode or pi on OpenRouter still holds its key.
+  - [ ] The table of scripts names `ygg-gateway-record.sh`.
+- **Requirement:** R29, and the page of R17
+- **Named test:** none; the lint of the repository, and `git grep` for `CLAUDE_CODE_OAUTH_TOKEN` and
+  `api.anthropic.com` in `docs/2-engineering/specs` and `docs/3-using`, each line read
+- **Shown by:** the pull request
+- **Layer:** the yggdrasil umbrella
+- **Size:** S
+- **Depends on:** credential-gateway-claude-code-T017
+
+## credential-gateway-claude-code-T017: the proof on a real engine, with a made-up token
+
+- **Acceptance criteria:**
+  - [ ] It runs on a `ygg` that `ygg-build.sh --out FILE --beside-path` made from the merged leaves. The installed `ygg`
+        and the umbrella's pointers are as before.
+  - [ ] A scripted session prints its environment, searches the files that it can read and lists the processes. The
+        made-up token is not in its output. The case joins `TestSandboxEscapes`.
+  - [ ] While that run goes and after it, the search of the proposal's second success criterion finds the token
+        nowhere but in the place where the test planted it. A process that cannot be read is listed as unread.
+        The memory of a process is not searched: R1 says which programs hold the token there.
+  - [ ] The pinned program does a whole task with tools, reviewers side by side and `ygg-submit` through `ygg` against
+        the stand-in.
+  - [ ] Each other success criterion of the proposal that needs an engine and no subscription is shown by one line of
+        the output, `PASS` or `FAIL` with its name.
+  - [ ] Two runs at once both complete, and neither's placeholder is accepted by the other's gateway.
+  - [ ] With four busy processes for each processor of the host, a run of five minutes shows no gateway that ended for
+        silence. If one does, the eight seconds of R13 are raised, and the criterion of ten seconds after a stopped
+        `ygg` with them.
+  - [ ] A stand-in that answers 429 for ever pauses the run with exit code 4, once with `rejected` and once with no
+        header.
+- **Requirement:** R1, R11, R13, R18 to R22
+- **Named test:** `internal/cli/sandbox_e2e_test.go`: `TestSandboxEscapes`, a new case;
+  `scripts/ygg-smoke-gateway.sh`, with `scripts/tests/ygg-smoke-gateway.test.sh`
+- **Shown by:** `scripts/ygg-smoke-gateway.sh`, which ends in `smoke-gateway: PASS`
+- **Layer:** engine/odin and the yggdrasil umbrella
+- **Size:** L
+- **Depends on:** credential-gateway-claude-code-T015
+
+## credential-gateway-claude-code-T018: the real run, by a person
+
+- **Acceptance criteria:**
+  - [ ] A person runs one whole task with tools and reviewers through `ygg`, with the subscription, on the build of T017
+        and before the company's pin of yggdrasil moves. It ends done, and
+        `gateway.jsonl` shows no refusal but `HEAD /api/hello`.
+  - [ ] The person's own shell searches the run's folder for the token with a script that prints only a count. The
+        count is 0.
+  - [ ] The share of tokens read from the cache, in the ledger, is written beside that of an earlier run of a like
+        task from before the switch. If it is lower by more than a fifth, the founder is told before the next run.
+  - [ ] A date and the figures that may be public are in the proposal's Notes. No limit's value is.
+- **Requirement:** R1, and the last two success criteria that need the subscription
+- **Named test:** none; it is a run
+- **Shown by:** the run's id, its `gateway.jsonl` and the note
+- **Layer:** the yggdrasil umbrella (the note)
+- **Size:** S
+- **Depends on:** credential-gateway-claude-code-T017
+- **Inputs:** the ledger of a run from before the switch, which the person names
+
+## credential-gateway-claude-code-T020: a pause does not claim that a quota is used up
+
+- **Acceptance criteria:**
+  - [ ] `(&QuotaError{Reason: "x"}).Error()` is `the run waits for the provider: x`.
+  - [ ] What the retrier and the loop do with `FailureQuota` is as before: no other test changes.
+  - [ ] The comments and the architecture page say that the run pauses because the provider takes no more requests for
+        now, of which a used-up quota is one case.
+- **Requirement:** R20, for Jormungandr
+- **Named test:** `jormungandr_test.go`: `TestTheOutcomesSayWhatHappened`, with the new text
+- **Shown by:** `go test ./...`
+- **Layer:** engine/jormungandr
+- **Size:** S
+- **Depends on:** nothing
+
+### What the plan says
+
+The type keeps its name, so Odin builds with it unchanged. Its `go.mod` takes the new commit in T012.
+
+## credential-gateway-claude-code-T021: Odin restarts a gateway, gives up in time, and keeps its log
+
+- **Acceptance criteria:**
+  - [ ] A gateway that ends is started again at the same address, with the live placeholders and with no second run of
+        the credential's command. The restart is one line in the terminal and in `gateway.jsonl`.
+  - [ ] The fourth end in ten minutes, the tenth restart, and three failed first starts each stop the run with the
+        proposal's message, and end the live sessions. The clock is a variable that the test sets.
+  - [ ] The gateway's container gets memory for the most sessions that the graph may run at once, and `ygg` starts no
+        more than that number.
+  - [ ] A session with 1,000 refusals gives 200 lines and one that counts the rest. No line of the file holds the
+        token, a placeholder or a header's value but the one of R20.
+- **Requirement:** R21, R22, and the memory of R11
+- **Named test:** `internal/gateway/restart_test.go`: `TestARestart`, `TestItGivesUp`, `TestTheMemory`;
+  `internal/gateway/log_test.go`: `TestTheLog`
+- **Shown by:** `go test ./internal/gateway`
+- **Layer:** engine/odin
+- **Size:** M
+- **Depends on:** credential-gateway-claude-code-T011
+
+## credential-gateway-claude-code-T022: the free part of the recording completes the lists
+
+- **Acceptance criteria:**
+  - [ ] `--stand-in` also runs these: an answer with `thinking`, with `redacted_thinking`, with two tool calls at once,
+        and with an empty text; a read of a PDF, of a notebook and of a picture; a tool that fails; a broken stream
+        until the program sends its request not streamed; and one refusal of the gateway for each of 400, 408, 413 and
+        503.
+  - [ ] It runs a session of at least 40 turns with tools and `thinking`, and one with two compactions. It runs one with
+        every tool for `opus` and one for `claude-sonnet-5`, and a read of a file that is too large for each of the
+        three models.
+  - [ ] It runs a short session for each of the full names `claude-opus-5-5` and `claude-sonnet-5-5`. A name that is
+        sent unchanged joins the lists, and one that is not is named as changed.
+  - [ ] A table in the proposal's Notes gives, for each of these, the fields and types that no other session showed,
+        and what the program does after the four statuses. It names every place where `cache_control` was seen, and each
+        kind of content where it was not. A content that the program could not be made to send is named there as not
+        tried, with what was tried.
+  - [ ] `--lists` on the records of 2026-12-25 and on the new ones writes a file that holds every entry of both, by
+        path.
+  - [ ] **What stops the work:** the program sends something that needs one of the five ways out, or another model.
+        Then T003 does not start, and the founder decides.
+- **Requirement:** the lists of R5
+- **Named test:** `scripts/tests/ygg-gateway-record.test.sh`, new cases with a fake engine; the sessions themselves are
+  shown by the run on a real engine
+- **Shown by:** `scripts/ygg-gateway-record.sh --stand-in --out DIR`, and the table
+- **Layer:** the yggdrasil umbrella
+- **Size:** M
+- **Depends on:** credential-gateway-claude-code-T001
