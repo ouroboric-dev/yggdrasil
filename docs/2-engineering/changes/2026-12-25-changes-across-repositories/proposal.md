@@ -39,6 +39,7 @@ This company needs step 2. Step 1 does the same for a company whose repositories
 ### Step 1: a company whose repositories are direct leaves
 
 - The change graph is tried on an API and on a website, and then says that it serves them.
+- The acceptance check of a website gets the folder of that website, and of the API that it consumes. So a website may lie anywhere, and an umbrella may have several.
 - The plan has a list `parts`, one for each repository: why it is safe to merge alone, and what it needs from another part. A need may say `live`.
 - `ygg` puts the parts in one fixed order, those that need no merge first. A plan with several parts stops at the plan gate in every mode.
 - A part is delivered when its last task has landed. Before a part that needs a merge, the run stops at the gate `part-done`.
@@ -50,7 +51,6 @@ This company needs step 2. Step 1 does the same for a company whose repositories
 
 - The run's copy holds the projects below its project, each with its leaves.
 - Each repository takes its realm, its services and its acceptance checks from the umbrella that lists it.
-- The acceptance check of a website gets the folder of that website, and of the API that it consumes. So a website may lie anywhere, and an umbrella may have several.
 
 ## What does not change
 
@@ -71,12 +71,11 @@ This company needs step 2. Step 1 does the same for a company whose repositories
 | `--only`, for a tree that is too large for the planner | Start in the folder of one product. |
 | Printing a missing `umbrella.yaml` (T007) | Write it from the example in the documents, and commit it. |
 | A joint test of all the parts after the merges | Each repository's own CI checks its part. The CI of the umbrella checks the pointers. |
-| In step 1 only: a website in another folder than `repos/web`, an API that it consumes in another than `repos/api`, or a second website | Keep to these two folders. The acceptance check opens no other. Step 2 lifts this. |
 | A run that starts in the folder of a repository with no umbrella, such as the site alone | Start in the company's folder. The single repository comes after this change. |
 
 ## Leaves
 
-- engine/gungnir, engine/odin, engine/jormungandr, libraries/voluspa
+- engine/gungnir, engine/odin, engine/jormungandr, libraries/voluspa, realms/midgard-react
 - the yggdrasil umbrella (smoke, documents)
 
 ## Success criteria
@@ -95,6 +94,7 @@ Shown with scripted agents, at no cost, but for the last.
 - **A run waits for days.** Until T022 an update of the operator's tools can end it.
 - **The parts are never tested together** after the merges. The founder accepts this for the first version.
 - **The site is checked against its own copy** of the API's description, by a mock. Nothing compares that copy with the API. The sessions get the merged file to update it, and the reviewers see both.
+- **A change in review that nobody hears of.** When review changes the API after the shop's web repository was built on it, and no later part waits for the API, the run is over and says nothing. The CI of the web repository and the person who merges are what is left.
 - **A dependency that nobody declared.** The planner and the spec's reviewer are asked for it, and can miss it.
 
 ## Decisions
@@ -109,7 +109,7 @@ By the founder:
 
 - **q5: where does the real run take place, and with what cap?** Asked after the free smoke. It needs a company with:
   - an `umbrella.yaml` at its top that lists its repositories, and their realms;
-  - two repositories that a realm of today can build, of which one relies on the other without `consumes`. A website must have the shape of its realm's template, and before step 2 it must be at `repos/web`;
+  - two repositories that a realm of today can build, of which one relies on the other without `consumes`. A website must have the shape of its realm's template;
   - a remote with pull requests and a CI for each, and a real change that both need.
 
   Our own company has one project and no second one that fits. A company like the example fits after step 2.

@@ -59,10 +59,11 @@ and a person does it by hand meanwhile.
 
 - One request, one proposal and one plan can name more than one repository, of one project or of several, and the
   factory carries them out in the order that their dependencies ask for.
-- Parts that do not depend on each other do not wait for each other's merge.
+- A part that waits for no merge is built before any that does. In the first version, a second part that waits does wait
+  for the first one.
 - Each part ends in a pull request that a person reviews and merges, as now.
-- The step between two parts is done by the factory: the pin move, or the files of the merged part.
-- The backlog runner accepts an item whose Where names several repositories.
+- The step between two parts is done by the factory: the files of the merged part and, later, the pin move.
+- Later, the backlog runner accepts an item whose Where names several repositories.
 
 ### Non-goals
 
@@ -132,8 +133,8 @@ for each part why it is safe to merge alone, because nothing undoes a merge when
 it, and sees every dependency with its reason, and each `live` as a question to confirm. Each repository's code owners
 approve its pull request.
 
-**Proposed.** The plan check refuses a cycle, and a task that needs something new of another repository with no dependency
-between them, as far as a file shows it. It cannot find a dependency that nobody declared. The spec's reviewer is asked
+**Proposed.** The plan check refuses a cycle, and two changed repositories that `consumes` or a pin joins, with no
+dependency between them in the plan. It cannot find a dependency that nobody declared. The spec's reviewer is asked
 for those.
 
 ### 5.3 A part ends with a pull request, and only what depends on it waits

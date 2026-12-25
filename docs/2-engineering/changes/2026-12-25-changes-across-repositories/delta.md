@@ -13,6 +13,10 @@ related: ["proposal.md", "tasks.md", "../../../1-product/design/2026-12-21-multi
 
 - **R1** (modified), in Voluspa `graphs/change/graph.yaml`
   - Will read: `voluspa/change` serves `nidavellir-go`, `helheim-go` and `midgard-react`. It says so only after a scripted run of it landed a task in a leaf of each.
+- **R20** (modified), in the realm `midgard-react` and in Odin, the acceptance checks
+  - Will read: in the realm, `accept` takes the word `standalone`, as its other checks do, through `leaf.standalone.commands`. Without the word the website has an API, and the check fails when the API's folder is missing. The layout of the project no longer decides.
+  - Will read: in Odin, the acceptance check of a realm whose leaves keep a copy of an API's description (`contract_copy` in `pack.yaml`) runs once for each such leaf of the umbrella, with the command of that leaf's shape and a snapshot of its own. `YGG_WEB_DIR` names the leaf's folder, and `YGG_API_DIR` that of the API it consumes. The check of any other realm runs once, as today.
+  - Reads now: the check runs once for the realm, on `repos/web`. It takes the website for one with an API as soon as `repos/api` exists.
 - **R2** (added), in Gungnir `schema/plan.schema.json` and `schema.Plan`
   - Will read: a plan MAY have `parts`. A part has `repository`, `alone` (why it is safe to merge when no other part follows) and `needs`. A need has `repository`, `reason`, and MAY have `files` (paths in the first repository, at most 20) and `live` (what has to be live, and why).
   - Will read: these are refused, with the part: a repository that comes twice; a part with no task, and a repository of a task with no part; a need of the part itself or of no part; a ring; a task that depends on a task of another part with no need between the two. The message on a ring says that such a change is two requests.
@@ -20,10 +24,11 @@ related: ["proposal.md", "tasks.md", "../../../1-product/design/2026-12-21-multi
   - Will read: a node of the kind `tasks` MAY have `parts: true`. A plan for it with more than one repository must have `parts`. In any other graph a plan with `parts` is refused. Only `voluspa/change` sets it.
 - **R4** (added), in Odin, the Definition of Ready
   - Will read: Odin works out what meets a need. The landed commit does when both repositories are in one umbrella, the second `consumes` the first, and the need has no `live`. In every other case the merge does.
-  - Will read: a need that waits for a merge has `files` or `live`. With neither it goes back to the planner, since nothing would reach the next part.
+  - Will read: a need that waits for a merge has `files` or `live`. With neither it goes back to the planner, since nothing would reach the next part. So does a plan that changes two repositories joined by `consumes`, or by a pin in `go.mod`, with no need between them. The refusal names the pair.
+  - Will read: a repository of the plan that is not checked out, or whose default branch does not hold the pin, stops the run here, before the plan gate. The message has the command to run, and `ygg run resume`.
   - Will read: the order of the parts is fixed here. Each comes after all that it needs. Among those that may come next, one that waits for no merge, itself or through what it needs, comes first, and then the plan's own order decides. The tasks follow the parts.
 - **R5** (modified), in Odin, the plan gate
-  - Will read: a plan with more than one part stops at the plan gate in every mode, whatever the config says. The gate lists the parts in their order, why each is safe alone, each need with its reason, and each `live` as a question that the approval confirms.
+  - Will read: a plan with more than one part stops at the plan gate in every mode, whatever the config says. The gate lists the parts in their order, why each is safe alone, each need with its reason, and each `live` as a question that the approval confirms. For a pin that is behind it says "planned at X, starts N commits later".
   - Will read: such a plan is refused in a run with no sandbox, since RC-R19 pushes nothing of such a run.
 
 ### Step 1: a part is delivered, and the run waits
@@ -36,32 +41,33 @@ related: ["proposal.md", "tasks.md", "../../../1-product/design/2026-12-21-multi
 - **R7** (added), in Gungnir `gate.go`
   - Will read: `part-done` stops in every mode, and no config overrides it.
 - **R8** (added), in Odin `docs/architecture.md`, a new part on parts
-  - Will read: before the first task of a part whose needs are not met, or that cannot start (R12), the run stops at `part-done`. No later part goes ahead of it. While it waits, it has no session and no sandbox, and it holds no lock.
-  - Will read: the gate says what the person does, in one line for each part that it waits for: merge this pull request, then run this command. The command is whole: `git -C <folder> fetch origin`, then `ygg run approve <run-id> part-done`, with `--live <path>` when the plan asks for it. With no remote the fetch is left out. For a repository that is not checked out, `git submodule update --init` comes in its place.
+  - Will read: before the first task of a part whose needs are not met, or that cannot start (R13), the run stops at `part-done`. No later part goes ahead of it. While it waits, it has no session and no sandbox, and it holds no lock.
+  - Will read: the gate says what the person does, in one line for each part that it waits for: merge this pull request, then run this command. The command is whole: `git -C <folder> fetch origin`, then `ygg run approve <run-id> part-done`, with `--live <path>` when the plan asks for it. With no remote the fetch is left out.
   - Will read: other cases have their own line. A delivery that failed gives its reason, and the same `approve` tries it again. A task that was given up names `ygg run retry`, which takes the task up and goes on with the run. When the `go.mod` of the waiting repository requires the module of the first one, the line says that the pin is to be moved there first, by a pull request of its own.
 - **R9** (modified), in Odin, the part on `ygg run approve`
   - Will read: `ygg run approve <run-id> part-done` looks for each merge that the waiting part needs (R10). When all needs are met the run goes on. Else it prints what is missing, stays at the gate, and exits with 3.
   - Will read: `--live <path>` is the person's word that what the plan names is live. It is refused before the merge. The ledger has the time and the login name. No report, record or published document has the name.
-  - Will read: `--merged <path>=<commit>` is the person's word that this commit is the merge, and that the plan still holds. It is given once. The commit must be on the first-parent line of the default branch, after the base.
-  - Will read: `ygg run reject` at this gate is refused. The message says what to do instead: take a given-up task up again, or close the pull request, leave this run, and make a new request.
+  - Will read: `--merged <path>=<commit>` is the person's word that this commit is the merge, and that the plan still holds. It is given once. The person names the last commit of the change, since the next part reads its files there. The commit must be on the first-parent line of the default branch, after the base.
+  - Will read: `ygg run reject` at this gate is refused. The message says what to do instead: take a given-up task up again, or close the pull request, leave this run, and make a new request. It names the folder in the run's copy that holds the work of each part that was not delivered.
 - **R10** (added), in Odin, the part on parts
-  - Will read: `ygg` fetches nothing. It reads the default branch of `origin` as last fetched in the operator's repository, or the local `main` when there is no remote. It changes nothing there.
-  - Will read: a merge is found when a commit on the first-parent line after the base brings exactly the delivered change. That is its own change against its first parent, for a squash and for a merge commit. For a rebase of a part of *n* commits it is the change of *n* commits of the line together. In a fast-forward the landed commit itself is on the line. Two changes are the same when `git patch-id --verbatim` says so, which counts white space, file modes and binary files.
-  - Will read: after a rebase or a fast-forward, a commit that a reviewer added looks like later work. So when later commits touch files of the part, the run stays at the gate once, lists them, and prints the `git diff` and the `--merged` option. The person's word settles it. A branch `ygg/<run-id>` of `origin` that is known at another commit than the landed one counts as altered, whatever files it touched.
-  - Will read: when no merge is found, and commits after the base touch the delivered files or hold the landed commit, the gate lists them. It says that the change may have been altered, and prints the `git diff` command and the `--merged` option. It names each delivered part that was built on the landed commit.
-  - Will read: when commits after a squash or a merge commit touch the same files, `ygg` prints a warning with their subjects, since one can be a revert. After a rebase or a fast-forward the warning has the later commits on other files. The run goes on.
-  - Will read: `git patch-id --verbatim` came with git 2.39. `ygg doctor` fails with the version found and the one needed when the host's git lacks it. `ygg run` refuses a graph that asks for parts then, before the first session.
+  - Will read: `ygg` fetches nothing. It reads the default branch of `origin` as last fetched in the operator's repository, or the local `main` when there is no remote. It works in an empty repository of its own that borrows the operator's objects, and changes nothing in the operator's.
+  - Will read: a **merge or a squash** is found when a commit on the first-parent line after the base has exactly the files that git gets by merging the landed commit into that commit's first parent. It must also change as many lines of each file as the delivered change, else it is only the rest of one.
+  - Will read: a **rebase** is found when the last commits of the line, one for each commit of the part, each have the files that git gets for that commit in the same way. A **fast-forward** is found when the landed commit itself is on the line. A part of one commit that was merged with one parent can be either, and counts as a rebase.
+  - Will read: after a rebase or a fast-forward, a commit that a reviewer added looks like later work. So the run stays at the gate once when later commits touch files of the part, or when `ygg/<run-id>` of `origin` has a commit of its own. After a rebase, a merge commit there and what the default branch has do not count, so "Update branch" on the forge asks nothing. The gate lists the commits, with the `git diff` and the `--merged` option.
+  - Will read: when no merge is found, and commits after the base touch the delivered files or hold the landed commit, the gate lists them. It says that the change may have been altered, or a conflict solved by hand, with the same command and option. It names each delivered part that was built on the landed commit.
+  - Will read: when later commits touch the same files after a squash or a merge commit, the run goes on, and the first lines of the output warn of them, since one can be a revert.
+  - Will read: this needs `git merge-tree --write-tree`, which came with git 2.38. `ygg doctor` fails with the version found and the one needed when the host's git is older. `ygg run` refuses a graph that asks for parts then, before the first session.
 - **R11** (added), in Odin, the part on parts
-  - Will read: the `parts` of the run's `state.json` are the one record of what is merged and live, and of where a part started. The walk, the gate, the status and the views read it there. The ledger tells the history, and `delivery.json` tells what was delivered. Neither is asked whether a part is merged.
+  - Will read: the `parts` of the run's `run.json` are the one record of what is merged and live, and of where a part started. The walk, the gate, the status and the views read it there. The ledger tells the history, and `delivery.json` tells what was delivered. Neither is asked whether a part is merged.
 
 ### Step 1: the next part
 
 - **R12** (added), in Odin, the part on parts
-  - Will read: in a run of several parts, each part starts from the default branch of its repository, by the rule of R10, and not from the pin. Its `main`, its base and its checkpoint in the copy move there before its first task. A repository that is not checked out, or whose default branch does not hold the pin, stops the run at `part-done`, with the reason.
+  - Will read: in a run of several parts, each part starts from the default branch of its repository, by the rule of R10, and not from the pin. Its `main`, its base and its checkpoint in the copy move there before its first task.
 - **R13** (added), in Gungnir and in Odin, a new built-in input
   - Will read: the `files` of a need that waited for a merge are read at the merged commit. Each session of the part that declares `merged_files` gets them in its input folder, with their repository and commit. They are at most 4 MiB together. They are never committed, and are gone after the session. A path that is not a regular file there stops the run at `part-done`, with the path.
 - **R14** (modified), in Odin, `ygg view status`, the run view and `ygg run push`
-  - Will read: the status and the view list the parts in their order: to do, waiting, building, delivered or merged. For a run that waits they show the lines of the gate. `ygg run push` works while the run waits.
+  - Will read: the status and the view list the parts in their order: to do, waiting, building, delivered or merged. For a run that waits they show the lines of the gate. `ygg run push` works while the run waits. For a part that was built on the landed commit of another, both say which pull request to merge first.
 - **R15** (modified), in Jormungandr
   - Will read: the spec says which changed repository relies on something new of another. The planner writes the parts, and `live` only when the spec or a decision asks for it. A change that must return to a repository is `blocked`, with the cut into two requests. The conformance reviewer reports a reliance that the spec does not name. The implementer and its reviewers get `merged_files`. For a website that keeps a copy of the API's description, the implementer updates the copy from them.
 - **R16** (added), in the yggdrasil umbrella
@@ -77,9 +83,6 @@ related: ["proposal.md", "tasks.md", "../../../1-product/design/2026-12-21-multi
   - Will read: one realm at two versions in the tree is refused before the first session, with both umbrellas and both versions.
 - **R19** (modified), in Odin, the pointer move
   - Will read: a task that lands moves the pointer in the repository's own umbrella, in the copy. The acceptance checks run on a snapshot of that umbrella and its direct leaves. No pointer above it moves.
-- **R20** (modified), in Odin, the acceptance checks
-  - Will read: the acceptance check of a realm whose leaves keep a copy of an API's description (`contract_copy` in `pack.yaml`) runs once for each such leaf of the umbrella. It gets the leaf's folder in `YGG_WEB_DIR`, and in `YGG_API_DIR` the folder of the API that the leaf consumes. For a leaf that consumes none, `YGG_API_DIR` names a folder that the snapshot does not have, which the realm's script reads as standalone. Each run has a snapshot of its own. The check of any other realm runs once, as today, with neither variable.
-  - Reads now: the check runs once for the realm, with no folder named, so it opens `repos/web` and `repos/api`.
 
 ## What `consumes` means for the example
 
@@ -89,7 +92,7 @@ The site consumes nothing, so its realm treats it as **standalone**. Its pages a
 
 The site is one repository with no `repos/` in it. Read in the realm's code on 2026-12-26:
 
-- **As a leaf of the company, the realm can check it.** The ladder runs in the leaf's own folder and never looks for `repos/`. Only the acceptance check has these two defaults, and R20 names the folders.
+- **As a leaf of the company, the realm can check it.** The ladder runs in the leaf's own folder and never looks for `repos/`. Only the acceptance check has these two defaults, and R20 lifts them.
 - **It must have the shape of the realm's standalone template.** The baked build reads `src/router` and `src/routes/pages.ts`. A website of another make fails there.
 - **As a project of its own, not yet.** The realm's script takes the project's top folder too: its tests set `YGG_WEB_DIR=.`. But Odin needs an `umbrella.yaml` to start, until the single repository.
 
