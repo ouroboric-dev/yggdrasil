@@ -115,30 +115,30 @@ uses that one, and Go may then fetch the version that `go.mod` asks for. With no
 **Guarded:** `schema/**`.
 
 - **Acceptance criteria:**
-  - [ ] The three files `version: 1`; that with a `parent`; and that with a `parent` and two `children` load, and the
+  - [x] The three files `version: 1`; that with a `parent`; and that with a `parent` and two `children` load, and the
         fields hold the addresses.
-  - [ ] `version: 2`, no version, an unknown key, `parent: ""`, `children` as a map and an address there twice (once
+  - [x] `version: 2`, no version, an unknown key, `parent: ""`, `children` as a map and an address there twice (once
         with `.git`) are each refused, with the file and the key in the message.
-  - [ ] Each address of the scenario of R2 is refused as `parent` and as an entry of `children`. So are
+  - [x] Each address of the scenario of R2 is refused as `parent` and as an entry of `children`. So are
         `https://host`, `https://host/`, `https://host/a/../b`, `https://host/a?b`, `https://host/a#b`, one with a line
         break and `ssh://me:word@host/a`. No message holds `word`.
-  - [ ] `https://GitHub.com/A/B.git`, `ssh://git@github.com/a/b/` and `https://github.com/a/b` are the same
+  - [x] `https://GitHub.com/A/B.git`, `ssh://git@github.com/a/b/` and `https://github.com/a/b` are the same
         repository. `https://git.example/A/b` and `https://git.example/a/b` are not.
-  - [ ] `ParseRemote` takes `git@github.com:a/b.git`. `../b.git` resolved against `https://github.com/o/a` is
+  - [x] `ParseRemote` takes `git@github.com:a/b.git`. `../b.git` resolved against `https://github.com/o/a` is
         `https://github.com/o/b`.
-  - [ ] `ssh://-oX@host/a`, `ssh://git@-host/a`, `` ssh://`id`@host/a `` and `ssh://x$(id)/a` are refused, and
+  - [x] `ssh://-oX@host/a`, `ssh://git@-host/a`, `` ssh://`id`@host/a `` and `ssh://x$(id)/a` are refused, and
         `ssh://git@host:2222/a` is not.
-  - [ ] In a working tree, a `hierarchy.yaml` that is a link, one below a `.ygg` or a `.ygg/guardrails` that is a link,
+  - [x] In a working tree, a `hierarchy.yaml` that is a link, one below a `.ygg` or a `.ygg/guardrails` that is a link,
         and a folder of that name are each refused, and the error is not `fs.ErrNotExist`.
-  - [ ] Strict YAML: a second document, an empty second document, a key twice, `1: a`, `!foo 1`, `!!str 1`, `&x`, `*x`,
+  - [x] Strict YAML: a second document, an empty second document, a key twice, `1: a`, `!foo 1`, `!!str 1`, `&x`, `*x`,
         `<<: *x`, `.nan`, `.inf`, bytes that are not UTF-8, 1 MiB plus one byte and 10,001 values are each refused, by
         `DecodeStrictYAML` and in a `hierarchy.yaml`. The files that Gungnir reads with `decodeYAML` today are read as
         before.
-  - [ ] `joining` with a `repository` and an `until` loads. One without `until`, with `until: soon` and with a third key
+  - [x] `joining` with a `repository` and an `until` loads. One without `until`, with `until: soon` and with a third key
         is refused.
-  - [ ] `hosts: [git.example, git.example:8443]` loads. `https://git.example`, `*.example`, `-x`, an empty name and a name
+  - [x] `hosts: [git.example, git.example:8443]` loads. `https://git.example`, `*.example`, `-x`, an empty name and a name
         there twice, once in capitals, are each refused.
-  - [ ] `DecodeLintConfig` takes an anchor with its alias, and gives the value in both places. It refuses each other input of
+  - [x] `DecodeLintConfig` takes an anchor with its alias, and gives the value in both places. It refuses each other input of
         the strict list, `repos:` twice among them, `&a [*a]`, and a file of aliases that grows past 10,000 values.
 - **Requirement:** R1, R2, the strict YAML of R7, and the form of `joining` (R26) and of `hosts` (R11)
 - **Named test:** `schema/hierarchy_test.go`: `TestHierarchyLoads`, `TestHierarchyRefuses`,
@@ -207,17 +207,32 @@ nothing.
   - [ ] `14` and `14.0` are equal, `14` and `"14"` are not, and `true` is no number.
   - [ ] Each input of `TestStrictYAML`, as a data file, is one problem that names the file, and the other files are still
         checked. One case is `images: {<<: *x}` with a lower `min_age_days` in `x`: it does not pass.
-  - [ ] A Markdown file that is not UTF-8, and one that cannot be opened, are each a problem.
+  - [ ] A Markdown file that is not UTF-8, one that cannot be opened and one of 1 MiB plus one byte are each a problem. One
+        of 1 MiB is read.
+  - [ ] A heading that a reader takes for a rule and that is not in the form is a problem: with a space before it,
+        underlined, in a list, a quote and HTML, with markup or a Cyrillic letter in its ID, and with `(MUST)`, `(SHOULD)` or `(MAY)` and no right ID. `## ou-aa-01 x`
+        is one when a rule of the chain has the prefix `OU`, and none when no rule has it. `## One-way in`,
+        a heading in a fenced block and one that its indentation makes code are none.
+  - [ ] A fenced block with no end is a problem at the line that opens it. So are 101 quotes in one another.
+  - [ ] A `Tightens:` line of a rule that is indented, bold, in a list, after a text or there twice is a problem at its line.
+  - [ ] `standards/hvergelmir/baseline.yml`, `standards/urd/Exceptions.yaml`, `standards/a.markdown`,
+        `.ygg/guardrails/hierarchy.yml`, `.ygg/hierarchy.yaml`, `Standards/`, `.YGG/`, `.GitModules` and
+        `.pre-commit-config.yml` are each a problem that gives the right name. `standards/a.txt` is none.
+  - [ ] A character that does not print, in a path, a key or a heading, is written as its number, and a problem is one line.
   - [ ] In a working tree, a link at `standards`, at `standards/hvergelmir`, at a file below it, at `.gitmodules` and at
         `.pre-commit-config.yaml` is each a problem that names the path, with a loosened baseline behind it. So is a
         plain file at `standards`.
   - [ ] A submodule at `standards/vendored` is left out. One at `standards`, at `standards/urd`, and at
-        `standards/hvergelmir` when a layer above has `hvergelmir/baseline.yaml`, is a problem.
+        `standards/hvergelmir` when a layer above has `hvergelmir/baseline.yaml`, is a problem. The same holds for an
+        empty folder with no `.git`, as a submodule that is not checked out leaves one.
+  - [ ] A folder that is not empty is a problem at `.gitmodules`, at `.pre-commit-config.yaml`, at
+        `standards/urd/exceptions.yaml`, and at `standards/hvergelmir/baseline.yaml` when a layer above has that file.
   - [ ] The merged data says, for each value and each entry of a list, which layer set it.
 - **Requirement:** R6, R7
-- **Named test:** `layers/rules_test.go`: `TestRules`; `layers/data_test.go`: `TestData`, `TestDataThreeLevels`,
+- **Named test:** `layers/rules_test.go`: `TestRules`, `TestAHeadingThatOnlyLooksLikeARule`,
+  `TestATightensLineOutOfItsPlace`, `TestAProblemIsOneLine`; `layers/data_test.go`: `TestData`, `TestDataThreeLevels`,
   `TestDataNumbers`, `TestMergedNamesTheLayer`; `layers/read_test.go`: `TestAFileThatCannotBeRead`,
-  `TestALinkIsNoFolder`, `TestASubmoduleInStandards`
+  `TestALinkIsNoFolder`, `TestASubmoduleInStandards`, `TestANearName`
 - **Shown by:** `go test ./layers`
 - **Layer:** engine/gungnir
 - **Size:** M
@@ -253,7 +268,12 @@ and one function judges `Odd` for both, so that they cannot come to differ.
 
 - **Acceptance criteria:**
   - [ ] The script's cases of `exceptions` are cases of the table, with the same verdicts.
-  - [ ] `expires: 2026-12-22` and `expires: "2026-12-22"` cover the whole of that day in UTC, and not the next.
+  - [ ] `expires: 2026-12-22` and `expires: "2026-12-22"` cover the whole of that day in UTC, and not the next. The
+        message prints `2026-12-22` for both. `2026-12-22T00:00:00Z`, with quotes and without, is refused as no day.
+  - [ ] In a data file, a day without quotes that differs from the one above is printed as in
+        `a: 2026-12-26 differs from 2026-12-25 (top)`. A day without quotes against the same day with quotes is a problem
+        that shows `2026-12-25T00:00:00Z` and `2026-12-25`.
+  - [ ] In a chain of two layers with one name, a record of the lower one that names a rule of the upper one is a problem.
   - [ ] An expired record is an error when its holder is checked, a warning for `odin` in its scope, nothing for a
         repository outside it, and a warning when a layer above checks the holder.
   - [ ] `scope: [odinn]` is an error for a record of the checked repository and for one of a layer above it. The names
@@ -262,11 +282,18 @@ and one function judges `Odd` for both, so that they cannot come to differ.
         find is no problem and no pass, but the error that ends with exit code 2.
 - **Requirement:** R8
 - **Named test:** `layers/exceptions_test.go`: `TestExceptions`, `TestExceptionDays`, `TestWhoAnExpiryStops`,
-  `TestScope`
-- **Shown by:** `go test ./layers -run 'Exception|Expiry|Scope'`
+  `TestScope`, `TestTwoLayersWithOneName`; `layers/data_test.go`: `TestDataDays`
+- **Shown by:** `go test ./layers -run 'Exception|Expiry|Scope|OneName|Days'`
 - **Layer:** engine/gungnir
 - **Size:** S
 - **Depends on:** layers-resolve-show-check-T003
+
+### What the plan says
+
+`schema.DecodeStrictYAML` gives a day without quotes as `2026-12-22T00:00:00Z`. So, once it has passed the file, read `date`
+and `expires` a second time as text, as `ParseHierarchy` reads `until`: a YAML node or a string holds the day as it was
+written. The merged data keeps the form of the strict reader, and only its printing (`Value.String`) turns a day at
+midnight UTC into the day. A `Rule` holds the name of its layer and not its place, so the check of `rule` needs the place too.
 
 ## layers-resolve-show-check-T005: Gungnir reads a layer with git
 
@@ -277,6 +304,9 @@ and one function judges `Odd` for both, so that they cannot come to differ.
   - [ ] A commit in which `standards` is a link, one in which `.ygg` is, one in which `.ygg/guardrails` is, and one with a
         submodule at each: each is a problem that names the path, and never an empty level. The table is that of
         `TestALinkIsNoFolder`.
+  - [ ] A commit with a file below `.gitmodules/`: a problem that names `.gitmodules`. `ls-tree -r` lists no folder, so the
+        reader finds it from the path of the file. The near names of R6 are
+        problems in a commit too, such as `standards/new.yml`, and `Standards/` and `.pre-commit-config.yml` at the top.
   - [ ] 1,001 files: refused, and the server saw no second fetch.
   - [ ] A file of 12 MiB that does not compress: refused, and no file in the temporary folder was ever larger than
         10 MiB.
@@ -314,7 +344,7 @@ which stops any file that git writes at 10 MiB:
 1. `lim -c fetch.unpackLimit=1 -c transfer.unpackLimit=1 fetch --depth 1 --filter=blob:none --no-tags <address> HEAD`, or
    the commit in place of `HEAD`.
 2. `ls-tree -r -z <commit> -- standards .ygg .gitmodules .pre-commit-config.yaml`, without `-l`. A mode of `120000` or
-   `160000` is an `Odd`. Count the files here.
+   `160000` is an `Odd`. Count the files here. `ls-tree -z <commit>`, without `-r`, lists the top for the near names there.
 3. `lim` with the same settings: `fetch --depth 1 --no-tags --filter=blob:none <address> <IDs of the wanted files>`.
 4. The size of each pack in the folder, after each fetch: more than 10 MiB is refused. Then `cat-file --batch-check` on
    those IDs. Refuse by size here.
@@ -388,7 +418,10 @@ where the address with `.git` answers and the one without redirects, and on GitH
 - **Acceptance criteria:**
   - [ ] A tree in memory of three levels, started from the leaf's folder alone, gives the chain from the top down.
   - [ ] Two repositories that name each other, one that names itself, and a chain of 101 end with exit code 2.
-        The first two messages hold `a > b > a` and `a > a`, and the third the first and the last repository. A layer in the middle that cannot be read: exit code 2, its address, and no other problem.
+        The first two messages hold `a > b > a` and `a > a`, and the third the first and the last repository.
+        A chain with `acme/standards` above `acme-shop/standards` is no ring, and is checked.
+        Its messages name both by address: a prefix that the lower one takes from the upper one gives a problem that
+        holds `github.com/acme/standards` and `github.com/acme-shop/standards`. A layer in the middle that cannot be read: exit code 2, its address, and no other problem.
   - [ ] A parent that lists the repository as a submodule, or under `children:`, or as both, passes. One that has it
         only at `standards/x` does not. One that does not list it is a problem that holds the line
         `- https://github.com/org/leaf.git`, also when `origin` has no `.git`.
@@ -406,7 +439,7 @@ where the address with `.git` answers and the one without redirects, and on GitH
   - [ ] In a layer's `.gitmodules`: a file that does not parse, a submodule with no address, one with no path and one with
         `ext::x` are each a problem that names the submodule or the file.
 - **Requirement:** R3, R4, R5, R9
-- **Named test:** `layers/chain_test.go`: `TestChain`, `TestChainRefuses`, `TestAChildIsListed`, `TestParentFlag`,
+- **Named test:** `layers/chain_test.go`: `TestChain`, `TestChainRefuses`, `TestChainWithOneName`, `TestAChildIsListed`, `TestParentFlag`,
   `TestIdentity`, `TestTheWorkingTree`, `TestRefusedBeforeARead`, `TestABadGitmodules`
 - **Shown by:** `go test ./layers -run 'Chain|Listed|Parent|Identity|WorkingTree|Before|Gitmodules'`
 - **Layer:** engine/gungnir
@@ -695,6 +728,7 @@ on 2026-12-25: with `default_stages: [manual]` a hook without `stages` did not r
   - [ ] `ygg layers show` prints the four parts of R18 for a chain of three, as a golden file: a rule stands under its
         layer, `images.min_age_days: 14` names the layer that set it, and an exception whose scope does not cover the
         repository is left out.
+  - [ ] A last day, and a day without quotes in a data file, are printed as `2026-12-25`.
   - [ ] It prints `none` for an empty part, exits 0 with a broken rule and names `ygg layers check` then, and exits 2
         with nothing on standard output when a layer cannot be read.
   - [ ] A heading, a data value and an exception that hold an escape character or U+202E are printed by `show` as
@@ -900,7 +934,8 @@ allows only listed ones.
   - [ ] It also has the verdicts of both on six broken copies. Five are of `yggdrasil`: a dropped entry of the
         baseline, a rule ID used twice, a `Tightens:` with a weaker word, an exception that has expired, and a scope that
         names no repository. One is of `odin`, with a baseline of its own whose `min_age_days` is 7.
-  - [ ] Each pair agrees as R24 says. **What stops the work:** a pair that does not. Then the script stays until the
+  - [ ] Each pair agrees as R24 says. A pair that differs by a known difference has the line of R24 beside it, with the file
+        that holds it. **What stops the work:** a pair that differs in any other way. Then the script stays until the
         difference is mended or the founder accepts it.
   - [ ] The table has the link of a green run of the daily check that its schedule started, and that names all
         sixteen.
