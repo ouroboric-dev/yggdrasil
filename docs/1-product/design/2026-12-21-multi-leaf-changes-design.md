@@ -133,15 +133,16 @@ for those.
 
 **Proposed.** The run works on one part at a time, in an order that respects the dependencies. A part starts from its
 repository's default branch at that moment. When its last task has landed, `ygg` delivers its branch while the run goes
-on, and a person reviews and merges its pull request, which links the approved spec. `ygg` opens none: that is the
-operator's, or a script's.
+on, with the approved spec in a file beside it, and a person reviews and merges its pull request, whose text holds that
+spec. `ygg` opens none: that is the operator's, or a script's.
 
 **Proposed.** The run then goes on with the next part whose dependencies are satisfied. When there is none, it stops at a
 gate called `part-done`, and names each part that it waits for and what it needs: a merge, or something live. The gate is
 never passed alone, in any mode. A run that waits holds no container and no session.
 
 **Proposed.** Inside one umbrella, where one repository `consumes` the other, a part may start from the landed commit, as
-today. Between projects, and for a pin, it waits for the merge.
+today. Its pull request then names the one to merge first. When that one changes in review, the run stops and shows the
+difference for both. Between projects, and for a pin, a part waits for the merge.
 
 - **Merged:** a person resumes the run, and git confirms the merge, as the project shapes design says (section 5.5 there).
 - **Live:** a person says so when they resume, and the run records who said it and when. `ygg` asks no server.
@@ -207,7 +208,7 @@ section holds as it is, and it is built last or not at all.
 | `gungnir` | the part and the dependency in the plan's schema, with its reason and `live`; `part-done` in the list of gates that always stop; the rule on the place of a repository's git folder (guarded) |
 | `voluspa` | the change graph's node at the end of each part; which acceptance runs before a merge and which after; what `grade` and `retro` judge when a part was dropped; what the planner and the spec's reviewer are asked about dependencies |
 | the [run copy change](../../2-engineering/changes/2026-12-25-run-copy-and-single-repository/proposal.md) | amended: a part is delivered when it ends, not only when the run is done; on resume `ygg` fetches the merged commit in the operator's repository, with the operator's git settings, and never in the copy; `delivery.json` gains merged and dropped; the copy holds the repositories below the project's own leaves |
-| `ouroboric/scripts/ygg-run-prs.sh` | open a part's pull request when it is delivered, not only at the run's end, with a link to the approved spec that works before the project's own branch is delivered |
+| `ouroboric/scripts/ygg-run-prs.sh` | open a part's pull request when it is delivered, not only at the run's end, with the approved spec in its text and the pull request to merge first |
 | `gleipnir` | to be checked in step 1 |
 
 ## 6. Approaches considered, and the order of work
