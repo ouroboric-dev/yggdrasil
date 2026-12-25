@@ -83,7 +83,7 @@ set +e
   # shellcheck source-path=SCRIPTDIR source=lib/load-env.sh
   YGG_LOAD_ENV_FILE="$envfile" . "$HERE/lib/load-env.sh"
   if [ "$build" -eq 1 ]; then eval "$ygg sandbox build --config '$dir/factory.yaml' --all"; fi
-  eval "$ygg run --project '$project' --config '$dir/factory.yaml' --graph '$graph' ${brief:+--brief '$brief'} ${design:+--design '$design'}"
+  eval "$ygg run --project '$project' --config '$dir/factory.yaml' --graph '$graph' ${brief:+--brief '$brief'} ${design:+--design '$design'} --disposable-clone"
 ) 2>&1 | tee "$out"
 rc="${PIPESTATUS[0]}"
 set -e

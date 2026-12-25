@@ -279,7 +279,7 @@ ygg_run() { # ygg_run NAME GRAPH LABEL: runs it in project-NAME; sets R to the n
   local p="$work/project-$1" before after rc=0
   before="$(find "$p/.factory/runs" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | sort || true)"
   set +e
-  eval "$ygg run --project '$p' --config '$cfg' --graph '$2' --brief '$kit/brief.md' --design '$design'" 2>&1 | tee "$work/$1-run.txt"
+  eval "$ygg run --project '$p' --config '$cfg' --graph '$2' --brief '$kit/brief.md' --design '$design' --disposable-clone" 2>&1 | tee "$work/$1-run.txt"
   run_rc="${PIPESTATUS[0]}"
   set -e
   after="$(find "$p/.factory/runs" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | sort || true)"

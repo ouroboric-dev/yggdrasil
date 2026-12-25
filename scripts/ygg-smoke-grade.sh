@@ -270,11 +270,11 @@ oneCase() { # oneCase CASE: build the project, run it to its end, grade it again
   set +e
   if [ -n "$suitedir" ]; then
     # The suite may be hidden: what the engine prints stays in a file (it can name a scenario).
-    eval "$ygg run --project '$project' --config '$v/factory.yaml' --graph '$realm' --brief '$tasks/$task/instruction.md'" >"$v/run.txt" 2>&1
+    eval "$ygg run --project '$project' --config '$v/factory.yaml' --graph '$realm' --brief '$tasks/$task/instruction.md' --disposable-clone" >"$v/run.txt" 2>&1
     rc=$?
     echo "smoke-grade: $c: ygg run exited $rc; its output is in $v/run.txt (it may name scenarios: do not paste it)"
   else
-    eval "$ygg run --project '$project' --config '$v/factory.yaml' --graph '$realm' --brief '$tasks/$task/instruction.md'" 2>&1 | tee "$v/run.txt"
+    eval "$ygg run --project '$project' --config '$v/factory.yaml' --graph '$realm' --brief '$tasks/$task/instruction.md' --disposable-clone" 2>&1 | tee "$v/run.txt"
     rc="${PIPESTATUS[0]}"
   fi
   set -e
