@@ -34,8 +34,8 @@ task with code writes its named test first and sees it fail on the parent commit
   internet.
 - A task that says **guarded** touches a path that a `guardrails.yaml` guards, or a guardrail itself. Its pull request
   says so in its first line, for the person who approves it. No task takes an entry off such a list.
-- `sandbox/assets/egress.sh` does not change. No task touches Odin's `internal/engine/gates.go` or `land.go`, which are
-  guarded. If one turns out to need it, it stops and says so.
+- `sandbox/assets/egress.sh` changes in T023 alone. No task touches Odin's `internal/engine/gates.go` or `land.go`,
+  which are guarded. If one turns out to need it, it stops and says so.
 - Every top-level test in Odin's `internal/cli`, `internal/run` and `internal/engine` starts with `t.Parallel()` or
   carries `// serial: <why>`.
 - A behaviour change carries its lines of the leaf's architecture page in the same pull request.
@@ -58,27 +58,31 @@ task with code writes its named test first and sees it fail on the parent commit
 | T011 | Odin starts, feeds and stops a gateway | T002, T006 | no | |
 | T012 | Odin judges a failed session by the gateway's report | T020, T021 | no | |
 | T013 | `ygg doctor`, `ygg run clean` and `ygg sandbox build` know it | T006, T009 | no | |
-| T014 | the adapter takes a placeholder and no token | T002, T003, T006, T007, T011, T012, T013 | no | |
-| T015 | **the switch** | T014 | no | |
+| T014 | the adapter takes a placeholder and no token | T002, T003, T006, T007, T011, T012, T013, T023 | no | |
+| T015 | **the switch** | T014, T023 | no | |
 | T016 | the umbrella's pointers move, with the documents | T017 | no | |
 | T017 | the proof with a made-up token, on a build beside the installed one | T015 | no | an engine |
 | T018 | the real run, on the same build | T017 | no | **a person, with the real token** |
 | T020 | Jormungandr's pause does not claim a used-up quota | nothing | no | |
 | T021 | Odin restarts a gateway, gives up, and keeps its log | T011 | no | |
 | T022 | the free part completes the lists | T001 | no | an engine |
+| T023 | the sandbox's name server answers the listed names exactly | T007 | yes | an engine |
 
 There is no T019. It was the mark on `ygg`, which is now a change of its own, filed in the company's task tracker.
 
-T001, T002, T008 and T020 can start at once. T001, T022, T008, T009 and T010 are useful without the rest: the first two
-are what a move of the pin needs, and the others mend what a reader says of a live run today.
+**Merged by 2026-12-25:** T001, T002, T008, T009, T010 and T020. Their criteria are ticked below. T007 and T022 are
+built and in review.
+
+T001, T022, T008, T009 and T010 are useful without the rest: the first two are what a move of the pin needs, and the
+others mend what a reader says of a live run today.
 
 **The order of the switch.** Odin takes Gleipnir by its commit, so T014 must not be on Gleipnir's `main` before Odin has
-all that it needs from there. Between T014 and T015 no other pull request merges in Gleipnir. From T014 until T017 has
-passed, no pull request moves the umbrella's pointer of Gleipnir or Odin: T017 and T018 run on a build of the merged
-leaves, made with `ygg-build.sh --out FILE --beside-path`. The umbrella's pointers move after T017 has passed (T016).
-The company's pin of yggdrasil, which is the release, moves after T018 has passed. It moves only to an umbrella whose
-Gleipnir has the same `gateway/` and `claudecode/` as the build of T018, or after T018 was run again. So a
-list that is too short is found before an operator meets it.
+all that it needs from there. T023 is a change of Gleipnir too, so it merges before T014. Between T014 and T015 no other
+pull request merges in Gleipnir. From T014 until T017 has passed, no pull request moves the umbrella's pointer of
+Gleipnir or Odin: T017 and T018 run on a build of the merged leaves, made with `ygg-build.sh --out FILE --beside-path`.
+The umbrella's pointers move after T017 has passed (T016). The company's pin of yggdrasil, which is the release, moves
+after T018 has passed. It moves only to an umbrella whose Gleipnir has the same `gateway/` and `claudecode/` as the
+build of T018, or after T018 was run again. So a list that is too short is found before an operator meets it.
 
 Every pull request needs a person's approval. A guarded one needs that person to read the guarded part.
 
@@ -102,18 +106,18 @@ Inputs that the delta implies and that are most likely to bite. Each has its tes
 ## credential-gateway-claude-code-T001: the recording is a script
 
 - **Acceptance criteria:**
-  - [ ] The script has the parts of R17: `--stand-in`, `--provider`, `--lists FILE` and `--clean`. `--provider` with
+  - [x] The script has the parts of R17: `--stand-in`, `--provider`, `--lists FILE` and `--clean`. `--provider` with
         no token, an empty, a short and a broken one exits 2, and nothing was sent.
-  - [ ] With a made-up token, `--stand-in` runs the eleven sessions of the wider recording.
-  - [ ] `--lists` on the records of 2026-12-25 writes a file that holds every entry of the program's own sessions, by
+  - [x] With a made-up token, `--stand-in` runs the eleven sessions of the wider recording.
+  - [x] `--lists` on the records of 2026-12-25 writes a file that holds every entry of the program's own sessions, by
         path, each with its origin. `thinking` contents are in it. Run twice, it writes the same bytes.
-  - [ ] The crafted request and the probes in those records give no entry: `fallbacks`, `helper`, `container`,
+  - [x] The crafted request and the probes in those records give no entry: `fallbacks`, `helper`, `container`,
         `mcp_servers` and a `source.type` of `url` are not in the file, and neither is their path.
-  - [ ] A record of a session of the program that holds a `source.type` of `url` makes `--lists` print it as a way out,
+  - [x] A record of a session of the program that holds a `source.type` of `url` makes `--lists` print it as a way out,
         exit 1 and write nothing.
-  - [ ] No record and no output holds the made-up token, a placeholder, a planted text, an identifier or a limit's
+  - [x] No record and no output holds the made-up token, a placeholder, a planted text, an identifier or a limit's
         value. The test plants each and finds it when the check is pointed at a file that has it.
-  - [ ] After `kill -9` of the script, its gateway is gone within 20 seconds, and `--clean` removes the rest by name.
+  - [x] After `kill -9` of the script, its gateway is gone within 20 seconds, and `--clean` removes the rest by name.
 - **Requirement:** R17
 - **Named test:** `scripts/tests/ygg-gateway-record.test.sh`, with a fake engine; the sessions themselves are shown by
   the run on a real engine
@@ -136,14 +140,14 @@ test data, so that no one needs to record this version again.
 **Guarded:** `sandbox*.go`.
 
 - **Acceptance criteria:**
-  - [ ] A spec with `Gateway: {Network, Name, Port}` is valid, also beside `Models`. Each value that `ModelServer`
+  - [x] A spec with `Gateway: {Network, Name, Port}` is valid, also beside `Models`. Each value that `ModelServer`
         refuses is refused, with `gateway` in the message.
-  - [ ] A gateway with the network or the name of the model server, and a service with the name of either, are
+  - [x] A gateway with the network or the name of the model server, and a service with the name of either, are
         refused.
-  - [ ] `fmt.Sprintf` with `%v`, `%+v` and `%#v` on a `Task` with a gateway prints neither the address nor the
+  - [x] `fmt.Sprintf` with `%v`, `%+v` and `%#v` on a `Task` with a gateway prints neither the address nor the
         placeholder. So does an error that wraps it.
-  - [ ] A spec without `Gateway` and a task without one behave as before: the tests of today pass unchanged.
-  - [ ] `agent.Registry` gives a role's `GatewayNeed`, nil for an adapter without the function, and nil for a local
+  - [x] A spec without `Gateway` and a task without one behave as before: the tests of today pass unchanged.
+  - [x] `agent.Registry` gives a role's `GatewayNeed`, nil for an adapter without the function, and nil for a local
         model.
 - **Requirement:** R2, R3
 - **Named test:** `sandbox_gateway_test.go`: `TestGatewayIsValidated`, `TestGatewaySharesNoName`; `agent_test.go`:
@@ -352,29 +356,29 @@ a person can start the gateway by hand with a token of their own.
 **Guarded:** Odin's `internal/lock/**`.
 
 - **Acceptance criteria:**
-  - [ ] After `Take`, the file is exactly the line of R25, `<pid> <start>`, also when a longer entry was
+  - [x] After `Take`, the file is exactly the line of R25, `<pid> <start>`, also when a longer entry was
         there. After a release and a second `Take` by another process, it holds the second one's.
-  - [ ] With a fake `/proc` whose `fd` folders cannot be read and a list in which only the inode matches, the lock is
+  - [x] With a fake `/proc` whose `fd` folders cannot be read and a list in which only the inode matches, the lock is
         held, from the file alone.
-  - [ ] The same with a process id that belongs to a process with another start time: cannot tell, and never "not
+  - [x] The same with a process id that belongs to a process with another start time: cannot tell, and never "not
         held".
-  - [ ] **An entry that an earlier holder left,** and a line with the inode of another process whose `fd` can be read:
+  - [x] **An entry that an earlier holder left,** and a line with the inode of another process whose `fd` can be read:
         held when that process has the file open, and not held when it does not. When its `fd` cannot be read: cannot
         tell.
-  - [ ] A file with no entry is read as today, through `fd`. When that cannot be read: cannot tell.
-  - [ ] While `ygg run clean` holds a lock that it took with `takeLock`, the file holds its entry.
-  - [ ] A list of locks that cannot be opened: cannot tell. A file that is not there, and a short list with no line
+  - [x] A file with no entry is read as today, through `fd`. When that cannot be read: cannot tell.
+  - [x] While `ygg run clean` holds a lock that it took with `takeLock`, the file holds its entry.
+  - [x] A list of locks that cannot be opened: cannot tell. A file that is not there, and a short list with no line
         for the inode: not held.
-  - [ ] An entry with a negative number, with letters, with 1 MB of text or with a line break in it is no entry.
-  - [ ] A `Take` that fails because the lock is held leaves the file as it was.
-  - [ ] **A long list of locks.** While another lock is taken and released without a pause, no look at any of 150 held
+  - [x] An entry with a negative number, with letters, with 1 MB of text or with a line break in it is no entry.
+  - [x] A `Take` that fails because the lock is held leaves the file as it was.
+  - [x] **A long list of locks.** While another lock is taken and released without a pause, no look at any of 150 held
         locks says "not held". A list that lacks the lock is read again, also when it is the same as before or came
         in one full piece. A short list is read once.
-  - [ ] With a long list that lacks the lock, and an entry that names a live process: held when that process has the
+  - [x] With a long list that lacks the lock, and an entry that names a live process: held when that process has the
         file open, and cannot tell when its `fd` cannot be read. A process that ended and was not reaped is not asked.
-  - [ ] A "cannot tell" of one reading stays when a later reading merely lacks the lock.
-  - [ ] `Take` refuses a lock file that is a link, or whose folder is one, and writes nothing through it.
-  - [ ] `Held` is gone, and the module builds.
+  - [x] A "cannot tell" of one reading stays when a later reading merely lacks the lock.
+  - [x] `Take` refuses a lock file that is a link, or whose folder is one, and writes nothing through it.
+  - [x] `Held` is gone, and the module builds.
 - **Requirement:** R25
 - **Named test:** `internal/lock/lock_test.go`: `TestTheFileNamesItsHolder`, `TestHeldByTheFileAlone`,
   `TestAnotherProcessWithTheSameID`, `TestCannotTell`, `TestAnEntryOfAnEarlierHolder`, `TestABadEntry`,
@@ -396,26 +400,29 @@ one function that writes the entry. `takeLock` calls that function, and keeps it
 ## credential-gateway-claude-code-T009: no command calls a live run ended when it cannot tell
 
 - **Acceptance criteria:**
-  - [ ] With a signal that cannot be read, for a run whose `run.json` says that it runs: `ygg doctor` and `ygg view
+  - [x] With a signal that cannot be read, for a run whose `run.json` says that it runs: `ygg doctor` and `ygg view
         status` say `cannot tell whether a ygg works on this run`; `ygg run retry` refuses with exit code 2; `ygg run
         clean` and `ygg run rm` of another run of the project stop nothing of it; the dashboard answers a gate with
         that sentence and starts no `ygg`.
-  - [ ] The same for a bump whose runs lock cannot be read.
-  - [ ] With that signal, `ygg run retry`, the renaming of a run and the dashboard do not say that the run is running,
-        or to wait for its end. The dashboard names `ygg run approve <id> <gate>` or `ygg run reject <id> <gate>`. The
-        renaming says to try again later, and names no command that starts work. `ygg run retry` of a run that is not
-        done names `ygg run resume <id>`, and says that this continues the run when the lock is free, which can start
-        paid sessions.
-  - [ ] With that signal, `ygg run retry` of a run that is done, with a task given up, goes on to open the run. When
+  - [x] The same for a bump whose runs lock cannot be read.
+  - [x] With that signal, `ygg run retry`, the renaming of a run and the dashboard do not say that the run is running,
+        or to wait for its end. The dashboard names `ygg run approve <id> <gate>` or `ygg run reject <id> <gate>`, with
+        `--project`, and says that the person's note or reason was not sent. The renaming says to try again later, and
+        names no command that starts work. `ygg run retry` of a run that is not done names `ygg run resume <id>`, and
+        says that this continues the run when the lock is free, which can start paid sessions.
+  - [x] With that signal, `ygg run retry` of a run that is done, with a task given up, goes on to open the run. When
         another process holds the run's lock or the project's, it refuses, and `run.json`, the ledger and each leaf are
         as they were. When both are free, it takes up the task.
-  - [ ] `ygg run clean` names what it could not tell, and the run. It names `/proc/locks` only when that list is what it
+  - [x] `ygg run retry` looks at the run's lock first, and sends an update that the run kept for the tracker only when
+        that lock is known to be free.
+  - [x] `ygg run clean` names what it could not tell, and the run. It names `/proc/locks` only when that list is what it
         could not read.
-  - [ ] With a signal that can be read, each prints what it prints today. The golden files change in no line.
-  - [ ] A live run on a real btrfs folder, or a fake of one, is called running by each.
+  - [x] With a signal that can be read, each prints what it prints today. The golden files change in no line.
+  - [x] A live run on a real btrfs folder, or a fake of one, is called running by each.
 - **Requirement:** R26
 - **Named test:** `internal/run/state_test.go`: `TestLockedHasThreeAnswers`; `internal/cli/unknown_lock_test.go`:
-  `TestEachCommandSaysItCannotTell`, `TestRetryOfADoneRunTakesTheRealLock`;
+  `TestEachCommandSaysItCannotTell`, `TestRetryOfADoneRunTakesTheRealLock`,
+  `TestRetryKeepsTheKeptUpdateUntilTheLockIsFree`;
   `internal/graphserve/write_test.go`: `TestNoAnswerWhenItCannotTell`
 - **Shown by:** `go test ./internal/run ./internal/cli ./internal/graphserve`
 - **Layer:** engine/odin
@@ -425,19 +432,19 @@ one function that writes the entry. `takeLock` calls that function, and keeps it
 ## credential-gateway-claude-code-T010: the company's two scripts read the same signal
 
 - **Acceptance criteria:**
-  - [ ] `ygg-clean.sh` skips a project whose lock file names a live process, with a list of locks that shows only the
+  - [x] `ygg-clean.sh` skips a project whose lock file names a live process, with a list of locks that shows only the
         inode and an `fd` folder that cannot be read.
-  - [ ] With an entry that an earlier holder left, it reads the `fd` folders as today.
-  - [ ] It skips a project when it cannot tell, and the summary names the reason. The other projects are still
+  - [x] With an entry that an earlier holder left, it reads the `fd` folders as today.
+  - [x] It skips a project when it cannot tell, and the summary names the reason. The other projects are still
         cleaned.
-  - [ ] It reads a long list of locks by the rule of R25: a list that lacks a held lock once, and shows it at the next
+  - [x] It reads a long list of locks by the rule of R25: a list that lacks a held lock once, and shows it at the next
         reading, skips the project. It reads the list with a buffer that holds all of it, or more than a page, and a
         test shows how its reader reads.
-  - [ ] When only an open lock file speaks for a live run, it looks again after a moment. It skips the project when the
+  - [x] When only an open lock file speaks for a live run, it looks again after a moment. It skips the project when the
         file is still open, and does not when a reader had it open for that moment alone.
-  - [ ] `ygg-regroup.sh` refuses, with nothing changed, while a process named `ygg` runs whose `cwd` cannot be read.
-        With `--force-cwd` it goes on.
-  - [ ] The cases of today pass unchanged.
+  - [x] `ygg-regroup.sh` refuses, with nothing changed, when a leaf is to move and a process named `ygg` runs whose
+        `cwd` cannot be read. With `--force-cwd` it goes on. A run that moves no leaf does not look.
+  - [x] The cases of today pass unchanged.
 - **Requirement:** R27
 - **Named test:** `scripts/tests/ygg-clean.test.sh` and `scripts/tests/ygg-regroup.test.sh`, new cases
 - **Shown by:** the two test files
@@ -454,15 +461,20 @@ one function that writes the entry. `takeLock` calls that function, and keeps it
   - [ ] A host for which the look-up gives an IPv6 address first gives the gateway its IPv4 addresses alone. A later
         look-up that fails, or gives no IPv4 address, keeps those of before. A first one that does stops the run before
         a session, with a message that names `api.anthropic.com`.
+  - [ ] Before the first sandbox joins the run's gateway network, `ygg` asks the engine about it. A network that is not
+        internal, one with IPv6, and one that holds a container beside the gateway each stop the run. No sandbox was
+        started and no session, and the message names the network and what is wrong with it.
   - [ ] The same `begin` never comes twice with one placeholder, over 1,000 tries.
   - [ ] `ended` that comes late is waited for, and one that never comes is not waited for longer than R9 says.
   - [ ] When the run ends, is interrupted or panics, the gateway and its network are removed. A resume first removes
         what a killed `ygg` left.
   - [ ] The core limit of `ygg` is 0 before the credential's command runs, and so is that of the gateway's client.
   - [ ] No output, no file and no command line of the test holds the token or a placeholder.
-- **Requirement:** R18 without its refusals, the address look-up of R10, the waiting of R9, and R1 for what Odin writes
+- **Requirement:** R18 without the refusals before the token, the address look-up of R10, the waiting of R9, and R1 for
+  what Odin writes
 - **Named test:** `internal/gateway/gateway_test.go`: `TestTheOrderOfTheLines`, `TestNoGatewayWithoutANeed`,
-  `TestTheAddresses`, `TestEndedIsWaitedFor`, `TestWhatIsLeftIsRemoved`, `TestNoCoreDump`, `TestNothingHoldsTheToken`
+  `TestTheAddresses`, `TestTheNetworkIsCheckedFirst`, `TestEndedIsWaitedFor`, `TestWhatIsLeftIsRemoved`,
+  `TestNoCoreDump`, `TestNothingHoldsTheToken`
 - **Shown by:** `go test ./internal/gateway`
 - **Layer:** engine/odin
 - **Size:** M
@@ -559,7 +571,7 @@ operator before T015.
 - **Depends on:** credential-gateway-claude-code-T002, credential-gateway-claude-code-T003,
   credential-gateway-claude-code-T006, credential-gateway-claude-code-T007,
   credential-gateway-claude-code-T011, credential-gateway-claude-code-T012,
-  credential-gateway-claude-code-T013
+  credential-gateway-claude-code-T013, credential-gateway-claude-code-T023
 
 ### What the plan says
 
@@ -590,7 +602,7 @@ It refuses, and never passes a token.
 - **Shown by:** `go test ./...`
 - **Layer:** engine/odin
 - **Size:** M
-- **Depends on:** credential-gateway-claude-code-T014
+- **Depends on:** credential-gateway-claude-code-T014, credential-gateway-claude-code-T023
 
 ### What the plan says
 
@@ -669,9 +681,9 @@ runs `ygg sandbox build` once after it. The pull request says both in its body, 
 ## credential-gateway-claude-code-T020: a pause does not claim that a quota is used up
 
 - **Acceptance criteria:**
-  - [ ] `(&QuotaError{Reason: "x"}).Error()` is `the run waits for the provider: x`.
-  - [ ] What the retrier and the loop do with `FailureQuota` is as before: no other test changes.
-  - [ ] The comments and the architecture page say that the run pauses because the provider takes no more requests for
+  - [x] `(&QuotaError{Reason: "x"}).Error()` is `the run waits for the provider: x`.
+  - [x] What the retrier and the loop do with `FailureQuota` is as before: no other test changes.
+  - [x] The comments and the architecture page say that the run pauses because the provider takes no more requests for
         now, of which a used-up quota is one case.
 - **Requirement:** R20, for Jormungandr
 - **Named test:** `jormungandr_test.go`: `TestTheOutcomesSayWhatHappened`, with the new text
@@ -730,3 +742,29 @@ The type keeps its name, so Odin builds with it unchanged. Its `go.mod` takes th
 - **Layer:** the yggdrasil umbrella
 - **Size:** M
 - **Depends on:** credential-gateway-claude-code-T001
+
+## credential-gateway-claude-code-T023: the sandbox's name server answers the listed names exactly
+
+**Guarded:** `sandbox/**`.
+
+- **Acceptance criteria:**
+  - [ ] On a real engine, in a sandbox with a gateway, a model server and a service: the work container gets the address
+        of each of the three names, and connects to the listed port of each.
+  - [ ] In the same sandbox, a name below each of the three gets the answer that a name on no list gets, for the types
+        A, AAAA and TXT. The test compares the two answers, status included.
+  - [ ] A host of the sandbox's list is answered as before, and so is a name below it.
+  - [ ] A service that starts late is still waited for. After a refresh, a service with a new address is reached by its
+        name.
+  - [ ] The rules of the firewall and the files of `sandbox/testdata` do not change.
+- **Requirement:** R15, the name server
+- **Named test:** `sandbox/integration_names_test.go`, with the build tag `sandbox`: `TestTheListedNamesAnswerExactly`;
+  `sandbox/firewall_test.go`, new cases
+- **Shown by:** `go test ./sandbox`, and the integration test on a real engine
+- **Layer:** engine/gleipnir
+- **Size:** S
+- **Depends on:** credential-gateway-claude-code-T007
+
+### What the plan says
+
+The change is in `sandbox/assets/egress.sh` alone. It merges before T014, since no other pull request merges in Gleipnir
+between T014 and T015.
