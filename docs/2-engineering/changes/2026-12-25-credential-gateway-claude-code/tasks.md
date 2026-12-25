@@ -359,15 +359,24 @@ a person can start the gateway by hand with a token of their own.
         tell.
   - [ ] A file with no entry is read as today, through `fd`. When that cannot be read: cannot tell.
   - [ ] While `ygg run clean` holds a lock that it took with `takeLock`, the file holds its entry.
-  - [ ] A list of locks that cannot be opened: cannot tell. A file that is not there, and a list with no line for the
-        inode: not held.
+  - [ ] A list of locks that cannot be opened: cannot tell. A file that is not there, and a short list with no line
+        for the inode: not held.
   - [ ] An entry with a negative number, with letters, with 1 MB of text or with a line break in it is no entry.
   - [ ] A `Take` that fails because the lock is held leaves the file as it was.
+  - [ ] **A long list of locks.** While another lock is taken and released without a pause, no look at any of 150 held
+        locks says "not held". A list that lacks the lock is read again, also when it is the same as before or came
+        in one full piece. A short list is read once.
+  - [ ] With a long list that lacks the lock, and an entry that names a live process: held when that process has the
+        file open, and cannot tell when its `fd` cannot be read. A process that ended and was not reaped is not asked.
+  - [ ] A "cannot tell" of one reading stays when a later reading merely lacks the lock.
+  - [ ] `Take` refuses a lock file that is a link, or whose folder is one, and writes nothing through it.
   - [ ] `Held` is gone, and the module builds.
 - **Requirement:** R25
 - **Named test:** `internal/lock/lock_test.go`: `TestTheFileNamesItsHolder`, `TestHeldByTheFileAlone`,
   `TestAnotherProcessWithTheSameID`, `TestCannotTell`, `TestAnEntryOfAnEarlierHolder`, `TestABadEntry`,
-  `TestAFailedTakeChangesNothing`; `internal/runclean/apply_test.go`: `TestTakeLockNamesItsHolder`
+  `TestAFailedTakeChangesNothing`, `TestEachHeldLockIsSeenWhileOneComesAndGoes`, `TestAListInPiecesIsReadAgain`,
+  `TestALongListWithoutTheLockAsksTheEntrysProcess`, `TestTakeFollowsNoLink`;
+  `internal/runclean/apply_test.go`: `TestTakeLockNamesItsHolder`
 - **Shown by:** `go test ./internal/lock ./internal/runclean`
 - **Layer:** engine/odin
 - **Size:** M
@@ -388,11 +397,22 @@ one function that writes the entry. `takeLock` calls that function, and keeps it
         clean` and `ygg run rm` of another run of the project stop nothing of it; the dashboard answers a gate with
         that sentence and starts no `ygg`.
   - [ ] The same for a bump whose runs lock cannot be read.
+  - [ ] With that signal, `ygg run retry`, the renaming of a run and the dashboard do not say that the run is running,
+        or to wait for its end. The dashboard names `ygg run approve <id> <gate>` or `ygg run reject <id> <gate>`. The
+        renaming says to try again later, and names no command that starts work. `ygg run retry` of a run that is not
+        done names `ygg run resume <id>`, and says that this continues the run when the lock is free, which can start
+        paid sessions.
+  - [ ] With that signal, `ygg run retry` of a run that is done, with a task given up, goes on to open the run. When
+        another process holds the run's lock or the project's, it refuses, and `run.json`, the ledger and each leaf are
+        as they were. When both are free, it takes up the task.
+  - [ ] `ygg run clean` names what it could not tell, and the run. It names `/proc/locks` only when that list is what it
+        could not read.
   - [ ] With a signal that can be read, each prints what it prints today. The golden files change in no line.
   - [ ] A live run on a real btrfs folder, or a fake of one, is called running by each.
 - **Requirement:** R26
 - **Named test:** `internal/run/state_test.go`: `TestLockedHasThreeAnswers`; `internal/cli/unknown_lock_test.go`:
-  `TestEachCommandSaysItCannotTell`; `internal/graphserve/write_test.go`: `TestNoAnswerWhenItCannotTell`
+  `TestEachCommandSaysItCannotTell`, `TestRetryOfADoneRunTakesTheRealLock`;
+  `internal/graphserve/write_test.go`: `TestNoAnswerWhenItCannotTell`
 - **Shown by:** `go test ./internal/run ./internal/cli ./internal/graphserve`
 - **Layer:** engine/odin
 - **Size:** M
@@ -406,6 +426,11 @@ one function that writes the entry. `takeLock` calls that function, and keeps it
   - [ ] With an entry that an earlier holder left, it reads the `fd` folders as today.
   - [ ] It skips a project when it cannot tell, and the summary names the reason. The other projects are still
         cleaned.
+  - [ ] It reads a long list of locks by the rule of R25: a list that lacks a held lock once, and shows it at the next
+        reading, skips the project. It reads the list with a buffer that holds all of it, or more than a page, and a
+        test shows how its reader reads.
+  - [ ] When only an open lock file speaks for a live run, it looks again after a moment. It skips the project when the
+        file is still open, and does not when a reader had it open for that moment alone.
   - [ ] `ygg-regroup.sh` refuses, with nothing changed, while a process named `ygg` runs whose `cwd` cannot be read.
         With `--force-cwd` it goes on.
   - [ ] The cases of today pass unchanged.
