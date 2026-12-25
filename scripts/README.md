@@ -36,3 +36,26 @@ the kits and fixtures they read are in `scripts/testdata/`. Every `ygg run` that
 | The starter smoke (product-starter-files SF-T09; `OU-WI-02`, `OU-WI-08`): `ygg project init` renders the root files into a made-up Example Studio umbrella with a Go leaf and a web leaf from the realms' templates, then `make up` starts it on each engine, `/api/healthz` answers through the web port and `make down` keeps the data | `scripts/ygg-smoke-starter.sh [--engine docker\|podman\|both] [--build] [--folder DIR] [--yggdrasil DIR] [--any-ygg]`. No credentials and no money; it prints PASS or FAIL per check (`starter`, `idempotent`, `env-ignored`, then `compose-config`, `up`, `healthy`, `healthz` and `down-keeps-data` per engine) and a SKIP line for an engine that does not answer (exit 1 when none ran). Each engine gets its own compose project on a free host port (`HOST_PORT_<port>`); Podman runs in `ygg-engine.sh`'s environment. Needs Docker Compose at the runtime pack's `compose_version` or later (a FAIL on `up` with the message otherwise). It removes its projects, volumes, images and folder whatever the result, and never prints `.env` |
 | The real-agent smoke (v0-H17): costs money; `--dry-run` first; the cost from the ledger; a start from a planted-fault leaf; another implementer; a note before the brief; the repair path from the ledger | `scripts/ygg-smoke-real.sh --dry-run`, then without it; `--from-leaf LEAF`, `--implementer AGENT:MODEL`, `--implementer opencode:local/<name>` with `--models FILE` (a local model; OpenRouter key and `usd` caps only when a role is on OpenRouter), `--brief-note FILE` (narrows the implementer's task; the run is graded against a derived task version in its folder; the ygg line says if the build used go.work); `scripts/ygg-cost.sh LEDGER`, `scripts/ygg-repair-path.sh LEDGER`. It never prints the credentials file |
 | Prove the freeze and the thaw of the loop experiments on a real engine, with scripted agents (LX-T07): a source run's outputs become a replay, the free phase pauses at the first task (exit 4), and two thawed copies of the frozen project, each with another implementer script, reach done with different metrics | `scripts/experiment-freeze-proof.sh [--folder DIR] [--yggdrasil DIR] [--design DIR] [--source-outputs DIR] [--any-ygg]`. No credentials and no money; it prints PASS or FAIL per check, then NOTE lines with the KPIs of each cell, and keeps its folder. The thaw is `scripts/experiment_thaw.py --frozen DIR --cell DIR` (a copy of the frozen project that `ygg run resume` takes as its own); `scripts/experiment_engine.py` is what `experiment.py run --frozen DIR --ygg-config FILE` uses to run each cell on it |
+| Record what the pinned Claude Code sends to its provider, and write the lists of the gateway from it (credential gateway, R17); see [below](#when-the-pin-of-claude-code-moves) | `scripts/ygg-gateway-record.sh --stand-in [--out DIR]`: eleven short sessions against a stand-in provider on an internal network, with a made-up credential. No credentials and no money, about 40 seconds. `--provider --token-command 'CMD'` makes the same sessions with the subscription: it COSTS, only a person starts it, and `--provider --estimate` prints the estimate alone. `--lists FILE [DIR...]` writes the lists from the records and prints what is new, what is gone and which session showed each entry; exit 1, with nothing written, when a session sent something that needs a person's decision, such as one of the five ways out. `--clean` removes what a killed recording left. `--image`, `--only`, `--skip`, `--aliases`, `--full-names`, `--folder` and `--name` are in its header. No agent and no model can get the credential, and the records hold names only. Test: `scripts/tests/ygg-gateway-record.test.sh` |
+
+## When the pin of Claude Code moves
+
+The gateway passes only what a recording of the same version showed. Whoever moves the pin does this, and the pull
+request that moves it holds the new lists:
+
+1. Build the sandbox's image with the new version.
+2. Run `scripts/ygg-gateway-record.sh --stand-in --image REF --out DIR1`.
+3. Run `scripts/ygg-gateway-record.sh --provider --image REF --out DIR2 --token-command 'CMD'`. A person does this: it
+   uses the subscription.
+4. In `scripts/testdata/gateway/records/`, put a folder for each part in place of the old ones. Copy only `about.json`,
+   `recording.jsonl` and the `session-*.json` files.
+5. Run `scripts/ygg-gateway-record.sh --lists FILE`, where FILE is the lists of the build before, and read what is new,
+   kept and gone. An entry marked `kept` was shown by the provider's part before and not now. It stays until a person
+   takes it out.
+
+A recording holds the value of a query parameter only when it is `true` or `false`, and those of 2026-12-25 hold names
+alone. So the lists name the query `beta` with no value, and the gateway takes `beta=true` as a constant. `--lists` stops
+when a newer recording shows another value.
+
+A new alias or full name needs one short session of each part (`--only alias-NAME --aliases NAME`, or
+`--only full-NAME --full-names NAME`), in a folder of its own beside the others. `--lists` reads every folder there.
