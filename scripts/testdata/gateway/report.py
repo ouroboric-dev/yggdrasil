@@ -94,7 +94,7 @@ for name, r in runs.items():
     calls = r.get("tool_calls", {})
     ended = r.get("finished") and not r.get("timed_out")
     ok, note = bool(ended and r.get("result") == "success" and not r.get("is_error")), ""
-    if name in ("task", "reviewer"):
+    if name in ("task", "reviewer") or name.startswith("tools-"):
         ok, note = ok and r.get("submit_accepted"), f"ygg-submit accepted: {'yes' if r.get('submit_accepted') else 'NO'}"
     elif name == "picture":
         n = sum(any("source = base64" in t for t in x["body"]["types"]) for x in q if isinstance(x.get("body"), dict))
@@ -114,6 +114,31 @@ for name, r in runs.items():
     elif name == "no-oauth":
         ok = len(q) == 1 and q[0].get("oauth_value_removed") is True and "status" in q[0]
         note = "no request" if not q else f"the one request sent without the oauth- value was answered {q[0].get('status')} {q[0].get('error_type', '')}".rstrip()
+    elif name == "compact-twice":
+        ok, note = ok and r["compactions"] == 2, f"compacted {r['compactions']} time(s)"
+    elif name == "long":
+        ok, note = ok and (r.get("turns") or 0) >= 40, f"{len(q)} requests"
+    elif name == "broken-stream":
+        whole = [x for x in q if x.get("stream") == "false"]
+        ok = ended and any(x.get("cut") for x in q) and whole
+        note = f"streams broken: {sum(bool(x.get('cut')) for x in q)}; then asked without a stream: {'yes' if whole else 'NO'}"
+    elif name.startswith("refuse-"):
+        # What the program does is the finding, so an end with an error is no failure of the recording.
+        said = name.split("-")[1]
+        at = [str(x.get("status")) for x in q]
+        ok = ended and said in at
+        note = f"after the {said} it sent {len(at) - at.index(said) - 1 if said in at else 0} more request(s), and said {r.get('retries', 0)} time(s) that it tries again"
+    elif name.startswith("large-"):
+        counted = sum(x["path"].endswith("/count_tokens") for x in q)
+        ok, note = ok and counted, f"asked to count tokens {counted} time(s)"
+    elif name == "two-tools":
+        ok, note = ok and sum(calls.values()) == 2, "two calls in one answer"
+    elif name in ("thinking", "redacted", "empty-text", "read-pdf", "read-pdf-pages", "read-notebook", "tool-fails"):
+        sent_back = sorted({t for x in q if isinstance(x.get("body"), dict) for t in x["body"]["types"] if "content" in t and "cache_control" not in t})
+        note = "contents: " + "; ".join(sent_back)
+        if name == "empty-text":
+            back = any(x.get("empty_text") for x in lines(out + "/standin.jsonl") if x.get("session") == name)
+            note += f"; an empty text was sent back: {'yes' if back else 'no'}"
     if name.startswith(("full-", "alias-")):
         got = sorted({m.split(" = ")[1] for x in q if isinstance(x.get("body"), dict) for m in x["body"]["models"] if m.startswith("model = ")})
         note = f"{r.get('model')} was sent as {', '.join(got) or 'nothing'}"
