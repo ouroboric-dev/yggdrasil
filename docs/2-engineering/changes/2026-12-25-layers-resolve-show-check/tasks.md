@@ -1,6 +1,6 @@
 ---
 title: "ygg resolves, shows and checks the layers tasks"
-status: proposed
+status: accepted
 date: 2026-12-25
 related: ["delta.md", "proposal.md"]
 ---
@@ -48,7 +48,8 @@ Inputs that the delta implies and that are most likely to bite. Each has its tes
 7. A changed rule in the working tree of a layer, which only a repository two levels below breaks (T009).
 8. `.ygg` or `standards` replaced by a symbolic link: in a run (T015), in a working tree (T003) and in a commit (T005).
 9. A layer in the middle that lost both locks (T009), and a hook that is there and does nothing (T010).
-10. A repository that joins a tree, or moves in it, with every `lint` required, and one that stays in the window (T011).
+10. A repository that joins a tree, or moves in it, with every `lint` required, and one that
+    a middle layer tries to release from the top's rules (T011).
 
 ## Cases of the script's test that end
 
@@ -146,7 +147,7 @@ uses that one, and Go may then fetch the version that `go.mod` asks for. With no
 - **Shown by:** `go test ./schema -run 'Hierarchy|Address|SameRepository|Remote|Joining|Hosts|Strict|LintConfig'`
 - **Layer:** engine/gungnir
 - **Size:** M
-- **Depends on:** layers-resolve-show-check-T001, and the answers to q3 and q4
+- **Depends on:** layers-resolve-show-check-T001
 
 ### What the plan says
 
@@ -353,8 +354,8 @@ repositories `yggdrasil` and `odin` with the limit set.
         the checked repository are read.
   - [ ] With `GIT_DIR` and `GIT_INDEX_FILE` set to another repository, that repository's index and config are the same
         bytes afterwards.
-  - [ ] The environment that git got has none of the three credential variables, nor what the answer to q2 of the delta
-        adds, and has `HOME`.
+  - [ ] The environment that git got has none of the three credential variables, has a variable of
+        another name that the test set, and has `HOME`.
   - [ ] A password in an address that an `insteadOf` made is in no message.
 - **Requirement:** R13
 - **Named test:** `layers/git_closed_test.go`: `TestTransports`, `TestNothingOfALayerRuns`, `TestNobodyIsAsked`,
@@ -363,7 +364,7 @@ repositories `yggdrasil` and `odin` with the limit set.
 - **Shown by:** `go test ./layers -run 'Transports|Runs|Asked|Ssh|Headers|Redirect|Untouched|Owner|Environment|Password'`
 - **Layer:** engine/gungnir
 - **Size:** M
-- **Depends on:** layers-resolve-show-check-T005, the second proof of T001, and the answer to q2
+- **Depends on:** layers-resolve-show-check-T005 and the second proof of T001
 
 ### What the plan says
 
@@ -451,7 +452,7 @@ func Resolve(ctx context.Context, o Options) (*Result, error)
 - **Shown by:** `go test ./layers -run 'Scope|Hosts|CodeOwners'`
 - **Layer:** engine/gungnir
 - **Size:** S
-- **Depends on:** layers-resolve-show-check-T007, and the answer to q4
+- **Depends on:** layers-resolve-show-check-T007
 
 ### What the plan says
 
@@ -501,28 +502,37 @@ The walk is one function, which takes the layer to start from. T009 uses it for 
         alias is read as `pre-commit` reads it. A lint config that does not parse is a problem.
   - [ ] A lint config with `repos:` there twice, the good hook in the first and none in the second, is a problem. So is one
         with a second document, and one that brings the entry in by `<<`.
-  - [ ] No hook, and no lint config, give what the answer to q1 of the delta says.
+  - [ ] A lint config without the hook, and no lint config, are each a problem, with the exact message of R12.
 - **Requirement:** R12
 - **Named test:** `layers/hook_test.go`: `TestTheHookOfAChild`, `TestAChildWithNoHook`,
   `TestALintConfigThatHidesTheHook`
 - **Shown by:** `go test ./layers -run 'Hook'`
 - **Layer:** engine/gungnir
 - **Size:** S
-- **Depends on:** layers-resolve-show-check-T009, and the answer to q1
+- **Depends on:** layers-resolve-show-check-T009
 
 ## layers-resolve-show-check-T011: a child that joins, moves or leaves
 
 - **Acceptance criteria:**
-  - [ ] A test plays each step of "to add", "to move" and "to take out" of R26, for a child in `children:` and for a
-        submodule. After each step, it runs the check of the repository that the step changed, from its working tree and
-        with its own arguments, and that check exits 0. It runs the others too, and the two waits of R26 are the only ones
-        in which one fails: the child's, from the step that takes it off a list to its own step, and that of the layer it
-        joined and of the layers above, from there until the entry is out.
-  - [ ] "To add" and "to move" without `joining` fail at the first step. "To move" with a record in A that
-        names the child fails in A until the record loses the name. The last step for a submodule fails when the pointer does not move.
+  - [ ] **To add,** in a tree `top`, `mid`, `leaf`, for a child in `children:` and for a submodule. Each check runs with
+        its own arguments. After `mid` lists `leaf` with an entry, `mid` exits 0 with warnings and `top` exits 1. After
+        `leaf` names `mid` and has its hook, `leaf` exits 0, and `mid` and `top` exit 1 because the entry is to go. After
+        `mid` takes the entry out and moves the pointer, all three exit 0. For a submodule, that last step without the
+        pointer fails in `mid`.
+  - [ ] **To move,** played for A and B side by side, for A above B and for B above A, each with `top` above them,
+        for a child in `children:` and for a submodule. The repository that moves has a child of its own. Each step is checked from the working tree of the repository that it changes, and that check exits 0. At the end every
+        check exits 0. With A above B, A's step before B's last one fails, and with B above A, B's before A's.
+  - [ ] **To take out:** each step passes in the repository that it changes, and `top` exits 0 after each.
+  - [ ] **The release that takes two approvals:** `leaf` is linked. It drops `parent:` and `--parent`: its own check exits 0,
+        those of `mid` and `top` 1. Then `mid` adds an entry: `mid` exits 0 with warnings, and `top` still exits 1. It does
+        so on each day until the last, and after a renewal too.
+  - [ ] The first step of "to add" and of "to move" fails without the entry, in the layer that takes it.
+  - [ ] A layer with two children that have both joined fails when it takes out one entry, and passes when it takes out both.
   - [ ] In the window, the child has no `parent:`, a loosened baseline, a rule ID used twice and no hook, and a repository
-        below it drops a list entry. The check of the layer, and that of the layer above it, exit 0, and print a warning
-        for each of the five that names the file and the rule or key, and one for the entry with its last day.
+        below it drops a list entry. The check of `mid` exits 0, with a warning for each of the five that names the file
+        and the rule or key, and one for the entry with its last day. The check of `top` exits 1, with the five as
+        errors. The one for the link has the exact message of R26, and each other ends in the words of R26 that name
+        `mid`, `leaf` and the day. There is no `listed twice` among them in a move.
   - [ ] An entry on its last day is valid. On the next day it is a problem, and the five are problems too. 30 days ahead is
         valid, and 31 is a problem with no effect. So is an entry for a repository that is no child. The problem of the
         entry itself is found in the layer's own check without `--children` too.
@@ -532,13 +542,20 @@ The walk is one function, which takes the layer to start from. T009 uses it for 
         child loosens is a problem beside it.
   - [ ] An invalid `hierarchy.yaml`, a repository that cannot be read and a host that is not named are no warnings in the
         window.
-- **Requirement:** R26
+- **Requirement:** R26, R11
 - **Named test:** `layers/joining_test.go`: `TestAddingARepository`, `TestMovingARepository`,
-  `TestTakingARepositoryOut`, `TestTheWindow`, `TestBadEntries`, `TestEntriesFromAbove`, `TestAJoinedChildIsChecked`
-- **Shown by:** `go test ./layers -run 'Adding|Moving|Taking|Window|Entries|Joined'`
+  `TestTakingARepositoryOut`, `TestAReleaseStaysRedAbove`, `TestTwoAtOnce`, `TestTheWindow`,
+  `TestBadEntries`, `TestEntriesFromAbove`, `TestAJoinedChildIsChecked`
+- **Shown by:** `go test ./layers -run 'Adding|Moving|Taking|Release|TwoAtOnce|Window|Entries|Joined'`
 - **Layer:** engine/gungnir
 - **Size:** M
-- **Depends on:** layers-resolve-show-check-T010, and the answer to q3
+- **Depends on:** layers-resolve-show-check-T010
+
+### What the plan says
+
+The three orders of a move, the two of an addition, the release and two joinings at once were played on 2026-12-25 with a
+small model of the links alone, with pins and without. The order "A takes it off, then the repository changes" fails when
+A is above B, which is why A comes last.
 
 ## layers-resolve-show-check-T012: Gungnir's command
 
@@ -651,19 +668,19 @@ a field of `command`, which no flag or variable sets. The printing of a check is
         that makes `.ygg` or `.ygg/guardrails` a link.
   - [ ] The same with a list that does not name the folder. With an entry that names it, the entry's reason is shown.
   - [ ] `.ygg/factory.yaml` alone does not stop.
-  - [ ] `.pre-commit-config.yaml` does what the answer to q5 of the delta says. If it is yes: a change to it stops in a
-        repository that holds a `hierarchy.yaml`, and does not in one that holds none.
+  - [ ] `.pre-commit-config.yaml` stops in a repository that holds a `hierarchy.yaml` before the change, with the reason of
+        R19, and does not in one that holds none. A task that deletes both files stops at both.
   - [ ] `CheckPaths` stops at the same paths, with a list and without one.
   - [ ] The approval point's text names both kinds of guard, as R19 says.
   - [ ] The tests of today in `guardrail_test.go` pass unchanged.
 - **Requirement:** R19
 - **Named test:** `internal/guardrail/guardrail_test.go`: `TestTheHierarchyIsGuardedWithNoList`,
   `TestTheHierarchyIsGuardedBesideAList`, `TestAFolderReplacedByALink`, `TestTheDefaultsAreNotGuarded`,
-  `TestCheckPathsGuardsTheHierarchy`, `TestTheLintConfigIsGuarded` (when the answer to q5 is yes); `internal/engine`: `TestTheGateNamesOdinsOwnGuard`
+  `TestCheckPathsGuardsTheHierarchy`, `TestTheLintConfigIsGuarded`; `internal/engine`: `TestTheGateNamesOdinsOwnGuard`
 - **Shown by:** `go test ./internal/guardrail ./internal/engine`
 - **Layer:** engine/odin
 - **Size:** S
-- **Depends on:** layers-resolve-show-check-T002 (a pin of Gungnir that holds it), and the answer to q5
+- **Depends on:** layers-resolve-show-check-T002 (a pin of Gungnir that holds it)
 
 ### What the plan says
 
@@ -689,11 +706,11 @@ the first hierarchy file.
 
 ## layers-resolve-show-check-T017: Yggdrasil's hierarchy file, baseline and hook
 
-**Guarded:** `standards/**`. It adds one entry to the baseline.
+**Guarded:** `standards/**`. It adds two entries to the baseline.
 
 - **Acceptance criteria:**
-  - [ ] The file names `ouroboric` as `parent:`. The baseline holds `.ygg/guardrails/**` and every entry of today,
-        and `.pre-commit-config.yaml` too when the answer to q5 of the delta is yes.
+  - [ ] The file names `ouroboric` as `parent:`. The baseline holds `.ygg/guardrails/**`, `.pre-commit-config.yaml` and
+        every entry of today.
   - [ ] `lint` runs `check-layers` with `--parent ouroboric-dev/ouroboric` beside `check-standards`. Both pass, and the
         last line names the chain `ouroboric > yggdrasil`.
   - [ ] With the `parent:` line taken out in a local copy, the hook fails and names `ouroboric-dev/ouroboric` and
@@ -759,8 +776,8 @@ the first hierarchy file.
 
 - **Acceptance criteria:**
   - [ ] The pointers of `yggdrasil` and `asgard` are at the merged commits of T020 and T019. The baseline gains
-        `.ygg/guardrails/**` and keeps its entries, and gains `.pre-commit-config.yaml` too when Yggdrasil's did.
-  - [ ] `scripts/testdata/check-standards/yggdrasil-baseline.yaml` gains the entry too, so the script's test passes.
+        `.ygg/guardrails/**` and `.pre-commit-config.yaml`, and keeps its entries.
+  - [ ] `scripts/testdata/check-standards/yggdrasil-baseline.yaml` gains the two entries too, so the script's test passes.
   - [ ] The hook with `--children` names all sixteen repositories below with `ok`, and `check-standards` passes beside
         it. The time of both is in the pull request.
 - **Requirement:** R20, R21, R22
