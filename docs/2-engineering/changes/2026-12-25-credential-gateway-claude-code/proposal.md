@@ -104,7 +104,7 @@ When a session fails:
 The network and the sandbox:
 
 - Gungnir: the sandbox's specification gains the gateway: a network, a name and a port, as it has for the model server.
-- Gleipnir: the run's gateway network is internal, and named and labelled by the run. The sandbox's firewall joins it and opens the gateway's one port. The work container does not join it. The check before the start allows exactly this network beside the model server's, and refuses it when it is not internal. The firewall's script does not change. A service or a model server with the gateway's name is refused, because the firewall opens a name's ports on all its addresses.
+- Gleipnir: the run's gateway network is internal, and named and labelled by the run. The sandbox's firewall joins it and opens the gateway's one port. The work container does not join it. The check before the start allows exactly this network beside the model server's, and refuses it when it is not internal. The firewall's script changes in one thing: the sandbox's name server answers the gateway's name, the model server's and a service's exactly, and a name below one of them as any other unlisted name. A service or a model server with the gateway's name is refused, because the firewall opens a name's ports on all its addresses.
 - Gleipnir: the Claude Code adapter names no host for the firewall any more. A sandbox whose realm names no host has none open.
 - Odin: a list of hosts that names `api.anthropic.com` is refused before the run starts. No realm of the tree names it.
 - Only the sandboxes that can hold a session get the gateway. Those of a snapshot, a release, a drawing or a dependency bump get none, as they get no provider today.
@@ -143,7 +143,7 @@ On some file systems, such as btrfs, only the folder `/proc/<pid>/fd` tells toda
 | `ygg doctor`, `ygg view status` and `ygg run retry`, by `run.Locked` | call a live run interrupted, or go on until the lock refuses them | say that they cannot tell |
 | the dashboard, before it answers a gate (`graphserve/write.go`), by `run.Locked` | goes on until the lock refuses it: the run is safe | says that it cannot tell, and does not start the answer |
 | `ygg-clean.sh`, by its own reading of the locks and of `/proc` | takes the run for ended | reads the new signal, and refuses when it cannot tell |
-| `ygg-regroup.sh`, by `/proc/<pid>/cwd` | skips a process it cannot read, so it could move a leaf under a live `ygg` | refuses while a `ygg` runs whose folder it cannot read |
+| `ygg-regroup.sh`, by `/proc/<pid>/cwd` | skips a process it cannot read, so it could move a leaf under a live `ygg` | refuses, when a leaf is to move, while a `ygg` runs whose folder it cannot read |
 
 - Documents that this step makes wrong: §6.2 and §6.3 of the v0 spec, the host table of the agent adapters spec, the network section of the local models spec, the architecture pages of Gungnir, Gleipnir, Jormungandr and Odin, and the operations page. The requirements page and the audit brief, which the design also lists, wait for step 3: only then is the promise whole.
 
@@ -196,7 +196,7 @@ Tests with a made-up token and a stand-in provider cost nothing. The real runs u
 - After `kill -9` of `ygg` in the middle of a session, `podman ps` shows no gateway within ten seconds, and `ygg run resume` completes the run.
 - After `kill -STOP` of `ygg`, the gateway is gone within ten seconds. After `kill -CONT`, `ygg` starts it again and the run completes.
 - `ygg doctor` names a gateway and a network that a killed `ygg` left, and `ygg run clean` removes both. Neither touches those of a live run.
-- `ygg run` refuses, before the first session: a realm whose hosts name `api.anthropic.com`, a gateway network that is not internal, a service with the gateway's name, a role whose alias was not recorded, and a role with a full model name that is not on the list.
+- `ygg run` refuses, before the first session: a realm whose hosts name `api.anthropic.com`, a gateway network that is not internal, has IPv6 or holds another container, a service with the gateway's name, a role whose alias was not recorded, and a role with a full model name that is not on the list.
 - On btrfs, with a signal that cannot be read, `ygg doctor`, `ygg run clean`, `ygg run rm` of another run of the project, and `ygg-clean.sh` each say that they cannot tell, and leave the live run's sandboxes and gateway up. When an older `ygg` holds a lock whose file still names an earlier holder, they say that the run is live.
 - Two runs at once, one of them with reviewers side by side, both complete. Neither run's placeholder is accepted by the other's gateway.
 - On a real run with the subscription, a whole task with tools completes through the gateway, and the gateway log shows no refusal but `HEAD /api/hello`.
