@@ -245,21 +245,22 @@ both acceptable.
 and the run stops at `part-done` only when nothing else can go on. After a person merges, the factory moves the
 next repository's pin and goes on. This design adds three rules:
 
-- **Done means all of it.** A run is done when every branch of its scope is delivered, the project's own last. A
+- **Done means all of it (later).** In the [first version](../../2-engineering/changes/2026-12-25-changes-across-repositories/proposal.md)
+  a run is done when its last part is delivered, a run of one part waits for no merge, and a person moves the pointers.
+  After that, a run is done when every branch of its scope is delivered, the project's own last. A
   run that still waits for a merge, or has a pointer not yet moved, is not done, and its state names the
   repository it waits for. This holds for a run that changes one leaf of an umbrella too: it waits for the leaf's
   merge, then delivers the umbrella's branch. Today the script's second phase does that after the run has ended. A run
   with a dropped part ends as delivered in part, which is not done.
-- **A person says it merged, and git checks it.** The run goes on only when a person resumes it; the gate is
-  never passed alone, as that design says. On resume `ygg` fetches the target branch and looks for the
-  delivered change: the landed commit as an ancestor, or a commit whose change is the same as the delivered one.
-  When it finds neither, as after a squash of a branch that review changed, it asks the person to name the merge
-  commit with a flag, and records that. No forge is asked.
-- **Pointers move up to where the run started.** When a changed repository sits two levels down, the pointer of
+- **A person says it merged, and git checks it.** The run goes on only when a person approves the gate, which is
+  never passed alone. The person fetches first; `ygg` fetches nothing, and looks in the default branch for a merge
+  that brought exactly the delivered change. When it finds none, as after a review that changed something, it shows
+  how to see the difference, and asks the person to name the merge commit with a flag, and records that. No forge is asked.
+- **Pointers move up to where the run started (later).** When a changed repository sits two levels down, the pointer of
   each umbrella between it and the run's project moves too, each as a delivered branch of its own, lowest first.
   Above the run's project nothing moves: that is the business of whoever owns the tree above.
 
-**Proposed.** Two things are called a pin, and both are moved. That design's pin is a version in the next
+**Proposed.** Two things are called a pin, and both are moved, after the first version. That design's pin is a version in the next
 repository's `go.mod`; this design's pointer is the commit an umbrella records for a submodule. After a
 repository merges, the factory moves the `go.mod` pin of the next part first, and the pointers up the tree when
 the parts below an umbrella are merged.

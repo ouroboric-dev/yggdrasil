@@ -12,7 +12,7 @@ style: direction
 | --- | --- |
 | **Author** | the founder, with Claude Code (Sonnet 5.5), from a conversation held 2026-12-21; widened 2026-12-25 with Claude Code (Opus 5.6) |
 | **Within** | the engine and the realms: Odin plans and runs, Gleipnir holds the sandbox, the realm holds the check scripts |
-| **Engineering specs** | none yet. A change proposal and a plan follow once this design is approved |
+| **Engineering specs** | the [first version](../../2-engineering/changes/2026-12-25-changes-across-repositories/proposal.md), in two steps |
 | **Process** | tier 3, [spec-driven development](https://github.com/ouroboric-dev/ouroboric/blob/main/docs/4-ways-of-working/spec-driven-development.md) |
 
 **Decided** is the founder's, said in the conversations of 2026-12-21 and 2026-12-25. **Proposed** is the author's call,
@@ -49,16 +49,21 @@ that must be **live** first, and the founder, or whoever approves the plan, conf
 **Decided** (2026-12-25). Inside one umbrella, where one repository `consumes` the other, a part may start from the landed
 commit that is not merged yet, as today. A plan visits a repository once; a later cleanup there is a second request.
 
+**Decided** (2026-12-26). The first version is smaller and comes in two steps (section 6). In it the factory does not test
+the parts together after the merges: each repository's own CI checks its part. What is marked **later** below is not in it,
+and a person does it by hand meanwhile.
+
 ## 3. Goals, non-goals, anti-goals
 
 ### Goals
 
 - One request, one proposal and one plan can name more than one repository, of one project or of several, and the
   factory carries them out in the order that their dependencies ask for.
-- Parts that do not depend on each other do not wait for each other's merge.
+- A part that waits for no merge is built before any that does. In the first version, a second part that waits does wait
+  for the first one.
 - Each part ends in a pull request that a person reviews and merges, as now.
-- The step between two parts is done by the factory: the pin move, or the files of the merged part.
-- The backlog runner accepts an item whose Where names several repositories.
+- The step between two parts is done by the factory: the files of the merged part and, later, the pin move.
+- Later, the backlog runner accepts an item whose Where names several repositories.
 
 ### Non-goals
 
@@ -128,8 +133,8 @@ for each part why it is safe to merge alone, because nothing undoes a merge when
 it, and sees every dependency with its reason, and each `live` as a question to confirm. Each repository's code owners
 approve its pull request.
 
-**Proposed.** The plan check refuses a cycle, and a task that needs something new of another repository with no dependency
-between them, as far as a file shows it. It cannot find a dependency that nobody declared. The spec's reviewer is asked
+**Proposed.** The plan check refuses a cycle, and two changed repositories that `consumes` or a pin joins, with no
+dependency between them in the plan. It cannot find a dependency that nobody declared. The spec's reviewer is asked
 for those.
 
 ### 5.3 A part ends with a pull request, and only what depends on it waits
@@ -139,20 +144,21 @@ repository's default branch at that moment. When its last task has landed, `ygg`
 on, with the approved spec in a file beside it, and a person reviews and merges its pull request, whose text holds that
 spec. `ygg` opens none: that is the operator's, or a script's.
 
-**Proposed.** The run then goes on with the next part whose dependencies are satisfied. When there is none, it stops at a
-gate called `part-done`, and names each part that it waits for and what it needs: a merge, or something live. The gate is
+**Proposed.** The parts have one fixed order, those that need no merge first. Before a part whose dependencies are not
+satisfied, the run stops at a gate called `part-done`, and names what it waits for: a merge, or something live. The gate is
 never passed alone, in any mode. A run that waits holds no container and no session.
 
 **Proposed.** A part that starts from a landed commit inside one umbrella does not wait (section 2). Its pull request
 then names the one to merge first. When that one changes in review, the run stops and shows the difference for both.
 Between projects, and for a pin, a part waits for the merge.
 
-- **Merged:** a person resumes the run, and git confirms the merge, as the project shapes design says (section 5.5 there).
-- **Live:** a person says so when they resume, and the run records who said it and when. `ygg` asks no server.
+- **Merged:** a person fetches, and approves the gate. `ygg` fetches nothing: it reads the default branch as the person
+  fetched it, and git confirms that the merge brought exactly the delivered change.
+- **Live:** a person says so when they approve, and the run records who said it and when. `ygg` asks no server.
 - **Changed in review:** the part that follows is built on what was merged, not on what the run delivered. When the merged
   change is not the delivered one, by the same check, the run stops and shows the difference, and the person says whether
   the plan still holds.
-- **Turned down:** a person can drop a part. What depends on it is dropped too, and the rest goes on. The run then ends as
+- **Turned down (later):** a person can drop a part. What depends on it is dropped too, and the rest goes on. The run then ends as
   **delivered in part**, which is a state of its own and not done, and names what was dropped.
 
 **Proposed.** Side by side building is left out: it multiplies the cost at one moment and the ways to fail, and most of
@@ -160,11 +166,11 @@ the waiting is for a person's merge, which this section already avoids.
 
 ### 5.4 What the next part gets
 
-**Proposed.** Where the dependency is declared, no file moves: the run's copy takes the first repository at its merged
-commit, and the sessions of the next part get the files that the plan names from it, such as the description of an API,
+**Proposed.** Where the dependency is declared, no file moves: the sessions of the next part get the files that the plan
+names from the first repository at its merged commit, such as the description of an API,
 to read and not to change.
 
-**Proposed.** Where the dependency is a pin in `go.mod`, the factory moves it before the next part starts: `go get` of the
+**Proposed, later.** Where the dependency is a pin in `go.mod`, the factory moves it before the next part starts: `go get` of the
 merged commit and `go mod tidy`, committed as a change of its own with the repository's checks run on it. The engine makes
 this step, not an implementer, so the implementer's rule against `replace` and `go.work` stays as it is. A pin move that
 does not build stops the run for a person. The first version moves Go pins only; a pin of another kind is a declared
@@ -173,7 +179,7 @@ dependency and a task.
 **Proposed.** A squash merge gives the default branch a new commit id, so the move reads the merge commit from the
 repository's remote, as the second phase of `ygg-run-prs.sh` does today.
 
-**Proposed.** Pointers up the tree move as the project shapes design says: each umbrella between a changed repository and
+**Proposed, later.** Pointers up the tree move as the project shapes design says: each umbrella between a changed repository and
 the place where the run started, lowest first, and nothing above that place. A repository that sits at two places has its
 pointer moved at both.
 
@@ -203,15 +209,16 @@ section holds as it is, and it is built last or not at all.
 
 | Where | Change |
 | --- | --- |
-| `ouroboric/scripts/backlog-brief.py` | accept several repositories; new rules text |
+| `ouroboric/scripts/backlog-brief.py` | later: accept several repositories; new rules text |
 | `odin`, the tree | a run from the top of a nested tree: the list of repositories, their realms, the copy, what the planner reads and its cap, and acceptance in the nearest umbrella |
 | `odin`, the plan | the parts, the dependencies and their check; the stop at the plan gate |
-| `odin`, the walk | by part, going back to one that waited; `part-done`, with merged, live, changed and turned down; a run delivered in part |
-| `odin`, between parts | the pin move, with where `go get` runs and what it may reach; the files of a merged part; the checkpoint of a merged repository |
-| `gungnir` | the part and the dependency in the plan's schema, with its reason and `live`; `part-done` in the list of gates that always stop; the rule on the place of a repository's git folder (guarded) |
-| `voluspa` | the change graph's node at the end of each part; which acceptance runs before a merge and which after; what `grade` and `retro` judge when a part was dropped; what the planner and the spec's reviewer are asked about dependencies |
-| the [run copy change](../../2-engineering/changes/2026-12-25-run-copy-and-single-repository/proposal.md) | amended: a part is delivered when it ends, not only when the run is done; on resume `ygg` fetches the merged commit in the operator's repository, with the operator's git settings, and never in the copy; `delivery.json` gains merged and dropped; the copy holds the repositories below the project's own leaves |
-| `ouroboric/scripts/ygg-run-prs.sh` | open a part's pull request when it is delivered, not only at the run's end, with the approved spec in its text and the pull request to merge first |
+| `odin`, the walk | by part, in a fixed order; `part-done`, with merged, live and changed. Later: turned down, and a run delivered in part |
+| `odin`, between parts | the files of a merged part; the start from the default branch. Later: the pin move, with where `go get` runs and what it may reach |
+| `gungnir` | the part and the dependency in the plan's schema, with its reason and `live`; `part-done` in the list of gates that always stop. The rule on the place of a repository's git folder stays: in the run's copy an umbrella has a real `.git` |
+| `voluspa` | the change graph serves APIs and websites too, and asks for parts with a flag; it gets no new node |
+| `jormungandr` | what the planner and the spec's reviewer are asked about dependencies |
+| the [run copy change](../../2-engineering/changes/2026-12-25-run-copy-and-single-repository/proposal.md) | amended: a part is delivered when it ends, not only when the run is done; the copy holds the repositories below the project's own leaves. The push stays the only command with the operator's git settings |
+| `ouroboric/scripts/ygg-run-prs.sh` | later: open a part's pull request when it is delivered, not only at the run's end, with the approved spec in its text and the pull request to merge first |
 | `gleipnir` | to be checked in step 1 |
 
 ## 6. Approaches considered, and the order of work
@@ -230,15 +237,16 @@ section holds as it is, and it is built last or not at all.
 **Decided** (2026-12-25). This comes right after the run's own copy, before the single repository. It is steps 3 and 4 of
 the project shapes design.
 
-**Proposed** order of work:
+**Decided** (2026-12-26), the order of work:
 
-1. A run starts at the top of a nested tree and changes one repository below it.
-2. The parts, their dependencies and the check of the plan.
-3. `part-done`, with merged, live, changed and turned down, and the delivery of each part.
-4. The pin move, the files of a merged part, and the pointers up the tree.
+1. **A company whose repositories are direct leaves:** the change graph on an API and on a website, the parts and their
+   dependencies, the delivery of each part, and `part-done` with merged, live and changed.
+2. **Straight after, products with repositories of their own:** a run from the top of a nested tree.
+3. **Later:** first the realms and skills that a waiting run keeps; then the pin move, the pointers up the tree, dropping
+   a part, and the company's scripts.
 
-Each step is tested on scripted agents first. The last proof is a real change across two products of a company, one of
-which depends on the other.
+Each step is tested on scripted agents first. The last proof is a real change in a company of which one repository
+depends on another.
 
 ## 7. Open questions
 
@@ -246,7 +254,7 @@ which depends on the other.
   the wait. The next part starts from the merged commit or a later one of the default branch, and its checks decide.
 - **What may change while a run waits?** Today a resume refuses when the graph, the skills, the realm or a config inside a
   project changed. Proposed: a run that waits keeps those it began with, from its own copy, so an update of the operator's
-  does not end it.
+  does not end it. This comes after the first version. Until then such an update ends the run.
 - **Does a run across projects share one budget and one ledger?** Proposed: one run, so one ledger and the existing caps.
 
 ## 8. Success
@@ -256,8 +264,8 @@ which depends on the other.
   pull request of its own, by the website's own checks.
 - In the same request a third repository that depends on neither is delivered with no wait.
 - With the dependency marked `live`, the website's part does not start on the merge alone.
-- A request that names Gungnir and Odin runs as one plan: Gungnir's part ends in a pull request, a person merges it,
+- Later, with the pin move: a request that names Gungnir and Odin runs as one plan: Gungnir's part ends in a pull request, a person merges it,
   Odin's pin moves to the merge commit, and Odin's part ends in its own pull request.
-- B-499 is done that way with no hand-made pin move.
+- Later: B-499 is done that way with no hand-made pin move.
 - No part is built against code of another project, or behind a pin, that is not merged, and the factory merges no pull
   request.
