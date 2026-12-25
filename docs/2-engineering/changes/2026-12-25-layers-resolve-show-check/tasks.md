@@ -131,7 +131,7 @@ uses that one, and Go may then fetch the version that `go.mod` asks for. With no
   - [ ] In a working tree, a `hierarchy.yaml` that is a link, one below a `.ygg` or a `.ygg/guardrails` that is a link,
         and a folder of that name are each refused, and the error is not `fs.ErrNotExist`.
   - [ ] Strict YAML: a second document, an empty second document, a key twice, `1: a`, `!foo 1`, `!!str 1`, `&x`, `*x`,
-        `<<: *x`, `.nan`, `.inf`, bytes that are not UTF-8 and 1 MiB plus one byte are each refused, by
+        `<<: *x`, `.nan`, `.inf`, bytes that are not UTF-8, 1 MiB plus one byte and 10,001 values are each refused, by
         `DecodeStrictYAML` and in a `hierarchy.yaml`. The files that Gungnir reads with `decodeYAML` today are read as
         before.
   - [ ] `joining` with a `repository` and an `until` loads. One without `until`, with `until: soon` and with a third key
@@ -398,6 +398,9 @@ where the address with `.git` answers and the one without redirects, and on GitH
   - [ ] The repository's address comes from the flag, then `GITHUB_REPOSITORY` with the host of `GITHUB_SERVER_URL`,
         then `origin`. With a parent and none of them: exit code 2. With no parent: no address is asked for.
   - [ ] The working tree of the checked repository is read, with a file that is not committed yet.
+  - [ ] `LoadHierarchy` gives `fs.ErrNotExist` for a missing folder too. So the check first shows that the folder is the
+        top of a repository, and only then takes a missing file for the top of a tree. A folder that is not there, and one
+        in no repository, are bad usage and never a pass.
   - [ ] For each address that R2 refuses as `parent:`, the `Source` was never called.
   - [ ] An invalid `hierarchy.yaml` in the checked repository, and in a layer, ends with exit code 2 and its name.
   - [ ] In a layer's `.gitmodules`: a file that does not parse, a submodule with no address, one with no path and one with
@@ -480,7 +483,10 @@ The walk is one function, which takes the layer to start from. T009 uses it for 
   - [ ] A child whose `.gitmodules` does not parse is a problem, and so is a submodule in it with no address.
   - [ ] `https://evil.example/x` in the `children:` of a repository two levels down is a problem that names that host, and
         the `Source` was never called with it. With `hosts: [evil.example]` in the top's file it is read. With that line
-        in the middle layer alone, the middle's check reads it and the top's does not.
+        in the middle layer alone, the middle's check reads it and the top's does not. Hosts are compared without regard
+        to capitals: `hosts: [Evil.Example]` opens `evil.example`.
+  - [ ] The limit of R2 holds here too: `ssh://alice@h/~/x` and `ssh://bob@h/~/x` count as the same repository, so a tree
+        that holds both reports one that is listed twice. A case of `TestFoundTwice` shows it.
   - [ ] A repository that two layers list, and a layer that lists one of those above it, are problems, and the walk
         ends.
 - **Requirement:** R11, and R4 for a child's `.gitmodules`
