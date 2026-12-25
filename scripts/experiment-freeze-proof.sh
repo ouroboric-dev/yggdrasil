@@ -141,7 +141,7 @@ if [ -z "$source_outputs" ]; then
   new_project "$work/source/project"
   config "$work/source/factory.yaml" "$data/script.yaml"
   set +e
-  eval "$ygg run --project '$work/source/project' --config '$work/source/factory.yaml' --graph software --brief '$data/brief.md' --design '$design'" >"$work/source/run.txt" 2>&1
+  eval "$ygg run --project '$work/source/project' --config '$work/source/factory.yaml' --graph software --brief '$data/brief.md' --design '$design' --disposable-clone" >"$work/source/run.txt" 2>&1
   rc=$?
   set -e
   R="$(run_dir "$work/source/project")"
@@ -162,7 +162,7 @@ verdict "$rc" "the freeze: experiment-freeze.py wrote replay.yaml ($(tail -n 1 "
 new_project "$work/frozen/project"
 config "$work/frozen/factory.yaml" "$work/replay.yaml"
 set +e
-eval "$ygg run --project '$work/frozen/project' --config '$work/frozen/factory.yaml' --graph software --brief '$data/brief.md' --design '$design'" >"$work/frozen/run.txt" 2>&1
+eval "$ygg run --project '$work/frozen/project' --config '$work/frozen/factory.yaml' --graph software --brief '$data/brief.md' --design '$design' --disposable-clone" >"$work/frozen/run.txt" 2>&1
 free_rc=$?
 set -e
 FR="$(run_dir "$work/frozen/project")"

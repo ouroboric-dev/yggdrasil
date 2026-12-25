@@ -122,7 +122,7 @@ ygg_run() { # ygg_run LOG CONFIG GRAPH [ARGS]: one `ygg run` in the project; set
   shift 3
   before="$(runs)"
   set +e
-  eval "$ygg run --project '$p' --config '$config' --graph '$graph' $*" 2>&1 | tee "$work/$log"
+  eval "$ygg run --project '$p' --config '$config' --graph '$graph' $* --disposable-clone" 2>&1 | tee "$work/$log"
   rc="${PIPESTATUS[0]}"
   set -e
   R="$(comm -13 <(printf '%s\n' "$before") <(runs) | grep . | tail -n 1 || true)"
