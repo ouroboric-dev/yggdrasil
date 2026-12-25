@@ -52,6 +52,10 @@ for n in two-s-names ends-in-s; do
   record --clean --folder "$C/it" --name "$n"
   check "--name $n, which could name a session of another recording, is refused: exit 2" code 2
 done
+record --provider --estimate --only long
+check "a session that only the stand-in can answer is not there with the provider: exit 2" code 2
+record --stand-in --folder "$C/it" --jobs 4
+check "more than three sessions at once are refused: exit 2" code 2
 check "none of these called the engine" not test -s "$C/state/calls"
 
 # --- --provider refuses a credential before anything is sent ---
@@ -89,12 +93,21 @@ new_case; record --provider --folder "$C/it" --token-command "echo $good; exit 3
 new_case; record --provider --folder "$C/it" --image localhost/ygg-work:absent --token-command "touch $C/asked; echo $good"; refused "an image that is not there" "is not on the engine"
 check "and the token command was not asked" not test -e "$C/asked"
 
-# --- --stand-in: the eleven sessions ---
+# --- --stand-in: the eleven sessions of both parts, and those that only a stand-in can answer ---
+FREE="full-claude-opus-5-5 full-claude-sonnet-5-5 thinking redacted two-tools empty-text read-pdf read-pdf-pages read-notebook tool-fails
+  broken-stream refuse-400 refuse-408 refuse-413 refuse-413-picture refuse-503 long compact-twice tools-opus tools-claude-sonnet-5
+  large-sonnet large-opus large-claude-sonnet-5"
 new_case; CLAUDE_CODE_OAUTH_TOKEN="$good" record --stand-in --folder "$C/it" --out "$C/records"
 R="$C/records"
 check "--stand-in: exit 0" code 0
-check "--stand-in ran the eleven sessions" [ "$(find "$R" -name 'session-*.json' | wc -l)" -eq 11 ]
-check "each gave its result" [ "$(grep -c '^ok  ' "$R/summary.txt")" -eq 11 ]
+check "--stand-in ran the eleven sessions and the $(wc -w <<<"$FREE") that only it can answer" [ "$(find "$R" -name 'session-*.json' | wc -l)" -eq $((11 + $(wc -w <<<"$FREE"))) ]
+for n in $FREE; do check "the session $n gave its result" grep -q "^ok   $n: " "$R/summary.txt"; done
+check "each gave its result" [ "$(grep -c '^ok  ' "$R/summary.txt")" -eq $((11 + $(wc -w <<<"$FREE"))) ]
+check "a broken stream reaches the session as broken" grep -q '"session":"broken-stream".*"cut":true' "$R/recording.jsonl"
+check "and the request that is not streamed is recorded as such, and answered" bash -c 'grep "\"session\":\"broken-stream\"" "$1" | grep "\"stream\":\"false\"" | grep -q "\"status\":200"' _ "$R/recording.jsonl"
+for n in 400 408 413 503; do check "the refusal $n reached its session once" [ "$(grep "\"session\":\"refuse-$n\"" "$R/recording.jsonl" | grep -c "\"status\":$n")" -eq 1 ]; done
+check "the long session has at least 40 turns" [ "$(grep '"session":"long"' "$R/recording.jsonl" | grep -c '"status":200')" -ge 40 ]
+for n in sonnet opus claude-sonnet-5; do check "large-$n asked to count tokens" grep -q "\"session\":\"large-$n\".*count_tokens" "$R/recording.jsonl"; done
 check "no proof failed" not grep -q '^FAIL' "$T/out"
 check "the refusals of the gateway itself were tried" has "each end the gateway: too short; too short; holds a space or a control character; an API key"
 check "it took the newest image that runs the program" has "Claude Code 2.1.284 in localhost/ygg-work:good"
@@ -112,6 +125,10 @@ check "the credential of the shell is not used, and reaches no program" not grep
 check "the made-up one is in no record, output, argument, environment or file" not grep -r -q -E 'made-up-[0-9a-f]{32}' "$C"
 check "no placeholder is in a record or the output" not grep -r -q -E 'placeholder-[0-9a-f]{16}' "$R" "$C/out.txt"
 check "the check of the leaks passes on the records and the output" bash -c 'python3 -I "$1" leaks "$2" "$3" </dev/null >/dev/null' _ "$DATA/report.py" "$R" "$C/out.txt"
+new_case
+record --stand-in --folder "$C/it" --out "$C/records" --only pair --only thinking --only redacted --only no-oauth --jobs 1
+check "--jobs 1: exit 0" code 0
+check "--jobs 1 runs one session after another, and the pair together" bash -c '[ "$(sed -n "s/^  ended: \(.*\)/\1/p" "$1" | tail -n 3 | tr "\n" " ")" = "thinking redacted no-oauth " ]' _ "$T/out"
 "$S/ygg-gateway-record.sh" --lists "$C/lists.json" "$R" >"$T/out" 2>&1; rc=$?
 check "--lists takes the new records: exit 0" code 0
 check "and says that the other part is missing" has "NOTE the part with the provider was not made for 2.1.284"
@@ -189,13 +206,13 @@ check "and leaves the gateway and the network of the first" [ "$(on_engine)" = "
 new_case; p="placeholder-$(random 12)"; echo '[]' >"$C/state/none"
 run_gateway() { # MAX: a gateway for one session of that many requests, with nothing behind it
   mkfifo "$C/pipe"
-  env -i PATH="$PATH" FAKE_STATE="$C/state" SESSIONS="one:$p:$1:" BIND_SUBNET=127.0.0.0/8 node --require "$DATA/fake/preload.js" "$DATA/recorder.js" <"$C/pipe" >"$C/recording.jsonl" 2>"$C/err" &
+  env -i PATH="$PATH" FAKE_STATE="$C/state" ${NODE_EXTRA_CA_CERTS:+NODE_EXTRA_CA_CERTS="$NODE_EXTRA_CA_CERTS"} SESSIONS="one:$p:$1:" BIND_SUBNET=127.0.0.0/8 node --require "$DATA/fake/preload.js" "$DATA/recorder.js" <"$C/pipe" >"$C/recording.jsonl" 2>"$C/err" &
   gw=$!; exec 7>"$C/pipe"; echo "$good" >&7
   for _ in $(seq 1 100); do [ -s "$C/state/gateway.port" ] && break; sleep 0.1; done
 }
 ask() { # PATH BODY PLACEHOLDER: prints the status. The path goes out as it is written.
   node -e 'const [port, path, body, p] = process.argv.slice(1);
-    const r = require("http").request({ host: "127.0.0.1", port, path, method: body ? "POST" : "GET", headers: p ? { authorization: "Bearer " + p } : {} }, (a) => { a.resume(); a.on("end", () => console.log(a.statusCode)); });
+    const r = require("http").request({ host: "127.0.0.1", port, path, method: body ? "POST" : "GET", headers: p ? { authorization: "Bearer " + p } : {} }, (a) => { a.resume(); a.on("end", () => console.log(a.statusCode)); a.on("error", () => console.log(a.statusCode + " cut")); });
     r.on("error", () => console.log("cut")); r.end(body);' "$(cat "$C/state/gateway.port")" "$1" "$2" "$3"
 }
 echo 1 >"$C/state/standin.port"; run_gateway 1
@@ -207,7 +224,22 @@ check "and its body is not read" bash -c 'grep "request limit" "$1" | grep -v -q
 check "a query value is recorded when it is true or false, and no other" bash -c 'grep "request limit" "$1" | grep -q "\"query_values\":{\"beta\":\"false\"}"' _ "$C/recording.jsonl"
 check "a request that breaks the gateway's own work is an error of that request" [ "$(rm "$C/state/standin.port"; kill -9 "$gw"; wait "$gw" 2>/dev/null; exec 7>&-; rm "$C/pipe" "$C/state/gateway.port"; run_gateway 5; ask '/v1/messages?beta=true' '{}' "$p"; kill -0 "$gw" && echo alive)" = "500
 alive" ]
-exec 7>&-
+exec 7>&-; kill "$gw"; wait "$gw" 2>/dev/null
+
+# --- an upstream whose connection is reset after the first event of its answer ---
+new_case; p="placeholder-$(random 12)"
+openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=stand-in -addext subjectAltName=DNS:api.anthropic.com -keyout "$C/key.pem" -out "$C/state/ca.pem" >/dev/null 2>&1
+env -i PATH="$PATH" node -e 'const fs = require("fs"), [key, cert, port] = process.argv.slice(1);
+  const raw = new Set(), s = require("https").createServer({ key: fs.readFileSync(key), cert: fs.readFileSync(cert) }, (q, r) => {
+    q.resume(); q.on("end", () => { r.writeHead(200, { "content-type": "text/event-stream" }); r.write("event: message_start\ndata: {}\n\n"); setTimeout(() => raw.forEach((c) => c.resetAndDestroy()), 200); }); });
+  s.on("connection", (c) => raw.add(c)); s.listen(0, "127.0.0.1", () => fs.writeFileSync(port, String(s.address().port)));' "$C/key.pem" "$C/state/ca.pem" "$C/state/standin.port" 2>"$C/upstream.err" &
+up=$!
+for _ in $(seq 1 100); do [ -s "$C/state/standin.port" ] && break; sleep 0.1; done
+export NODE_EXTRA_CA_CERTS="$C/state/ca.pem"; run_gateway 1; unset NODE_EXTRA_CA_CERTS
+check "an answer that the provider's connection breaks is broken for the session too" [ "$(ask '/v1/messages?beta=true' '{"model":"x"}' "$p")" = "200 cut" ]
+check "its record has the status that the session got, and that it was cut" bash -c 'grep "\"event\":\"request\"" "$1" | grep "\"status\":200" | grep -q "\"cut\":true"' _ "$C/recording.jsonl"
+check "and it was a reset" grep -q '"upstream_error":"ECONNRESET"' "$C/recording.jsonl"
+exec 7>&-; kill "$gw" "$up"; wait "$gw" "$up" 2>/dev/null
 
 # --- a killed recording ---
 new_case; touch "$C/state/slow" "$C/state/containers/another" "$C/state/containers/ygg-gateway-recorder" "$C/state/networks/another-net"
@@ -239,13 +271,13 @@ cat >"$C/entries.py" <<'PY'
 import collections, glob, json, os, sys
 data, lists = sys.argv[1], json.load(open(sys.argv[2]))
 want = collections.defaultdict(set)
-for folder in glob.glob(data + "/records/2026-12-25-*"):
-    part = folder.split("2026-12-25-")[1]
+for folder in glob.glob(data + "/records/*"):
+    part = json.load(open(folder + "/about.json"))["part"]
     names = {json.load(open(f))["session"] for f in glob.glob(folder + "/session-*.json")}
-    assert len(names) == 11, names
+    assert len(names) >= 11, names
     for line in open(folder + "/recording.jsonl"):
         r = json.loads(line)
-        if r["event"] != "request" or r["session"] not in names:
+        if r["event"] != "request" or r["session"] not in names or r.get("crafted"):
             continue
         for kind, items in [(k, r[k]) for k in ("query", "headers", "beta")] + [(k, r["body"][k]) for k in ("fields", "free", "types")]:
             for i in items:
@@ -257,19 +289,25 @@ for path, kinds in lists["paths"].items():
             for name, origin in ([(k, v)] if kind != "types" else [(f"{k} = {t}", o) for t, o in v.items()]):
                 have[(path, kind, name)] = {"provider", "stand-in"} if origin == "both" else {origin}
 assert len(want) > 100
+if sys.argv[3:]:
+    print(len(have) + len(lists["aliases"]) + len(lists["models"]))
 assert have == dict(want), sorted(set(have) ^ set(want))
 assert lists["aliases"] == {a: {"model": f"claude-{a}-5-5", "origin": "both"} for a in ("opus", "sonnet")}
-assert lists["models"] == {"claude-sonnet-5": "both"} and lists["version"] == "2.1.284"
+assert lists["models"] == {"claude-sonnet-5": "both", "claude-opus-5-5": "stand-in", "claude-sonnet-5-5": "stand-in"} and lists["version"] == "2.1.284"
 PY
 check "the file holds every entry of the program's own sessions, by path, with its origin, and no other" python3 -I "$C/entries.py" "$DATA" "$L"
 check "thinking contents are in it, and only the stand-in showed them" grep -q '"messages\[\].content\[\]<thinking>.signature": "stand-in"' "$L"
 check "the crafted request and the probes gave no entry, and no path" not grep -q -E 'fallbacks|helper|container|mcp_servers|"url"|organizations|advisor|web_search|sec-fetch-mode' "$L"
-check "each entry is printed with the sessions that showed it" grep -q -E '^new +both +/v1/messages fields messages\[\]\.content\[\]<image>\.source +\[provider: picture; stand-in: picture\]' "$T/out"
+check "each entry is printed with the sessions that showed it" grep -q -E '^new +both +/v1/messages fields messages\[\]\.content\[\]<image>\.source +\[provider: picture; stand-in: [a-z0-9, -]*picture' "$T/out"
 cp "$L" "$C/first.json"; lists "$L"
 check "run twice, it writes the same bytes" cmp -s "$L" "$C/first.json"
-check "and prints that nothing is new and nothing is gone" has "new 0, same 147, changed 0, kept 0, gone 0"
-lists "$C/other.json" "$DATA/records/2026-12-25-stand-in" "$DATA/records/2026-12-25-provider"
+check "and prints that nothing is new and nothing is gone" has "new 0, same $(python3 -I "$C/entries.py" "$DATA" "$L" count), changed 0, kept 0, gone 0"
+lists "$C/other.json" "$DATA/records/2026-12-25-stand-in-free" "$DATA/records/2026-12-25-stand-in" "$DATA/records/2026-12-25-provider"
 check "the order of the records does not matter" cmp -s "$C/other.json" "$C/first.json"
+two="$C/two.json"; "$S/ygg-gateway-record.sh" --lists "$two" "$DATA/records/2026-12-25-stand-in" "$DATA/records/2026-12-25-provider" >/dev/null
+check "the lists of the first two recordings are a part of these" python3 -I -c 'import json,sys
+def flat(v, k=()): return {x for a, b in v.items() for x in flat(b, k + (a,))} if isinstance(v, dict) else {k}
+a, b = (flat(json.load(open(f))["paths"]) for f in sys.argv[1:]); assert a < b' "$two" "$L"
 check "the records of 2026-12-25 hold no leak" bash -c 'python3 -I "$1/report.py" leaks "$1/records" </dev/null' _ "$DATA"
 
 # change FOLDER CODE: a copy of the provider's records, where CODE changes r, each record of the session `task`.
@@ -314,19 +352,19 @@ EOT
 check "eleven things that stop the lists were tried" [ "$n" -eq 11 ]
 
 change over 'r.update(event="refused", status=403, why="request limit of this session"); r.pop("body")'
-lists "$C/over.json" "$C/over" "$DATA/records/2026-12-25-stand-in"
+lists "$C/over.json" "$C/over" "$DATA/records/2026-12-25-stand-in" "$DATA/records/2026-12-25-stand-in-free"
 check "requests over a session's limit, which nobody read, do not stop the lists: exit 0" code 0
 check "and are named" has "NOTE provider: 9 requests of task were over its limit and were not read"
 
 # What is new, what is gone, and what stays until a person takes it out.
 change plus 'r["body"]["fields"].append("speed")'
-lists "$L" "$C/plus" "$DATA/records/2026-12-25-stand-in"
+lists "$L" "$C/plus" "$DATA/records/2026-12-25-stand-in" "$DATA/records/2026-12-25-stand-in-free"
 check "a new entry is printed with its session" grep -q -E '^new +provider +/v1/messages fields speed +\[provider: task\]' "$T/out"
 lists "$L"
 check "an entry of the provider alone that it did not show again is printed" grep -q -E '^kept +provider +/v1/messages fields speed +\[no session\]' "$T/out"
 check "and it stays" grep -q '"speed": "provider"' "$L"
 change minus 'r["body"]["fields"].append("tier")' stand-in
-cp "$C/first.json" "$L"; lists "$L" "$C/minus" "$DATA/records/2026-12-25-provider"
+cp "$C/first.json" "$L"; lists "$L" "$C/minus" "$DATA/records/2026-12-25-provider" "$DATA/records/2026-12-25-stand-in-free"
 check "an entry of the stand-in alone is in the lists" grep -q '"tier": "stand-in"' "$L"
 lists "$L"
 check "and is printed as gone when it is not shown again" grep -q -E '^gone +- +/v1/messages fields tier ' "$T/out"
