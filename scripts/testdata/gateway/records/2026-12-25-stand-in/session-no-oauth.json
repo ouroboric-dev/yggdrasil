@@ -1,0 +1,1 @@
+{"session":"no-oauth","model":"sonnet","finished":true,"tools_offered":["Bash","Edit","Glob","Grep","Read","Write"],"tool_calls":{},"compactions":0,"submit_accepted":false,"version":"2.1.284","model_in_session":"claude-sonnet-5-5","mcp":[],"result":"success","is_error":true,"turns":1,"api_status":"401","exit":1,"seconds":2}
