@@ -46,6 +46,9 @@ coordinated. An operator who builds a company's products runs `ygg` from the com
 **Decided** (2026-12-25). A dependency is satisfied when the first part is **merged**. A plan can mark a dependency as one
 that must be **live** first, and the founder, or whoever approves the plan, confirms it there.
 
+**Decided** (2026-12-25). Inside one umbrella, where one repository `consumes` the other, a part may start from the landed
+commit that is not merged yet, as today. A plan visits a repository once; a later cleanup there is a second request.
+
 ## 3. Goals, non-goals, anti-goals
 
 ### Goals
@@ -140,8 +143,7 @@ spec. `ygg` opens none: that is the operator's, or a script's.
 gate called `part-done`, and names each part that it waits for and what it needs: a merge, or something live. The gate is
 never passed alone, in any mode. A run that waits holds no container and no session.
 
-**Proposed.** Inside one umbrella, where one repository `consumes` the other, a part may start from the landed commit, as
-today. Its pull request then names the one to merge first. When that one changes in review, the run stops and shows the
+**Proposed.** A part that starts from a landed commit inside one umbrella does not wait (section 2). Its pull request then names the one to merge first. When that one changes in review, the run stops and shows the
 difference for both. Between projects, and for a pin, a part waits for the merge.
 
 - **Merged:** a person resumes the run, and git confirms the merge, as the project shapes design says (section 5.5 there).
