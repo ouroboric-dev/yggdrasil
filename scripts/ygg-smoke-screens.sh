@@ -128,7 +128,7 @@ ygg_run() { # ygg_run RUN: runs it; sets R to the new run's folder (or "") and r
   local before after
   before="$(find "$project/.factory/runs" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | sort || true)"
   set +e
-  eval "$ygg run --project '$project' --config '$work/$1.factory.yaml' --graph software --brief '$data/$1-brief.md' --design '$design'" 2>&1 | tee "$work/$1-run.txt"
+  eval "$ygg run --project '$project' --config '$work/$1.factory.yaml' --graph software --brief '$data/$1-brief.md' --design '$design' --disposable-clone" 2>&1 | tee "$work/$1-run.txt"
   run_rc="${PIPESTATUS[0]}"
   set -e
   after="$(find "$project/.factory/runs" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | sort || true)"

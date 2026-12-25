@@ -111,6 +111,7 @@ while [ $# -gt 0 ]; do
   case "$1" in
     --project) proj="$2"; shift 2 ;;
     --reason) reason="$2"; shift 2 ;;
+    --disposable-clone) shift ;;
     --*) shift 2 ;;
     *) pos+=("$1"); shift ;;
   esac

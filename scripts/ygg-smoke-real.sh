@@ -339,7 +339,7 @@ after_run_notes() {
   fi
 }
 
-run="$ygg run --project '$project' --config '$work/factory.yaml' --graph '$realm' --brief '$brief'"
+run="$ygg run --project '$project' --config '$work/factory.yaml' --graph '$realm' --brief '$brief' --disposable-clone"
 if [ "$dry" -eq 1 ]; then
   [ "$build" -eq 0 ] || echo "smoke-real: would run: $ygg sandbox build --config '$work/factory.yaml' --realm '$realm'"
   echo "smoke-real: would run: timeout --signal=INT --kill-after=2m $wall $run"

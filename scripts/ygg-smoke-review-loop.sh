@@ -248,7 +248,7 @@ fault >"$work/fault.txt" &
 watcher=$!
 set +e
 began=$SECONDS
-eval "$ygg run --project '$project' --config '$work/factory.yaml' --graph software --brief '$data/brief.md' --design '$design'" 2>&1 | tee "$work/run.txt"
+eval "$ygg run --project '$project' --config '$work/factory.yaml' --graph software --brief '$data/brief.md' --design '$design' --disposable-clone" 2>&1 | tee "$work/run.txt"
 run_rc="${PIPESTATUS[0]}"
 took=$((SECONDS - began))
 : >"$work/run.ended"

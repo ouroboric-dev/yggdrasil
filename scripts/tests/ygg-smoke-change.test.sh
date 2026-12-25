@@ -101,15 +101,25 @@ case "${1:-} ${2:-}" in
 esac
 set -eu
 echo "$*" >>"$FAKE_ARGS_LOG"
+copies="$(dirname "$FAKE_ARGS_LOG")/copies"
+if [ "$1" = status ]; then
+  [ -n "${FAKE_NO_FOLDER:-}" ] || printf 'project: %s\nfolder:  %s\n' "$4" "$copies/$2/checkout/.factory/runs/$2"
+  exit 0
+fi
 [ "$1" = run ] || [ "$1" = approve ] || { echo "built"; exit "${FAKE_BUILD_RC:-0}"; }
 cmd="$1" arg_run="${2:-}" arg_node="${3:-}"
 # the real ygg run approve takes no --config: its flag set refuses it
 [ "$cmd" != approve ] || case " $* " in *" --config "*) echo "flag provided but not defined: -config"; exit 2 ;; esac
-proj='' graph=''
-while [ $# -gt 0 ]; do case "$1" in --project) proj="$2" ;; --graph) graph="$2" ;; esac; shift; done
+proj='' graph='' from=''
+while [ $# -gt 0 ]; do case "$1" in --project) proj="$2" ;; --graph) graph="$2" ;; --from) from="$2" ;; esac; shift; done
 mark="smoke-change: the proposal planner wrote this in its copy of the project"
 id=20261213-000001-aaaaaa
 [ "$cmd" != approve ] || id="$arg_run"
+if [ -n "$from" ]; then # --from: the run works in its own copy, and the project given is left as it was
+  git clone -q --recurse-submodules "$proj" "$copies/$id/checkout"
+  proj="$copies/$id/checkout"
+  git -C "$proj/tools/hello" checkout -q -B main
+fi
 R="$proj/.factory/runs/$id"
 mkdir -p "$R"
 c() { git -C "$1" -c user.name=ygg -c user.email=ygg@example.invalid commit -q -m "$2"; }
@@ -302,6 +312,63 @@ if shard backlog; then
 new_case; OUROBORIC_SCRIPTS="$T/none" smoke --backlog
 check "backlog: without the company's flow scripts it is refused (exit 2)" [ "$rc" -eq 2 ]
 check "backlog: and it says which scripts it needs" has "--backlog needs ygg-backlog-run.sh and ygg-run-prs.sh"
+
+# The backlog mode reads both forms of the company's ygg-backlog-run.sh, with a fake of each: the form that clones
+# (--source, --ref) and the form whose usage text has --from, which starts on a checkout and leaves run-id.txt. The
+# fake ygg-run-prs.sh only logs, so the checks of the two pull requests are not asserted here.
+for form in old new; do
+  mkdir -p "$T/company-$form"
+  printf '#!/usr/bin/env bash\necho "prs $*" >>"$FAKE_ARGS_LOG"\nexit 1\n' >"$T/company-$form/ygg-run-prs.sh"
+done
+cat >"$T/company-old/ygg-backlog-run.sh" <<'EOF'
+#!/usr/bin/env bash
+usage() { echo "usage: ygg-backlog-run.sh [--folder DIR] [--config FILE] [--source REPO] [--ref REF] [--any-ygg] B-nnn" >&2; exit 2; }
+case " $* " in *" --help "*) usage ;; esac
+echo "flow $*" >>"$FAKE_ARGS_LOG"
+folder='' config='' source=''
+while [ $# -gt 1 ]; do case "$1" in --folder) folder="$2" ;; --config) config="$2" ;; --source) source="$2" ;; esac; shift; done
+w="$(mktemp -d "$folder/backlog-B-001-XXXXXX")"
+git clone -q --recurse-submodules "$(dirname "$source")/ygg.git" "$w/project"
+git -C "$w/project/tools/hello" checkout -q -B main
+echo "backlog item B-001" >"$w/brief.md"
+"$YGG_CMD" run --project "$w/project" --config "$config" --graph voluspa/change --brief "$w/brief.md" --disposable-clone | tee "$w/run.txt"
+EOF
+cat >"$T/company-new/ygg-backlog-run.sh" <<'EOF'
+#!/usr/bin/env bash
+usage() { echo "usage: ygg-backlog-run.sh [--folder DIR] [--config FILE] [--from COMMIT] [--yggdrasil DIR] [--any-ygg] B-nnn" >&2; exit 2; }
+case " $* " in *" --help "*) usage ;; esac
+echo "flow $*" >>"$FAKE_ARGS_LOG"
+folder='' config='' from='' ygg=''
+while [ $# -gt 1 ]; do case "$1" in --folder) folder="$2" ;; --config) config="$2" ;; --from) from="$2" ;; --yggdrasil) ygg="$2" ;; esac; shift; done
+w="$(mktemp -d "$folder/backlog-B-001-XXXXXX")"
+echo "backlog item B-001" >"$w/brief.md"
+"$YGG_CMD" run --project "$ygg" --from "$from" --config "$config" --graph voluspa/change --brief "$w/brief.md" | tee "$w/run.txt"
+echo 20261213-000001-aaaaaa >"$w/run-id.txt"
+EOF
+chmod +x "$T/company-old"/*.sh "$T/company-new"/*.sh
+
+# both_checks FORM: what holds for either form, read on the project the run worked in
+both_checks() {
+  check "backlog, $1 form: the run is taken as started from the item" passes "the run was started .*from backlog item B-001"
+  check "backlog, $1 form: the run ended done" passes "the voluspa/change run ended done \(exit 0, run 20261213-000001-aaaaaa;"
+  check "backlog, $1 form: the change folder is read" passes "the change folder docs/2-engineering/changes/2026-12-13-hello-name holds"
+  check "backlog, $1 form: the planner's copy is read" passes "the proposal planner wrote WRITTEN"
+  check "backlog, $1 form: the task landed" passes "the task landed on tools/hello's main"
+  check "backlog, $1 form: the pointer moved" passes "the umbrella's pointer to tools/hello moved to that main"
+  check "backlog, $1 form: ygg-run-prs.sh is given the work folder" grep -q -x -F "prs $(find "$(work)" -mindepth 1 -maxdepth 1 -name 'backlog-B-001-*')" "$C/args"
+}
+new_case; OUROBORIC_SCRIPTS="$T/company-old" smoke --backlog
+WO="$(work)"
+check "backlog, old form: ygg-backlog-run.sh gets --source and --ref, no --from" bash -c 'grep "^flow " "$1" | grep -F -- "--source $2/src/ouro.git --ref main " | grep -q -v -e --yggdrasil -e --from' _ "$C/args" "$WO"
+check "backlog, old form: view status is not asked" bash -c '! grep -q "^status " "$1"' _ "$C/args"
+both_checks old
+new_case; OUROBORIC_SCRIPTS="$T/company-new" smoke --backlog
+WN="$(work)"
+check "backlog, new form: ygg-backlog-run.sh gets the checkout and its commit, no --source and no --ref" bash -c 'grep "^flow " "$1" | grep -F -- "--yggdrasil $2/src/checkout --from $(git -C "$2/src/checkout" rev-parse HEAD) " | grep -q -v -e --source -e "--ref "' _ "$C/args" "$WN"
+check "backlog, new form: the run is found by run-id.txt and ygg view status" grep -q -x -F "status 20261213-000001-aaaaaa --project $WN/src/checkout" "$C/args"
+both_checks new
+new_case; OUROBORIC_SCRIPTS="$T/company-new" FAKE_NO_FOLDER=1 smoke --backlog
+check "backlog, new form, no line folder: the run is not taken as done" fails "the voluspa/change run did not end done"
 if company_script "$S" ygg-backlog-run.sh >/dev/null && company_script "$S" ygg-run-prs.sh >/dev/null; then
 # --- --backlog: the same run, started by ygg-backlog-run.sh in a clone, then both phases of ygg-run-prs.sh ---
 new_case; smoke --backlog

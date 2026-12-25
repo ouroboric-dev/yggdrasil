@@ -8,7 +8,7 @@
 # It writes one factory.yaml from the kit's example (its /home/OPERATOR/yggdrasil becomes --yggdrasil, its
 # /home/OPERATOR/ygg becomes DIR, its sandbox engine the one of DIR/factory.yaml), builds the sandbox images
 # (`ygg sandbox build --config CFG --all`; a stack that is built is skipped), then runs
-#   ygg run --project <project> --config CFG --graph voluspa/change --brief <kit>/brief.md
+#   ygg run --project <project> --config CFG --graph voluspa/change --brief <kit>/brief.md --disposable-clone
 # It prints PASS or FAIL for:
 #   - the run ended done (ygg exit 0, a run folder); a run that stops at any approval point fails;
 #   - the change folder: docs/2-engineering/changes/<date>-<slug> of the project, the one there, named with the slug of
@@ -38,8 +38,11 @@
 # submodule); ygg-backlog-run.sh clones that and starts the run in the clone, so every check above reads the clone's
 # project; then ygg-run-prs.sh opens the leaf's pull request (stubs for as-bot.sh and pr-open.sh, which log and print a
 # URL), a squash merge is made on hello.git, a stub `gh` says MERGED, and ygg-run-prs.sh --after-merge opens the
-# umbrella's. It prints PASS or FAIL for:
-#   - the run was started in a clone made by ygg-backlog-run.sh from backlog item B-001;
+# umbrella's. ygg-backlog-run.sh has two forms, and its usage text says which one is there. With --from in it, it clones
+# nothing: the smoke makes a checkout of ygg.git, passes --yggdrasil and --from (that checkout's commit) in place of
+# --source and --ref, and finds the run by the work folder's run-id.txt and the line `folder:` of `ygg view status`; the
+# run's project is the copy that folder is in. It prints PASS or FAIL for:
+#   - ygg-backlog-run.sh started the run from backlog item B-001 (in the older form, in a clone that it made);
 #   - phase 1 opened the leaf's pull request, and its branch is at the commit the task landed;
 #   - the body of the leaf's pull request names the item and the checks recorded at the landed commit;
 #   - phase 2 opened the umbrella's pull request after the leaf's was merged;
@@ -100,6 +103,9 @@ if [ "$backlog" -eq 1 ]; then
   if [ -z "$backlog_run" ] || [ -z "$run_prs" ]; then
     fail "--backlog needs ygg-backlog-run.sh and ygg-run-prs.sh of the company umbrella's scripts folder (OUROBORIC_SCRIPTS names it)"
   fi
+  flow_usage="$("$backlog_run" --help 2>&1 || true)"
+  from_form=0
+  ! grep -q -E '^usage:.*--from ' <<<"$flow_usage" || from_form=1
 fi
 export PATH="$dir/dc/node_modules/.bin:$PATH"
 if [ "${YGG_ENGINE_CHECK:-1}" = 1 ]; then
@@ -234,12 +240,29 @@ if [ "$backlog" -eq 1 ]; then
   commit "$src/ouro" "Example Studio, with its project as a submodule"
   git clone -q --bare "$src/ouro" "$src/ouro.git"
   export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=protocol.file.allow GIT_CONFIG_VALUE_0=always # local submodules only
+  flow_args=(--source "$src/ouro.git" --ref main)
+  if [ "$from_form" -eq 1 ]; then
+    git clone -q --recurse-submodules "$src/ygg.git" "$src/checkout"
+    flow_args=(--yggdrasil "$src/checkout" --from "$(git -C "$src/checkout" rev-parse HEAD)")
+  fi
   set +e
-  YGG_CMD="$ygg" "$backlog_run" --folder "$work" --config "$cfg" --source "$src/ouro.git" --ref main --any-ygg B-001 2>&1 | tee "$work/run.txt"
+  YGG_CMD="$ygg" "$backlog_run" --folder "$work" --config "$cfg" "${flow_args[@]}" --any-ygg B-001 2>&1 | tee "$work/run.txt"
   run_rc="${PIPESTATUS[0]}"
   set -e
   bw="$(find "$work" -mindepth 1 -maxdepth 1 -type d -name 'backlog-B-001-*' | head -n 1)"
-  if [ -n "$bw" ]; then
+  if [ "$from_form" -eq 1 ]; then
+    R=""
+    rid=""
+    [ -z "$bw" ] || rid="$(cat "$bw/run-id.txt" 2>/dev/null || true)"
+    if [ -n "$rid" ]; then
+      status="$(eval "$ygg view status '$rid' --project '$src/checkout'" 2>&1 || true)"
+      R="$(sed -n 's/^folder:[[:space:]]*//p' <<<"$status" | head -n 1)"
+    fi
+    if [ -n "$R" ]; then
+      p="${R%/.factory/runs/*}"
+      leaf="$p/$leaf_path"
+    fi
+  elif [ -n "$bw" ]; then
     p="$bw/project"
     leaf="$p/$leaf_path"
     R="$(find "$p/.factory/runs" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | sort | tail -n 1 || true)"
@@ -249,7 +272,7 @@ if [ "$backlog" -eq 1 ]; then
 else
   before="$(find "$p/.factory/runs" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | sort || true)"
   set +e
-  eval "$ygg run --project '$p' --config '$cfg' --graph voluspa/change --brief '$kit/brief.md'" 2>&1 | tee "$work/run.txt"
+  eval "$ygg run --project '$p' --config '$cfg' --graph voluspa/change --brief '$kit/brief.md' --disposable-clone" 2>&1 | tee "$work/run.txt"
   run_rc="${PIPESTATUS[0]}"
   set -e
   after="$(find "$p/.factory/runs" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | sort || true)"
@@ -371,10 +394,12 @@ else
 fi
 
 if [ "$backlog" -eq 1 ]; then
-  if [ -n "$bw" ] && [ -s "$bw/brief.md" ] && grep -q -F "backlog item B-001" "$bw/brief.md" && [ -d "$bw/project/.git" ] && [ -f "$bw/run.txt" ]; then
-    verdict 0 "the run was started in a clone made by ygg-backlog-run.sh from backlog item B-001 ($bw)"
+  how="in a clone made by ygg-backlog-run.sh" made="project/.git"
+  [ "$from_form" -eq 0 ] || how="by ygg-backlog-run.sh on a checkout, in a copy," made="run-id.txt"
+  if [ -n "$bw" ] && [ -s "$bw/brief.md" ] && grep -q -F "backlog item B-001" "$bw/brief.md" && [ -e "$bw/$made" ] && [ -f "$bw/run.txt" ]; then
+    verdict 0 "the run was started $how from backlog item B-001 ($bw)"
   else
-    verdict 1 "the run was not started in a clone made by ygg-backlog-run.sh from backlog item B-001 (folder: ${bw:-none})"
+    verdict 1 "the run was not started $how from backlog item B-001 (folder: ${bw:-none})"
   fi
   # as-bot.sh and pr-open.sh are stubs here (no GitHub): the first runs the command after the repo, the second prints
   # a URL and keeps the body; a stub gh answers `pr view`.
@@ -387,7 +412,7 @@ if [ "$backlog" -eq 1 ]; then
   echo '{"state":"OPEN","mergeCommit":null}' >"$src/gh-state"
   rid="${R##*/}"
   branch="backlog/B-001-$rid"
-  if [ -n "$bw" ] && AS_BOT="$src/bin/as-bot" PR_OPEN="$src/bin/pr-open" "$run_prs" "$bw" >"$work/prs1.txt" 2>&1 &&
+  if [ -n "$bw" ] && YGG_CMD="$ygg" AS_BOT="$src/bin/as-bot" PR_OPEN="$src/bin/pr-open" "$run_prs" "$bw" >"$work/prs1.txt" 2>&1 &&
     [ "$(git -C "$src/hello.git" rev-parse -q --verify "refs/heads/$branch" 2>/dev/null)" = "$main" ] && [ "$main" != "$leaf0" ]; then
     verdict 0 "phase 1 opened the leaf's pull request, and its branch is at the commit the task landed ($main)"
   else
@@ -406,7 +431,7 @@ if [ "$backlog" -eq 1 ]; then
       git -C "$src/merge-wc" push -q origin HEAD:main && merged="$(git -C "$src/merge-wc" rev-parse HEAD)"
   fi
   printf '{"state":"MERGED","mergeCommit":{"oid":"%s"}}\n' "$merged" >"$src/gh-state"
-  if [ -n "$merged" ] && [ "$merged" != "$main" ] && PATH="$src/bin:$PATH" AS_BOT="$src/bin/as-bot" PR_OPEN="$src/bin/pr-open" "$run_prs" --after-merge "$bw" >"$work/prs2.txt" 2>&1; then
+  if [ -n "$merged" ] && [ "$merged" != "$main" ] && PATH="$src/bin:$PATH" YGG_CMD="$ygg" AS_BOT="$src/bin/as-bot" PR_OPEN="$src/bin/pr-open" "$run_prs" --after-merge "$bw" >"$work/prs2.txt" 2>&1; then
     verdict 0 "phase 2 opened the umbrella's pull request after the leaf's was merged"
   else
     verdict 1 "phase 2 did not open the umbrella's pull request after the merge (its output is $work/prs2.txt)"

@@ -132,7 +132,7 @@ fi
 
 before="$(find "$project/.factory/runs" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | sort || true)"
 set +e
-eval "$ygg run --project '$project' --config '$work/factory.yaml' --graph software --brief '$data/brief.md' --design '$design'" 2>&1 | tee "$work/run.txt"
+eval "$ygg run --project '$project' --config '$work/factory.yaml' --graph software --brief '$data/brief.md' --design '$design' --disposable-clone" 2>&1 | tee "$work/run.txt"
 run_rc="${PIPESTATUS[0]}"
 set -e
 after="$(find "$project/.factory/runs" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | sort || true)"
