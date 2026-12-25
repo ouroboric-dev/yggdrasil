@@ -200,34 +200,34 @@ nothing.
 ## layers-resolve-show-check-T003: Gungnir checks the rules and the data of a chain
 
 - **Acceptance criteria:**
-  - [ ] The script's eleven cases of `rules`, and its twelve of `data`, are cases of the two tables, with the same
+  - [x] The script's eleven cases of `rules`, and its twelve of `data`, are cases of the two tables, with the same
         fixtures and verdicts. The three that read the real files read copies in `testdata`.
-  - [ ] The messages name the file, the line or key, and the layer, as in: `guarded: drops standards/** from top`,
+  - [x] The messages name the file, the line or key, and the layer, as in: `guarded: drops standards/** from top`,
         `images.min_age_days: 7 loosens 14 (top)` and `duplicate rule ID OU-AA-01 (also in top:standards/a.md:1)`.
-  - [ ] `14` and `14.0` are equal, `14` and `"14"` are not, and `true` is no number.
-  - [ ] Each input of `TestStrictYAML`, as a data file, is one problem that names the file, and the other files are still
+  - [x] `14` and `14.0` are equal, `14` and `"14"` are not, and `true` is no number.
+  - [x] Each input of `TestStrictYAML`, as a data file, is one problem that names the file, and the other files are still
         checked. One case is `images: {<<: *x}` with a lower `min_age_days` in `x`: it does not pass.
-  - [ ] A Markdown file that is not UTF-8, one that cannot be opened and one of 1 MiB plus one byte are each a problem. One
+  - [x] A Markdown file that is not UTF-8, one that cannot be opened and one of 1 MiB plus one byte are each a problem. One
         of 1 MiB is read.
-  - [ ] A heading that a reader takes for a rule and that is not in the form is a problem: with a space before it,
+  - [x] A heading that a reader takes for a rule and that is not in the form is a problem: with a space before it,
         underlined, in a list, a quote and HTML, with markup or a Cyrillic letter in its ID, and with `(MUST)`, `(SHOULD)` or `(MAY)` and no right ID. `## ou-aa-01 x`
         is one when a rule of the chain has the prefix `OU`, and none when no rule has it. `## One-way in`,
         a heading in a fenced block and one that its indentation makes code are none.
-  - [ ] A fenced block with no end is a problem at the line that opens it. So are 101 quotes in one another.
-  - [ ] A `Tightens:` line of a rule that is indented, bold, in a list, after a text or there twice is a problem at its line.
-  - [ ] `standards/hvergelmir/baseline.yml`, `standards/urd/Exceptions.yaml`, `standards/a.markdown`,
+  - [x] A fenced block with no end is a problem at the line that opens it. So are 101 quotes in one another.
+  - [x] A `Tightens:` line of a rule that is indented, bold, in a list, after a text or there twice is a problem at its line.
+  - [x] `standards/hvergelmir/baseline.yml`, `standards/urd/Exceptions.yaml`, `standards/a.markdown`,
         `.ygg/guardrails/hierarchy.yml`, `.ygg/hierarchy.yaml`, `Standards/`, `.YGG/`, `.GitModules` and
         `.pre-commit-config.yml` are each a problem that gives the right name. `standards/a.txt` is none.
-  - [ ] A character that does not print, in a path, a key or a heading, is written as its number, and a problem is one line.
-  - [ ] In a working tree, a link at `standards`, at `standards/hvergelmir`, at a file below it, at `.gitmodules` and at
+  - [x] A character that does not print, in a path, a key or a heading, is written as its number, and a problem is one line.
+  - [x] In a working tree, a link at `standards`, at `standards/hvergelmir`, at a file below it, at `.gitmodules` and at
         `.pre-commit-config.yaml` is each a problem that names the path, with a loosened baseline behind it. So is a
         plain file at `standards`.
-  - [ ] A submodule at `standards/vendored` is left out. One at `standards`, at `standards/urd`, and at
+  - [x] A submodule at `standards/vendored` is left out. One at `standards`, at `standards/urd`, and at
         `standards/hvergelmir` when a layer above has `hvergelmir/baseline.yaml`, is a problem. The same holds for an
         empty folder with no `.git`, as a submodule that is not checked out leaves one.
-  - [ ] A folder that is not empty is a problem at `.gitmodules`, at `.pre-commit-config.yaml`, at
+  - [x] A folder that is not empty is a problem at `.gitmodules`, at `.pre-commit-config.yaml`, at
         `standards/urd/exceptions.yaml`, and at `standards/hvergelmir/baseline.yaml` when a layer above has that file.
-  - [ ] The merged data says, for each value and each entry of a list, which layer set it.
+  - [x] The merged data says, for each value and each entry of a list, which layer set it.
 - **Requirement:** R6, R7
 - **Named test:** `layers/rules_test.go`: `TestRules`, `TestAHeadingThatOnlyLooksLikeARule`,
   `TestATightensLineOutOfItsPlace`, `TestAProblemIsOneLine`; `layers/data_test.go`: `TestData`, `TestDataThreeLevels`,
@@ -273,13 +273,16 @@ and one function judges `Odd` for both, so that they cannot come to differ.
   - [ ] In a data file, a day without quotes that differs from the one above is printed as in
         `a: 2026-12-26 differs from 2026-12-25 (top)`. A day without quotes against the same day with quotes is a problem
         that shows `2026-12-25T00:00:00Z` and `2026-12-25`.
+  - [ ] `2026-13-01`, with quotes and without, is refused as no day. So is an ID with a line end at its end, as no ID.
+  - [ ] `what`, `why` and `approved_by`: `5` and a list are `is not text`, and `""`, a space and a zero-width space are
+        `says nothing`. A record with `expire` or `Rule` is a problem that holds `unknown field`.
   - [ ] In a chain of two layers with one name, a record of the lower one that names a rule of the upper one is a problem.
   - [ ] An expired record is an error when its holder is checked, a warning for `odin` in its scope, nothing for a
         repository outside it, and a warning when a layer above checks the holder.
   - [ ] `scope: [odinn]` is an error for a record of the checked repository and for one of a layer above it. The names
         below a layer come from a function; it is not called when every scope is `*`.
   - [ ] When that function says that a repository could not be read: a name that it found passes, and one that it did not
-        find is no problem and no pass, but the error that ends with exit code 2.
+        find is no problem and no pass, but an error that says so. The problems of the other records come with the error.
 - **Requirement:** R8
 - **Named test:** `layers/exceptions_test.go`: `TestExceptions`, `TestExceptionDays`, `TestWhoAnExpiryStops`,
   `TestScope`, `TestTwoLayersWithOneName`; `layers/data_test.go`: `TestDataDays`
@@ -293,7 +296,7 @@ and one function judges `Odd` for both, so that they cannot come to differ.
 `schema.DecodeStrictYAML` gives a day without quotes as `2026-12-22T00:00:00Z`. So, once it has passed the file, read `date`
 and `expires` a second time as text, as `ParseHierarchy` reads `until`: a YAML node or a string holds the day as it was
 written. The merged data keeps the form of the strict reader, and only its printing (`Value.String`) turns a day at
-midnight UTC into the day. A `Rule` holds the name of its layer and not its place, so the check of `rule` needs the place too.
+midnight UTC into the day. An entry of a list that is a list or a mapping keeps the strict reader's form. A `Rule` holds the name of its layer and not its place, so the check of `rule` needs the place too.
 
 ## layers-resolve-show-check-T005: Gungnir reads a layer with git
 
@@ -314,14 +317,22 @@ midnight UTC into the day. A `Rule` holds the name of its layer and not its plac
         size.
   - [ ] A file of 300 MB of zeros, which is small on the wire: refused by its size, and its contents were never asked for.
         So is one of 1 MiB plus one byte, and eleven of 1 MiB each.
-  - [ ] A git that never ends is stopped with its child. The limit is a field, which the test sets to one second.
+  - [ ] Folders that hold one another and name more than 10 MiB of files, and a path of more than 4,096 bytes, are each
+        refused with the words of R13.
+  - [ ] A commit whose top folder holds a name with `/`, a name twice, or `standards` after `zz`, is refused with
+        the words of R13. So is one that holds `standards/a.md` twice. Another wrong order below the top is no problem. A folder `standards` after a file `standards.x` is in git's order, and is read.
+  - [ ] A small pack with an object that needs more than 64 MiB of memory at once, such as a commit with a very long message, is
+        refused.
+  - [ ] A git that never ends is stopped with its child, since each git call starts in a session of its own. The limit is a
+        field, which the test sets to one second.
   - [ ] A missing repository and a missing commit: one line, with the repository and git's reason.
   - [ ] The temporary folder is gone after a success, a failure and a cancelled context.
 - **Requirement:** R13, and R6 for a commit
 - **Named test:** `layers/git_test.go`: `TestReadAtHeadAndAtACommit`, `TestOnlyWhatIsRead`, `TestALinkInACommit`,
-  `TestTooManyFiles`, `TestAFetchTooLarge`, `TestAFileThatUnpacksTooLarge`, `TestTheTimeLimit`,
+  `TestTooManyFiles`, `TestATreeOutOfOrder`, `TestAListOfFilesTooLarge`, `TestAFetchTooLarge`, `TestAFileThatUnpacksTooLarge`,
+  `TestAMessageThatUnpacksTooLarge`, `TestTheTimeLimit`,
   `TestAFailureNamesTheRepository`, `TestTheFolderGoes`
-- **Shown by:** `go test ./layers -run 'Read|Commit|Large|TooMany|Limit|Failure|Folder'`
+- **Shown by:** `go test ./layers -run 'Read|Commit|Large|TooMany|OutOfOrder|Limit|Failure|Folder'`
 - **Layer:** engine/gungnir
 - **Size:** M
 - **Systems:** the tests run on Linux, in the image of Gungnir's CI. The pull request says which `sh` it has and the
@@ -350,7 +361,10 @@ which stops any file that git writes at 10 MiB:
    those IDs. Refuse by size here.
 5. `cat-file --batch`.
 
-Steps 2, 4 and 5 run with `GIT_NO_LAZY_FETCH=1`. `unpackLimit=1` makes git keep a fetch as one pack, so the limit on one
+Every git call runs under `lim`, in a session of its own, with `GIT_ALLOC_LIMIT=64m`. Steps 2, 4 and 5 run with `GIT_NO_LAZY_FETCH=1`, with none of the
+operator's settings and with `GIT_ALLOW_PROTOCOL=none`, because a git that is older than the first variable would fetch.
+The new repository is made with SHA-1 object names, so one with SHA-256 names cannot be read. T006 gives the
+refusal its words. `unpackLimit=1` makes git keep a fetch as one pack, so the limit on one
 file is a limit on the fetch. The unit of `ulimit -f` is 512 bytes for `sh` here and 1,024 for `bash` by its own name, both
 tried on one machine; that is why step 4 looks at the packs too. `ls-tree -l` is not used, because it fetches every file to learn its size.
 
@@ -388,20 +402,24 @@ repositories `yggdrasil` and `odin` with the limit set.
   - [ ] The environment that git got has none of the three credential variables, has a variable of
         another name that the test set, and has `HOME`.
   - [ ] A password in an address that an `insteadOf` made is in no message.
+  - [ ] A repository whose object names are SHA-256, at its head and at a commit given by its name, is refused with the
+        words of R13, and with none of git's.
 - **Requirement:** R13
 - **Named test:** `layers/git_closed_test.go`: `TestTransports`, `TestNothingOfALayerRuns`, `TestNobodyIsAsked`,
   `TestTheSshCommand`, `TestHeadersAndCookies`, `TestNoRedirect`, `TestTheCallersRepositoryIsUntouched`,
-  `TestAFolderOfAnotherOwner`, `TestTheEnvironment`, `TestNoPasswordInAMessage`
-- **Shown by:** `go test ./layers -run 'Transports|Runs|Asked|Ssh|Headers|Redirect|Untouched|Owner|Environment|Password'`
+  `TestAFolderOfAnotherOwner`, `TestTheEnvironment`, `TestNoPasswordInAMessage`, `TestObjectNamesOfSHA256`
+- **Shown by:** `go test ./layers -run 'Transports|Runs|Asked|Ssh|Headers|Redirect|Untouched|Owner|Environment|Password|SHA256'`
 - **Layer:** engine/gungnir
 - **Size:** M
 - **Depends on:** layers-resolve-show-check-T005 and the second proof of T001
 
 ### What the plan says
 
-Each git call of T005 gains `GIT_ALLOW_PROTOCOL=https:ssh`, `GIT_TERMINAL_PROMPT=0` and `SSH_ASKPASS_REQUIRE=never`, loses
-`GIT_ASKPASS` and `SSH_ASKPASS`, and gains `-c core.hooksPath=/dev/null -c core.askPass= -c credential.interactive=false
--c http.extraHeader= -c http.cookieFile= -c http.followRedirects=false`. It starts in a session of its own. The ssh
+T005 already gives each git call a session of its own, `GIT_TERMINAL_PROMPT=0` and `-c core.hooksPath=/dev/null`. What is
+left is the variables and the transports. The two fetches of T005 gain `GIT_ALLOW_PROTOCOL=https:ssh`; its other calls keep
+`none`. Each call gains `SSH_ASKPASS_REQUIRE=never`, loses `GIT_ASKPASS` and `SSH_ASKPASS`, the variables that tie git to a
+repository and the three credential variables, as R13 says, and gains `-c core.askPass= -c credential.interactive=false
+-c http.extraHeader= -c http.cookieFile= -c http.followRedirects=false`. The ssh
 command is that of `GIT_SSH_COMMAND`, else `core.sshCommand`, else `GIT_SSH`, else `ssh`, which is git's own order. It is
 passed on as `GIT_SSH_COMMAND` with `-o BatchMode=yes` after it; `GIT_SSH` is a path and is quoted for the shell. When
 `GIT_SSH_VARIANT`, `ssh.variant` or the program's name says that it is not OpenSSH, nothing is added. The variables that tie git to a repository are those that
@@ -436,6 +454,8 @@ where the address with `.git` answers and the one without redirects, and on GitH
         in no repository, are bad usage and never a pass.
   - [ ] For each address that R2 refuses as `parent:`, the `Source` was never called.
   - [ ] An invalid `hierarchy.yaml` in the checked repository, and in a layer, ends with exit code 2 and its name.
+  - [ ] A scope that cannot be checked (T004) is named, and the exit code is 2; with a problem beside
+        it, both are printed, and the exit code is 1.
   - [ ] In a layer's `.gitmodules`: a file that does not parse, a submodule with no address, one with no path and one with
         `ext::x` are each a problem that names the submodule or the file.
 - **Requirement:** R3, R4, R5, R9
@@ -466,7 +486,9 @@ type Result struct {
 	Below    []Level // with Children
 }
 
-// Resolve reads the chain and checks it. The error is one that stops the check: exit code 2.
+// Resolve reads the chain and checks it. With a scope that could not be checked, both are there: the
+// error is printed beside the problems, and the exit code is 1 with a problem, else 2. With any other error the Result
+// is nil and the exit code 2.
 func Resolve(ctx context.Context, o Options) (*Result, error)
 ```
 
@@ -509,6 +531,10 @@ The walk is one function, which takes the layer to start from. T009 uses it for 
         so is a child with no `hierarchy.yaml` at its pin.
   - [ ] A child that cannot be read is named, the others are checked, and the exit code is 2; with a problem beside
         it, 1.
+  - [ ] The reading of one layer ends after 2 minutes in all, and the layer counts as one that cannot be read. The limit is a
+        field, which the test sets lower, with a host that answers each call just within the limit of a call.
+  - [ ] With a cancelled context the walk ends: the git calls that run are stopped with their children, no other
+        repository is asked for, and no temporary folder is left.
   - [ ] With an index of its own in `GIT_INDEX_FILE`, as `git commit <path>` makes, the pin of that index is checked.
   - [ ] **A layer in the middle that lost both locks:** `mid` has no `parent:` and no `--parent`. The check of `leaf` with
         `--parent org/mid` passes, and its last line is `chain: mid > leaf`. The check of `top` with `--children` fails and
@@ -525,8 +551,9 @@ The walk is one function, which takes the layer to start from. T009 uses it for 
 - **Requirement:** R11, and R4 for a child's `.gitmodules`
 - **Named test:** `layers/children_test.go`: `TestTheTreeBelow`, `TestALostLink`, `TestARuleTwoLevelsDown`,
   `TestAnExpiryBelow`, `TestThePins`, `TestThePinOfACommitInTheMaking`, `TestAMiddleLayerThatLeft`,
-  `TestAChildThatCannotBeRead`, `TestABadChildList`, `TestHostsFromAbove`, `TestFoundTwice`
-- **Shown by:** `go test ./layers -run 'Below|Link|Levels|Pin|Middle|Child|Hosts|Twice'`
+  `TestAChildThatCannotBeRead`, `TestABadChildList`, `TestHostsFromAbove`, `TestFoundTwice`, `TestTheLimitOfOneLayer`,
+  `TestACancelledWalk`
+- **Shown by:** `go test ./layers -run 'Below|Link|Levels|Pin|Middle|Child|Hosts|Twice|OneLayer|Cancelled'`
 - **Layer:** engine/gungnir
 - **Size:** M
 - **Depends on:** layers-resolve-show-check-T008
@@ -662,13 +689,15 @@ played as two steps.
         fails when the leaf drops a rule.
   - [ ] The built command with a `parent:` of `file://`, and with an `insteadOf` to `file://`, exits 2. Its usage names
         the options of R15 and no other.
+  - [ ] The built command, stopped with an interrupt while a fetch hangs, leaves no git running and no temporary folder. A
+        Ctrl-C does not reach git by itself, since each call has a session of its own.
   - [ ] The architecture page has the part "Layers", and "Depends on" names git and `sh`.
   - [ ] Timed by hand, outside the tests: a run of the built command that fetches a real layer over the network. The time
         is added to [Measured](proposal.md#measured), beside the limit of 20 seconds of T001, which timed a hook that
         fetched nothing. Over the limit, T013 does not start, and the founder decides.
 - **Requirement:** R14, R15
 - **Named test:** `cmd/layers/main_test.go`: `TestUsage`, `TestLinesAndExitCodes`, `TestTheScriptsCases`,
-  `TestAnotherCompany`, `TestTheBuiltCommand`, `TestTheBuiltCommandHasNoOtherWayIn`; `layers/print_test.go`:
+  `TestAnotherCompany`, `TestTheBuiltCommand`, `TestTheBuiltCommandHasNoOtherWayIn`, `TestAnInterrupt`; `layers/print_test.go`:
   `TestPrintedText`; `docs_test.go`: `TestTheArchitecturePageNamesTheLayers`
 - **Shown by:** `go test ./cmd/layers ./layers .`
 - **Layer:** engine/gungnir
@@ -678,9 +707,10 @@ played as two steps.
 ### What the plan says
 
 ```go
-func main() { os.Exit(run(os.Args[1:], layers.GitSource(), time.Now, os.Stdout, os.Stderr)) }
+// main gives run a context that an interrupt cancels.
+func main() { os.Exit(run(ctx, os.Args[1:], layers.GitSource(), time.Now, os.Stdout, os.Stderr)) }
 
-func run(args []string, src layers.Source, now func() time.Time, stdout, stderr io.Writer) int
+func run(ctx context.Context, args []string, src layers.Source, now func() time.Time, stdout, stderr io.Writer) int
 ```
 
 The seam is an argument of a function, so no operator and no repository can reach it. An operator can point an address
@@ -727,18 +757,21 @@ on 2026-12-25: with `default_stages: [manual]` a hook without `stages` did not r
         command, with `ygg layers:` in front. `--children` and `--parent` are passed on; `--repo` is refused.
   - [ ] `ygg layers show` prints the four parts of R18 for a chain of three, as a golden file: a rule stands under its
         layer, `images.min_age_days: 14` names the layer that set it, and an exception whose scope does not cover the
-        repository is left out.
+        repository is left out. So is one whose `date` is after today; one whose `date` is today is there.
+  - [ ] `14` and `"14"`, `true` and `"true"`, a day without quotes and the same day with quotes, the list `["a"]` and
+        a text that is written the same, and U+202E and the text `\u202e` are each printed in two ways.
   - [ ] A last day, and a day without quotes in a data file, are printed as `2026-12-25`.
   - [ ] It prints `none` for an empty part, exits 0 with a broken rule and names `ygg layers check` then, and exits 2
         with nothing on standard output when a layer cannot be read.
   - [ ] A heading, a data value and an exception that hold an escape character or U+202E are printed by `show` as
         `\u....`.
+  - [ ] `check` and `show`, stopped with an interrupt while a fetch hangs, leave no git running and no temporary folder.
   - [ ] Both work with no `factory.yaml` and no `YGG_HOME`, and leave `git status` as it was.
   - [ ] `ygg layers`, `ygg layers nope` and `ygg layers --help` answer as the other groups do. `command-schema.txt`
         has `layers show` and `layers check`, so 56 lines.
 - **Requirement:** R14, R17, R18
 - **Named test:** `internal/cli/layers_test.go`: `TestLayersCheck`, `TestLayersShow`, `TestLayersShowRefuses`,
-  `TestLayersShowEscapes`, `TestLayersReadNoConfig`; new cases in `groups_test.go`, and the count in `TestCommandSchemaMatchesHelp`
+  `TestLayersShowEscapes`, `TestLayersReadNoConfig`, `TestLayersInterrupted`; new cases in `groups_test.go`, and the count in `TestCommandSchemaMatchesHelp`
 - **Shown by:** `go test ./internal/cli -run 'Layers|Group|CommandSchema'`. T018 shows it on the real tree.
 - **Layer:** engine/odin
 - **Size:** M
