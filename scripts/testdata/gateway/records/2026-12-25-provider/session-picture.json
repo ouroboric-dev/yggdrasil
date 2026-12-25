@@ -1,0 +1,1 @@
+{"session":"picture","model":"sonnet","finished":true,"tools_offered":["Glob","Grep","Read"],"tool_calls":{"Read":1},"compactions":0,"submit_accepted":false,"version":"2.1.284","model_in_session":"claude-sonnet-5-5","mcp":[],"result":"success","is_error":false,"turns":2,"exit":0,"seconds":3}

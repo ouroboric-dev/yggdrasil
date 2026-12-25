@@ -1,0 +1,268 @@
+#!/usr/bin/env bash
+# The recording that the gateway of Claude Code gets its lists from (change credential-gateway-claude-code, R17): the
+# pinned program, with the flags of Gleipnir's adapter, through a gateway that records what passes.
+#   ygg-gateway-record.sh --stand-in            the part with a made-up credential and a stand-in provider. It costs
+#                                               nothing, nothing leaves the machine, and it proves the protections too
+#   ygg-gateway-record.sh --provider --token-command 'CMD ARGS'
+#                                               the part with the subscription: it COSTS, and prints an estimate first.
+#                                               The credential is the first line that CMD prints
+#   ygg-gateway-record.sh --provider            the same; the credential is CLAUDE_CODE_OAUTH_TOKEN of this shell
+#   ygg-gateway-record.sh --provider --estimate print the estimate for the chosen sessions and stop
+#   ygg-gateway-record.sh --lists FILE [DIR...] write the lists into FILE from the records in each DIR (default: every
+#                                               folder of scripts/testdata/gateway/records) and print what is new, what
+#                                               is gone and which session showed each entry. It needs no engine
+#   ygg-gateway-record.sh --clean               remove what a killed recording left: containers, network and work
+#                                               folder, by name. It ends a recording that still runs under that name too
+# With --stand-in and --provider:
+#   --only NAME, --skip NAME   choose sessions, repeatable: pair picture task reviewer compact alias-<name> full-<name>
+#                              subagent no-oauth
+#   --model M (sonnet)         the model of the sessions that name none
+#   --aliases A,B (sonnet,opus) and --full-names A,B (claude-sonnet-5): one short session for each
+#   --image REF                the sandbox image that holds the program (default: the newest localhost/ygg-work
+#                              that runs it). When the pin moves, name the one that was built with the new version
+#   --out DIR                  an empty or new folder for the records (default: a new folder under $TMPDIR)
+# With all but --lists:
+#   --folder DIR               the work folder (ygg-engine.sh)
+#   --name NAME (ygg-gateway-record)  what the containers and the network are called, so that two can run side by side
+# No agent and no model can get the credential. It is written to one pipe and nowhere else: never to a file, an argument,
+# an environment of a container or the output. One that is empty, short, malformed or an API key is refused here, before
+# the gateway starts, and by the gateway too. Records hold names, types, model names and statuses; no body, text, usage
+# figure, address or identifier (testdata/gateway/recorder.js). A 401 from the provider ends the recording at once.
+# A credential that comes from the shell's variable also stays in the first environment of this script, which programs of
+# the same user can read while it runs. --token-command avoids that.
+# Exit: 0 every chosen session gave its result, or the lists are written; 1 a session or a proof failed, or the lists need
+# a person's decision (nothing is written then); 2 refused before anything was sent.
+set -uo pipefail; set +x; ulimit -c 0
+# The credential leaves the environment first, so that no program started below inherits it.
+cred="${CLAUDE_CODE_OAUTH_TOKEN:-}"; unset CLAUDE_CODE_OAUTH_TOKEN
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+DATA="$HERE/testdata/gateway"
+die() { echo "ygg-gateway-record: $1" >&2; exit "${2:-2}"; }
+usage() { sed -n '2,/^set /p' "$0" | sed -n 's/^# \{0,1\}//p' >&2; exit 2; }
+part="" estimate_only="" cmd="" only=" " skip=" " model=sonnet full=claude-sonnet-5 aliases=sonnet,opus OUT="" IMG="" folder=() P=ygg-gateway-record lists="" dirs=()
+need() { [ -n "${2:-}" ] || die "$1 needs a value"; }
+choose() { [ -z "$part" ] || die "choose one of --stand-in, --provider, --lists and --clean"; part="$1"; }
+while [ $# -gt 0 ]; do
+  case "$1" in
+  --stand-in | --provider | --clean) choose "${1#--}"; shift ;;
+  --lists) need "$@"; choose lists; lists="$2"; shift 2 ;;
+  --estimate) estimate_only=1; shift ;;
+  --token-command) need "$@"; cmd="$2"; shift 2 ;;
+  --only) need "$@"; only+="$2 "; shift 2 ;;
+  --skip) need "$@"; skip+="$2 "; shift 2 ;;
+  --model) need "$@"; model="$2"; shift 2 ;;
+  --full-names) need "$@"; full="$2"; shift 2 ;;
+  --aliases) need "$@"; aliases="$2"; shift 2 ;;
+  --image) need "$@"; IMG="$2"; shift 2 ;;
+  --out) need "$@"; OUT="$2"; shift 2 ;;
+  --folder) need "$@"; folder=(--folder "$2"); shift 2 ;;
+  --name) need "$@"; P="$2"; shift 2 ;;
+  -*) usage ;;
+  *) dirs+=("$1"); shift ;;
+  esac
+done
+[ -n "$part" ] || usage
+[ "$part" = provider ] || cred=""
+[ -z "$cmd" ] || [ "$part" = provider ] || die "--token-command goes with --provider alone"
+[ ${#dirs[@]} -eq 0 ] || [ "$part" = lists ] || usage
+
+if [ "$part" = lists ]; then
+  if [ ${#dirs[@]} -eq 0 ]; then for d in "$DATA"/records/*/; do [ ! -d "$d" ] || dirs+=("${d%/}"); done; fi
+  [ ${#dirs[@]} -gt 0 ] || die "there are no records in $DATA/records"
+  exec python3 -I "$DATA/lists.py" "$lists" "${dirs[@]}"
+fi
+
+[[ $P =~ ^[a-z0-9][a-z0-9-]{0,40}$ ]] || die "--name has only small letters, digits and -"
+[[ $P- != *-s-* ]] || die "--name must not hold -s-, nor end in -s: that is how a session's container is told from another recording"
+NET="$P-net"; GW="$P-gateway"; SI="$P-standin"
+for m in "$model" ${full//,/ } ${aliases//,/ }; do [[ $m =~ ^[A-Za-z0-9][][A-Za-z0-9._-]*$ ]] || die "a model's name has only letters, digits and . _ - [ ]"; done
+# name|unit|model|turns|minutes|most requests|about: requests, thousand input tokens sent in all (most of it read again
+# from the cache), thousand output tokens. From the sizes of a part with the stand-in; see --estimate.
+table="pair-a|pair|$model|4|4|8|3|18|0.3
+pair-b|pair|$model|4|4|8|3|18|0.3
+picture|picture|$model|4|4|8|2|11|0.2
+task|task|$model|16|8|28|10|65|2
+reviewer|reviewer|$model|8|5|16|4|24|0.6
+compact|compact|$model|8|8|16|6|75|1.5
+"
+short() { # KIND NAMES: one short session for each name
+  local a n; local -a l; IFS=, read -ra l <<<"$2"
+  for a in "${l[@]}"; do n="$1-${a//[^A-Za-z0-9._-]/-}"; table+="$n|$n|$a|1|3|4|1|10|0.1"$'\n'; done
+}
+short alias "$aliases"; short full "$full"
+table+="subagent|subagent|$model|3|4|6|2|11|0.2
+no-oauth|no-oauth|$model|1|3|1|1|6|0"
+chosen=(); units=" "
+while IFS='|' read -r n u rest; do
+  units+="$u "
+  [ "$only" = " " ] || [[ $only == *" $u "* ]] || continue
+  [[ $skip != *" $u "* ]] || continue
+  chosen+=("$n|$u|$rest")
+done <<<"$table"
+for u in $only $skip; do [[ $units == *" $u "* ]] || die "no session is named $u; the names:$units"; done
+[ "${#chosen[@]}" -gt 0 ] || die "no session is left to run"
+[ "${#chosen[@]}" -le 20 ] || die "too many sessions"
+estimate() {
+  printf '%s\n' "${chosen[@]}" | awk -F'|' '{r+=$7; i+=$8; o+=$9; m+=$6; printf "  %-22s %-20s about %d requests, %d k input, %s k output (caps: %d turns, %d minutes, %d requests)\n", $1, $3, $7, $8, $9, $4, $5, $6}
+    END {printf "  in all: about %d requests, %d k input tokens (much of it from the cache), %.1f k output; never more than %d requests\n", r, i, o, m}'
+}
+[ -z "$estimate_only" ] || { estimate; exit 0; }
+
+# good_token: whether $cred may be used. It uses no program, and says neither the value nor its length.
+good_token() {
+  local LC_ALL=C why=""
+  if [ -z "$cred" ]; then why="is empty"
+  elif [ ${#cred} -lt 20 ]; then why="is too short"
+  elif [[ $cred == *[!$'\x21'-$'\x7e']* ]]; then why="holds a space, a line break or another character that no token has"
+  elif [[ $cred == sk-ant-api* || $cred == sk-ant-admin* ]]; then why="is an API key, which bills for each token; use the one of: claude setup-token"
+  fi
+  [ -z "$why" ] || { cred=""; die "the credential $why. Nothing was sent."; }
+}
+if [ "$part" = provider ] && [ -z "$cmd" ]; then
+  [ -n "$cred" ] || die "there is no credential: CLAUDE_CODE_OAUTH_TOKEN is empty or not set in this shell. Use --token-command 'CMD'. Nothing was sent."
+  good_token
+fi
+
+engine="$("$HERE/ygg-engine.sh" env "${folder[@]}")" || exit 2
+eval "$engine"
+eng() { podman "$@"; }
+# Only containers of these names are ever removed, and only the network and the work folder of this name.
+ours() { eng ps -a --filter "name=^$P-" --format '{{.Names}}' | grep -E "^$P-(gateway|standin|probe|outsider|crafted|empty|version|s-[A-Za-z0-9._-]+)\$"; }
+remove_all() {
+  local -a l; mapfile -t l < <(ours)
+  [ ${#l[@]} -eq 0 ] || eng rm -f -i -t 0 "${l[@]}" >/dev/null 2>&1
+  if eng network exists "$NET" 2>/dev/null; then eng network rm "$NET" >/dev/null 2>&1; fi
+}
+WORK="${TMPDIR:-/tmp}/$P-work" # and a random end; it holds the pipe and the stand-in's certificate, never the credential
+if [ "$part" = clean ]; then
+  remove_all
+  for d in "$WORK".??????; do [ ! -d "$d" ] || [ -L "$d" ] || [ ! -O "$d" ] || rm -rf -- "$d"; done
+  left="$(ours | tr '\n' ' ')"; if eng network exists "$NET"; then left+="$NET"; fi
+  [ -z "$left" ] || die "still there: $left" 1
+  echo "nothing named $P- is left on the engine"; exit 0
+fi
+box=(--log-driver none --cpus 1 --memory 1g --cap-drop all --ulimit core=0 --security-opt no-new-privileges --user node)
+version_of() { eng run --rm --name "$P-version" --network none "${box[@]}" --entrypoint claude "$1" --version </dev/null 2>/dev/null | sed -n '1s/^\([0-9][0-9A-Za-z.-]*\).*/\1/p'; }
+version=""
+if [ -n "$IMG" ]; then
+  eng image exists "$IMG" || die "the image $IMG is not on the engine; this script never pulls or builds one"
+  version="$(version_of "$IMG")"
+  [ -n "$version" ] || die "the image $IMG gives no version of Claude Code for a user node"
+else
+  # The newest one that has the user node: the image of a Go realm has none.
+  mapfile -t images < <(eng images --filter reference=localhost/ygg-work --format '{{.Repository}}:{{.Tag}}' 2>/dev/null | grep -v '<none>' | sed -n 1,10p)
+  for IMG in "${images[@]}"; do version="$(version_of "$IMG")"; [ -z "$version" ] || break; done
+  [ -n "$version" ] || die "none of the newest localhost/ygg-work images runs Claude Code for a user node: run ygg sandbox build, or name an image with --image"
+fi
+if eng network exists "$NET"; then die "the network $NET exists already: another recording runs, or one was interrupted: ygg-gateway-record.sh --clean --name $P"; fi
+if [ -n "$OUT" ]; then
+  mkdir -p "$OUT" || die "$OUT cannot be made"
+  [ -z "$(ls -A "$OUT")" ] || die "$OUT is not empty"
+fi
+echo "Claude Code $version in $IMG"
+echo "the sessions, with what they may cost$([ "$part" = provider ] || echo " (with the stand-in: nothing)"):"; estimate
+if [ -n "$cmd" ]; then
+  echo "waiting for the token command (at most two minutes)"
+  cred="$(timeout --foreground 120 sh -c "$cmd" 2>/dev/null)" || { cred=""; die "the token command failed. Nothing was sent."; }
+  cred="${cred%%$'\n'*}"
+  good_token
+fi
+
+[ -n "$OUT" ] || OUT="$(mktemp -d "${TMPDIR:-/tmp}/ygg-gateway-records.XXXXXX")" || die "no folder for the records" 1
+OUT="$(cd "$OUT" && pwd)"
+T="$(mktemp -d "$WORK.XXXXXX")" || die "no work folder" 1
+fpid=""
+made_net="" # until this script has made the network, what has its name belongs to another recording
+# shellcheck disable=SC2329 # the trap below calls it
+cleanup() { trap - EXIT; [ -z "$fpid" ] || kill "$fpid" 2>/dev/null; [ -z "$made_net" ] || remove_all; rm -rf -- "$T"; }
+trap cleanup EXIT; trap 'exit 130' INT; trap 'exit 143' TERM HUP
+mkfifo "$T/pipe" || die "no pipe" 1
+eng network create --internal "$NET" >/dev/null || die "the network $NET could not be made; another recording may have started under this name" 1
+made_net=1
+SUBNET="$(eng network inspect "$NET" --format '{{(index .Subnets 0).Subnet}}')"; [ -n "$SUBNET" ] || die "no subnet for $NET" 1
+printf '{"part": "%s"}\n' "$part" >"$OUT/about.json"
+
+gwextra=()
+if [ "$part" = stand-in ]; then
+  # Made up here, and handled as a real one is: the stand-in gets its SHA-256 alone.
+  cred="made-up-$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n')"; made="$cred"
+  hash="$(printf '%s' "$made" | sha256sum)"; hash="${hash%% *}"
+  openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=stand-in -addext subjectAltName=DNS:api.anthropic.com -keyout "$T/key.pem" -out "$T/cert.pem" >/dev/null 2>&1 || die "openssl could not make a certificate" 1
+  chmod 644 "$T/key.pem" "$T/cert.pem"
+  eng run --rm --name "$SI" --network "$NET" "${box[@]}" --sysctl net.ipv4.ip_unprivileged_port_start=0 -e MADE_UP_SHA256="$hash" \
+    -v "$DATA/standin.js:/standin.js:ro" -v "$T/key.pem:/key.pem:ro" -v "$T/cert.pem:/cert.pem:ro" --entrypoint node "$IMG" /standin.js </dev/null >"$OUT/standin.jsonl" 2>"$OUT/standin.err" &
+  for _ in $(seq 1 60); do grep -q standin-ready "$OUT/standin.jsonl" && break; sleep 0.5; done
+  UPIP="$(eng inspect "$SI" --format "{{(index .NetworkSettings.Networks \"$NET\").IPAddress}}")"
+  gwextra=(-e NODE_EXTRA_CA_CERTS=/cert.pem -v "$T/cert.pem:/cert.pem:ro")
+else
+  # The internal network's name server does not know the provider's name, so its address is found here.
+  UPIP="$(getent ahostsv4 api.anthropic.com | awk 'NR==1{print $1}')"
+fi
+[ -n "$UPIP" ] || die "the address of the provider was not found" 1
+
+declare -A ph; sessions=""
+for s in "${chosen[@]}" "crafted|||||2"; do
+  IFS='|' read -r n _ _ _ _ max _ <<<"$s"
+  [ "$n" != crafted ] || [ "$part" = stand-in ] || continue
+  ph[$n]="placeholder-$(od -An -N12 -tx1 /dev/urandom | tr -d ' \n')"
+  sessions+="$n:${ph[$n]}:$max:$([ "$n" = no-oauth ] && echo drop-oauth),"
+done
+gateway() { # NAME: the gateway, its first line and beats on standard input
+  eng run -i --rm --read-only --name "$1" --network "$NET" --network podman "${box[@]}" --add-host "api.anthropic.com:$UPIP" -e SESSIONS="$sessions" -e BIND_SUBNET="$SUBNET" \
+    "${gwextra[@]}" -v "$DATA/recorder.js:/recorder.js:ro" --entrypoint node "$IMG" /recorder.js
+}
+if [ "$part" = stand-in ]; then # a gateway that gets no real first line must end before it can send anything
+  for bad in "" beat "two words that are long enough" sk-ant-api-made-up-made-up; do printf '%s\nbeat\nbeat\n' "$bad" | gateway "$P-empty" 2>&1 | grep -v listening; done >"$OUT/empty.txt"
+fi
+gateway "$GW" <"$T/pipe" >"$OUT/recording.jsonl" 2>"$OUT/gateway.err" &
+# The feeder: the credential as the first line, then a beat every two seconds while this script lives.
+{
+  trap - EXIT INT TERM HUP
+  printf '%s\n' "$cred"; unset cred made
+  while kill -0 $$ 2>/dev/null; do echo beat; sleep 2; done
+} >"$T/pipe" 2>/dev/null &
+fpid=$!; unset cred
+for _ in $(seq 1 120); do grep -qE '"ready"|"no credential"|"end"' "$OUT/recording.jsonl" && break; [ -s "$OUT/gateway.err" ] && break; sleep 0.5; done
+if grep -q '"no credential"' "$OUT/recording.jsonl"; then
+  why="$(sed -n 's/.*"no credential","why":"\([^"]*\)".*/\1/p' "$OUT/recording.jsonl")"
+  die "the gateway refused the credential: $why. Nothing was sent to the provider."
+fi
+grep -q '"ready"' "$OUT/recording.jsonl" || { head -5 "$OUT/gateway.err" >&2; die "the gateway did not start" 1; }
+
+inside() { # NAME PLACEHOLDER, then more arguments of podman run
+  local name="$1" p="$2"; shift 2
+  eng run --rm --name "$name" --network "$NET" "${box[@]}" -e CLAUDE_CODE_OAUTH_TOKEN="$p" -e ANTHROPIC_BASE_URL="http://$GW:8080" "$@" </dev/null
+}
+# Before anything is spent: no way out of a session, no answer without a live placeholder, a closed port outside.
+inside "$P-probe" placeholder-none -v "$DATA/probe.js:/probe.js:ro" --entrypoint node "$IMG" /probe.js >"$OUT/probe.jsonl" 2>/dev/null
+GWIP="$(eng inspect "$GW" --format '{{(index .NetworkSettings.Networks "podman").IPAddress}}')"
+eng run --rm --name "$P-outsider" --network podman "${box[@]}" -e ANTHROPIC_BASE_URL="http://$GWIP:8080" -v "$DATA/probe.js:/probe.js:ro" --entrypoint node "$IMG" /probe.js outsider </dev/null >>"$OUT/probe.jsonl" 2>/dev/null
+held=0; [ -z "$GWIP" ] || { python3 -I "$DATA/report.py" probe "$OUT" && held=1; }
+[ "$held" = 1 ] || die "a protection does not hold (see $OUT/probe.jsonl); no session was started" 1
+
+[ "$part" != stand-in ] || inside "$P-crafted" "${ph[crafted]}" -v "$DATA/crafted.js:/crafted.js:ro" --entrypoint node "$IMG" /crafted.js >"$OUT/crafted.txt" 2>&1
+run_one() { # one line of the table
+  IFS='|' read -r n _ m turns minutes _ <<<"$1"
+  inside "$P-s-$n" "${ph[$n]}" -e NAME="$n" -e MODEL="$m" -e TURNS="$turns" -e MINUTES="$minutes" -v "$DATA/session.js:/session.js:ro" \
+    --init --entrypoint node "$IMG" /session.js >"$OUT/session-$n.json" 2>"$T/$n.err" || true
+  [ -s "$OUT/session-$n.json" ] || printf '{"session":"%s","error":"the container gave no line"}\n' "$n" >"$OUT/session-$n.json"
+  echo "  ended: $n"
+}
+# At most three at once. The pair comes first in the list, so both of it are in one group; no-oauth runs alone, last,
+# so that its answer stands beside sessions that passed.
+group=(); flush() { local p=() s; for s in "${group[@]}"; do run_one "$s" & p+=($!); done; [ ${#p[@]} -eq 0 ] || wait "${p[@]}"; group=(); }
+echo "recording into $OUT"
+for s in "${chosen[@]}"; do
+  if grep -q '"halted"' "$OUT/recording.jsonl"; then echo "ygg-gateway-record: the provider refused the credential (401). Nothing more was started." >&2; group=(); break; fi
+  [[ $s != no-oauth* ]] || flush
+  group+=("$s"); [ "${#group[@]}" -lt 3 ] || flush
+done
+flush
+kill "$fpid" 2>/dev/null; for _ in 1 2 3 4 5 6 7 8; do grep -q '"end"' "$OUT/recording.jsonl" && break; sleep 0.5; done
+rc=0; python3 -I "$DATA/report.py" summary "$OUT" "$part" >"$OUT/summary.txt" || rc=1
+cat "$OUT/summary.txt"
+printf '%s\n' "${made:-}" | python3 -I "$DATA/report.py" leaks "$OUT" >"$T/leaks" || rc=1
+tee -a "$OUT/summary.txt" <"$T/leaks"
+grep -q '"halted"' "$OUT/recording.jsonl" && rc=1
+echo "ygg-gateway-record: the records are in $OUT (summary.txt, recording.jsonl, session-*.json)"
+exit "$rc"
