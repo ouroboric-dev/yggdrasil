@@ -70,8 +70,8 @@ task with code writes its named test first and sees it fail on the parent commit
 
 There is no T019. It was the mark on `ygg`, which is now a change of its own, filed in the company's task tracker.
 
-**Merged by 2026-12-25:** T001, T002, T008, T009, T010 and T020. Their criteria are ticked below. T007 and T022 are
-built and in review.
+**Merged by 2026-12-25:** T001, T002, T003, T004, T007, T008, T009, T010, T020, T022 and T023. Their criteria are ticked
+below. T005 is built and in review.
 
 T001, T022, T008, T009 and T010 are useful without the rest: the first two are what a move of the pin needs, and the
 others mend what a reader says of a live run today.
@@ -186,34 +186,34 @@ Gateway func(role schema.Role) (*GatewayNeed, error)
 **Guarded:** the task adds `gateway/**` to `guardrails.yaml`, in its first commit.
 
 - **Acceptance criteria:**
-  - [ ] Every request of the program's own sessions in both parts of the recording passes, rebuilt from its record with
+  - [x] Every request of the program's own sessions in both parts of the recording passes, rebuilt from its record with
         made-up texts.
-  - [ ] Each of these is refused, and the reason names it: another `model`; `fallbacks` with another model; a tool
+  - [x] Each of these is refused, and the reason names it: another `model`; `fallbacks` with another model; a tool
         with a `model`; `speed`; `service_tier`; an unknown field at the top level, in a message, in a content, in a
         `source`, in a tool and in `output_config`; `Model` beside `model`; an unknown value of `anthropic-beta`.
-  - [ ] On `count_tokens`, a body with `system`, with `thinking`, with a picture or with a tool's result is refused,
+  - [x] On `count_tokens`, a body with `system`, with `thinking`, with a picture or with a tool's result is refused,
         unless T022 recorded it on that path. A beta value that only `/v1/messages` has is refused there too.
-  - [ ] Each of the five ways out is refused, in a message and inside a tool's result, on both paths. It is refused
+  - [x] Each of the five ways out is refused, in a message and inside a tool's result, on both paths. It is refused
         too when a test puts it on the lists, and `Load` refuses those lists.
-  - [ ] A tool's input and a tool's schema that hold `model`, `container` and `{"source": {"type": "url"}}` pass.
-  - [ ] Refused as no such JSON: a key twice, `mod\u0065l` beside `model`, two objects, a list, an empty body, bytes
+  - [x] A tool's input and a tool's schema that hold `model`, `container` and `{"source": {"type": "url"}}` pass.
+  - [x] Refused as no such JSON: a key twice, `mod\u0065l` beside `model`, two objects, a list, an empty body, bytes
         that are not UTF-8, and a nesting of 129 and of 10,000.
-  - [ ] A key twice inside an unlisted field is refused as that field, with 403. So is a way out inside it, which the
+  - [x] A key twice inside an unlisted field is refused as that field, with 403. So is a way out inside it, which the
         reason does not name. An object outside free data with 65 members is refused with 403,
         and named as an unlisted field is.
-  - [ ] The time of a check grows with the size of the body alone: a large body made of unlisted objects that are
+  - [x] The time of a check grows with the size of the body alone: a large body made of unlisted objects that are
         nested or side by side is refused within two seconds.
-  - [ ] Refused too, as R6 says: another `role`, a `stream` that is no boolean, and outside free data a field such as
+  - [x] Refused too, as R6 says: another `role`, a `stream` that is no boolean, and outside free data a field such as
         `x_model`, a key with one of `.<>[]`, and a list of plain strings.
-  - [ ] `content` as a string and as a list, a message with the role `system` and an `output_config`, `stream` true,
+  - [x] `content` as a string and as a list, a message with the role `system` and an `output_config`, `stream` true,
         false and absent, and `thinking` contents pass.
-  - [ ] `Models("sonnet")` gives `claude-sonnet-5-5`, `Models("opus")` gives `claude-opus-5-5`, and
+  - [x] `Models("sonnet")` gives `claude-sonnet-5-5`, `Models("opus")` gives `claude-opus-5-5`, and
         each full name on the lists gives itself, `claude-sonnet-5` among them. `haiku`, `claude-opus-4-1`,
         `claude-sonnet-5[1m]` and `Sonnet` are errors that name what the lists hold.
-  - [ ] Lists with an unknown key, a key twice or an entry with no origin do not load. Nor do lists with one of the
+  - [x] Lists with an unknown key, a key twice or an entry with no origin do not load. Nor do lists with one of the
         two parts missing, or with a part of another version than `version`. Lists for another version than
         `sandbox.ClaudeCode` fail `TestTheListsNameThePinnedVersion`.
-  - [ ] Fuzzing for one minute finds no body that the check passes and that `encoding/json` reads with a field that is
+  - [x] Fuzzing for one minute finds no body that the check passes and that `encoding/json` reads with a field that is
         not on the lists.
 - **Requirement:** R4, R5, and the body of R6
 - **Named test:** `gateway/lists_test.go`: `TestLists`, `TestListsRefuse`, `TestModels`,
@@ -237,25 +237,30 @@ reads the body in place and makes no second copy of it. The way that the recorde
 **Guarded:** `gateway/**`.
 
 - **Acceptance criteria:**
-  - [ ] With a good token, addresses and a beat, the program prints `ready` and listens. Before the token it listens
-        on nothing.
-  - [ ] An empty token, one of 19 characters, one with a space, one with a carriage return, a `beat` as the first
+  - [x] With a good token, addresses and a beat, the program prints `ready` and listens. Before the token, and before
+        that beat, it listens on nothing.
+  - [x] Added while building: `begun` comes once a request with the placeholder is accepted, and after `ready` for a
+        `begin` that came before it. A `begin` with a placeholder that was used, or with a live name, ends the program.
+        An `end` of a session that it does not know is answered `ended`.
+  - [x] An empty token, one of 19 characters, one with a space, one with a carriage return, a `beat` as the first
         line, a line that is no JSON and a second `token` each end the program with a reason. No output holds the
         value or its length.
-  - [ ] A request with no placeholder, a wrong one, one that differs in its last character and one of a session that
+  - [x] A request with no placeholder, a wrong one, one that differs in its last character and one of a session that
         has ended gets 401. Its body was never read, and the stand-in counted no request.
-  - [ ] At `end`, an open request of that session is cut, one of another session goes on, and `ended` comes after both
+  - [x] At `end`, an open request of that session is cut, one of another session goes on, and `ended` comes after both
         facts are true.
-  - [ ] The program listens on the address of the internal network alone. A connection from an address outside that
+  - [x] The program listens on the address of the internal network alone. A connection from an address outside that
         network is closed with no answer.
-  - [ ] When standard input closes, and when it is silent for eight seconds, the program ends and open requests are
-        cut. A test build shortens the time.
-  - [ ] On Linux, `/proc/<pid>/mem` of the program cannot be opened by another process of the same user. Its core limit
+  - [x] When standard input closes, and when it is silent for eight seconds, the program ends and open requests are
+        cut. A test build shortens the time. Added while building: it ends within a few seconds also when nobody reads
+        its standard error.
+  - [x] On Linux, `/proc/<pid>/mem` of the program cannot be opened by another process of the same user. Its core limit
         is 0 before it reads its first line, also when it was started with no limit and with
         `GOTRACEBACK=crash`.
 - **Requirement:** R9, the placeholders and the listening of R10, R13
 - **Named test:** `gateway/program/feed_test.go`: `TestFeed`, `TestABadTokenEndsIt`, `TestPlaceholders`,
-  `TestEndCutsASession`, `TestItListensOnOneAddress`, `TestSilenceEndsIt`, `TestItsMemoryIsClosed`
+  `TestEndCutsASession`, `TestItListensOnOneAddress`, `TestSilenceEndsIt`, `TestABeginIsAnswered`,
+  `TestItEndsWithAFullStandardError`, `TestItsMemoryIsClosed`
 - **Shown by:** `go test ./gateway/program`
 - **Layer:** engine/gleipnir
 - **Size:** M
@@ -292,13 +297,20 @@ reads the body in place and makes no second copy of it. The way that the recorde
   - [ ] The fifth request of a session at once, and a body past 32 MiB in all, get 503. A body of 33 MiB gets 413.
         Another session goes on. With each session at its limits, the program's memory stays below the limit that
         `ygg` sets.
-  - [ ] A broken connection to the stand-in is reported as `cut`.
+  - [ ] A broken connection to the stand-in is reported as `cut`, also after a 200, and no status is made up for it.
+  - [ ] Added while building: one address has at most 64 connections open, and all have 1,024. One past that is closed
+        with no answer, and another address still gets in. A head that is too large, or not there after 5 seconds, ends
+        the connection.
+  - [ ] Added while building: the stand-in gets no request of a session after its `ended`. For an unknown name, `ended`
+        says `unknown` and holds no counts and no last answer.
+  - [ ] Added while building: a proxy or an authority that the environment names is not used.
   - [ ] After a 429 on `/v1/messages` and then a refused `count_tokens`, `ended` holds the 429. After a 429 and then a
         refused request on an unknown path, it holds the refusal.
 - **Requirement:** R6, R7, R8, the dialling of R10, R11, R12, and the reports of R9
 - **Named test:** `gateway/program/pass_test.go`: `TestAGoodRequest`, `TestStreams`, `TestPathsAndMethods`,
   `TestRefusals`, `TestTheCertificate`, `TestLimits`, `TestCut`; `gateway/program/reject_test.go`:
-  `TestA401IsConfirmed`
+  `TestA401IsConfirmed`; `gateway/program/limit_test.go`: `TestTheLimitsOnConnections`, `TestNothingAfterEnded`;
+  `gateway/program/env_test.go`: `TestTheEnvironmentNamesNoAuthority`
 - **Shown by:** `go test ./gateway/program`
 - **Layer:** engine/gleipnir
 - **Size:** L
@@ -316,8 +328,10 @@ reads the body in place and makes no second copy of it. The way that the recorde
   - [ ] The code that starts the gateway shows a reason that the program defines, shows `unknown reason` for any other
         text on its standard error, and keeps 4 KiB of 1 MB.
   - [ ] The whole argument list of the start equals the one in the test, with `--ulimit core=0` in it, and the token,
-        the placeholder and the addresses in none of it. Its memory limit allows for the largest body of R11 and its
-        check.
+        the placeholder and the addresses in none of it. It gives the program the run's internal network, the port and
+        the lists. Its memory limit is 128 MiB, and 128 MiB more for each session that the caller names (R11).
+  - [ ] Added while T005 was built: the container's environment equals the one in the test. With proxy variables,
+        `SSL_CERT_FILE` and `GODEBUG` set where `podman` is called, none of them is in it.
   - [ ] Lists that do not load, one with a way out among them, fail the build of the image.
   - [ ] On a real engine: the image holds the program, the lists and the certificates, and no shell. The token that
         the test made is not in `podman inspect`, `podman logs`, the container's environment or a host command line,
@@ -328,6 +342,7 @@ reads the body in place and makes no second copy of it. The way that the recorde
   - [ ] On a real engine: two sessions, whose first requests the stand-in holds open until both are there, both
         complete, each with its own placeholder.
   - [ ] From a container on the default network, the gateway's port is closed at both of its addresses.
+  - [ ] Added while T005 was built: on a real engine, two sandboxes reach the gateway from two addresses, one each.
   - [ ] A start on an address that was used before gives the gateway that address again.
 - **Requirement:** R14, the standard error of R9, and R1 for the container
 - **Named test:** `gateway/start_test.go`: `TestTheArgumentsOfTheStart`, `TestTheTag`, `TestTheReasonOfAnEnd`;
@@ -349,12 +364,12 @@ a person can start the gateway by hand with a token of their own.
 **Guarded:** `sandbox/**`.
 
 - **Acceptance criteria:**
-  - [ ] A spec with `Gateway` gives a compose file in which `fw` alone joins the external network `gateway`, and a
+  - [x] A spec with `Gateway` gives a compose file in which `fw` alone joins the external network `gateway`, and a
         line `<name> <port>` in the services file. With `Models` too, both networks are there.
-  - [ ] A spec without it gives the files of `sandbox/testdata`, byte for byte.
-  - [ ] Refused before the start: the network on `work` or on a service, another external network, another name for
+  - [x] A spec without it gives the files of `sandbox/testdata`, byte for byte.
+  - [x] Refused before the start: the network on `work` or on a service, another external network, another name for
         it, and a network for which the engine says anything but `true`.
-  - [ ] On a real engine: the work container connects to the gateway's port and to no other port of it, and cannot
+  - [x] On a real engine: the work container connects to the gateway's port and to no other port of it, and cannot
         connect to `api.anthropic.com` on port 443, by name or by address.
 - **Requirement:** R15
 - **Named test:** `sandbox/gateway_test.go`: `TestTheFirewallJoinsTheGateway`, `TestOnlyTheFirewallJoins`,
@@ -469,7 +484,7 @@ one function that writes the entry. `takeLock` calls that function, and keeps it
 
 - **Acceptance criteria:**
   - [ ] A fake gateway gets, in this order: the token, the addresses, then beats, and a `begin` and an `end` around
-        each session. A session starts only after `ready`.
+        each session. A session starts only after its `begun`, and not before when `begun` comes late.
   - [ ] A graph with no role that needs one starts none, and looks up no address.
   - [ ] A host for which the look-up gives an IPv6 address first gives the gateway its IPv4 addresses alone. A later
         look-up that fails, or gives no IPv4 address, keeps those of before. A first one that does stops the run before
@@ -477,8 +492,10 @@ one function that writes the entry. `takeLock` calls that function, and keeps it
   - [ ] Before the first sandbox joins the run's gateway network, `ygg` asks the engine about it. A network that is not
         internal, one with IPv6, and one that holds a container beside the gateway each stop the run. No sandbox was
         started and no session, and the message names the network and what is wrong with it.
-  - [ ] The same `begin` never comes twice with one placeholder, over 1,000 tries.
-  - [ ] `ended` that comes late is waited for, and one that never comes is not waited for longer than R9 says.
+  - [ ] Over 1,000 tries, no placeholder and no name comes twice in a `begin`. A placeholder is 128 random bits in
+        base64url.
+  - [ ] `ended` that comes late is waited for. One that never comes is waited for 20 seconds after an `answered` with
+        401 to that session, and 10 seconds else.
   - [ ] When the run ends, is interrupted or panics, the gateway and its network are removed. A resume first removes
         what a killed `ygg` left.
   - [ ] The core limit of `ygg` is 0 before the credential's command runs, and so is that of the gateway's client.
@@ -510,6 +527,8 @@ session uses it before T015: the adapters of this moment name no `GatewayNeed`.
   - [ ] A 429 with `allowed`, with `allowed_warning` and with `absent` is tried three more times, also with the words
         `You've hit your session limit`. A good answer in between goes on. When the tries are used up, the run pauses
         with exit code 4. When the last try ends on a broken connection, it stops with exit code 1.
+  - [ ] A session whose last answer is a 200, and whose connection was then cut, is tried again: the `cut` line says so,
+        and the last answer does not.
   - [ ] The message at a pause gives the value, and only that for `rejected` says that a quota is used up. After a
         resume, the next `loop_attempt` has the same number.
   - [ ] A refused path that holds `quota` does not pause the run.
@@ -713,11 +732,12 @@ The type keeps its name, so Odin builds with it unchanged. Its `go.mod` takes th
 
 - **Acceptance criteria:**
   - [ ] A gateway that ends is started again at the same address, with the live placeholders and with no second run of
-        the credential's command. The restart is one line in the terminal and in `gateway.jsonl`.
+        the credential's command. No beat comes before the `begin` of each live session is written. The restart is one
+        line in the terminal and in `gateway.jsonl`.
   - [ ] The fourth end in ten minutes, the tenth restart, and three failed first starts each stop the run with the
         proposal's message, and end the live sessions. The clock is a variable that the test sets.
-  - [ ] The gateway's container gets memory for the most sessions that the graph may run at once, and `ygg` starts no
-        more than that number.
+  - [ ] The gateway's container gets 128 MiB, and 128 MiB more for each session that the graph may run at once. `ygg`
+        starts no more than that number.
   - [ ] A session with 1,000 refusals gives 200 lines and one that counts the rest. No line of the file holds the
         token, a placeholder or a header's value but the one of R20.
 - **Requirement:** R21, R22, and the memory of R11
@@ -731,23 +751,23 @@ The type keeps its name, so Odin builds with it unchanged. Its `go.mod` takes th
 ## credential-gateway-claude-code-T022: the free part of the recording completes the lists
 
 - **Acceptance criteria:**
-  - [ ] `--stand-in` also runs these: an answer with `thinking`, with `redacted_thinking`, with two tool calls at once,
+  - [x] `--stand-in` also runs these: an answer with `thinking`, with `redacted_thinking`, with two tool calls at once,
         and with an empty text; a read of a PDF, of a notebook and of a picture; a tool that fails; a broken stream
         until the program sends its request not streamed; and one refusal of the gateway for each of 400, 408, 413 and
         503.
-  - [ ] It runs a session of at least 40 turns with tools and `thinking`, and one with two compactions. It runs one with
+  - [x] It runs a session of at least 40 turns with tools and `thinking`, and one with two compactions. It runs one with
         every tool for `opus` and one for `claude-sonnet-5`, and a read of a file that is too large for each of the
         three models.
-  - [ ] It runs a short session for each of the full names `claude-opus-5-5` and `claude-sonnet-5-5`. A name that is
+  - [x] It runs a short session for each of the full names `claude-opus-5-5` and `claude-sonnet-5-5`. A name that is
         sent unchanged joins the lists, and one that is not is named as changed.
-  - [ ] A table in the proposal's Notes gives, for each of these, the fields and types that no other session showed,
+  - [x] A table in the proposal's Notes gives, for each of these, the fields and types that no other session showed,
         and what the program does after the four statuses. It names every place where `cache_control` was seen, and each
         kind of content where it was not. A content that the program could not be made to send is named there as not
         tried, with what was tried.
-  - [ ] `--lists` on the records of 2026-12-25 and on the new ones writes a file that holds every entry of both, by
+  - [x] `--lists` on the records of 2026-12-25 and on the new ones writes a file that holds every entry of both, by
         path.
-  - [ ] **What stops the work:** the program sends something that needs one of the five ways out, or another model.
-        Then T003 does not start, and the founder decides.
+  - [x] **What stops the work:** the program sends something that needs one of the five ways out, or another model.
+        Then T003 does not start, and the founder decides. It did not happen.
 - **Requirement:** the lists of R5
 - **Named test:** `scripts/tests/ygg-gateway-record.test.sh`, new cases with a fake engine; the sessions themselves are
   shown by the run on a real engine
@@ -761,14 +781,14 @@ The type keeps its name, so Odin builds with it unchanged. Its `go.mod` takes th
 **Guarded:** `sandbox/**`.
 
 - **Acceptance criteria:**
-  - [ ] On a real engine, in a sandbox with a gateway, a model server and a service: the work container gets the address
+  - [x] On a real engine, in a sandbox with a gateway, a model server and a service: the work container gets the address
         of each of the three names, and connects to the listed port of each.
-  - [ ] In the same sandbox, a name below each of the three gets the answer that a name on no list gets, for the types
+  - [x] In the same sandbox, a name below each of the three gets the answer that a name on no list gets, for the types
         A, AAAA and TXT. The test compares the two answers, status included.
-  - [ ] A host of the sandbox's list is answered as before, and so is a name below it.
-  - [ ] A service that starts late is still waited for. After a refresh, a service with a new address is reached by its
+  - [x] A host of the sandbox's list is answered as before, and so is a name below it.
+  - [x] A service that starts late is still waited for. After a refresh, a service with a new address is reached by its
         name.
-  - [ ] The rules of the firewall and the files of `sandbox/testdata` do not change.
+  - [x] The rules of the firewall and the files of `sandbox/testdata` do not change with gleipnir#102.
 - **Requirement:** R15, the name server
 - **Named test:** `sandbox/integration_names_test.go`, with the build tag `sandbox`: `TestTheListedNamesAnswerExactly`;
   `sandbox/firewall_test.go`, new cases
@@ -781,3 +801,7 @@ The type keeps its name, so Odin builds with it unchanged. Its `go.mod` takes th
 
 The change is in `sandbox/assets/egress.sh` alone. It merges before T014, since no other pull request merges in Gleipnir
 between T014 and T015.
+
+Added while building, as gleipnir#105: the name server answers every listed name itself and has no resolver to ask, and
+one rule of the firewall lets no DNS out but the look-ups of its own script. `TestTheListedNamesAnswerExactly` shows on
+a real engine that no query of the work container leaves the firewall's container.
