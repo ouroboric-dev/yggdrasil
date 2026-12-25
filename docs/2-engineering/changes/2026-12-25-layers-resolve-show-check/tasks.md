@@ -440,36 +440,36 @@ where the address with `.git` answers and the one without redirects, and on GitH
 ## layers-resolve-show-check-T007: Gungnir works out the chain and checks the link
 
 - **Acceptance criteria:**
-  - [ ] A tree in memory of three levels, started from the leaf's folder alone, gives the chain from the top down.
-  - [ ] Two repositories that name each other, one that names itself, and a chain of 101 end with exit code 2.
+  - [x] A tree in memory of three levels, started from the leaf's folder alone, gives the chain from the top down.
+  - [x] Two repositories that name each other, one that names itself, and a chain of 101 end with exit code 2.
         The first two messages hold `a > b > a` and `a > a`, and the third the first and the last repository.
         A chain with `acme/standards` above `acme-shop/standards` is no ring, and is checked.
         Its messages name both by address: a prefix that the lower one takes from the upper one gives a problem that
         holds `github.com/acme/standards` and `github.com/acme-shop/standards`. A layer in the middle that cannot be read: exit code 2, its address, and no other problem.
-  - [ ] A parent that lists the repository as a submodule, or under `children:`, or as both, passes. One that has it
+  - [x] A parent that lists the repository as a submodule, or under `children:`, or as both, passes. One that has it
         only at `standards/x` does not. One that does not list it is a problem that holds the line
         `- https://github.com/org/leaf.git`, also when `origin` has no `.git`.
-  - [ ] `--parent org/mid`: passes with that parent; a problem that names `org/mid` and `none` with no file and with
+  - [x] `--parent org/mid`: passes with that parent; a problem that names `org/mid` and `none` with no file and with
         no `parent:`; a problem that names both with another repository, and with the same path on another host.
         `org`, `org/mid/x`, `https://github.com/org/mid` and an empty value are bad usage.
-  - [ ] The repository's address comes from the flag, then `GITHUB_REPOSITORY` with the host of `GITHUB_SERVER_URL`,
+  - [x] The repository's address comes from the flag, then `GITHUB_REPOSITORY` with the host of `GITHUB_SERVER_URL`,
         then `origin`. With a parent and none of them: exit code 2. With no parent: no address is asked for.
-  - [ ] The working tree of the checked repository is read, with a file that is not committed yet.
-  - [ ] Added while building: `https://host:443/a/b` and `https://host/a/b` are one repository, as `ssh` with port 22 is.
+  - [x] The working tree of the checked repository is read, with a file that is not committed yet.
+  - [x] Added while building: `https://host:443/a/b` and `https://host/a/b` are one repository, as `ssh` with port 22 is.
         With two addresses of `origin`, or with `GITHUB_REPOSITORY` and `origin` that differ, a check of a
         repository with a parent ends with exit code 2, and one with none passes. With `--parent` and no parent it is the
         problem that names `none`, with an address or without. A user and a password in `origin` are in no message.
-  - [ ] Added while building: exit code 2 for a link, a submodule and a folder at `hierarchy.yaml`, for a tracked
+  - [x] Added while building: exit code 2 for a link, a submodule and a folder at `hierarchy.yaml`, for a tracked
         `standards/a.md` that is not in the working tree, and for a folder in a submodule that is not checked out. With the
         removal staged, it passes. A picture that is tracked and missing stops nothing.
-  - [ ] `LoadHierarchy` gives `fs.ErrNotExist` for a missing folder too. So the check first shows that the folder is the
+  - [x] `LoadHierarchy` gives `fs.ErrNotExist` for a missing folder too. So the check first shows that the folder is the
         top of a repository, and only then takes a missing file for the top of a tree. A folder that is not there, and one
         in no repository, are bad usage and never a pass.
-  - [ ] For each address that R2 refuses as `parent:`, the `Source` was never called.
-  - [ ] An invalid `hierarchy.yaml` in the checked repository, and in a layer, ends with exit code 2 and its name.
-  - [ ] A scope that cannot be checked (T004) is named, and the exit code is 2; with a problem beside
+  - [x] For each address that R2 refuses as `parent:`, the `Source` was never called.
+  - [x] An invalid `hierarchy.yaml` in the checked repository, and in a layer, ends with exit code 2 and its name.
+  - [x] A scope that cannot be checked (T004) is named, and the exit code is 2; with a problem beside
         it, both are printed, and the exit code is 1.
-  - [ ] In a layer's `.gitmodules`: a file that does not parse, a submodule with no address, one with no path and one with
+  - [x] In a layer's `.gitmodules`: a file that does not parse, a submodule with no address, one with no path and one with
         `ext::x` are each a problem that names the submodule or the file. Added while building: so are the submodules that git
         would not take (R4).
 - **Requirement:** R3, R4, R5, R9
@@ -489,10 +489,10 @@ type Options struct {
 	Dir      string  // any folder of the repository
 	Repo     *string // --repo; a pointer, so that an empty value is refused
 	Parent   *string // --parent
-	Children bool    // --children; T009 adds it
+	Children bool    // --children; T009 added it
 	Source   Source
 	Now      time.Time
-	Flags    Flags // the names of the options in messages; empty is --repo and --parent
+	Flags    Flags // the names of the options in messages; empty is --repo, --parent and --children
 }
 
 type Result struct {
@@ -500,7 +500,7 @@ type Result struct {
 	Rules    []Rule // in the order of the chain
 	Data     Merged
 	Problems []Problem
-	Below    []Level // with Children; T009 adds it
+	Below    []Level // with Children, those that could be read, without their files; T009 added it
 }
 
 // Resolve reads the chain and checks it. With a scope that could not be checked, both are there: the
@@ -512,20 +512,28 @@ func Resolve(ctx context.Context, o Options) (*Result, error)
 ## layers-resolve-show-check-T008: the walk for a scope, and the code owners
 
 - **Acceptance criteria:**
-  - [ ] A scope that names a repository two levels below its holder passes, from the holder and from a leaf. A name that
+  - [x] A scope that names a repository two levels below its holder passes, from the holder and from a leaf. A name that
         is nowhere below is a problem in both. The walk stops when each name is found, and with `*` there is none.
-  - [ ] A name that is not found is named with the record's ID and the layer that holds it. A repository that leaves the
+  - [x] A name that is not found is named with the record's ID and the layer that holds it. A repository that leaves the
         tree while a record names it gives this message in the holder and in a leaf below it.
-  - [ ] The walk calls the `Source` for the holder's own host, for a host of a child that the holder lists, and for one in
+  - [x] The walk calls the `Source` for the holder's own host, for a host of a child that the holder lists, and for one in
         its `hosts:`. For any other it reports the host and the line to add, and the `Source` was never called. A host in
         the `hosts:` of a layer below the holder changes nothing.
-  - [ ] With a parent: no code owners file, one with no line for the folder, and one whose last such line has no
+  - [x] With a parent: no code owners file, one with no line for the folder, and one whose last such line has no
         owner give one warning. `* @org/team`, `/.ygg/ @org/team` and `.ygg/guardrails/ @org/team` give none. A file in
         `docs/` is not read when `.github/` has one. With no parent, none of them warns.
+  - [x] Added while building: a layer with 1,001 repositories is refused. A walk stops after 1,000 repositories and after
+        10 minutes, with an error. The time is a field, which the test sets lower.
+  - [x] Added while building: a list in an error shows ten and a count. A walk keeps no files of a repository outside
+        the chain.
+  - [x] Added while building: each doubt of R10 gives the warning.
 - **Requirement:** R8 for the walk, R10, R11 for the hosts
-- **Named test:** `layers/walk_test.go`: `TestScopeWalk`, `TestScopeOfARepositoryThatLeft`, `TestHostsOfAWalk`;
-  `layers/codeowners_test.go`: `TestCodeOwners`
-- **Shown by:** `go test ./layers -run 'Scope|Hosts|CodeOwners'`
+- **Named test:** `layers/walk_test.go`: `TestScopeWalk`, `TestScopeOfARepositoryThatLeft`, `TestHostsOfAWalk`,
+  `TestAWalkThatCannotReadAll`, `TestAWalkIsGivenUp`, `TestALayerThatListsTooMany`, `TestTheLimitsOfAWalk`,
+  `TestTheTimeOfTwoWalks`, `TestAWalkKeepsNoFiles`, `TestALongList`, `TestFew`, `TestKey`,
+  `TestTwoRelativeSubmodulesOfNoAddress`; `layers/codeowners_test.go`: `TestCodeOwners`, `TestCodeOwnersInDoubt`,
+  `TestCodeOwnersBesideManyFiles`
+- **Shown by:** `go test ./layers`
 - **Layer:** engine/gungnir
 - **Size:** S
 - **Depends on:** layers-resolve-show-check-T007
@@ -537,43 +545,48 @@ The walk is one function, which takes the layer to start from. T009 uses it for 
 ## layers-resolve-show-check-T009: Gungnir checks the tree below a layer
 
 - **Acceptance criteria:**
-  - [ ] From the top of a tree of three levels, each repository below is named once with `ok`, two levels down too.
-  - [ ] A child with no `parent:`, with no file, or with another parent gives the exact message of R11. The rest of
+  - [x] From the top of a tree of three levels, each repository below is named once with `ok`, two levels down too.
+  - [x] A child with no `parent:`, with no file, or with another parent gives the exact message of R11. The rest of
         its checks go on, with the chain by which it was found.
-  - [ ] A list entry added to the top's working tree is a problem for the repository two levels down that lacks it,
+  - [x] A list entry added to the top's working tree is a problem for the repository two levels down that lacks it,
         and is reported once.
-  - [ ] An expired record of a child is a warning from above, and an error in the child's own check.
-  - [ ] A submodule whose pinned commit loosens a rule is a problem that holds the commit, also when its head is
+  - [x] An expired record of a child is a warning from above, and an error in the child's own check.
+  - [x] A submodule whose pinned commit loosens a rule is a problem that holds the commit, also when its head is
         sound. When the two commits are one, it is read once. A submodule with no commit in the index is a problem, and
         so is a child with no `hierarchy.yaml` at its pin.
-  - [ ] A child that cannot be read is named, the others are checked, and the exit code is 2; with a problem beside
+  - [x] A child that cannot be read is named, the others are checked, and the exit code is 2; with a problem beside
         it, 1.
-  - [ ] The reading of one layer ends after 2 minutes in all, and the layer counts as one that cannot be read. The limit is a
+  - [x] The reading of one layer ends after 2 minutes in all, and the layer counts as one that cannot be read. The limit is a
         field, which the test sets lower, with a host that answers each call just within the limit of a call.
-  - [ ] With a cancelled context the walk ends: the git calls that run are stopped with their children, no other
+  - [x] With a cancelled context the walk ends: the git calls that run are stopped with their children, no other
         repository is asked for, and no temporary folder is left.
-  - [ ] With an index of its own in `GIT_INDEX_FILE`, as `git commit <path>` makes, the pin of that index is checked.
-  - [ ] **A layer in the middle that lost both locks:** `mid` has no `parent:` and no `--parent`. The check of `leaf` with
+  - [x] With an index of its own in `GIT_INDEX_FILE`, as `git commit <path>` makes, the pin of that index is checked.
+  - [x] **A layer in the middle that lost both locks:** `mid` has no `parent:` and no `--parent`. The check of `leaf` with
         `--parent org/mid` passes, and its last line is `chain: mid > leaf`. The check of `top` with `--children` fails and
         names `mid`.
-  - [ ] With `Options.Children` and no address of the checked repository: exit code 2, as with a parent (R5).
-  - [ ] Added while building: a repository below with a link at `.ygg`, or with an invalid `hierarchy.yaml`, is named as
+  - [x] With `Options.Children` and no address of the checked repository: exit code 2, as with a parent (R5).
+  - [x] Added while building: a repository below with a link at `.ygg`, or with an invalid `hierarchy.yaml`, is named as
         one that could not be checked, as R11 does for a child that cannot be read. The others are checked.
-  - [ ] A child whose `.gitmodules` does not parse is a problem, and so is a submodule in it with no address.
-  - [ ] `https://evil.example/x` in the `children:` of a repository two levels down is a problem that names that host, and
+  - [x] A child whose `.gitmodules` does not parse is a problem, and so is a submodule in it with no address.
+  - [x] `https://evil.example/x` in the `children:` of a repository two levels down is a problem that names that host, and
         the `Source` was never called with it. With `hosts: [evil.example]` in the top's file it is read. With that line
         in the middle layer alone, the middle's check reads it and the top's does not. Hosts are compared without regard
         to capitals: `hosts: [Evil.Example]` opens `evil.example`.
-  - [ ] The limit of R2 holds here too: `ssh://alice@h/~/x` and `ssh://bob@h/~/x` count as the same repository, so a tree
+  - [x] The limit of R2 holds here too: `ssh://alice@h/~/x` and `ssh://bob@h/~/x` count as the same repository, so a tree
         that holds both reports one that is listed twice. A case of `TestFoundTwice` shows it.
-  - [ ] A repository that two layers list, and a layer that lists one of those above it, are problems, and the walk
+  - [x] A repository that two layers list, and a layer that lists one of those above it, are problems, and the walk
         ends.
+  - [x] Added while building: the limits of R11, each at its edge. Time that ends in the last check is an error too.
+  - [x] Added while building: the rules and data that are kept count for the limit, and hold no text of a file.
+  - [x] Added while building: a name in a scope that two repositories below have is a problem.
 - **Requirement:** R11, and R4 for a child's `.gitmodules`
 - **Named test:** `layers/children_test.go`: `TestTheTreeBelow`, `TestALostLink`, `TestARuleTwoLevelsDown`,
   `TestAnExpiryBelow`, `TestThePins`, `TestThePinOfACommitInTheMaking`, `TestAMiddleLayerThatLeft`,
   `TestAChildThatCannotBeRead`, `TestABadChildList`, `TestHostsFromAbove`, `TestFoundTwice`, `TestTheLimitOfOneLayer`,
-  `TestACancelledWalk`
-- **Shown by:** `go test ./layers -run 'Below|Link|Levels|Pin|Middle|Child|Hosts|Twice|OneLayer|Cancelled'`
+  `TestACancelledWalk`, `TestANameThatTwoHave`, `TestTheLimitsOfTheTree`, `TestTheEdgeOfEachLimit`,
+  `TestTheTimeOfTheChecks`, `TestWhatIsKept`, `TestScopesOfTheTree`, `TestMoreOnPins`, `TestAClosedOneIsNotBelow`,
+  `TestLongNamesFromBelow`, `TestAReadThatIsCancelledIsNotLate`
+- **Shown by:** `go test ./layers`
 - **Layer:** engine/gungnir
 - **Size:** M
 - **Depends on:** layers-resolve-show-check-T008
@@ -581,6 +594,10 @@ The walk is one function, which takes the layer to start from. T009 uses it for 
 ### What the plan says
 
 This task adds what T007 left out: `Options.Children`, `Result.Below`, and the name of the option `--children` in `Flags`.
+The word `ok`, the line `chain:` and the exit codes are printed by T012. This task shows `Result.Below`, `Result.Chain`
+and the error that they come from. From a clone of the company umbrella the check took 15.9 and 15.8 seconds
+([Measured](proposal.md#measured)).
+
 A hook of an umbrella that runs the check on the folder of a submodule must unset `GIT_INDEX_FILE` first. The variable
 names the umbrella's index there, and the check would stop with exit code 2 (R3). The architecture page says so. This was
 inferred from made-up indexes; no such hook was run.
