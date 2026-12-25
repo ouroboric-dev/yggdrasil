@@ -19,7 +19,7 @@ style: direction
 
 This design carries out decisions 3 and 7 of the
 [operator journey audit](../../5-research/2026-12-23-operator-journey-audit.md). It builds on the
-[multi-leaf changes design](2026-12-21-multi-leaf-changes-design.md), a draft, for work across repositories. It
+[changes across repositories design](2026-12-21-multi-leaf-changes-design.md) for work across repositories. It
 answers backlog items B-581, B-583 and the open part of B-587.
 
 ## 1. Summary
@@ -68,8 +68,9 @@ those skills are not part of this design.
 
 - **What a realm is, and whether a single repository needs one.** That is the design of the authoring path. Until
   then a project of either shape names a realm, as today.
-- **Building a repository against a sibling's unmerged code.** The multi-leaf design rejected it. The founder
-  accepts a chain or a parallel delivery; this design takes the chain.
+- **Building a repository against another project's unmerged code.** The changes across repositories design
+  rejects it, and says what holds inside one umbrella. The founder accepts a chain or a parallel delivery; this
+  design takes the chain.
 - **Opening pull requests from `ygg`.** `ygg` delivers branches. A tool of the operator opens the pull requests,
   as the company umbrella's script does today.
 - **The layers of rules.** They are the [layers design](2026-12-23-layers-design.md),
@@ -98,8 +99,8 @@ those skills are not part of this design.
 - **Documents have fixed homes.** A graph's publish step writes the design, the spec and the plan under folders of
   the project, such as `1-product/design` and `2-engineering/specs` below the folder the graph names.
 - **No command starts a project.** `ygg project init` needs an `umbrella.yaml` that no command writes (B-581).
-- **Work across leaves is a draft.** The multi-leaf design orders a plan by leaf, stops at a `leaf-done` gate for
-  each leaf's pull request, and moves the next leaf's pin after a person merges. It is not built.
+- **Work across repositories is designed, not built.** The changes across repositories design groups a plan in parts,
+  one for each repository, and stops at a `part-done` gate when every part left waits for another.
 
 ## 5. The design
 
@@ -240,16 +241,17 @@ a disposable clone today.
 **Decided.** One run delivers the full changed scope across many repositories. A chain or a parallel delivery are
 both acceptable.
 
-**Proposed.** The run uses the chain of the multi-leaf design: the plan is ordered by repository, each
-repository's segment ends at the `leaf-done` gate with its branch delivered, and after a person merges it the
-factory moves the next repository's pin and goes on. This design adds three rules to that draft:
+**Proposed.** The run follows the changes across repositories design: each part ends with its branch delivered,
+and the run stops at `part-done` only when nothing else can go on. After a person merges, the factory moves the
+next repository's pin and goes on. This design adds three rules:
 
 - **Done means all of it.** A run is done when every branch of its scope is delivered, the project's own last. A
   run that still waits for a merge, or has a pointer not yet moved, is not done, and its state names the
   repository it waits for. This holds for a run that changes one leaf of an umbrella too: it waits for the leaf's
-  merge, then delivers the umbrella's branch. Today the script's second phase does that after the run has ended.
+  merge, then delivers the umbrella's branch. Today the script's second phase does that after the run has ended. A run
+  with a dropped part ends as delivered in part, which is not done.
 - **A person says it merged, and git checks it.** The run goes on only when a person resumes it; the gate is
-  never passed alone, as the multi-leaf design says. On resume `ygg` fetches the target branch and looks for the
+  never passed alone, as that design says. On resume `ygg` fetches the target branch and looks for the
   delivered change: the landed commit as an ancestor, or a commit whose change is the same as the delivered one.
   When it finds neither, as after a squash of a branch that review changed, it asks the person to name the merge
   commit with a flag, and records that. No forge is asked.
@@ -257,19 +259,19 @@ factory moves the next repository's pin and goes on. This design adds three rule
   each umbrella between it and the run's project moves too, each as a delivered branch of its own, lowest first.
   Above the run's project nothing moves: that is the business of whoever owns the tree above.
 
-**Proposed.** Two things are called a pin, and both are in the chain. The multi-leaf design's pin is a version in
-the next repository's `go.mod`; this design's pointer is the commit an umbrella records for a submodule. After a
-repository merges, the factory moves the `go.mod` pin of the next segment first, and the pointers up the tree when
-the segments below an umbrella are merged.
+**Proposed.** Two things are called a pin, and both are moved. That design's pin is a version in the next
+repository's `go.mod`; this design's pointer is the commit an umbrella records for a submodule. After a
+repository merges, the factory moves the `go.mod` pin of the next part first, and the pointers up the tree when
+the parts below an umbrella are merged.
 
 **Proposed.** When a run starts above the umbrella that holds a changed repository: the pins of the graph and the
 libraries are those of the run's project; the realm of a repository is the one its own umbrella records; and the
 run's documents go to the `docs/` of the run's project. `root: true` is no longer needed to run, since the nearest
 project file decides; the field stays valid.
 
-**Proposed.** The multi-leaf design stays a document of its own and is accepted or changed on its own, with its
-open questions (what a resume does after a merge, one budget or several, a run that changes its own realm). Step
-4 of §6 is planned only after that. Where the two differ, this design's rules are the later decision.
+**Proposed.** The changes across repositories design stays a document of its own and is accepted or changed on
+its own, with its open questions. It was widened on 2026-12-25. On dependencies, waiting and dropped parts it is
+the later decision; on the merge check and the pointers this design is.
 
 ### 5.6 Starting a project
 
@@ -302,15 +304,16 @@ leave the repository) and a command that wraps the repository in a visible umbre
 2. **The single repository,** with `.ygg/project.yaml`, the tree of one node, the layout of §5.2, and
    `ygg project init` (B-581, B-583).
 3. **A run from the top of a nested tree,** with the changed rule of §5.2.
-4. **The chain across repositories,** by the multi-leaf design and §5.5, once that design is accepted. Steps 1 to
-   3 do not wait for it.
+4. **The chain across repositories,** by the changes across repositories design and §5.5.
+
+**Decided** (2026-12-25): steps 3 and 4 come right after step 1, before the single repository.
 
 ## 7. Changes to other documents
 
 - [What the factory requires of a project](../../3-using/explanation/what-the-factory-requires-of-a-project.md):
   rewritten step by step as the requirements fall.
 - The engineering spec: the tree of one node, the run's copy, the branch, by change proposal.
-- The multi-leaf changes design: the three rules of §5.5.
+- The changes across repositories design: the three rules of §5.5.
 - Odin's `README.md` and the runbook "First change on Yggdrasil": how a run starts and what it leaves.
 
 ## 8. What comes after

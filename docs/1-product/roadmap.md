@@ -2,7 +2,7 @@
 title: Roadmap
 status: accepted
 date: 2026-10-12
-related: [design/2026-10-11-yggdrasil-v0-design.md, design/2026-12-23-layers-design.md, design/2026-12-23-project-shapes-design.md, design/2026-12-23-standards-labels-judges-design.md, design/2026-12-23-environment-and-process-design.md, design/2026-12-24-credential-gateway-design.md, ../5-research/2026-12-23-operator-journey-audit.md]
+related: [design/2026-10-11-yggdrasil-v0-design.md, design/2026-12-23-layers-design.md, design/2026-12-23-project-shapes-design.md, design/2026-12-23-standards-labels-judges-design.md, design/2026-12-23-environment-and-process-design.md, design/2026-12-24-credential-gateway-design.md, design/2026-12-21-multi-leaf-changes-design.md, ../5-research/2026-12-23-operator-journey-audit.md]
 style: direction
 ---
 
@@ -61,12 +61,12 @@ its number there: **G** the [credential gateway](design/2026-12-24-credential-ga
 | 1 | G1: a credential comes from a command | nothing | the operator runs the factory with no credentials file |
 | 2 | G2, then G3 and G4: the gateway | G1 | no session holds a real credential |
 | 3 | L1, L2: `ygg` resolves, shows and checks the layers | nothing | one command shows what binds a repository; the checker script is retired |
-| 4 | P1, P2: a run works in its own copy; the single repository | nothing | a run starts from a project's folder and ends in a branch; one repository is a whole project |
+| 4 | P1, then P3 and P4, then P2: a run works in its own copy; runs across repositories; the single repository | nothing | a run starts from a project's folder and ends in a branch; one change spans several projects of a company; one repository is a whole project |
 | 5 | L3, L4, L5: the floor, the layers in a run, the defaults | L1, L2 | a company's floor binds every run below it |
 | 6 | J1, J2, J6: labels, checks that name rules, packs | L1, L2 | a run records which judge covered each rule |
 | 7 | E3, E4: checks from the layers, the environment from the repository | J2, J6 | a repository in a language no realm served completes a run |
 | 8 | J3, J4, J5, J7, E5: rules as text, the gap report, the floor on the panel, subjects other than code | 7 | a rule on a spec or on the process is enforced |
-| 9 | E6, E7, E8, P3, P4: services, libraries by address, templates, runs across repositories | 7 | a run creates a repository from a spec that chose its stack |
+| 9 | E6, E7, E8: services, libraries by address, templates | 7 | a run creates a repository from a spec that chose its stack |
 | 10 | E9: the realm leaves the engine | 7 to 9 | the factory lands a change to its own engine with no realm |
 
 L6 and L7 (Asgard's template, the move of `guardrails.yaml`) fit anywhere after order 3.
@@ -78,4 +78,6 @@ L6 and L7 (Asgard's template, the move of `guardrails.yaml`) fit anywhere after 
   approves, test first. The factory builds itself again at order 10.
 - **Each step gets its change proposal and its plan when its turn comes,** and no sooner: a later step is
   planned with what the earlier ones taught.
+- **P3 and P4 were moved up to order 4 on 2026-12-25:** the founder's changes span several projects of a company, and
+  some depend on each other. Their design is [changes across repositories](design/2026-12-21-multi-leaf-changes-design.md).
 - **Orders 1 and 2 stand alone.** They may run beside orders 3 to 6.
