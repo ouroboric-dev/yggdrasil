@@ -197,7 +197,7 @@ Gateway func(role schema.Role) (*GatewayNeed, error)
         too when a test puts it on the lists, and `Load` refuses those lists.
   - [x] A tool's input and a tool's schema that hold `model`, `container` and `{"source": {"type": "url"}}` pass.
   - [x] Refused as no such JSON: a key twice, `mod\u0065l` beside `model`, two objects, a list, an empty body, bytes
-        that are not UTF-8, and a nesting of 129 and of 10,000.
+        that are not UTF-8, and a nesting of 10,000, and of 200 in free data.
   - [x] A key twice inside an unlisted field is refused as that field, with 403. So is a way out inside it, which the
         reason does not name. An object outside free data with 65 members is refused with 403,
         and named as an unlisted field is.
@@ -333,6 +333,8 @@ reads the body in place and makes no second copy of it. The way that the recorde
   - [ ] Added while T005 was built: the container's environment equals the one in the test. With proxy variables,
         `SSL_CERT_FILE` and `GODEBUG` set where `podman` is called, none of them is in it.
   - [ ] Lists that do not load, one with a way out among them, fail the build of the image.
+  - [ ] Added while T003 was built: `check_test.go` gains the small case of the nesting. A body nested 128 deep in free
+        data passes, and one nested 129 deep is refused with 400.
   - [ ] On a real engine: the image holds the program, the lists and the certificates, and no shell. The token that
         the test made is not in `podman inspect`, `podman logs`, the container's environment or a host command line,
         and is not in what `podman image save` gives.
@@ -347,8 +349,9 @@ reads the body in place and makes no second copy of it. The way that the recorde
 - **Requirement:** R14, the standard error of R9, and R1 for the container
 - **Named test:** `gateway/start_test.go`: `TestTheArgumentsOfTheStart`, `TestTheTag`, `TestTheReasonOfAnEnd`;
   `gateway/integration_test.go`, with the build tag `sandbox`: `TestBadListsFailTheBuild`,
-  `TestGatewayHoldsTheTokenAlone`, `TestThePinnedProgramWorksThroughIt`, `TestTwoSessionsAtOnce`
-- **Shown by:** `go test ./gateway`, and `go test -tags sandbox ./gateway` on a real engine
+  `TestGatewayHoldsTheTokenAlone`, `TestThePinnedProgramWorksThroughIt`, `TestTwoSessionsAtOnce`;
+  `gateway/program/check_test.go`: `TestABodyIsRefused`, the new case
+- **Shown by:** `go test ./gateway/...`, and `go test -tags sandbox ./gateway` on a real engine
 - **Layer:** engine/gleipnir
 - **Size:** L
 - **Depends on:** credential-gateway-claude-code-T005
@@ -529,6 +532,8 @@ session uses it before T015: the adapters of this moment name no `GatewayNeed`.
         with exit code 4. When the last try ends on a broken connection, it stops with exit code 1.
   - [ ] A session whose last answer is a 200, and whose connection was then cut, is tried again: the `cut` line says so,
         and the last answer does not.
+  - [ ] Added while T005 was built: a session with a `cut`, then a good answer, then a failure of its own is judged by
+        the last row, and is not transient.
   - [ ] The message at a pause gives the value, and only that for `rejected` says that a quota is used up. After a
         resume, the next `loop_attempt` has the same number.
   - [ ] A refused path that holds `quota` does not pause the run.
@@ -738,6 +743,8 @@ The type keeps its name, so Odin builds with it unchanged. Its `go.mod` takes th
         proposal's message, and end the live sessions. The clock is a variable that the test sets.
   - [ ] The gateway's container gets 128 MiB, and 128 MiB more for each session that the graph may run at once. `ygg`
         starts no more than that number.
+  - [ ] Added while T005 was built: 1,000 refusals with no live placeholder give 100 lines, and then lines that count
+        the rest, at most one a minute and one when the gateway ends. The founder has not decided the 100.
   - [ ] A session with 1,000 refusals gives 200 lines and one that counts the rest. No line of the file holds the
         token, a placeholder or a header's value but the one of R20.
 - **Requirement:** R21, R22, and the memory of R11
@@ -804,4 +811,5 @@ between T014 and T015.
 
 Added while building, as gleipnir#105: the name server answers every listed name itself and has no resolver to ask, and
 one rule of the firewall lets no DNS out but the look-ups of its own script. `TestTheListedNamesAnswerExactly` shows on
-a real engine that no query of the work container leaves the firewall's container.
+a real engine that no query of the work container leaves the firewall's container. With it, `failure.Classify` takes a
+host with no route or no address as a transient failure (R20).
