@@ -2,7 +2,7 @@
 title: "A run works in its own copy, and one repository is a whole project tasks"
 status: accepted
 date: 2026-12-25
-related: ["delta.md", "proposal.md"]
+related: ["delta.md", "proposal.md", "proof-copy.md"]
 ---
 
 **Goal:** a run starts from a project's folder, works in its own copy, and ends in a branch. This is step 1 of the
@@ -16,14 +16,14 @@ flag goes last.
 [project shapes design](../../../1-product/design/2026-12-23-project-shapes-design.md) §5.1 to §5.6.
 
 **How it is built:** outside the factory, one pull request for each task, or two where its size says so, in the order of
-this file. T003 is merged. T024 and T026 have later numbers and stand where they are built; T025 was dropped. Each task
-but the proofs and the documents writes its named test first and sees it fail on the parent commit. The commands of a
-leaf are `go test ./...` and `go vet ./...`, and **Shown by** names the shorter one. A script's test is the file named
-in its task.
+this file. T001 is done and T003 is merged. T024 and T026 have later numbers and stand where they are built; T025 was
+dropped. Each task but the proofs and the documents writes its named test first and sees it fail on the parent commit.
+The commands of a leaf are `go test ./...` and `go vet ./...`, and **Shown by** names the shorter one. A script's test
+is the file named in its task.
 
 **Step 2 is a later change.** One repository as a whole project is the change `single-repository`. Its delta and tasks
-are written up from a first draft, which the author keeps, once T023 is merged and the result of T002 is known. No task here
-waits for T002.
+are written up from a first draft, which the author keeps, once T023 is merged and the result of T002 is known. No task
+here waits for T002.
 
 ## Constraints of every task
 
@@ -55,25 +55,28 @@ Inputs that the delta implies and that are most likely to bite. Each has its tes
 10. A report that is committed, then a retry that lands more (T016).
 11. A run in which no leaf is checked out, pushed by the bot: `ygg run rm` lets it go (T013, T017).
 12. A submodule named `../../x`, and a folder of the operator named `a%20b` (T008).
+13. A `%` in the project's address, in the work folder or in the operator's own folder (T008, T014, T024, T021).
+14. A path of the operator in the git config or the logs of a copy, which a sandbox can read (T008).
 
 ## The proofs
 
 ## run-copy-T001: prove the copy by hand
 
 - **Acceptance criteria:**
-  - [ ] A made-up company umbrella holds a project as a submodule, and the project holds one Go leaf of
+  - [x] A made-up company umbrella holds a project as a submodule, and the project holds one Go leaf of
         `nidavellir-go`. The project's copy is made by hand from the local repositories as R7 to R10 say.
-  - [ ] `voluspa/change` with the scripted agents of `odin/testdata/smoke-change` runs in the copy on a real engine, and
+  - [x] `voluspa/change` with the scripted agents of `odin/testdata/smoke-change` runs in the copy on a real engine, and
         its task lands. `podman inspect` of each container shows no mount from the made-up checkout.
-  - [ ] The landed commit is fetched into the made-up operator's leaf as `ygg/<run-id>`, and the umbrella's branch is
+  - [x] The landed commit is fetched into the made-up operator's leaf as `ygg/<run-id>`, and the umbrella's branch is
         made as R14 says. `git status --porcelain=v1 --branch` of the project is the same before and after, with an
         uncommitted file on another branch. `git diff --name-only` of the umbrella's branch lists no old pointer.
-  - [ ] The time and the disk of a copy are measured for Yggdrasil and for a repository of at least 3 GB, the median of
+  - [x] The time and the disk of a copy are measured for Yggdrasil and for a repository of at least 3 GB, the median of
         three, with git's transport (`--no-local`), and with a warm and a cold file cache.
-  - [ ] One of the made-up folders has a space and a `%` in its name.
-  - [ ] It says which files outside git the run missed, if any.
+  - [x] One of the made-up folders has a space and a `%` in its name.
+  - [x] It says which files outside git the run missed, if any.
 - **What stops the work:** the sandbox refuses the copy, or the copy of the large repository takes more than five
-  minutes or more than twice the repository's size. The founder then decides again on q3 or on a limit.
+  minutes or more than twice the size of the operator's checkout, its files included. The founder then decides again on
+  q3 or on a limit.
 - **Named test:** none; no code is kept. Its proof is a page `proof-copy.md` in this folder, with the date, the versions
   and every command.
 - **Shown by:** the page.
@@ -81,19 +84,24 @@ Inputs that the delta implies and that are most likely to bite. Each has its tes
 - **Layer:** the yggdrasil umbrella
 - **Size:** M
 - **Depends on:** nothing
+- **State:** done on 2026-12-25: [proof-copy.md](proof-copy.md). A copy of 3.2 GB of git data, all of it in the last
+  commit, took 14 seconds and 6.4 GB: as much as the checkout with its files (6.4 GB), and twice its git data. One limit
+  was met: the sandbox refused a copy in a folder with a `%`. R6 and R7 now rule that out, by a decision that the
+  founder takes with the approval of the pull request of the page.
 
 ### What the plan says
 
 The kit is in `odin/testdata/smoke-change`. Until T024 the copy needs `root: true` in its `umbrella.yaml`: write it as a
 local commit, as `ygg-backlog-run.sh` does today, and say so. The commands that gave the right result in a trial without
-an engine (git 2.56.1) are:
+an engine (git 2.56.1) are below. They need `protocol.file.allow=always`, else git refuses the submodule. Odin's git
+passes it with every command already, as an argument, so nothing is widened and no config of the copy holds it.
 
 ```sh
 git clone -q --no-local --no-checkout "$common_git_dir" "$copy"
 git -C "$copy" fetch -q "$common_git_dir" "$start"     # a commit that no branch holds
 git -C "$copy" checkout -q -B main "$start"
 git -C "$copy" config "submodule.$name.url" "file://$(encode "$leaf_git_dir")"  # percent-encoded: git decodes it
-git -C "$copy" submodule update -q --init -- "$path"   # no hard link: file:// goes through the transport
+git -C "$copy" -c protocol.file.allow=always submodule update -q --init -- "$path"   # file://: no hard link
 ```
 
 ## run-copy-T002: prove the layout of the single repository
@@ -302,10 +310,16 @@ another root is still refused by `tree.FindRoot`; T024 ends that. This task clos
   - [ ] **Start:** `origin/HEAD` naming `trunk` gives the head of local `trunk`, and with no local one that of
         `origin/trunk`; no remote gives `main`. Remotes without `origin`, an `origin` with no `HEAD`, and no `main` are
         each refused with a message that holds `--from`. `From: "v1.2"` gives the tag's commit; `From: "nope"` and
-        `From: "--help"` are refused. A start commit with no `umbrella.yaml` is refused with the branch's name.
+        `From: "--help"` are refused. An id that no branch and no tag holds is taken, and the copy is at it. A start
+        commit with no `umbrella.yaml` is refused with the branch's name.
   - [ ] **Shares nothing:** in the copy no regular file has more than one link, and there is no `alternates` file. This
         holds for four sources: a plain clone, one made with `git clone --shared`, a linked worktree, and a submodule of
-        a company's umbrella. It holds for a source in a folder named `a%20b c` too, and a shallow source gives a copy.
+        a company's umbrella. It holds for a source in a folder named `a%20b c` and in one named
+        `Example Studio 100% real` too. A shallow project and a shallow leaf give a shallow copy.
+  - [ ] **The name:** it is the last part of `origin`'s address without `.git`, and that of the project's folder when
+        there is no `origin`. An address that ends in `100%25 real.git`, `a%b.git` or `%.git`, and a folder `100% real`
+        with no `origin`, give a name with `_` for each `%`. Copies of two projects whose names become the same stand
+        beside each other, each with its own project in `copy.json`.
   - [ ] **Only read:** a hash over every file of the operator's repositories, git folders included, is the same before
         and after. The test first gives a tracked file a new time, so a status that refreshes the index would show.
   - [ ] **Hostile:** a submodule named `../../x`, `a/../b`, `.git` or `-x`, one name inside another, a child with the
@@ -321,16 +335,22 @@ another root is still refused by `tree.FindRoot`; T024 ends that. This task clos
         though its `umbrella.yaml` has no `root`, and `git status --porcelain` of the copy is empty. A folder with no
         `copy.json` beside it is judged as before.
   - [ ] **Addresses:** an `origin` `https://user:word@host.example/p.git` is `https://user@host.example/p.git` in the
-        copy, and no file of the copy holds `word`.
+        copy, and no file of the copy holds `word`. A project and a leaf with no `origin` have none in the copy.
+  - [ ] **No path of the operator:** `submodule.<name>.url` in the copy is the address of `.gitmodules`, a relative one
+        resolved against `origin`. No file under the copy's `.git` holds the path of the operator's project or work
+        tree, plain or percent-encoded, in a project whose addresses are `https`. The logs, `FETCH_HEAD` and the git
+        folders of the leaves are searched too, and a plain clone in the same test does hold it. A later commit in the
+        copy is logged as usual.
   - [ ] **Warnings:** each of the five cases of R5 gives its line with the right count, and a clean project gives none.
         A file that the operator's own ignore file names gives none either.
   - [ ] `copy.json` has, for the project and each leaf, the start commit and each commit that a ref of the copy names
         once.
   - [ ] A failure in the third leaf, and a context that ends, leave no folder. A folder that exists is not touched.
 - **Named test:** `internal/runcopy/start_test.go`: `TestStart`; `internal/runcopy/make_test.go`:
-  `TestMakeSharesNothing`, `TestMakeOnlyReads`, `TestMakeLeaves`, `TestMakeAddresses`, `TestMakeLeavesNothingBehind`,
-  `TestMakeRefusesAHostileName`, `TestMakeIgnoresAHostileLeaf`, `TestMakeRefusesAPartialClone`;
-  `internal/runcopy/notes_test.go`: `TestNotes`; `internal/tree/copy_test.go`: `TestACopyIsTheRootOfItsTree`
+  `TestMakeSharesNothing`, `TestMakeOnlyReads`, `TestMakeLeaves`, `TestMakeAddresses`, `TestTheNameOfACopy`,
+  `TestMakeHoldsNoPathOfTheOperator`, `TestMakeLeavesNothingBehind`, `TestMakeRefusesAHostileName`,
+  `TestMakeIgnoresAHostileLeaf`, `TestMakeRefusesAPartialClone`; `internal/runcopy/notes_test.go`: `TestNotes`;
+  `internal/tree/copy_test.go`: `TestACopyIsTheRootOfItsTree`
 - **Shown by:** `go test ./internal/runcopy ./internal/tree`
 - **Proves:** R4, R5, R7, R8, R9, R10, the refusals of R6 on repositories, and R31 for the copy
 - **Layer:** engine/odin
@@ -373,8 +393,12 @@ func Root(work, run string) string                              // <work>/runs/<
 `internal/tree` reads only whether `../copy.json` names the folder, through a small function of its own, so that it does
 not import `runcopy`. `copy.json` is written last, so a folder without one is a copy that was never finished. Folders
 are made 0755, since the sandbox's user goes through them. `git.CheckURL` judges an address before a clone. A clone of a
-leaf's git folder uses `file://` with the path percent-encoded, which Odin builds itself. The rule on names is one
-function that every later task uses:
+leaf's git folder uses `file://` with the path percent-encoded, which Odin builds itself. Until the copy is made, git
+runs with `-c core.logAllRefUpdates=false`, and a fetch with `--no-write-fetch-head`, so no log and no `FETCH_HEAD`
+names the source. `git submodule init -- <path>` gives the value of `submodule.<name>.url`; Odin keeps it, puts the
+`file://` address there for the clone, and sets the value back. A password is taken out of it, as out of each `origin`.
+The setting `protocol.file.allow=always` is in `internal/git` already, for every command; T008 adds none, and
+`git.Foreign` stays closed. The rule on names is one function that every later task uses:
 
 ```go
 // internal/runcopy/names.go
@@ -486,6 +510,11 @@ reader need that one. `run.Options` gains `Operator string`, the project to name
         and `umbrella.yaml` alone, and `git rev-parse ygg/<id>:engine/a` is the start commit's pin. A run that only
         moved pointers gives no branch and no entry. A tree in which an old pointer or its `.gitmodules` entry is gone
         or changed leaves the umbrella `pending` with the reason.
+  - [ ] **`umbrella.yaml`:** from a file with comments, blank lines and children in one line each, a run that pinned two
+        libraries gives a diff of three added lines. A changed pin gives the lines of `libraries` alone. A created
+        repository gives a new `children`, and the rest keeps its text. A file without a last newline works. One that
+        cannot be put together, such as one with an anchor that a changed entry holds, is delivered as the run has it.
+        In every case it reads as the run's file does.
   - [ ] **Created:** `git status` of the umbrella does not change. After `git merge ygg/<id>`,
         `git submodule update --init -- repos/new` checks out the landed commit, with the address of the submodule
         pointing nowhere. One in which nothing landed has both branches at its first commit. With a `modules/repos/new`
@@ -510,9 +539,9 @@ reader need that one. `run.Options` gains `Operator string`, the project to name
         A created repository whose name is `../x` is not delivered.
   - [ ] A run that stopped or failed writes no `delivery.json` and no ref. A run in place writes none either, and nor
         does a copy outside `<work>/runs`.
-- **Named test:** `internal/delivery/delivery_test.go`: `TestLeaf`, `TestUmbrellaMovesNoOldPointer`, `TestCreated`,
-  `TestKept`, `TestAgain`, `TestAPersonsCommitStays`, `TestAKillAtEachStep`, `TestTheFileCannotBeWritten`,
-  `TestDeliverIgnoresAHostileCopy`, `TestOnlyARunInACopy`
+- **Named test:** `internal/delivery/delivery_test.go`: `TestLeaf`, `TestUmbrellaMovesNoOldPointer`,
+  `TestTheUmbrellaFileKeepsItsText`, `TestCreated`, `TestKept`, `TestAgain`, `TestAPersonsCommitStays`,
+  `TestAKillAtEachStep`, `TestTheFileCannotBeWritten`, `TestDeliverIgnoresAHostileCopy`, `TestOnlyARunInACopy`
 - **Shown by:** `go test ./internal/delivery`
 - **Proves:** R13, R14, R15, R16 (the repeat), and R31 for the delivery
 - **Layer:** engine/odin
@@ -546,6 +575,12 @@ The umbrella's commit is made in the copy with `GIT_INDEX_FILE` set to a new fil
 `update-index --cacheinfo 160000,<start pin>,<path>` for each pointer that `ls-tree -r <start>` lists, then the report
 and the addresses that R14 names, `write-tree`, and `commit-tree -p <start>`, or `-p` the last delivered commit. Both
 dates are the committer's date of the copy's `main`, set through the environment.
+
+`schema.Umbrella.Save` writes the whole file afresh, and it is guarded, so it stays. The delivery puts the file together
+from the start commit's text: a `yaml.Node` gives the lines of each top-level entry, an entry whose value changed is
+replaced by the run's lines, and a new one goes to the end. `schema.ParseUmbrella` of the result must equal that of the
+run's file, else the run's file is taken. In a trial with two pins on Yggdrasil's own `umbrella.yaml`, the diff was 3
+lines in place of 38.
 
 A created repository is made with `git init --bare` in `<git folder>/ygg-<id>/`, its `core.bare` is set to false, and it
 is moved with a rename that does not replace. Git sets `core.worktree` itself at the first checkout. The test stops a
@@ -642,6 +677,9 @@ the delta.
   - [ ] The function that begins a copy checks, makes the copy, and gives `run.Start` the copy as the project and the
         operator's folder beside it. A test starts a run of the toy graph through it, with scripted agents, and the run
         is done in `<work>/runs/<id>`.
+  - [ ] A work folder with a `%` in its path, `100% real` or `a%20b`, and one reached through a link to such a folder,
+        is refused with exit code 2 and a message that holds the path and says why. No folder was made. A run in place
+        in such a folder is not refused by this rule.
   - [ ] No work folder, a work folder inside the project, a `sandbox.mounts` that lacks the copy, a partial clone and a
         local branch `ygg` each give a refusal before `runs/` has a new folder.
   - [ ] A graph that does not exist, a refused tracker item and an interrupt while the copy is made each leave no folder
@@ -671,9 +709,9 @@ call `beginCopy` before T024.
 ## run-copy-T024: `ygg run` works in its own copy
 
 - **Acceptance criteria:**
-  - [ ] From a project that is a submodule of a company's umbrella, with no `root: true` in it, a run of the toy graph
-        is done. The project's `git status` is as before, `ygg/<id>` is in the leaf, and the records are in
-        `<work>/runs/<id>`. (B-587)
+  - [ ] From a project that is a submodule of a company's umbrella in a folder `Example Studio 100% real`, with no
+        `root: true` in it, a run of the toy graph is done. The project's `git status` is as before, `ygg/<id>` is in
+        the leaf, and the records are in `<work>/runs/<id>`. (B-587)
   - [ ] The first lines say the project, the branch, the start commit and the config. `--from <commit>` starts there.
         The warnings of R5 come before the first session, on standard error.
   - [ ] The sandbox driver of the test sees no path of the operator's project in `Parent`, `Leaf` or `GitDir` of any
@@ -914,10 +952,12 @@ Python scripts call `ygg` themselves for the same line.
   - [ ] No script of `scripts/` passes `--disposable-clone`. Each smoke sets `YGG_HOME` in its own folder and reads the
         records through `ygg view status`. The test of T004 is turned round: it fails when a script holds the flag or
         the text `.factory/runs`.
-  - [ ] `ygg-smoke-change.sh --nested` runs a project that is a submodule of a made-up company, with an uncommitted file
-        on another branch, a default branch `trunk` and no `root: true`. It prints PASS for: the same `git status`
-        before and after; `ygg/<id>` in the leaf and in the umbrella, the second with no old pointer; `trunk` not moved;
-        no mount from the checkout in `podman inspect` of any container; the push to two bare remotes.
+  - [ ] `ygg-smoke-change.sh --nested` runs a project that is a submodule of a made-up company in a folder
+        `Example Studio 100% real`, whose `origin` ends in `studio 100% real.git`, with an uncommitted file on another
+        branch, a default branch `trunk` and no `root: true`. It prints PASS for: the same `git status` before and
+        after; `ygg/<id>` in the leaf and in the umbrella, the second with no old pointer; `trunk` not moved; no mount
+        from the checkout in `podman inspect` of any container, each by its id, since a name can come twice; the push to
+        two bare remotes.
   - [ ] `ygg-smoke-change.sh --kill` ends `ygg` and the container in the task, and `ygg run resume` from another folder
         ends the run.
   - [ ] `--backlog` passes with T017 and T018, and no longer knows the old form. Every other smoke that costs nothing is
