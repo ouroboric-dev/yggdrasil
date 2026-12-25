@@ -79,20 +79,21 @@ T003 to T012 keep the other 47 with their verdicts, under names that a reader fi
 ## layers-resolve-show-check-T001: the spike of the hook in GitHub's lint
 
 - **Acceptance criteria:**
-  - [ ] A branch of Gungnir holds `cmd/layers`, which prints one fixed line, and a `.pre-commit-hooks.yaml`. A draft
+  - [x] A branch of Gungnir holds `cmd/layers`, which prints one fixed line, and a `.pre-commit-hooks.yaml`. A draft
         pull request in Gungnir runs the hook in `lint` at the pushed commit of that branch.
-  - [ ] Written down: whether Go is on the runner and which version, whether another one was downloaded and from
+  - [x] Written down: whether Go is on the runner and which version, whether another one was downloaded and from
         where, the time of the hook's build with an empty cache, and the time of the whole `lint` with and without the
         cache of hook environments.
-  - [ ] The same with `language_version` set to Gungnir's Go version in the hook's file, and which of the two forms
+  - [x] The same with `language_version` set to Gungnir's Go version in the hook's file, and which of the two forms
         T013 uses.
-  - [ ] The hook runs on a machine with Go and on one without, or in a container without it, and the difference is
+  - [x] The hook runs on a machine with Go and on one without, or in a container without it, and the difference is
         written down.
-  - [ ] **What stops the work:** the hook cannot be built on GitHub's runner; its first build takes more than three
+  - [x] **What stops the work:** the hook cannot be built on GitHub's runner; its first build takes more than three
         minutes; or a cached run takes more than 20 seconds. Then no other task starts, and the founder decides how the
         check reaches a repository's lint. The two limits are the author's. The script took 2.9 to 6.8 seconds on one
-        machine.
-  - [ ] **The second proof:** the git commands of T005 with the settings of T006, typed by a person who has the access, fetch one file of a
+        machine. None was reached; the 20 seconds are read as the hook alone
+        ([Measured](proposal.md#measured)).
+  - [x] **The second proof:** the git commands of T005 with the settings of T006, typed by a person who has the access, fetch one file of a
         private repository over `https` through that person's credential helper, with no question at the terminal. When
         it fails, T006 does not start, and the founder decides again on the fetch.
 - **Requirement:** R16, and R13 for the second proof
@@ -623,6 +624,9 @@ played as two steps.
   - [ ] The built command with a `parent:` of `file://`, and with an `insteadOf` to `file://`, exits 2. Its usage names
         the options of R15 and no other.
   - [ ] The architecture page has the part "Layers", and "Depends on" names git and `sh`.
+  - [ ] Timed by hand, outside the tests: a run of the built command that fetches a real layer over the network. The time
+        is added to [Measured](proposal.md#measured), beside the limit of 20 seconds of T001, which timed a hook that
+        fetched nothing. Over the limit, T013 does not start, and the founder decides.
 - **Requirement:** R14, R15
 - **Named test:** `cmd/layers/main_test.go`: `TestUsage`, `TestLinesAndExitCodes`, `TestTheScriptsCases`,
   `TestAnotherCompany`, `TestTheBuiltCommand`, `TestTheBuiltCommandHasNoOtherWayIn`; `layers/print_test.go`:
@@ -662,7 +666,7 @@ repository cannot set it.
 ### What the plan says
 
 ```yaml
-# .pre-commit-hooks.yaml; language_version as T001 found
+# .pre-commit-hooks.yaml; no language_version, as T001 found
 - id: check-layers
   name: Check the layers above this repository
   entry: layers check
