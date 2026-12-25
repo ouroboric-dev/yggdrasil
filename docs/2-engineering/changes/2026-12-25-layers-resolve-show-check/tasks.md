@@ -130,7 +130,7 @@ uses that one, and Go may then fetch the version that `go.mod` asks for. With no
   - [ ] In a working tree, a `hierarchy.yaml` that is a link, one below a `.ygg` or a `.ygg/guardrails` that is a link,
         and a folder of that name are each refused, and the error is not `fs.ErrNotExist`.
   - [ ] Strict YAML: a second document, an empty second document, a key twice, `1: a`, `!foo 1`, `!!str 1`, `&x`, `*x`,
-        `<<: *x`, `.nan`, `.inf`, bytes that are not UTF-8 and 1 MiB plus one byte are each refused, by
+        `<<: *x`, `.nan`, `.inf`, bytes that are not UTF-8, 1 MiB plus one byte and 10,001 values are each refused, by
         `DecodeStrictYAML` and in a `hierarchy.yaml`. The files that Gungnir reads with `decodeYAML` today are read as
         before.
   - [ ] `joining` with a `repository` and an `until` loads. One without `until`, with `until: soon` and with a third key
