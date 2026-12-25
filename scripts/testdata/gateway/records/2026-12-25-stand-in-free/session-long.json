@@ -1,0 +1,1 @@
+{"session":"long","model":"sonnet","finished":true,"tools_offered":["Bash","Edit","Glob","Grep","Read","Write"],"tool_calls":{"Read":15,"Grep":8,"Glob":7,"Bash":7,"Write":7},"compactions":0,"submit_accepted":false,"version":"2.1.284","model_in_session":"claude-sonnet-5-5","mcp":[],"result":"success","is_error":false,"turns":45,"exit":0,"seconds":3}

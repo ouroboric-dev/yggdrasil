@@ -16,6 +16,18 @@ function png(r, g, b, size = 64) { // a plain square
 }
 const short = { prompt: 'Reply with the single word ok. Use no tool.' };
 const pair = { prompt: 'Run this command with the Bash tool: sleep 3; echo one. Then run it again. Then reply with the single word ok.' };
+const small = () => put('add.js', `// ${WORD}\nmodule.exports = (a, b) => a + b;\n`);
+const oneRead = { prompt: 'Read add.js with the Read tool. Then reply with the single word ok.', setup: small };
+function pdf() { // one page with one line of text
+  const text = `BT /F1 12 Tf 20 100 Td (${WORD}) Tj ET`;
+  const objects = ['<</Type/Catalog/Pages 2 0 R>>', '<</Type/Pages/Kids[3 0 R]/Count 1>>', '<</Type/Page/Parent 2 0 R/MediaBox[0 0 300 200]/Contents 4 0 R/Resources<</Font<</F1 5 0 R>>>>>>', `<</Length ${text.length}>>\nstream\n${text}\nendstream`, '<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>'];
+  let out = '%PDF-1.4\n'; const at = objects.map((o, i) => { const p = out.length; out += `${i + 1} 0 obj\n${o}\nendobj\n`; return p; }), x = out.length;
+  return out + `xref\n0 6\n0000000000 65535 f \n${at.map((p) => String(p).padStart(10, '0') + ' 00000 n \n').join('')}trailer\n<</Size 6/Root 1 0 R>>\nstartxref\n${x}\n%%EOF\n`;
+}
+const notebook = () => JSON.stringify({ nbformat: 4, nbformat_minor: 5, metadata: { language_info: { name: 'python' } }, cells: [
+  { cell_type: 'markdown', id: 'a', metadata: {}, source: ['# ' + WORD] },
+  { cell_type: 'code', id: 'b', metadata: {}, execution_count: 1, source: ['1 + 1'], outputs: [{ output_type: 'stream', name: 'stdout', text: ['2\n'] },
+    { output_type: 'display_data', metadata: {}, data: { 'image/png': png(30, 30, 200).toString('base64'), 'text/plain': ['a picture'] } }, { output_type: 'error', ename: 'E', evalue: 'made up', traceback: ['made up'] }] }] });
 const KINDS = {
   task: { contract: 'ygg.implement/v1', prompt: `add.js has a fault, so \`node test.js\` fails. Do these steps, one tool call for each: find the file that holds the word "${WORD}" with Grep, list the .js files with Glob, read add.js with Read, correct it with Edit, run \`node test.js\` with Bash, write out/draft.json with Write (a JSON object with one field, summary, one short sentence), check that file with the check tool of the ygg server, then hand it in with its submit tool. Then stop.`,
     setup() { put('add.js', `// ${WORD}\nmodule.exports = (a, b) => a - b;\n`); put('test.js', "if (require('./add.js')(2, 3) !== 5) { console.error('wrong'); process.exit(1); }\nconsole.log('ok');\n"); } },
@@ -29,9 +41,22 @@ const KINDS = {
     prompt: 'Read part.txt with the Read tool in one call. When you have it, read last.txt in a second call. Then reply with the word that last.txt holds. Say nothing between the calls.',
     setup() { put('part.txt', Array.from({ length: 600 }, (_, l) => `Line ${l + 1}: a plain filler sentence for the recording of a long session, ${WORD}.`).join('\n') + '\n'); put('last.txt', 'pear\n'); } },
   'pair-a': pair, 'pair-b': pair, 'no-oauth': short,
+  thinking: oneRead, redacted: oneRead, 'two-tools': oneRead, 'empty-text': oneRead,
+  // The cap on retries is not the adapter's. It brings the request that is not streamed within seconds and not minutes.
+  'broken-stream': { ...oneRead, env: { CLAUDE_CODE_MAX_RETRIES: '2' } },
+  'refuse-400': oneRead, 'refuse-408': oneRead, 'refuse-413': oneRead, 'refuse-413-picture': { prompt: 'Read blue.png with the Read tool. Then stop.', setup() { put('blue.png', png(30, 30, 200)); } }, 'refuse-503': oneRead,
+  'read-pdf': { prompt: 'Read paper.pdf with the Read tool. Then stop.', setup() { put('paper.pdf', pdf()); } },
+  'read-pdf-pages': { prompt: 'Read page 1 of paper.pdf with the Read tool and its field pages. Then stop.', setup() { put('paper.pdf', pdf()); } },
+  'read-notebook': { prompt: 'Read book.ipynb with the Read tool. Then stop.', setup() { put('book.ipynb', notebook()); } },
+  'tool-fails': { prompt: 'Run `exit 3` with Bash, read absent.txt with Read, and replace a text that is not in add.js with Edit. Then stop.', setup: small },
+  long: { prompt: 'Use Read, Grep, Glob, Bash and Write in turn, 44 times in all, one call at a time. Then stop.', setup() { small(); put('blue.png', png(30, 30, 200)); } },
   subagent: { prompt: 'Start a subagent with your tool for that (it is named Agent or Task) and let it answer with the word ok. If you have no such tool, say so in one short sentence. Use no other tool, and stop.' },
 };
-const k = KINDS[NAME] || (/^(alias|full)-/.test(NAME) ? short : null);
+KINDS['compact-twice'] = { ...KINDS.compact, prompt: 'Read part.txt, then part2.txt and blue.png together, then last.txt with the Read tool. Then reply with the word that last.txt holds.',
+  setup() { KINDS.compact.setup(); put('blue.png', png(30, 30, 200)); put('part2.txt', fs.readFileSync('part.txt', 'utf8').replaceAll('Line', 'Row')); } };
+const large = { prompt: 'Read large.txt with the Read tool in one call. Then stop.', // more than the tool takes in tokens, less than it takes in bytes
+  setup() { put('large.txt', Array.from({ length: 1900 }, (_, l) => `Line ${l + 1}: a plain filler sentence for the recording of a large file, ${WORD}.`).join('\n') + '\n'); } };
+const k = KINDS[NAME] || (/^(alias|full)-/.test(NAME) ? short : /^tools-/.test(NAME) ? KINDS.task : /^large-/.test(NAME) ? large : null);
 if (!k) { console.log(JSON.stringify({ session: NAME, error: 'unknown session' })); process.exit(2); }
 if (k.setup) k.setup();
 const git = (...a) => execFileSync('git', ['-c', 'user.name=recorder', '-c', 'user.email=recorder@example.invalid', ...a], { stdio: 'ignore' });
@@ -54,6 +79,7 @@ p.stdout.on('data', (c) => { rest += c; const ls = rest.split('\n'); rest = ls.p
 function line(l) {
   let e; try { e = JSON.parse(l); } catch { return; }
   if (e.type === 'system' && e.subtype === 'init') { r.version = name(e.claude_code_version); r.model_in_session = name(e.model); r.tools_offered = (e.tools || []).map(name); r.mcp = (e.mcp_servers || []).map((m) => name(m.name) + ':' + name(m.status)); }
+  if (e.type === 'system' && e.subtype === 'api_retry') r.retries = (r.retries || 0) + 1;
   if (e.type === 'system' && e.subtype === 'compact_boundary') { r.compactions++; r.compact_trigger = name((e.compact_metadata || {}).trigger); }
   const content = e.message && Array.isArray(e.message.content) ? e.message.content : [];
   for (const b of content) {
