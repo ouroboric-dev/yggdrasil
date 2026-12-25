@@ -237,8 +237,12 @@ The commands: on the runner, `pre-commit run --all-files` in the unchanged `lint
 
 **Not measured:**
 
-- The real check. It fetches the layers above over the network at each run, so a cached run of it takes longer than this one. T012 must time it against the limit of 20 seconds.
+- The real command. It fetches layers over the network at each run, so a cached run of it takes longer than this one. T012 must time it against the limit of 20 seconds. The package behind it is timed below.
 - A machine with a Go older than 1.26.0 on the path, macOS, and a repository that is private.
+
+### The check of the whole tree
+
+**The check from above took 15.9 and 15.8 seconds, in two runs.** It ran on 2026-12-26 with the package `layers` of T009, with `Children`, from a clone of the company umbrella and with no credentials. It made 15 reads one after another: 13 repositories, and the pins of `yggdrasil` and `asgard`. None failed. Nearly all of the time is the reads, about one second for each. So the time grows with each repository, and the limit of 20 seconds is near. T012 times the built command.
 
 ### One private file over https
 
