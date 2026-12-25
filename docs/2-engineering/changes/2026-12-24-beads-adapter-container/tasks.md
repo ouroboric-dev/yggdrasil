@@ -86,15 +86,15 @@ line. The plain lines need no repository and can be measured first.
 ## beads-adapter-container-T002: Gungnir carries an adapter's settings and the news about its copy
 
 - **Acceptance criteria:**
-  - [ ] An entry with `settings: {run: container, sync: yes}` loads, and `f.Trackers[0].Settings` holds the two texts.
-  - [ ] `sync: true`, a number, an empty value, a nested map, and a name such as `Run` or `pull-after` are each refused
+  - [x] An entry with `settings: {run: container, sync: yes}` loads, and `f.Trackers[0].Settings` holds the two texts.
+  - [x] `sync: true`, a number, an empty value, a nested map, and a name such as `Run` or `pull-after` are each refused
         with the file name in the message. `settings` in the `tracker` block of an `umbrella.yaml` is refused.
-  - [ ] A request of version 2 with `target.settings` validates; one of version 1 with it does not, and neither does a
+  - [x] A request of version 2 with `target.settings` validates; one of version 1 with it does not, and neither does a
         `describe` of version 2. A target without settings is written as before, with no `settings` key.
-  - [ ] In version 2, `not_sent` validates in every answer, one with an error too; `stale` and `as_of` in those to
+  - [x] In version 2, `not_sent` validates in every answer, one with an error too; `stale` and `as_of` in those to
         `get` and `list` without an error alone. In version 1 none of them does. An empty text and an `as_of` that is no
         time are refused.
-  - [ ] The suite sends version 2 and the settings when the seeded target holds some, and version 1 when it holds none.
+  - [x] The suite sends version 2 and the settings when the seeded target holds some, and version 1 when it holds none.
         Against the sample adapter the four new cases pass; against a sample that breaks each rule they fail; the three
         that need a setup are `Skipped` with one that cannot provoke them.
 - **Named test:** `schema/factory_trackers_test.go`: `TestFactoryTrackerSettings`, and new cases in
@@ -147,6 +147,17 @@ The sample adapter in `trackertest/testdata/adapter` learns version 2 and one se
 version, the settings, the two words, the three fields and the four cases, and the comment on `TrackerRequest` says that
 version 2 is what its rule asks for. `docs_test.go` looks for them.
 
+Added while building:
+
+- The news and a setting's value hold no control character and are more than spaces (R1, R3). A bad name or value of a
+  setting is refused by a check in Go that names `trackers[i].settings`, because the schema library reports a bad name
+  at a place that has nothing to do with it.
+- Two more tests of today changed, since the four cases cannot be added without it: `TestCheckSampleAdapterPasses`
+  lists the case names, and `TestEveryRequestCarriesMappedStates` checks the request of an unknown version, which
+  `version-refused` sends on purpose, with its version read as 2.
+- With a setup that cannot inspect, `version-refused` and `settings-refused` compare a `get` before and after. Where a
+  `get` cannot show the change, as with a comment, they are `Skipped` and say that only `invalid` was checked.
+
 ## beads-adapter-container-T003: Odin hands over the settings and the engine, and passes the news on
 
 - **Acceptance criteria:**
@@ -162,12 +173,18 @@ version 2 is what its rule asks for. `docs_test.go` looks for them.
   - [ ] Every command of `ygg backlog` prints a warning for `not_sent`, beside an error too; `list` and `get` print
         one for `stale` and the age for `as_of`; standard output, with and without `--json`, and the exit code are as
         without them.
+  - [ ] Every answer is checked with Gungnir's `ValidateTrackerAnswer` before any part of it is used, so an answer with
+        news in version 1, with a control character in `not_sent` or `stale`, or with an `as_of` that is no time, is
+        refused as an answer that does not parse. Added while building.
+  - [ ] A line that `ygg` prints from the news is cut at 500 characters and holds no character that changes the
+        direction of text (U+061C, U+200E, U+200F, U+202A to U+202E, U+2066 to U+2069). Added while building.
   - [ ] A run whose update is answered with `not_sent` goes on, saves the item's new state, warns, and leaves no
         `tracker-pending.json`. An update that is answered `unreachable` is kept as before.
 - **Named test:** `internal/backlog/adapter_test.go`: `TestDoPassesTheSettings`,
-  `TestDoRefusesAnAdapterWithoutVersion2`; `internal/backlog/config_test.go`:
+  `TestDoRefusesAnAdapterWithoutVersion2`, `TestDoChecksTheAnswer`; `internal/backlog/config_test.go`:
   `TestResolveHandsTheEngineToAContainerEntry`; `internal/cli/backlog_test.go`: `TestBacklogPrintsTheNewsOfTheCopy`;
-  `internal/cli/runitem_test.go`: `TestRunItemNotSentIsNotKept`
+  `internal/cli/runitem_test.go`: `TestRunItemNotSentIsNotKept`; `internal/backlog/adapter_test.go`:
+  `TestNewsIsCutAndHoldsNoDirectionMark`
 - **Layer:** engine/odin
 - **Size:** M
 - **Depends on:** beads-adapter-container-T002 (and Odin's `go.mod` at the Gungnir that holds it, in this pull request)
@@ -189,13 +206,19 @@ func News(ans gungnir.TrackerAnswer, now time.Time) []string
 
 The callers that drop the answer today take it: the commands of `internal/cli/backlog.go`, and `readItem`, `send`,
 `resendComment`, `warnChanged` and `sendPending` of `internal/cli/runitem.go`. A line passes through `spaced`, as other
-text of a tracker does. The adapters of these tests are the scripts that the tests write today; none is a real one.
+text of a tracker does. Added while building: today `Config.Do` reads an answer as plain JSON, so none of the schema's rules holds for `ygg`.
+`Do` checks the bytes of every answer with `schema.ValidateTrackerAnswer`, after it has removed the token from them,
+and refuses one that fails as it refuses one that does not parse. `News` cuts each line and removes the characters that
+change the direction of text, since the text is the adapter's and a terminal shows it. The adapters of these tests are the scripts that the tests write today; none is a real one.
 
 ## beads-adapter-container-T004: Bifrost runs bd in a container through one function
 
 - **Acceptance criteria:**
   - [ ] Each setting of R8 is taken, defaulted and refused as R8 and R9 say, from one table of cases, and a refusal
         has run no program. No refusal prints a password that a `remote` holds.
+  - [ ] A value of a setting that holds a control character (U+0000 to U+001F, U+007F to U+009F) is refused before it
+        becomes an argument or a variable of any program, whatever `ygg` or a schema checked before. Added while
+        building.
   - [ ] These places are refused, each given directly and through a link: a `socket` inside the scope folder; a scope
         folder that is `/`, the home folder or above it, or that holds the state folder; for an entry that syncs, a
         scope folder in a repository or in a linked work tree, whose `.git` is a file. A relative path is refused.
