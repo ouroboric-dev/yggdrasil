@@ -744,7 +744,7 @@ The type keeps its name, so Odin builds with it unchanged. Its `go.mod` takes th
   - [ ] The gateway's container gets 128 MiB, and 128 MiB more for each session that the graph may run at once. `ygg`
         starts no more than that number.
   - [ ] Added while T005 was built: 1,000 refusals with no live placeholder give 100 lines, and then lines that count
-        the rest, at most one a minute and one when the gateway ends. The founder has not decided the 100.
+        the rest, at most one a minute and one when the gateway ends. The founder decided the 100.
   - [ ] A session with 1,000 refusals gives 200 lines and one that counts the rest. No line of the file holds the
         token, a placeholder or a header's value but the one of R20.
 - **Requirement:** R21, R22, and the memory of R11
