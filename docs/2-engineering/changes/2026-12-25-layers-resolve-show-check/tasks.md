@@ -456,8 +456,9 @@ where the address with `.git` answers and the one without redirects, and on GitH
         then `origin`. With a parent and none of them: exit code 2. With no parent: no address is asked for.
   - [ ] The working tree of the checked repository is read, with a file that is not committed yet.
   - [ ] Added while building: `https://host:443/a/b` and `https://host/a/b` are one repository, as `ssh` with port 22 is.
-        With two addresses of `origin`, or with `GITHUB_REPOSITORY` and `origin` that differ, a check with a parent or
-        with `--parent` ends with exit code 2, and one with neither passes. A user and a password in `origin` are in no message.
+        With two addresses of `origin`, or with `GITHUB_REPOSITORY` and `origin` that differ, a check of a
+        repository with a parent ends with exit code 2, and one with none passes. With `--parent` and no parent it is the
+        problem that names `none`, with an address or without. A user and a password in `origin` are in no message.
   - [ ] Added while building: exit code 2 for a link, a submodule and a folder at `hierarchy.yaml`, for a tracked
         `standards/a.md` that is not in the working tree, and for a folder in a submodule that is not checked out. With the
         removal staged, it passes. A picture that is tracked and missing stops nothing.
@@ -556,6 +557,8 @@ The walk is one function, which takes the layer to start from. T009 uses it for 
         `--parent org/mid` passes, and its last line is `chain: mid > leaf`. The check of `top` with `--children` fails and
         names `mid`.
   - [ ] With `Options.Children` and no address of the checked repository: exit code 2, as with a parent (R5).
+  - [ ] Added while building: a repository below with a link at `.ygg`, or with an invalid `hierarchy.yaml`, is named as
+        one that could not be checked, as R11 does for a child that cannot be read. The others are checked.
   - [ ] A child whose `.gitmodules` does not parse is a problem, and so is a submodule in it with no address.
   - [ ] `https://evil.example/x` in the `children:` of a repository two levels down is a problem that names that host, and
         the `Source` was never called with it. With `hosts: [evil.example]` in the top's file it is read. With that line
