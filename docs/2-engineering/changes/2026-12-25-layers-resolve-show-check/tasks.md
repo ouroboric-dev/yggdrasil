@@ -12,7 +12,7 @@ the company's checker script is gone.
 the command, and gets its first tag. Odin uses it. The hierarchy files land from the top of the tree down, each with
 its hook. The daily check starts when every file is there. The script goes last.
 
-**Spec:** [the proposal](proposal.md), [the delta](delta.md) (R1 to R26), and the
+**Spec:** [the proposal](proposal.md), [the delta](delta.md) (R1 to R27), and the
 [layers design](../../../1-product/design/2026-12-23-layers-design.md) §5.2, §5.3 and §5.6 to §5.9.
 
 **How it is built:** outside the factory, one pull request for each task and repository, in the order below. A task
@@ -49,7 +49,7 @@ Inputs that the delta implies and that are most likely to bite. Each has its tes
 8. `.ygg` or `standards` replaced by a symbolic link: in a run (T015), in a working tree (T003) and in a commit (T005).
 9. A layer in the middle that lost both locks (T009), and a hook that is there and does nothing (T010).
 10. A repository that joins a tree, or moves in it, with every `lint` required, and one that
-    a middle layer tries to release from the top's rules (T011).
+    a middle layer tries to release from the top's rules, by an entry (T011) or by taking it off its list (T027).
 
 ## Cases of the script's test that end
 
@@ -522,7 +522,7 @@ The walk is one function, which takes the layer to start from. T009 uses it for 
   - [ ] **To move,** played for A and B side by side, for A above B and for B above A, each with `top` above them,
         for a child in `children:` and for a submodule. The repository that moves has a child of its own. Each step is checked from the working tree of the repository that it changes, and that check exits 0. At the end every
         check exits 0. With A above B, A's step before B's last one fails, and with B above A, B's before A's.
-  - [ ] **To take out:** each step passes in the repository that it changes, and `top` exits 0 after each.
+  - [ ] **To take out:** each of the first three steps passes in the repository that it changes. T027 plays the fourth.
   - [ ] **The release that takes two approvals:** `leaf` is linked. It drops `parent:` and `--parent`: its own check exits 0,
         those of `mid` and `top` 1. Then `mid` adds an entry: `mid` exits 0 with warnings, and `top` still exits 1. It does
         so on each day until the last, and after a renewal too.
@@ -557,6 +557,53 @@ The three orders of a move, the two of an addition, the release and two joinings
 small model of the links alone, with pins and without. The order "A takes it off, then the repository changes" fails when
 A is above B, which is why A comes last.
 
+## layers-resolve-show-check-T027: a repository that disappeared from a lower layer's list
+
+It was added after the numbers were given, and it comes between T011 and T012, so that the first tag holds it.
+
+**Guarded:** `schema/**`.
+
+- **Acceptance criteria:** in a tree `top`, `mid`, `leaf` of submodules, where `top` pins a commit of `mid` that lists
+  `leaf`:
+  - [ ] `mid` takes `leaf` off its list: `mid` exits 0, and `top` exits 1 with the exact message of R27.
+  - [ ] **Both releases by two approvals stay red at the top.** By the list, in either order of the two steps: `top` exits 1
+        until it confirms. By an entry in `joining`: `top` exits 1 with the message of R26, and a `left:` for `leaf` does not
+        change that and is a problem of its own.
+  - [ ] **The pin does not silence it.** A working tree of `top` that only moves the pin of `mid` past the removal exits 1.
+        With `left: [leaf]` it exits 0, with the pin moved and without. When the default branch holds the new pin, `left:`
+        gives a warning, and taking it out exits 0. Taking it out before that exits 1.
+  - [ ] `left:` for a repository that is still below, and for one that came back, is a problem.
+  - [ ] With one layer more between, both layers above fail, and the `left:` of the lower one does not help the upper one.
+  - [ ] When `mid` itself goes and had two children, there is one error, with the three names, and one entry confirms it.
+  - [ ] Each move of T011 inside `top` gives no such error, before and after `top` moves its pins. A move out of a layer
+        that is above A and not above B fails in that layer until it confirms.
+  - [ ] A repository that joined after the last move of the pin gives a warning; when it leaves again, there is no error. So
+        does a joining that was given up.
+  - [ ] A layer under `children:` that has children gives the warning of R27, and one that has none gives nothing.
+  - [ ] A pinned commit that cannot be read: exit code 2, also with the pin moved. After `top` takes `mid` off its list, and
+        after it lists it again, `top` exits 0.
+  - [ ] A `left:` with an address there twice, and one with a refused address, are refused as in T002.
+- **Requirement:** R27
+- **Named test:** `schema/hierarchy_test.go`: `TestLeftLoads`; `layers/gone_test.go`: `TestARepositoryIsGone`,
+  `TestBothReleasesStayRed`, `TestThePinDoesNotSilence`, `TestLeftBeforeAndAfter`, `TestEachLayerConfirms`,
+  `TestALayerIsGone`, `TestMovesAreNotGone`, `TestNotApprovedYet`, `TestALayerWithNoPin`, `TestAPinThatCannotBeRead`;
+  `layers/git_test.go`: `TestThePinsOfACommit`
+- **Shown by:** `go test ./schema ./layers -run 'Left|Gone|Red|Silence|Confirms|Approved|Pin'`
+- **Layer:** engine/gungnir
+- **Size:** M
+- **Depends on:** layers-resolve-show-check-T011
+
+### What the plan says
+
+The pin of the default branch is read by the `Source`, from the head of the checked repository's own address (R5), as any
+layer is. A `Level` gains `Pins`, the commit of each submodule: `ls-tree -z <commit> -- <paths of .gitmodules>` in the
+folder of T005, which needs no further fetch, since the first one brings every folder's list. A commit that is the head too
+is read once.
+
+Every criterion above on links and pins, but the warning for a layer with no pin and the commit that cannot be read, was
+played on 2026-12-25 with a small model, which knows no rules and no git. The way out for a pin that cannot be read was
+played as two steps.
+
 ## layers-resolve-show-check-T012: Gungnir's command
 
 - **Acceptance criteria:**
@@ -583,7 +630,7 @@ A is above B, which is why A comes last.
 - **Shown by:** `go test ./cmd/layers ./layers .`
 - **Layer:** engine/gungnir
 - **Size:** M
-- **Depends on:** layers-resolve-show-check-T011
+- **Depends on:** layers-resolve-show-check-T027
 
 ### What the plan says
 
