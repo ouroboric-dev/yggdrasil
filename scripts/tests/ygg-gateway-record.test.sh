@@ -206,13 +206,13 @@ check "and leaves the gateway and the network of the first" [ "$(on_engine)" = "
 new_case; p="placeholder-$(random 12)"; echo '[]' >"$C/state/none"
 run_gateway() { # MAX: a gateway for one session of that many requests, with nothing behind it
   mkfifo "$C/pipe"
-  env -i PATH="$PATH" FAKE_STATE="$C/state" SESSIONS="one:$p:$1:" BIND_SUBNET=127.0.0.0/8 node --require "$DATA/fake/preload.js" "$DATA/recorder.js" <"$C/pipe" >"$C/recording.jsonl" 2>"$C/err" &
+  env -i PATH="$PATH" FAKE_STATE="$C/state" ${NODE_EXTRA_CA_CERTS:+NODE_EXTRA_CA_CERTS="$NODE_EXTRA_CA_CERTS"} SESSIONS="one:$p:$1:" BIND_SUBNET=127.0.0.0/8 node --require "$DATA/fake/preload.js" "$DATA/recorder.js" <"$C/pipe" >"$C/recording.jsonl" 2>"$C/err" &
   gw=$!; exec 7>"$C/pipe"; echo "$good" >&7
   for _ in $(seq 1 100); do [ -s "$C/state/gateway.port" ] && break; sleep 0.1; done
 }
 ask() { # PATH BODY PLACEHOLDER: prints the status. The path goes out as it is written.
   node -e 'const [port, path, body, p] = process.argv.slice(1);
-    const r = require("http").request({ host: "127.0.0.1", port, path, method: body ? "POST" : "GET", headers: p ? { authorization: "Bearer " + p } : {} }, (a) => { a.resume(); a.on("end", () => console.log(a.statusCode)); });
+    const r = require("http").request({ host: "127.0.0.1", port, path, method: body ? "POST" : "GET", headers: p ? { authorization: "Bearer " + p } : {} }, (a) => { a.resume(); a.on("end", () => console.log(a.statusCode)); a.on("error", () => console.log(a.statusCode + " cut")); });
     r.on("error", () => console.log("cut")); r.end(body);' "$(cat "$C/state/gateway.port")" "$1" "$2" "$3"
 }
 echo 1 >"$C/state/standin.port"; run_gateway 1
@@ -224,7 +224,22 @@ check "and its body is not read" bash -c 'grep "request limit" "$1" | grep -v -q
 check "a query value is recorded when it is true or false, and no other" bash -c 'grep "request limit" "$1" | grep -q "\"query_values\":{\"beta\":\"false\"}"' _ "$C/recording.jsonl"
 check "a request that breaks the gateway's own work is an error of that request" [ "$(rm "$C/state/standin.port"; kill -9 "$gw"; wait "$gw" 2>/dev/null; exec 7>&-; rm "$C/pipe" "$C/state/gateway.port"; run_gateway 5; ask '/v1/messages?beta=true' '{}' "$p"; kill -0 "$gw" && echo alive)" = "500
 alive" ]
-exec 7>&-
+exec 7>&-; kill "$gw"; wait "$gw" 2>/dev/null
+
+# --- an upstream whose connection is reset after the first event of its answer ---
+new_case; p="placeholder-$(random 12)"
+openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=stand-in -addext subjectAltName=DNS:api.anthropic.com -keyout "$C/key.pem" -out "$C/state/ca.pem" >/dev/null 2>&1
+env -i PATH="$PATH" node -e 'const fs = require("fs"), [key, cert, port] = process.argv.slice(1);
+  const raw = new Set(), s = require("https").createServer({ key: fs.readFileSync(key), cert: fs.readFileSync(cert) }, (q, r) => {
+    q.resume(); q.on("end", () => { r.writeHead(200, { "content-type": "text/event-stream" }); r.write("event: message_start\ndata: {}\n\n"); setTimeout(() => raw.forEach((c) => c.resetAndDestroy()), 200); }); });
+  s.on("connection", (c) => raw.add(c)); s.listen(0, "127.0.0.1", () => fs.writeFileSync(port, String(s.address().port)));' "$C/key.pem" "$C/state/ca.pem" "$C/state/standin.port" 2>"$C/upstream.err" &
+up=$!
+for _ in $(seq 1 100); do [ -s "$C/state/standin.port" ] && break; sleep 0.1; done
+export NODE_EXTRA_CA_CERTS="$C/state/ca.pem"; run_gateway 1; unset NODE_EXTRA_CA_CERTS
+check "an answer that the provider's connection breaks is broken for the session too" [ "$(ask '/v1/messages?beta=true' '{"model":"x"}' "$p")" = "200 cut" ]
+check "its record has the status that the session got, and that it was cut" bash -c 'grep "\"event\":\"request\"" "$1" | grep "\"status\":200" | grep -q "\"cut\":true"' _ "$C/recording.jsonl"
+check "and it was a reset" grep -q '"upstream_error":"ECONNRESET"' "$C/recording.jsonl"
+exec 7>&-; kill "$gw" "$up"; wait "$gw" "$up" 2>/dev/null
 
 # --- a killed recording ---
 new_case; touch "$C/state/slow" "$C/state/containers/another" "$C/state/containers/ygg-gateway-recorder" "$C/state/networks/another-net"

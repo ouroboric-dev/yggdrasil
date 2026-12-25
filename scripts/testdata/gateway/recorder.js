@@ -152,7 +152,9 @@ http.createServer((req, res) => {
       };
       ur.on('end', () => end(false)); ur.on('error', () => end(true));
     });
-    up.on('error', (e) => { const code = /^[A-Z_0-9]{1,40}$/.test(e.code || '') ? e.code : 'error'; if (done) return; finish({ status: 502, upstream_error: code }); if (!res.headersSent) refuse(res, 502, 'api_error', 'upstream failed'); else res.end(); });
+    up.on('error', (e) => { const code = /^[A-Z_0-9]{1,40}$/.test(e.code || '') ? e.code : 'error'; if (done) return;
+      if (res.headersSent) { finish({ status: res.statusCode, cut: true, upstream_error: code }); return res.destroy(); } // as above: the session has this status and a part of the answer
+      finish({ status: 502, upstream_error: code }); refuse(res, 502, 'api_error', 'upstream failed'); });
     res.on('close', () => { if (!done) { up.destroy(); finish({ status: rec.status || 0, cut: true, why: 'the session closed the request' }); } });
     ses.open++; // only once the request is made: a fault before it must not count as open
     up.end(body);

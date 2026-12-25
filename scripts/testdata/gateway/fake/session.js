@@ -17,7 +17,8 @@ const send = (path, body) => fetch(`${base}${path}?beta=true`, { method: 'POST',
   const ask = (stream = true) => send('/v1/messages', { model: full, stream, max_tokens: 10, messages: [{ role: 'user', content }] });
   for (let i = 0; i < turns; i++) await ask();
   // The stand-in breaks or refuses what comes after a first good answer.
-  let cuts = 0; if (NAME === 'broken-stream') { while (await ask().then(() => false, () => true)) if (++cuts === 4) break; await ask(false); }
+  // As the program does, it asks for an answer that is not streamed only when the read of a streamed one has failed.
+  let cuts = 0; if (NAME === 'broken-stream') { while (cuts < 4 && await ask().then(() => false, () => true)) cuts++; if (cuts) await ask(false); }
   if (NAME.startsWith('refuse-')) await ask();
   if (NAME === 'compact' || NAME.startsWith('large-')) await send('/v1/messages/count_tokens', { model: full, messages: [{ role: 'user', content: 'planted' }] });
   console.log(JSON.stringify({ session: NAME, model: MODEL, finished: true, tool_calls: NAME === 'two-tools' ? { Read: 2 } : {}, compactions: { compact: 1, 'compact-twice': 2 }[NAME] || 0, submit_accepted: true, version: '2.1.284', result: 'success', is_error: false, turns, exit: 0, seconds: 1 }));
