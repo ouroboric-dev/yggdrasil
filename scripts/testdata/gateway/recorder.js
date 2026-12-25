@@ -3,7 +3,7 @@
 // The first line of standard input is the credential; later lines are beats. It ends when standard input closes or is
 // silent for SILENCE seconds.
 //
-// It writes: methods, paths, names of query keys and of request headers, a query value that is true or false, the values of anthropic-beta, statuses, the TYPE of a
+// It writes: methods, paths, names of query keys and of request headers, a query value that is true or false, whether the answer is to be streamed, the values of anthropic-beta, statuses, the TYPE of a
 // provider's error, and from each JSON body the names of fields, the values of `type`, roles, and model names. It never
 // writes a body, a text, another value, a usage figure or the credential; every record is scrubbed of the credential,
 // and a name or a path segment that looks like an identifier is written as {id}. A request that the script crafted, to test
@@ -124,6 +124,7 @@ http.createServer((req, res) => {
         const j = JSON.parse(body.toString('utf8'));
         rec.body = describe(j);
         const names = Array.isArray(j.tools) ? j.tools.map((t) => t && t.name) : [];
+        rec.stream = 'stream' in j ? String(j.stream === true) : 'absent';
         rec.tools = names.length; rec.subagent_tool = names.some((t) => t === 'Agent' || t === 'Task');
       } catch { rec.body = 'not JSON'; }
     }
@@ -147,7 +148,7 @@ http.createServer((req, res) => {
         else if (text !== null && !cut) more.cache_was_read = /"cache_read_input_tokens"\s*:\s*[1-9]/.test(text); // yes or no, never the figure
         // A refused credential would be refused for every request: the first one ends the recording.
         if (status === 401 && !ses.dropOauth && !halted) { halted = true; out({ event: 'halted', why: 'the provider answered 401 to session ' + ses.name }); }
-        finish(more); res.end();
+        finish(more); if (cut) res.destroy(); else res.end(); // a broken answer stays broken for the session
       };
       ur.on('end', () => end(false)); ur.on('error', () => end(true));
     });

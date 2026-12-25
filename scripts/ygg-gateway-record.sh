@@ -15,9 +15,13 @@
 #                                               folder, by name. It ends a recording that still runs under that name too
 # With --stand-in and --provider:
 #   --only NAME, --skip NAME   choose sessions, repeatable: pair picture task reviewer compact alias-<name> full-<name>
-#                              subagent no-oauth
+#                              subagent no-oauth. The part with the stand-in has more, which only made-up answers can
+#                              cause: thinking redacted two-tools empty-text read-pdf read-pdf-pages read-notebook
+#                              tool-fails broken-stream refuse-<status> refuse-413-picture long compact-twice tools-<model> large-<model>
 #   --model M (sonnet)         the model of the sessions that name none
-#   --aliases A,B (sonnet,opus) and --full-names A,B (claude-sonnet-5): one short session for each
+#   --aliases A,B (sonnet,opus) and --full-names A,B (claude-sonnet-5; with the stand-in also
+#                              claude-opus-5-5,claude-sonnet-5-5): one short session for each
+#   --jobs N (3)               how many sessions run at once: 1, 2 or 3. The two of the pair always run together
 #   --image REF                the sandbox image that holds the program (default: the newest localhost/ygg-work
 #                              that runs it). When the pin moves, name the one that was built with the new version
 #   --out DIR                  an empty or new folder for the records (default: a new folder under $TMPDIR)
@@ -39,7 +43,7 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DATA="$HERE/testdata/gateway"
 die() { echo "ygg-gateway-record: $1" >&2; exit "${2:-2}"; }
 usage() { sed -n '2,/^set /p' "$0" | sed -n 's/^# \{0,1\}//p' >&2; exit 2; }
-part="" estimate_only="" cmd="" only=" " skip=" " model=sonnet full=claude-sonnet-5 aliases=sonnet,opus OUT="" IMG="" folder=() P=ygg-gateway-record lists="" dirs=()
+part="" estimate_only="" cmd="" only=" " skip=" " model=sonnet full="" jobs=3 aliases=sonnet,opus OUT="" IMG="" folder=() P=ygg-gateway-record lists="" dirs=()
 need() { [ -n "${2:-}" ] || die "$1 needs a value"; }
 choose() { [ -z "$part" ] || die "choose one of --stand-in, --provider, --lists and --clean"; part="$1"; }
 while [ $# -gt 0 ]; do
@@ -52,6 +56,7 @@ while [ $# -gt 0 ]; do
   --skip) need "$@"; skip+="$2 "; shift 2 ;;
   --model) need "$@"; model="$2"; shift 2 ;;
   --full-names) need "$@"; full="$2"; shift 2 ;;
+  --jobs) need "$@"; jobs="$2"; shift 2 ;;
   --aliases) need "$@"; aliases="$2"; shift 2 ;;
   --image) need "$@"; IMG="$2"; shift 2 ;;
   --out) need "$@"; OUT="$2"; shift 2 ;;
@@ -75,6 +80,9 @@ fi
 [[ $P =~ ^[a-z0-9][a-z0-9-]{0,40}$ ]] || die "--name has only small letters, digits and -"
 [[ $P- != *-s-* ]] || die "--name must not hold -s-, nor end in -s: that is how a session's container is told from another recording"
 NET="$P-net"; GW="$P-gateway"; SI="$P-standin"
+[[ $jobs == [123] ]] || die "--jobs is 1, 2 or 3"
+# The last two are what the aliases become, so they need this part alone.
+[ -n "$full" ] || { full=claude-sonnet-5; [ "$part" != stand-in ] || full+=,claude-opus-5-5,claude-sonnet-5-5; }
 for m in "$model" ${full//,/ } ${aliases//,/ }; do [[ $m =~ ^[A-Za-z0-9][][A-Za-z0-9._-]*$ ]] || die "a model's name has only letters, digits and . _ - [ ]"; done
 # name|unit|model|turns|minutes|most requests|about: requests, thousand input tokens sent in all (most of it read again
 # from the cache), thousand output tokens. From the sizes of a part with the stand-in; see --estimate.
@@ -90,6 +98,13 @@ short() { # KIND NAMES: one short session for each name
   for a in "${l[@]}"; do n="$1-${a//[^A-Za-z0-9._-]/-}"; table+="$n|$n|$a|1|3|4|1|10|0.1"$'\n'; done
 }
 short alias "$aliases"; short full "$full"
+if [ "$part" = stand-in ]; then
+  for n in thinking redacted two-tools empty-text read-pdf read-pdf-pages read-notebook tool-fails; do table+="$n|$n|$model|8|3|12|3|18|0"$'\n'; done
+  for n in broken-stream refuse-400 refuse-408 refuse-413 refuse-413-picture refuse-503; do table+="$n|$n|$model|8|5|24|5|30|0"$'\n'; done
+  table+="long|long|$model|60|8|70|45|900|0"$'\n'"compact-twice|compact-twice|$model|12|8|24|9|120|0"$'\n'
+  for m in opus claude-sonnet-5; do table+="tools-$m|tools-$m|$m|16|8|28|10|65|0"$'\n'; done
+  for m in sonnet opus claude-sonnet-5; do table+="large-$m|large-$m|$m|6|4|10|3|18|0"$'\n'; done
+fi
 table+="subagent|subagent|$model|3|4|6|2|11|0.2
 no-oauth|no-oauth|$model|1|3|1|1|6|0"
 chosen=(); units=" "
@@ -101,7 +116,7 @@ while IFS='|' read -r n u rest; do
 done <<<"$table"
 for u in $only $skip; do [[ $units == *" $u "* ]] || die "no session is named $u; the names:$units"; done
 [ "${#chosen[@]}" -gt 0 ] || die "no session is left to run"
-[ "${#chosen[@]}" -le 20 ] || die "too many sessions"
+[ "${#chosen[@]}" -le 40 ] || die "too many sessions"
 estimate() {
   printf '%s\n' "${chosen[@]}" | awk -F'|' '{r+=$7; i+=$8; o+=$9; m+=$6; printf "  %-22s %-20s about %d requests, %d k input, %s k output (caps: %d turns, %d minutes, %d requests)\n", $1, $3, $7, $8, $9, $4, $5, $6}
     END {printf "  in all: about %d requests, %d k input tokens (much of it from the cache), %.1f k output; never more than %d requests\n", r, i, o, m}'
@@ -248,14 +263,14 @@ run_one() { # one line of the table
   [ -s "$OUT/session-$n.json" ] || printf '{"session":"%s","error":"the container gave no line"}\n' "$n" >"$OUT/session-$n.json"
   echo "  ended: $n"
 }
-# At most three at once. The pair comes first in the list, so both of it are in one group; no-oauth runs alone, last,
+# At most --jobs at once. The pair comes first in the list, and both of it are in one group; no-oauth runs alone, last,
 # so that its answer stands beside sessions that passed.
 group=(); flush() { local p=() s; for s in "${group[@]}"; do run_one "$s" & p+=($!); done; [ ${#p[@]} -eq 0 ] || wait "${p[@]}"; group=(); }
 echo "recording into $OUT"
 for s in "${chosen[@]}"; do
   if grep -q '"halted"' "$OUT/recording.jsonl"; then echo "ygg-gateway-record: the provider refused the credential (401). Nothing more was started." >&2; group=(); break; fi
   [[ $s != no-oauth* ]] || flush
-  group+=("$s"); [ "${#group[@]}" -lt 3 ] || flush
+  group+=("$s"); [ "${#group[@]}" -lt "$jobs" ] || [[ $s == pair-a* ]] || flush
 done
 flush
 kill "$fpid" 2>/dev/null; for _ in 1 2 3 4 5 6 7 8; do grep -q '"end"' "$OUT/recording.jsonl" && break; sleep 0.5; done

@@ -344,11 +344,53 @@ Built outside the factory, by agent sessions with pull requests a person approve
 | Not shown | Where it is checked |
 | --- | --- |
 | two requests open at once through the real gateway | with the stand-in, which holds both open (T006, T017) |
-| the contents that no answer of a proof caused, such as a PDF | with the stand-in, before the lists are written (T022) |
-| the program's behaviour after a 400, 408, 413 or 503 of the gateway | with the stand-in (T022) |
-| `cache_control` on a tool's result, a picture or a `thinking` content, and the fields of a long session | with the stand-in: 40 turns, and two compactions (T022) |
+| the contents that no answer of a proof caused, such as a PDF | with the stand-in, before the lists are written (T022): shown below |
+| the program's behaviour after a 400, 408, 413 or 503 of the gateway | with the stand-in (T022): shown below |
+| `cache_control` on a tool's result, a picture or a `thinking` content, and the fields of a long session | with the stand-in: 40 turns, and two compactions (T022): shown below |
 | cached tokens, compared with a session without a gateway | the real run is compared with the ledger of an earlier one (T018) |
 | the header's value for a used-up quota | nowhere: no rule depends on it, and the gateway log shows it when it comes |
 | the answer to a token that has expired or was revoked | nowhere: with a 401 the first row fits, and with a 403 the run stops as that row says, with the provider's error type |
 
 No further recording with the subscription is needed before the build.
+
+**What the free part added,** on 2026-12-25, with Claude Code 2.1.284 and the stand-in: 34 sessions, 23 of them new. None of them sent anything that needs one of the five ways out, or asked for another model. The lists grew from 147 entries to 159: ten fields and types, and two full names. Each of the twelve has the origin `stand-in`.
+
+| Session | What no other session showed | What else was seen |
+| --- | --- | --- |
+| an answer with `thinking` | nothing: `thinking` was on the lists | the content is sent back with its signature |
+| an answer with `redacted_thinking` | the content `redacted_thinking`, with `type` and `data` | |
+| two tool calls in one answer | nothing | |
+| an answer with an empty text | nothing | the program does not send the empty text back; after a last answer that held only an empty text it asked once more |
+| a read of a PDF | the content `document` in a tool's result, with `type` and `source`; in the source, the type `base64` with `type`, `media_type` and `data` | |
+| a read of one page of a PDF | nothing | not shown: the tool failed. The sandbox's image has no `pdftoppm` |
+| a read of a notebook with a picture | nothing | its text and its picture come as `text` and `image` in the tool's result |
+| a read of a picture | nothing | `image` in the tool's result |
+| three tools that fail | nothing | `is_error`, which was on the lists |
+| a broken stream | nothing | with two retries allowed, it sent the request three times as a stream, then once not streamed |
+| 44 calls of tools in 45 turns, with `thinking` | nothing | |
+| two compactions | nothing | |
+| every tool, for `opus` and for `claude-sonnet-5` | nothing | |
+| a read of a file that is too large, for each of the three models | nothing | one request to `count_tokens` each, of the form that was known |
+| `claude-opus-5-5` | the full name | it is sent unchanged |
+| `claude-sonnet-5-5` | the full name | it is sent unchanged |
+
+What the program does after a refusal of the gateway, which came once, on the second request of its session:
+
+| Status | Error type in the answer | What the program does |
+| --- | --- | --- |
+| 400 | `invalid_request_error` | it does not try again; the session ends with an error, exit 1 |
+| 408 | `timeout_error` | it tries again within about a second, and the session goes on |
+| 413 | `request_too_large` | it does not try again; the session ends with an error, exit 1. It is the same when a picture is in the request |
+| 503 | `api_error` | it tries again within about a second, and the session goes on |
+
+A 408 or a 503 that stays was not tried, and neither was another error type or text.
+
+Where `cache_control` was seen, in every session of the free part:
+
+- on a `text` of `system`;
+- on a `text` in a message;
+- on a `tool_use` in a message, only in the request for the summary of a compaction, and without `ttl`.
+
+It was not seen on `thinking`, `redacted_thinking`, `tool_result`, `image` or `document`, on a content inside a tool's result, or on a tool. Each of these was in a request. The second compaction came straight after a read of a text and a picture together, and the mark was on the `tool_use` there too.
+
+Not tried, because the program could not be made to send it: the pages of a PDF as pictures, for which one page was asked with the field `pages`. A `document` that the program puts in a message outside a tool's result was not seen, and nothing was tried for it.
