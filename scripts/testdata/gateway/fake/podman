@@ -1,0 +1,65 @@
+#!/usr/bin/env bash
+# Test only: the engine of ygg-gateway-record.test.sh. A container is a process of the host under preload.js, and a
+# network is a file. State is in $FAKE_STATE; every call is one line of $FAKE_STATE/calls, and the environment of every
+# call is added to $FAKE_STATE/environment, and its limit on core dumps to $FAKE_STATE/core.
+set -u
+S="$FAKE_STATE"; FAKE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+mkdir -p "$S/containers" "$S/networks"
+echo "podman $*" >>"$S/calls"; env >>"$S/environment"; ulimit -c >>"$S/core"
+last="${*: -1}"
+case "$1 ${2:-}" in
+--url*) echo true; exit 0 ;; # info, asked by ygg-engine.sh
+ps*) ls "$S/containers"; exit 0 ;; # the filter is left to the script, so a foreign name must survive it
+images*) printf 'localhost/ygg-work:%s\n' go good; exit 0 ;;
+"image exists") [[ $last == *:absent ]] && exit 1; exit 0 ;;
+"network exists") [ -e "$S/networks/$last" ]; exit ;;
+"network create") [ ! -e "$S/networks/$last" ] || exit 125; : >"$S/networks/$last"; exit 0 ;;
+"network rm") rm -f "$S/networks/$last"; exit 0 ;;
+"network inspect") echo 127.0.0.0/8; exit 0 ;;
+inspect*) case "$*" in *'"podman"'*) echo 127.0.0.2 ;; *) echo 127.0.0.1 ;; esac; exit 0 ;;
+rm*)
+  while [ $# -gt 0 ]; do
+    if [ -e "$S/containers/$1" ]; then kill -9 "$(cat "$S/containers/$1")" 2>/dev/null; rm -f "$S/containers/$1"; fi
+    shift
+  done
+  exit 0 ;;
+run*) shift ;;
+*) echo "fake podman: $*" >&2; exit 97 ;;
+esac
+name="" entry="" image="" envs=() mounts=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+  --name) name="$2"; shift 2 ;;
+  --entrypoint) entry="$2"; shift 2 ;;
+  -e) envs+=("$2"); shift 2 ;;
+  -v) IFS=: read -r from to _ <<<"$2"; mounts+="${mounts:+,}\"$to\":\"$from\""; [ "$to" != /cert.pem ] || cp "$from" "$S/ca.pem"; shift 2 ;;
+  --network | --log-driver | --cpus | --memory | --cap-drop | --security-opt | --user | --sysctl | --ulimit | --add-host) shift 2 ;;
+  -*) shift ;;
+  *) image="$1"; shift; break ;;
+  esac
+done
+if [ "$entry" = claude ]; then [[ $image == *:good ]] || exit 126; echo "2.1.284 (Claude Code)"; exit 0; fi
+script="$1"; shift
+run=("PATH=$PATH" "FAKE_STATE=$S" "FAKE_MOUNTS={$mounts}")
+[ ! -e "$S/slow" ] || run+=(FAKE_SLOW=1)
+[ ! -e "$S/ca.pem" ] || run+=("NODE_EXTRA_CA_CERTS=$S/ca.pem")
+case "$script" in
+/session.js) file="$FAKE/session.js" ;;
+*) file="$(cd "$FAKE/.." && pwd)$script" ;;
+esac
+[ "$script" != /recorder.js ] || rm -f "$S/gateway.port"
+for e in "${envs[@]}"; do
+  case "$e" in
+  NODE_EXTRA_CA_CERTS=*) continue ;;
+  ANTHROPIC_BASE_URL=*)
+    for _ in $(seq 1 100); do [ -s "$S/gateway.port" ] && break; sleep 0.1; done
+    case "$e" in *//127.*) host=127.0.0.2 ;; *) host=127.0.0.1 ;; esac
+    e="ANTHROPIC_BASE_URL=http://$host:$(cat "$S/gateway.port")" ;;
+  esac
+  run+=("$e")
+done
+env -i "${run[@]}" node --require "$FAKE/preload.js" "$file" "$@" <&0 &
+echo $! >"$S/containers/$name"
+wait $!; rc=$?
+rm -f "$S/containers/$name"
+exit $rc
