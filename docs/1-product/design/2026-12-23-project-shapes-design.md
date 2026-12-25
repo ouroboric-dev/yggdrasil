@@ -268,8 +268,9 @@ run's documents go to the `docs/` of the run's project. `root: true` is no longe
 project file decides; the field stays valid.
 
 **Proposed.** The multi-leaf design stays a document of its own and is accepted or changed on its own, with its
-open questions (what a resume does after a merge, one budget or several, a run that changes its own realm). Step
-4 of §6 is planned only after that. Where the two differ, this design's rules are the later decision.
+open questions (what a resume does after a merge, one budget or several, a run that changes its own realm). It was
+widened and accepted on 2026-12-25. On dependencies, waiting and dropped parts it is the later decision; on the merge
+check and the pointers this design is.
 
 ### 5.6 Starting a project
 
@@ -302,8 +303,10 @@ leave the repository) and a command that wraps the repository in a visible umbre
 2. **The single repository,** with `.ygg/project.yaml`, the tree of one node, the layout of §5.2, and
    `ygg project init` (B-581, B-583).
 3. **A run from the top of a nested tree,** with the changed rule of §5.2.
-4. **The chain across repositories,** by the multi-leaf design and §5.5, once that design is accepted. Steps 1 to
-   3 do not wait for it.
+4. **The chain across repositories,** by the multi-leaf design and §5.5.
+
+**Decided** (2026-12-25): steps 3 and 4 come right after step 1, before the single repository, and the multi-leaf design
+is accepted with that change. A part of a run that depends on nothing does not wait for another part's merge.
 
 ## 7. Changes to other documents
 
