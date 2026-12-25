@@ -197,7 +197,14 @@ Gateway func(role schema.Role) (*GatewayNeed, error)
         too when a test puts it on the lists, and `Load` refuses those lists.
   - [ ] A tool's input and a tool's schema that hold `model`, `container` and `{"source": {"type": "url"}}` pass.
   - [ ] Refused as no such JSON: a key twice, `mod\u0065l` beside `model`, two objects, a list, an empty body, bytes
-        that are not UTF-8, and a nesting of 10,000.
+        that are not UTF-8, and a nesting of 129 and of 10,000.
+  - [ ] A key twice inside an unlisted field is refused as that field, with 403. So is a way out inside it, which the
+        reason does not name. An object outside free data with 65 members is refused with 403,
+        and named as an unlisted field is.
+  - [ ] The time of a check grows with the size of the body alone: a large body made of unlisted objects that are
+        nested or side by side is refused within two seconds.
+  - [ ] Refused too, as R6 says: another `role`, a `stream` that is no boolean, and outside free data a field such as
+        `x_model`, a key with one of `.<>[]`, and a list of plain strings.
   - [ ] `content` as a string and as a list, a message with the role `system` and an `output_config`, `stream` true,
         false and absent, and `thinking` contents pass.
   - [ ] `Models("sonnet")` gives `claude-sonnet-5-5`, `Models("opus")` gives `claude-opus-5-5`, and
@@ -211,7 +218,8 @@ Gateway func(role schema.Role) (*GatewayNeed, error)
 - **Requirement:** R4, R5, and the body of R6
 - **Named test:** `gateway/lists_test.go`: `TestLists`, `TestListsRefuse`, `TestModels`,
   `TestTheListsNameThePinnedVersion`; `gateway/program/check_test.go`: `TestTheRecordingPasses`, `TestABodyIsRefused`,
-  `TestTheWaysOutAreClosed`, `TestFreeData`, `FuzzCheck`; `gateway/guardrails_test.go`: `TestTheGatewayIsGuarded`
+  `TestTheWaysOutAreClosed`, `TestFreeData`, `TestTheTimeOfACheck`, `FuzzCheck`;
+  `gateway/guardrails_test.go`: `TestTheGatewayIsGuarded`
 - **Shown by:** `go test ./gateway/...`
 - **Layer:** engine/gleipnir
 - **Size:** M
@@ -221,8 +229,8 @@ Gateway func(role schema.Role) (*GatewayNeed, error)
 
 The folder is `gateway/`, with `lists/claude-code.json` and `program/`. The program has the standard library only and
 is embedded as source, as the model gate is, so the package that starts it and the program share no code. The check
-walks the tokens of `json.Decoder` with a stack of places, so it needs no second copy of the body. The way that the
-recorder writes a place, such as `messages[].content[]<tool_use>.input`, is the key of the lists.
+reads the body in place and makes no second copy of it. The way that the recorder writes a place, such as
+`messages[].content[]<tool_use>.input`, is the key of the lists.
 
 ## credential-gateway-claude-code-T004: the gateway takes the token over a pipe and knows its sessions
 
@@ -260,7 +268,8 @@ recorder writes a place, such as `messages[].content[]<tool_use>.input`, is the 
 - **Acceptance criteria:**
   - [ ] A good request reaches the stand-in with the token, the same bytes as its body, the headers of the list and no
         other, and the `oauth-` value also when the session left it out. The placeholder is in nothing that the
-        stand-in got. `host` is `api.anthropic.com`, also when the session sent another one.
+        stand-in got. `host` is `api.anthropic.com`, also when the session sent another one. `content-type` is
+        `application/json`, whatever the session sent in it.
   - [ ] A streamed answer arrives piece by piece, one that is not streamed arrives whole, and a compressed one arrives
         as it was sent. The provider's status and headers are unchanged. A redirect is passed and not followed.
   - [ ] Every other method, path and query is refused, with an escaped slash, a doubled slash and a dot segment among
@@ -278,6 +287,8 @@ recorder writes a place, such as `messages[].content[]<tool_use>.input`, is the 
         cause one own request.
   - [ ] A request past a limit is refused before its body is read as JSON: with a body that is no JSON, it gets the
         status of the limit and not 400.
+  - [ ] A check that takes longer than 30 seconds is ended and the request gets 413, since a second try would be as
+        slow. Another session goes on. A test build shortens the time. An ordinary body of 32 MiB takes far less.
   - [ ] The fifth request of a session at once, and a body past 32 MiB in all, get 503. A body of 33 MiB gets 413.
         Another session goes on. With each session at its limits, the program's memory stays below the limit that
         `ygg` sets.
@@ -305,7 +316,9 @@ recorder writes a place, such as `messages[].content[]<tool_use>.input`, is the 
   - [ ] The code that starts the gateway shows a reason that the program defines, shows `unknown reason` for any other
         text on its standard error, and keeps 4 KiB of 1 MB.
   - [ ] The whole argument list of the start equals the one in the test, with `--ulimit core=0` in it, and the token,
-        the placeholder and the addresses in none of it.
+        the placeholder and the addresses in none of it. Its memory limit allows for the largest body of R11 and its
+        check.
+  - [ ] Lists that do not load, one with a way out among them, fail the build of the image.
   - [ ] On a real engine: the image holds the program, the lists and the certificates, and no shell. The token that
         the test made is not in `podman inspect`, `podman logs`, the container's environment or a host command line,
         and is not in what `podman image save` gives.
@@ -318,8 +331,8 @@ recorder writes a place, such as `messages[].content[]<tool_use>.input`, is the 
   - [ ] A start on an address that was used before gives the gateway that address again.
 - **Requirement:** R14, the standard error of R9, and R1 for the container
 - **Named test:** `gateway/start_test.go`: `TestTheArgumentsOfTheStart`, `TestTheTag`, `TestTheReasonOfAnEnd`;
-  `gateway/integration_test.go`, with the build tag `sandbox`: `TestGatewayHoldsTheTokenAlone`,
-  `TestThePinnedProgramWorksThroughIt`, `TestTwoSessionsAtOnce`
+  `gateway/integration_test.go`, with the build tag `sandbox`: `TestBadListsFailTheBuild`,
+  `TestGatewayHoldsTheTokenAlone`, `TestThePinnedProgramWorksThroughIt`, `TestTwoSessionsAtOnce`
 - **Shown by:** `go test ./gateway`, and `go test -tags sandbox ./gateway` on a real engine
 - **Layer:** engine/gleipnir
 - **Size:** L
