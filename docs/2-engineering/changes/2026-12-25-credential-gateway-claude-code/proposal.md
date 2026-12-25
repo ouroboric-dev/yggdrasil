@@ -40,9 +40,9 @@ The gateway:
 What passes:
 
 - **One path:** `POST /v1/messages`, with the query that the recording saw. `HEAD /api/hello` is refused quietly, since a session does not need it.
-- **Only what is on a list of what is allowed.** The gateway reads the whole body first, as the model gate does: one JSON object, no key twice, no encoding, no upgrade. Then it checks each place in the table. An unknown entry is refused, and the refusal names it.
+- **Only what is on a list of what is allowed.** The gateway reads the whole body first, as the model gate does: one JSON object, no key twice, no encoding, no upgrade. Then it checks each place in the table. It compares names exactly, letter case included. An unknown entry is refused, and the refusal names it.
 - **It never looks inside free data:** the text of a message, the input of a tool call, the schema of a session's own tool.
-- The gateway drops every credential header that the session sent, and puts in the token. It drops any other header that is not on the list. It passes the checked body byte for byte, and streams the answer as it comes, with the provider's status and headers.
+- The gateway drops every credential header that the session sent, and puts in the token. It always sends the `oauth-` value of `anthropic-beta` that the recording shows, also when the session left it out. It drops any other header that is not on the list. It passes the checked body byte for byte, and streams the answer as it comes, with the provider's status and headers.
 
 | Place in the request | What is allowed |
 | --- | --- |
@@ -50,6 +50,7 @@ What passes:
 | any other place that names a model, such as `fallbacks[].model` or a tool's `model` | nothing, unless the recording shows that the program needs that place; then the same names as for `model` |
 | top-level fields | those the recording shows. The first one shows `model`, `messages`, `system`, `tools`, `metadata`, `max_tokens`, `stream`, `thinking`, `output_config` and `context_management`. So `fallbacks` is refused, and so are `speed` and `service_tier`, which can change the price |
 | fields inside `thinking`, `output_config`, `context_management` and `metadata` | those the recording shows |
+| fields of each entry of `messages`, `system` and `tools`, and of each content, at every depth outside free data | those the recording shows, by name |
 | types of tools | the session's own tools, and no tool that the provider runs (q4) |
 | types of content, at every depth, also inside a tool's result | those the recording shows |
 | types of a content's `source` | `base64`, which the adapter uses for pictures, and others only if the recording shows them (q4) |
@@ -63,19 +64,21 @@ The model and the price are a requirement and no question: the founder decided t
 
 When a session fails:
 
-**A fault of the factory costs no loop attempt.** `ygg` decides by what the gateway reported, and never by the agent's text. It takes the first row that fits, and only then reads the words of the session's last event, as today.
+**A fault of the factory costs no loop attempt.** `ygg` finds such a fault by what the gateway reported, and never by the agent's text. What counts is the **last** answer that the session got: an earlier refusal or error that the session got past changes nothing. The first row that fits decides.
 
-| What the gateway reported | What the run does | Loop attempt |
+| What happened | What the run does | Loop attempt |
 | --- | --- | --- |
-| the provider rejected the token (401 or 403) | stops at once, with every live session (q9). The message names the credential and how to replace it | not spent |
-| the provider's last answer was a used-up quota | pauses, as today | not spent |
-| the gateway refused something of the session (its own 400, 401, 403, 408, 413 or 503), or never saw the session's placeholder, and the session then failed | stops as a fault of the factory, and names what was refused (q6) | not spent |
+| the provider answered 401, and a second request was rejected with 401 too: a small one of the gateway's own, or one of another session | stops, with every live session (q9). The message names the credential and how to replace it | not spent |
+| the provider's last answer to the session was 403, or a 401 that the second request did not confirm, and the session failed | ends this session only. The sessions beside it go on to their end, and then the run stops for a person, with the provider's error type (q9) | not spent |
+| the last answer was the provider's, and the status and text of the session's last event say that a quota is used up | pauses, as today | not spent |
+| the last answer was the gateway's own refusal (its 400, 401, 403, 408, 413 or 503), and the session failed | stops as a fault of the factory, and names what was refused (q6) | not spent |
 | the gateway ended, or its connection to the provider broke, while a request of the session was open, and the session then failed | tries the session again after a wait, as today for a network failure. When its tries are used up, the run stops | not spent |
 | the gateway cannot be started again | stops as a fault of the factory | not spent |
 | nothing of these | as today: the status and the text of the session's last event decide (`failure.Classify`) | as today |
 
-- The first message reads: `credentials.claude: the provider rejected the token (401). Replace it where the command op gets it, then run: ygg run resume <run-id>`. With the environment as the source it names the variable instead.
-- A request with no known placeholder belongs to no session. It is counted for the run, and never decides how a session ended.
+- The message of the first row reads: `credentials.claude: the provider rejected the token (401), twice. Replace it where the command op gets it, then run: ygg run resume <run-id>`. With the environment as the source it names the variable instead. The message for a 403 never says to replace the token.
+- The gateway's own request is the smallest one that the provider takes. The gateway sends at most one in a minute, so a session cannot spend much by causing them.
+- A session that sent no request ends as today: a program that crashes at its start is tried again. There is one exception. If a request with an unknown placeholder arrived while that session ran, the run stops as a fault of the factory, because the gateway may not have learned the placeholder. Such a request decides nothing else, and is counted for the run.
 - A session that reached its cap on turns, tokens or time ends as today, whatever was refused.
 - Each stop leaves the run resumable, with the same attempt number.
 
@@ -99,13 +102,13 @@ Its life:
 - **Several `ygg` at once** have a gateway and a network each. Two never share one run: the run's lock allows one.
 - **A killed or hung `ygg`:** the pipe closes or falls silent, and the gateway ends by itself. A resume removes what is left, asks for the token as today, and starts a new gateway, network and sandboxes.
 - **A gateway that ends while its `ygg` lives** is started again at the same address, so the firewall's rules stay right. It gets the live placeholders before it listens. Each restart is one line in the terminal and in the gateway log.
-- **After three restarts within ten minutes, `ygg` gives up.** The same holds for a first start that fails three times. It ends the live sessions and stops the run: `the gateway ended 4 times in 10 minutes (last: <reason>). This is a fault of the factory, and no attempt was spent. Run: ygg doctor. Then: ygg run resume <run-id>`.
-- **Requests at once have a limit for each session,** so that one session cannot hold every place.
+- **After three restarts within ten minutes, `ygg` gives up.** The same holds for a first start that fails three times. It ends the live sessions and stops the run: `the gateway ended 4 times in 10 minutes (last: <reason>). This is a fault of the factory, and no attempt was spent. Run: ygg doctor. Then: ygg run resume <run-id>`. It also gives up at the tenth restart in its whole life, with the same message and that count, so that a slow series ends too.
+- **Requests at once have a limit for each session, and a body has a limit on its size.** The gateway's memory is sized for these limits with the most sessions that a run may have at once. A request that would go past a limit is refused with 503 before its body is read, so no session can take the memory or the places of another.
 - A run with no Claude Code role starts no gateway, and its sandbox files stay byte for byte as they are.
 
 The host, the checks and the documents:
 
-- **`ygg` still learns of a used-up quota as it does today:** from the status and the text in the session's last event (`failure.Classify`). The gateway passes the provider's status, headers and body unchanged. After a refusal the words alone do not count, because a refused path may hold a word such as `quota`: then the provider's own answer must be the 429.
+- **`ygg` still learns of a used-up quota as it does today:** from the status and the text in the session's last event (`failure.Classify`). The gateway passes the provider's status, headers and body unchanged, and its report does not decide this. There is one limit: when the last answer was the gateway's own refusal, the words do not count, because a refused path may hold a word such as `quota`. A 429 alone is not a used-up quota: the program waits and tries again, and if it gives up, `ygg` tries the session again, as today.
 - Odin: the run's folder gains a gateway log. For each session it holds the count of requests by path, model and status, and the refusals. It holds no header value, no body and no query. The number of lines for each session has a limit. The ledger gains nothing.
 - Odin: `ygg` marks itself so that no other process of the user can read its memory or its first environment, and leaves no core file. This is the last part of the change, and it has a condition: every reader of a live run must be ready for it (next table).
 - Odin: `ygg doctor` checks that the gateway's image is there, says which credentials still enter a session, and names a gateway or a network that a dead `ygg` left. `ygg run clean` removes it. A gateway has a label of its own, as a grader has. Today's cleaning finds a container by the run's label and refuses one with no compose project.
@@ -118,7 +121,9 @@ The mark hides `/proc/<pid>/fd`. On some file systems, such as btrfs, that folde
 | `lock.Held`, by `run.Locked` and `bumpRunning` | says "not held", so a live run looks ended | goes; its callers get the answer "cannot tell" |
 | the search for leftovers, by `run.Locked`. `ygg run rm` stops what it lists, for every run of the project | could stop the sandboxes of a live run | "cannot tell" counts as live: nothing is stopped |
 | `ygg doctor`, `ygg view status` and `ygg run retry`, by `run.Locked` | call a live run interrupted, or go on until the lock refuses them | say that they cannot tell |
+| the dashboard, before it answers a gate (`graphserve/write.go`), by `run.Locked` | goes on until the lock refuses it: the run is safe | says that it cannot tell, and does not start the answer |
 | `ygg-clean.sh`, by its own reading of the locks and of `/proc` | takes the run for ended | reads the new signal, and refuses when it cannot tell |
+| `ygg-regroup.sh`, by `/proc/<pid>/cwd` | skips a process it cannot read, so it could move a leaf under a live `ygg` | refuses while a `ygg` runs whose folder it cannot read |
 
 - Documents that this step makes wrong: §6.2 and §6.3 of the v0 spec, the host table of the agent adapters spec, the network section of the local models spec, the architecture pages of Gungnir, Gleipnir and Odin, and the operations page. The requirements page and the audit brief, which the design also lists, wait for step 3: only then is the promise whole.
 
@@ -140,7 +145,7 @@ The leaves the change expects to touch:
 - engine/gleipnir
 - engine/odin
 - the yggdrasil umbrella (scripts, documents)
-- the company umbrella (`ygg-clean.sh`)
+- the company umbrella (`ygg-clean.sh`, `ygg-regroup.sh`)
 
 ## Success criteria
 
@@ -150,13 +155,17 @@ Tests with a made-up token and a stand-in provider cost nothing. The real runs u
 - **No place shows the token.** While that run goes, and again after it, a search for the made-up token prints no match in: the run's folder with its transcripts, ledger and logs, the output of `ygg`, `podman inspect` and `podman logs` of each container, and the environment and command line of each process of the user. The processes of the containers are searched from inside. A process that cannot be read is listed as unread, and never counts as a pass. The search runs again after a refused token, a provider that answers 401, an unreachable provider and a killed `ygg`. The same search does find a value that the test planted, so it is shown to work.
 - `podman exec` in the work container cannot connect to `api.anthropic.com` on port 443, by name or by address. It connects to the gateway's port and to no other port of the gateway.
 - From a container on the engine's default network, the gateway's port is closed at both of its addresses. In the sandbox, a request with no placeholder, a wrong one or an ended one prints 401, and the stand-in provider counted no request.
-- Each of these prints 403, the gateway log names what was refused, and the stand-in provider counted no request: another `model`, `fallbacks` with another model, a tool with a `model`, `speed`, a top-level field that nobody knows, a value of `anthropic-beta` that is not on the list, and `GET /v1/models`.
+- Each of these prints 403, the gateway log names what was refused, and the stand-in provider counted no request: another `model`, `fallbacks` with another model, a tool with a `model`, `speed`, a field that nobody knows at the top level, in a message, in a content and in a tool, a known field with another letter case, a value of `anthropic-beta` that is not on the list, and `GET /v1/models`.
 - If q4 is accepted, the same holds for a tool that the provider runs, a remote MCP server, and a picture by URL, in a message and inside a tool's result.
 - A tool's input that holds the words `model` and `url` as data passes.
 - A session that fails after a refusal stops the run with a message that names the path. After `ygg run resume`, the ledger's next `loop_attempt` has the same attempt number as before. The same holds for a path that contains `quota`: `ygg run` does not exit with 4.
-- When the stand-in provider answers 401 to the token, `ygg run` stops at the first such answer and prints `credentials.claude` and how to replace it. With a good token, a resume goes on at the same attempt number.
+- When the stand-in provider answers 401 to every request, `ygg run` stops after the second one and prints `credentials.claude` and how to replace it. With a good token, a resume goes on at the same attempt number.
+- When it answers 401 or 403 to one session only, the session beside it completes. The run then stops with the provider's error type, and its message does not say to replace the token.
+- A request that leaves out the `oauth-` value reaches the stand-in provider with it.
+- A session that is refused `GET /v1/models` at its start, goes on, and later fails for a reason of its own, ends as today: an attempt is spent. A program that crashes before its first request is tried again, as today.
 - After a kill of the gateway in the middle of a stream, the terminal shows one restart, the session runs again, and the attempt number is the same.
-- With an image whose gateway ends at once, `ygg run` stops after three restarts with the message above, and exits. After the image is put right, a resume completes the run.
+- With an image whose gateway ends at once, `ygg run` stops after three restarts with the message above, and exits. With one that ends every four minutes, it stops at the tenth restart. After the image is put right, a resume completes the run.
+- With every session at its limits of requests and of body size, the gateway stays up, one request more gets 503, and the other sessions go on.
 - An empty token, and one of a few characters, are refused with a message that names `credentials.claude` and no value. The stand-in provider counted no request.
 - When the stand-in provider answers that the quota is used up, `ygg run` exits with 4 and `ygg view status` says paused. When it answers 429 or 529 for a while, the session goes on.
 - After `kill -9` of `ygg` in the middle of a session, `podman ps` shows no gateway within ten seconds, and `ygg run resume` completes the run.
@@ -174,18 +183,18 @@ Tests with a made-up token and a stand-in provider cost nothing. The real runs u
 - **A new version of Claude Code may use another path, model or variable.** A move of the pin needs the recording again, and until then the pin cannot move.
 - **Claude Code may behave otherwise behind another address.** It may cache or retry differently, or word a used-up quota in another way. The wider recording compares the cached tokens with those of a session without a gateway. The words of a used-up quota were not seen behind a placeholder.
 - **There is no way around the gateway.** If it fails, no Claude Code session runs. The switch lands in one pull request of Odin, so that the build before it is the way back.
-- **Uncommitted work is lost more often.** A resume, and each new try of a session, puts the leaf back to its last checkpoint. In a run with a sandbox the uncommitted changes are not saved, because no scan for secrets has seen them. The run leaves a note that says so. This is so today. But this change adds ways to get there: a refused field, a rejected token, a gateway that died or fell silent. The change cannot save the work cheaply: that needs the scan and a commit at a place where the loop makes none. It does two small things. The message of each stop says that the leaf still holds the work until the resume, so a person can copy it first. And a restart is fast, so that a session whose program tries its request again goes on and loses nothing.
+- **Uncommitted work is lost more often.** A resume, and each new try of a session, puts the leaf back to its last checkpoint. In a run with a sandbox the uncommitted changes are not saved, because no scan for secrets has seen them. The run leaves a note that says so. This is so today. But this change adds ways to get there: a refused field, a rejected token, a gateway that died or fell silent. A rejected token also ends the sessions beside the one that met it. The change cannot save the work cheaply: that needs the scan and a commit at a place where the loop makes none. It does two small things. The message of each stop says that the leaf still holds the work until the resume, so a person can copy it first. And a restart is fast, so that a session whose program tries its request again goes on and loses nothing.
 - **A project that works today should not break,** as the roadmap says of this order. Three cases need care. The operator must run `ygg sandbox build` once, and `ygg` says so before it asks for the token. A realm that names the provider's host is refused. A role with an alias that was not recorded is refused at the start (q3).
 - **Guarded code.** The change touches Gleipnir's `sandbox/**`, Gungnir's `sandbox*.go` and Odin's `internal/lock/**`, and Gleipnir's `guardrails.yaml` gains an entry. A person approves each. The check on external networks is widened for one more network, and must refuse all others as before.
-- **What an agent can still do.** With its shell, a session can send its own requests to the gateway while it lives. They spend the subscription, on the role's model and at its normal price, and the session's token cap does not see them. The same is true today, with every model and every feature. The gateway log now shows the count. A session can also cause a refusal on purpose and then fail, which stops the run for a person. It gains nothing by it.
+- **What an agent can still do.** With its shell, a session can send its own requests to the gateway while it lives. They spend the subscription, on the role's model and at its normal price, and the session's token cap does not see them. The same is true today, with every model and every feature. The gateway log now shows the count. A session can also cause a refusal on purpose as its last act, which stops the run for a person. It gains one more try without a spent attempt, and only when a person resumes the run.
 - **Ways out through the provider.** A request can make the provider fetch an address, which goes past the firewall. That is open today. See q4 for the list. One way stays open in any case: what a session writes to its model reaches the provider.
 - **A placeholder is not tied to its sandbox.** Another sandbox of the same run that learned a live one could use it. No way for it to learn one is known: processes are killed after each command, reviewers only read, and the placeholder ends with its session. This is accepted.
 - **The provider's headers reach the session,** with an identifier of the account's organisation, as today. This is accepted.
-- **An older `ygg` on the same host.** It cannot read the new signal. On a file system such as btrfs, it takes a marked live run of the same project for ended: its `ygg doctor` calls the run interrupted, and its `ygg run rm` could stop that run's sandboxes. Its `ygg run clean` refuses, and its `ygg run resume` is still refused by the lock. The new build cannot prevent this, so the release note says to replace every `ygg` and `ygg-clean.sh` at once.
+- **An older `ygg` on the same host.** It cannot read the new signal. On a file system such as btrfs, it takes a marked live run of the same project for ended: its `ygg doctor` calls the run interrupted, and its `ygg run rm` could stop that run's sandboxes. Its `ygg run clean` refuses, and its `ygg run resume` is still refused by the lock. The new build cannot prevent this, so the release note says to replace every `ygg` and the two scripts at once.
 - **The firewall works by address.** An allowed host that shares an address with the provider would open the provider. The session would have no token to use there.
 - **The operator's own user can still reach the token,** in the gateway's container and, for a moment, in the memory of the `podman` client that carries the pipe. The design accepts this for the first build.
 - **A busy or stopped host.** If `ygg` is paused, or the machine is too busy to send the beat, the gateway ends and open requests are cut. It is then started again. The proof ended after five seconds of silence. The limit must be tried under load.
-- **Many large requests at once.** The gateway holds each body in memory while it checks it. The limit for each session bounds this, and the container has a limit on memory. A gateway that reaches it dies and is started again.
+- **Many large requests at once.** The gateway holds each body in memory while it checks it. If the memory were too small for the limits, one session could end the gateway for all. So a test sends the most that the limits allow, from every session at once.
 
 ## Decisions
 
@@ -251,13 +260,13 @@ The author's calls, which the founder may overrule:
   (Who can answer: the founder, since it closes something that is open today)
 - **q5:** By what is a live run known, once `/proc/<pid>/fd` is hidden? Proposed: the lock file names the process that holds it and when that process started, and a reader compares this with the kernel's list of locks. A reader that cannot tell says so, and never says "ended".
   (Who can answer: the author; a person approves the guarded change)
-- **q6:** Does a refusal stop the run when the session fails after it? Proposed: yes, as the table above says. The other way is to count it as the agent's failure, which would spend loop attempts on a fault of the factory. An agent could cause such a stop on purpose, and gains nothing by it.
+- **q6:** Does a refusal by the gateway stop the run? Proposed: yes, when the refusal was the last answer that the session got and the session then failed. The run stops as a fault of the factory, names what was refused and spends no loop attempt. An earlier refusal that the session got past changes nothing, and a session that sent no request ends as today. The other way is to count it as the agent's failure, which would spend attempts on a list that is too short. An agent could end on a refusal on purpose. That gives it one more try, and only when a person resumes the run.
   (Who can answer: the founder)
 - **q7:** May the wider recording use the founder's subscription, now and at each move of the pin? Proposed: yes, with one real small task with tools, one long session, and one short session for each alias in use and for one full model name.
   (Who can answer: the founder)
 - **q8:** Does the pinned program still say in the same words that a quota is used up, behind a placeholder? Proposed: answer it with a stand-in provider before the tasks are written. If the words differ, `ygg` pauses on the provider's 429 and its `anthropic-ratelimit-unified-status` header, which the gateway reports.
   (Who can answer: the second proof below)
-- **q9:** Does a run stop when the provider rejects the token itself? Today that counts as the agent's failure, and uses up the attempts of a task. Proposed: yes, at once and with every live session, with a message that says which credential was rejected and how to replace it, and that gives the provider's status and error type. After a 401 no later request could succeed. A 403 may also mean that the account may not use a model, and a person must decide that too.
+- **q9:** Does a run stop when the provider rejects the token itself? Today that counts as the agent's failure, and uses up the attempts of a task. Proposed: yes, for a 401 that a second request confirms, either a small one of the gateway's own or one of another session. The run then stops with every live session, and the message says which credential was rejected and how to replace it. One 401 alone is no proof, because a session can write a request that is rejected with a good token. A 403 depends on the request or on what the account may use. So it ends only the session that got it, the sessions beside it go on, and then the run stops for a person with the provider's error type. It never says to replace the token. Neither spends a loop attempt.
   (Who can answer: the founder)
 - **q10:** If the mark on `ygg` has to wait, because a reader is not ready or the new signal is not sound, does this step still land, and does `ygg` still keep the token? Proposed: yes to both, and the mark becomes a change of its own. This step takes the token from the agents, and that does not need the mark. Without it, another program of the operator's own user can read the token in the memory of `ygg`, as it can today. Such a program can also enter the gateway's container, which the design accepts.
   (Who can answer: the founder)
@@ -267,11 +276,11 @@ The author's calls, which the founder may overrule:
 Built outside the factory, by agent sessions with pull requests a person approves, test first, as the roadmap says for this initiative. The order:
 
 1. Gungnir, then Gleipnir's gateway, image and network check.
-2. Every reader of a live run answers "cannot tell" safely, in Odin and in `ygg-clean.sh`, and reads the new signal.
+2. Every reader of a live run answers "cannot tell" safely, in Odin, in `ygg-clean.sh` and in `ygg-regroup.sh`, and all but the last read the new signal.
 3. Odin starts the gateway, and the adapter switches to it.
 4. The mark on `ygg`, once item 2 is in every build in use. It can wait (q10) and nothing else depends on it.
 
 Two proofs come before the delta and the tasks are written:
 
-1. **The wider recording,** with the subscription. The proof's gateway, corrected as above, passes every path for requests that carry the placeholder, and records methods, paths, query names, the names of headers, the values of `anthropic-beta`, and from each body every place of the table above: models, field names, and the types of tools, contents and sources. It covers a real task with tools and the `ygg-submit` MCP server, a session with pictures, a read-only reviewer, two sessions at once, a session long enough to compact its context, each alias in use, and a role with a full model name. It also tries a subagent: the adapter gives a session no tool for one, and the recording shows whether that holds. It writes no body and no value of a credential.
-2. **The stand-in provider,** at no cost. The pinned program meets made-up answers: 429 and 529 that clear, 429 that does not, a used-up quota, 401 and 403 from the provider, 403 from the gateway, a stream that breaks, and a gateway that is gone for a few seconds. It shows what the program retries, and the words and the status that reach `ygg`.
+1. **The wider recording,** with the subscription. The proof's gateway, corrected as above, passes every path for requests that carry the placeholder, and records methods, paths, query names, the names of headers, the values of `anthropic-beta`, and from each body every place of the table above: models, field names at every depth outside free data, and the types of tools, contents and sources. It covers a real task with tools and the `ygg-submit` MCP server, a session with pictures, a read-only reviewer, two sessions at once, a session long enough to compact its context, each alias in use, and a role with a full model name. It also tries a subagent: the adapter gives a session no tool for one, and the recording shows whether that holds. It also sends one request without the `oauth-` value of `anthropic-beta`. That this gives a 401 with a good token is likely and **not proven**. It writes no body and no value of a credential.
+2. **The stand-in provider,** at no cost. The pinned program meets made-up answers: 429 and 529 that clear, 429 that does not, a used-up quota, 401 and 403 from the provider, 403 from the gateway, answers whose `anthropic-ratelimit-unified-fallback-percentage` header is past its limit, a stream that breaks, and a gateway that is gone for a few seconds. It shows what the program retries, whether it changes its model near the quota, and the words and the status that reach `ygg`. If it changes its model, that model goes on the list or the change is switched off, and the founder is asked which.
