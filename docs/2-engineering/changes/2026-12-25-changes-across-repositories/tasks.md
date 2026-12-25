@@ -7,9 +7,9 @@ related: ["delta.md", "proposal.md", "../2026-12-25-run-copy-and-single-reposito
 
 **Goal:** one request changes several repositories, and a person only approves the plan and merges.
 
-**Spec:** [the proposal](proposal.md), [the delta](delta.md) (R1 to R19) and the [design](../../../1-product/design/2026-12-21-multi-leaf-changes-design.md).
+**Spec:** [the proposal](proposal.md), [the delta](delta.md) (R1 to R20) and the [design](../../../1-product/design/2026-12-21-multi-leaf-changes-design.md).
 
-**How it is built:** outside the factory, one pull request for each task unless it says two, in the order of this file. Until T012 and T013 are merged, a plan with more than one part is refused at the tasks node. Until T006 is merged, a project that lists another project is refused.
+**How it is built:** outside the factory, one pull request for each task unless it says two, in the order of this file. Until T012 and T013 are merged, a plan with more than one part is refused at the tasks node. Until T006, the last task of step 2, is merged, a project that lists another project is refused.
 
 ## What must be there first
 
@@ -41,7 +41,7 @@ T001, T002, T003, T008 and T011 need nothing of RC that is still open.
 3. A second place that says "merged" (T010, T012, T016).
 4. A run of one part, and the graphs `software` and `redesign`: no new stop (T008, T010).
 5. The login name in anything but the ledger (T012).
-6. Step 2: a check, a service or a realm of one product used for another (T005, T006).
+6. Step 2: a check, a service or a realm of one product used for another (T005, T006), and a website that no check opens (T024).
 
 ## Step 1: a company whose repositories are direct leaves
 
@@ -51,7 +51,7 @@ Two pull requests: the trial, then `serves`.
 
 - **Acceptance criteria:**
   - [ ] `ygg-smoke-change.sh --leaf api` and `--leaf web` run `voluspa/change` with scripted agents on a real engine. The project has `repos/api` and `repos/web`, which `consumes` it. A task lands in the leaf, and the acceptance check passes.
-  - [ ] `--leaf standalone` does the same for a website at `repos/web` that consumes nothing, in a project with no API.
+  - [ ] `--leaf standalone` does the same for a website at `repos/web` that consumes nothing, in a project with no API. `--at <path>` puts it elsewhere, for T024.
   - [ ] What does not work is fixed in the realm or the graph, in a pull request of its own, or this change stops here. The loop leaves `ui-design` unbound, so the checks of the screens are the ones to watch.
   - [ ] By hand, for step 2: Gungnir's `SandboxSpec.Validate`, unchanged, accepts a leaf in a copy laid out as R17 says. A container with its mounts starts, and `podman inspect` shows no git folder of an umbrella. **No landing is claimed:** Odin cannot land there before T006.
   - [ ] By hand, for later: `go get <module>@<commit>` and `go mod tidy` in the sandbox of a Go leaf. And the size of what a planner gets, for this company's own tree and for Yggdrasil alone.
@@ -179,13 +179,15 @@ func waitsFor(ctx context.Context, r *run.Run, nodes []schema.Node) ([]Wait, err
 
 - **Acceptance criteria:**
   - [ ] Found, with the right commit: a merge commit, a merge commit after the branch was brought up to date with the default branch, a squash, a squash after other work in the same file, a rebase of three commits, a fast-forward.
-  - [ ] Altered, and not found as merged: **a merge commit that holds a further commit of the reviewer**; a squash with one file more; **an indentation that changed**; a file mode; a binary file; a rebase of three commits of which one was edited; a rebase and a fast-forward with a commit added to the branch.
+  - [ ] Altered, and not found as merged: **a merge commit that holds a further commit of the reviewer**; a squash with one file more; **an indentation that changed**; a file mode; a binary file; a rebase of three commits of which one was edited; a rebase and a fast-forward with a commit added to the branch, which `origin` still has.
   - [ ] Not merged: nothing new; other work in other files; a commit with the same message.
   - [ ] An altered change gives the commits that touch the files, and the `git diff` command. Run as printed, it shows the difference.
-  - [ ] A revert after the merge gives the warning with its subject, and the merge is still found. After a rebase, the warning has every later commit.
+  - [ ] After a squash, a revert gives the warning with its subject, and the merge is found.
+  - [ ] After a rebase and after a fast-forward, with the branch gone, a later commit on a file of the part is in `Ask`, and one on another file is in `Later`.
+  - [ ] With a `git` on `PATH` that knows no `--verbatim`, `ygg doctor` fails and `ygg run` refuses `voluspa/change` with exit code 2, before a session. Both name the version found and 2.39.
   - [ ] No ref, config, index or `FETCH_HEAD` of the operator's repository changes, and no command goes to the network.
-- **Named test:** `internal/delivery/merged_test.go`: `TestFindTheMerge`, `TestAnAlteredChangeIsNoMerge`, `TestNotMerged`, `TestLaterCommitsOnTheSameFiles`, `TestFindingAMergeChangesNothing`
-- **Shown by:** `go test ./internal/delivery -run 'Merge|Altered|LaterCommits'`
+- **Named test:** `internal/delivery/merged_test.go`: `TestFindTheMerge`, `TestAnAlteredChangeIsNoMerge`, `TestNotMerged`, `TestLaterCommitsOnTheSameFiles`, `TestFindingAMergeChangesNothing`; `internal/cli/git_version_test.go`: `TestAnOldGitIsRefused`
+- **Shown by:** `go test ./internal/delivery ./internal/cli -run 'Merge|Altered|LaterCommits|OldGit'`
 - **Proves:** R10
 - **Layer:** engine/odin
 - **Size:** M
@@ -198,12 +200,15 @@ func waitsFor(ctx context.Context, r *run.Run, nodes []schema.Node) ([]Wait, err
 type Merge struct {
 	Commit  string   // "" when it was not found
 	Altered []string // the commits that may be the merge of a change that review altered
-	Later   []string // the commits after the merge that touch the same files
+	Ask     []string // after a rebase or a fast-forward: later commits on the same files, which may be the reviewer's
+	Later   []string // later commits to warn about
 }
 func FindMerge(ctx context.Context, gitDir string, base, landed, branch string) (Merge, error)
 ```
 
 The change of a range is `git diff-tree -r -p --full-index --no-ext-diff --no-textconv <from> <to>`, given to `git patch-id --verbatim`. Not `--text`: with it two different binary files gave one id in a trial with git 2.56. At most 1,000 commits after the base are read. *n* is the number of commits from the base to the landed one without merges.
+
+`--verbatim` is in the manual of git 2.39.0 and not in that of 2.38. Debian 12 has 2.39.5, and so have the sandbox images of the two Go realms, but the merge is looked for on the host. Odin states no lowest git so far. The test is `git patch-id --verbatim` with no input, which an older git refuses, and not a comparison of versions.
 
 The landed files alone are not compared, as a rule of its own. A squash with one file more has the same landed files, and a merge after other work in one of them has not.
 
@@ -214,6 +219,7 @@ The landed files alone are not compared, as a rule of its own. A squash with one
   - [ ] With `live`, the merge alone is not enough. `--live api` before the merge is refused. A merge that was found stays recorded while the word on `live` is missing.
   - [ ] The ledger has the login name. The gate file, the report, the record and the documents do not.
   - [ ] An altered squash stays at the gate and prints the command. `--merged api=<commit>` then goes on, once and with no second question. A commit that is not on the line, or not after the base, is refused.
+  - [ ] After a rebase with a later commit on a file of the part, the first approval stays at the gate and lists it. `--merged api=<commit>` goes on, and it is not asked again.
   - [ ] When `web` was built on the landed `api`, the gate of an altered `api` names `web`.
   - [ ] `reject` is refused, with what to do instead. The two options are refused at every other gate.
   - [ ] **A kill** after the line in the ledger and before the state is written, and after both: the same command ends in the same state. A `delivery.json` or a ledger that says something else about the merge changes nothing.
@@ -312,7 +318,7 @@ Two pull requests, the second when T013 is in the `ygg` that runs.
 ## cross-repo-T004: the copy holds the projects below
 
 - **Acceptance criteria:**
-  - [ ] The copy of the example has the shop, its two leaves and the website, each at its pin, on `main` and clean. The operator's repositories are the same bytes, and no path of the operator stands in a git folder of the copy.
+  - [ ] The copy of the example has the shop, its two leaves and the site, each at its pin, on `main` and clean. The operator's repositories are the same bytes, and no path of the operator stands in a git folder of the copy.
   - [ ] `copy.json` lists every repository with its kind and its umbrella. `tree.Resolve` finds each, with `<umbrella>/.git/modules/<name>` for a leaf.
   - [ ] A `.git` folder in place of a leaf's `.git` file is not taken for its git folder, in the copy or in the checkout.
   - [ ] The hostile names of RC-T008, one level down, are refused before a folder is made.
@@ -329,9 +335,9 @@ Two pull requests, the second when T013 is in the `ygg` that runs.
 Two pull requests: `internal/run`, then `internal/engine`.
 
 - **Acceptance criteria:**
-  - [ ] The realm, the consumers, the services and the runtime realm of `products/shop/repos/web` are those of the shop. Those of the company's own `repos/web` are the company's.
+  - [ ] The realm, the consumers, the services and the runtime realm of `products/shop/repos/web` are those of the shop. Those of `products/site` are the company's.
   - [ ] The planner gets the whole tree. A plan may name `products/shop/repos/api`, and not `repos/api`, which the company does not have.
-  - [ ] The shop's web repository gets the contract of the shop's API as landed. The website gets none, and is standalone.
+  - [ ] The shop's web repository gets the contract of the shop's API as landed. The site gets none, and is standalone.
   - [ ] One realm at two versions is refused before a session, with both umbrellas and both versions.
   - [ ] The test searches the code: outside one helper, and the code that makes a new project, nothing reads the project's `Children`.
 - **Named test:** `internal/run/umbrella_of_test.go`: `TestALeafHasItsOwnUmbrella`, `TestTwoVersionsOfARealm`, `TestNobodyReadsTheProjectsChildren`; `internal/engine/nested_test.go`: `TestLayersOfATree`, `TestTheContractOfASibling`
@@ -351,20 +357,39 @@ func (s *Setup) UmbrellaOf(repo string) (u tree.Node, child string, c schema.Chi
 
 About fifteen places read `Setup.Project.Umbrella` today: in `internal/run` `run.go`, `prepare.go` and `realmrules.go`, and in `internal/engine` `stages.go`, `contractinput.go`, `binding.go`, `readyviews.go`, `realmrules.go`, `scenarios.go` and `init.go`. Those of `init.go` stay.
 
+## cross-repo-T024: the acceptance check gets the folders
+
+- **Acceptance criteria:**
+  - [ ] A website at `products/site` that consumes nothing, in an umbrella with no API: its check gets `YGG_WEB_DIR=products/site` and a `YGG_API_DIR` that the snapshot does not have.
+  - [ ] An umbrella with an API at `services/api`, a website at `apps/shop` that consumes it, and a standalone one at `apps/site`: a landing in any of them runs the website's check twice, each with its own folders and in a snapshot of its own. The first failure stops the move, and its message names the website.
+  - [ ] The folder for "no API" is one that Odin has seen to be missing. A project that has a folder of that name gets another one.
+  - [ ] The check of the API's realm and the one of the tools' realm run once, with neither variable. An umbrella with `repos/api` and `repos/web` gets the same result as today.
+  - [ ] On a real engine, `ygg-smoke-change.sh --leaf standalone --at products/site` passes.
+- **Named test:** `internal/engine/acceptance_folders_test.go`: `TestAWebsiteAtAnotherPath`, `TestTwoWebsitesInOneUmbrella`, `TestTheFolderOfNoAPI`, `TestOtherRealmsGetNoFolder`
+- **Shown by:** `go test ./internal/engine -run 'Website|NoAPI|NoFolder'`, then the smoke
+- **Proves:** R20
+- **Layer:** engine/odin. **Guarded:** `internal/engine/land.go`
+- **Size:** M
+- **Depends on:** T001, T005
+
+### What the plan says
+
+`runAcceptance` goes over the leaves of a realm with `contract_copy`, in place of the realm alone, and gives each run its variables with `envRunner`. The API is the one that `apiContractOf` finds. The realm's scripts read both variables already, so no realm changes. Every website is checked at every move, as the one of today is, so a move never checks less. A run with no sandbox gives a command no variables, and stays as it is. The scenarios check is no part of `voluspa/change`, and stays too.
+
 ## cross-repo-T006: landing in a project below, on an engine
 
 - **Acceptance criteria:**
   - [ ] A task lands in `products/shop/repos/api`. The pointer moved in the shop, and not in the company. The run delivers the leaf's branch.
-  - [ ] The snapshot of the acceptance has the shop with its leaves at its top, and nothing of the company. That of the website has the company's direct leaves alone.
+  - [ ] The snapshot of the acceptance has the shop with its leaves at its top, and nothing of the company. That of the site has the company's direct leaves alone.
   - [ ] A check that fails in the shop sends the work back. A guarded path of the shop stops there, and the message names the repository.
   - [ ] The refusal of a project that lists another project is gone.
-  - [ ] **On a real engine**, `ygg-smoke-change.sh --parts --nested` passes: the example of the proposal, from the plan to the last delivery.
+  - [ ] **On a real engine**, `ygg-smoke-change.sh --parts --nested` passes: the example of the proposal, with the site at `products/site`, from the plan to the last delivery.
 - **Named test:** `internal/engine/land_nested_test.go`: `TestLandInAProjectBelow`, `TestAcceptanceOfOneProduct`; `internal/run/snapshot_nested_test.go`: `TestSnapshotOfAnUmbrella`
 - **Shown by:** `go test ./internal/engine ./internal/run -run 'ProjectBelow|OneProduct|SnapshotOfAnUmbrella'`, then the smoke
 - **Proves:** R19, and the last part of R17
 - **Layer:** engine/odin. **Guarded:** `internal/engine/land.go`
 - **Size:** M
-- **Depends on:** T005, T020
+- **Depends on:** T005, T020, T024
 
 ## Later
 
@@ -376,6 +401,6 @@ An estimate from reading, with tests, and nothing measured.
 
 | Step | Tasks | Pull requests | Lines |
 | --- | --- | --- | --- |
-| 1 | T001, T002, T003, T008 to T013, T016, T017, T020, T021, T023 | 16 | 5,500 |
-| 2 | T004, T005, T006 | 4 | 2,400 |
-| **Together** | 17 | 20 | about 7,900, two thirds of it tests |
+| 1 | T001, T002, T003, T008 to T013, T016, T017, T020, T021, T023 | 16 | 5,600 |
+| 2 | T004, T005, T024, T006 | 5 | 2,650 |
+| **Together** | 18 | 21 | about 8,250, two thirds of it tests |

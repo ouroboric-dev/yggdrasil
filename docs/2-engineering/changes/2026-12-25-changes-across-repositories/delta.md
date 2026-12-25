@@ -47,9 +47,10 @@ related: ["proposal.md", "tasks.md", "../../../1-product/design/2026-12-21-multi
 - **R10** (added), in Odin, the part on parts
   - Will read: `ygg` fetches nothing. It reads the default branch of `origin` as last fetched in the operator's repository, or the local `main` when there is no remote. It changes nothing there.
   - Will read: a merge is found when a commit on the first-parent line after the base brings exactly the delivered change. That is its own change against its first parent, for a squash and for a merge commit. For a rebase of a part of *n* commits it is the change of *n* commits of the line together. In a fast-forward the landed commit itself is on the line. Two changes are the same when `git patch-id --verbatim` says so, which counts white space, file modes and binary files.
-  - Will read: after a rebase or a fast-forward, a branch `ygg/<run-id>` of `origin` that is known at another commit than the landed one means that review added to it. This counts as altered.
+  - Will read: after a rebase or a fast-forward, a commit that a reviewer added looks like later work. So when later commits touch files of the part, the run stays at the gate once, lists them, and prints the `git diff` and the `--merged` option. The person's word settles it. A branch `ygg/<run-id>` of `origin` that is known at another commit than the landed one counts as altered, whatever files it touched.
   - Will read: when no merge is found, and commits after the base touch the delivered files or hold the landed commit, the gate lists them. It says that the change may have been altered, and prints the `git diff` command and the `--merged` option. It names each delivered part that was built on the landed commit.
-  - Will read: when commits after the merge touch the same files, `ygg` prints a warning with their subjects, since one can be a revert. After a rebase or a fast-forward it names every later commit, since a commit that a reviewer added there looks like other work when its branch is gone. The run goes on.
+  - Will read: when commits after a squash or a merge commit touch the same files, `ygg` prints a warning with their subjects, since one can be a revert. After a rebase or a fast-forward the warning has the later commits on other files. The run goes on.
+  - Will read: `git patch-id --verbatim` came with git 2.39. `ygg doctor` fails with the version found and the one needed when the host's git lacks it. `ygg run` refuses a graph that asks for parts then, before the first session.
 - **R11** (added), in Odin, the part on parts
   - Will read: the `parts` of the run's `state.json` are the one record of what is merged and live, and of where a part started. The walk, the gate, the status and the views read it there. The ledger tells the history, and `delivery.json` tells what was delivered. Neither is asked whether a part is merged.
 
@@ -76,12 +77,21 @@ related: ["proposal.md", "tasks.md", "../../../1-product/design/2026-12-21-multi
   - Will read: one realm at two versions in the tree is refused before the first session, with both umbrellas and both versions.
 - **R19** (modified), in Odin, the pointer move
   - Will read: a task that lands moves the pointer in the repository's own umbrella, in the copy. The acceptance checks run on a snapshot of that umbrella and its direct leaves. No pointer above it moves.
+- **R20** (modified), in Odin, the acceptance checks
+  - Will read: the acceptance check of a realm whose leaves keep a copy of an API's description (`contract_copy` in `pack.yaml`) runs once for each such leaf of the umbrella. It gets the leaf's folder in `YGG_WEB_DIR`, and in `YGG_API_DIR` the folder of the API that the leaf consumes. For a leaf that consumes none, `YGG_API_DIR` names a folder that the snapshot does not have, which the realm's script reads as standalone. Each run has a snapshot of its own. The check of any other realm runs once, as today, with neither variable.
+  - Reads now: the check runs once for the realm, with no folder named, so it opens `repos/web` and `repos/api`.
 
 ## What `consumes` means for the example
 
 The shop's web repository `consumes` the API. It is built on the API's landed commit, and its checks compare its copy of the API's description with the API's own.
 
-The website consumes nothing, so its realm treats it as **standalone**. Its pages are written when it is built. Its checks run against a mock, made from the website's own copy of the description. Nothing compares that copy with the shop's API, and its server passes on only reads. So the need of the website is declared, waits for the merge, and names the API's `openapi.yaml` in `files`.
+The site consumes nothing, so its realm treats it as **standalone**. Its pages are written when it is built. Its checks run against a mock, made from the site's own copy of the description. Nothing compares that copy with the shop's API, and its server passes on only reads. So the need of the site is declared, waits for the merge, and names the API's `openapi.yaml` in `files`.
+
+The site is one repository with no `repos/` in it. Read in the realm's code on 2026-12-26:
+
+- **As a leaf of the company, the realm can check it.** The ladder runs in the leaf's own folder and never looks for `repos/`. Only the acceptance check has these two defaults, and R20 names the folders.
+- **It must have the shape of the realm's standalone template.** The baked build reads `src/router` and `src/routes/pages.ts`. A website of another make fails there.
+- **As a project of its own, not yet.** The realm's script takes the project's top folder too: its tests set `YGG_WEB_DIR=.`. But Odin needs an `umbrella.yaml` to start, until the single repository.
 
 ## Rulings
 
