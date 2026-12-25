@@ -397,6 +397,9 @@ where the address with `.git` answers and the one without redirects, and on GitH
   - [ ] The repository's address comes from the flag, then `GITHUB_REPOSITORY` with the host of `GITHUB_SERVER_URL`,
         then `origin`. With a parent and none of them: exit code 2. With no parent: no address is asked for.
   - [ ] The working tree of the checked repository is read, with a file that is not committed yet.
+  - [ ] `LoadHierarchy` gives `fs.ErrNotExist` for a missing folder too. So the check first shows that the folder is the
+        top of a repository, and only then takes a missing file for the top of a tree. A folder that is not there, and one
+        in no repository, are bad usage and never a pass.
   - [ ] For each address that R2 refuses as `parent:`, the `Source` was never called.
   - [ ] An invalid `hierarchy.yaml` in the checked repository, and in a layer, ends with exit code 2 and its name.
   - [ ] In a layer's `.gitmodules`: a file that does not parse, a submodule with no address, one with no path and one with
@@ -479,7 +482,10 @@ The walk is one function, which takes the layer to start from. T009 uses it for 
   - [ ] A child whose `.gitmodules` does not parse is a problem, and so is a submodule in it with no address.
   - [ ] `https://evil.example/x` in the `children:` of a repository two levels down is a problem that names that host, and
         the `Source` was never called with it. With `hosts: [evil.example]` in the top's file it is read. With that line
-        in the middle layer alone, the middle's check reads it and the top's does not.
+        in the middle layer alone, the middle's check reads it and the top's does not. Hosts are compared without regard
+        to capitals: `hosts: [Evil.Example]` opens `evil.example`.
+  - [ ] The limit of R2 holds here too: `ssh://alice@h/~/x` and `ssh://bob@h/~/x` count as the same repository, so a tree
+        that holds both reports one that is listed twice. A case of `TestFoundTwice` shows it.
   - [ ] A repository that two layers list, and a layer that lists one of those above it, are problems, and the walk
         ends.
 - **Requirement:** R11, and R4 for a child's `.gitmodules`
