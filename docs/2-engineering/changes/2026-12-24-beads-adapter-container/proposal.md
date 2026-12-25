@@ -91,6 +91,8 @@ The leaves the change expects to touch:
   Was q4, accepted by the founder. The operator names the engine once.
 - **Decided 2026-12-25:** the company's script finds the adapter's program as it finds `ygg`, and refuses with the build command when it is missing.
   Was q5, accepted by the founder.
+- **Decided 2026-12-25:** a sync uses one shared SSH connection for the git calls of its container.
+  The founder's choice, after the measurement: without it a push with one change took 15.8 s, and twice that does not fit into the adapter's time. The connection ends with its container.
 - **Decided 2026-12-25:** an entry that asks for a container is refused when the config sets `sandbox.mounts`.
   The author's call, which the founder may overrule. The cost: a host whose engine needs a path map, such as WSL, cannot use the container setup yet.
 
@@ -110,7 +112,63 @@ On 2026-12-25, on one machine, with `bd` 1.4.2, a tracker of about 30 items, and
 | A push with nothing new | 5.5 s |
 | A query of the remote over SSH, with no `bd` | 2.5 s |
 
-So a new container for each operation is fast enough, and no container needs to be kept running. A pull before every read is not: it would add about five seconds to each. A tracker of a few hundred items is not measured yet.
+So a new container for each operation is fast enough, and no container needs to be kept running. A pull before every read is not: it would add about five seconds to each. A tracker of a few hundred items is measured below.
+
+### A tracker of 320 items
+
+On 2026-12-25, with `bd` 1.4.2 and a new container for each line (1 CPU, 1 GB): a throwaway tracker of 320 items of about 1 KB, 106 of them with a comment. The lines with no remote ran on a tracker that was made by hand with `bd init`. The lines over the network ran over SSH against a throwaway private repository, with a tracker of about 325 items. Times in seconds. The runs are few, so the longest is no more than the longest seen.
+
+| Line | Median | Longest | Runs |
+| --- | --- | --- | --- |
+| A container that does nothing | 0.32 | 0.33 | 5 |
+| `list --all --limit 0` | 0.76 | 0.77 | 5 |
+| `show` | 0.71 | 0.75 | 5 |
+| `comments` (read) | 0.51 | 0.56 | 5 |
+| `create` | 0.88 | 0.89 | 5 |
+| `update --status` | 0.73 | 0.74 | 5 |
+| `update --title --description` | 0.72 | 0.74 | 5 |
+| `comments add` | 0.72 | 0.73 | 5 |
+| `delete` | 0.78 | 0.80 | 5 |
+| A pull with one change, one SSH connection for each call | 4.43 | 6.28 | 5 |
+| A pull with nothing new, one SSH connection for each call | 4.11 | 4.78 | 3 |
+| A pull, one shared connection | 3.64 | 4.14 | 2 |
+| A push with one change, one SSH connection for each call | 15.76 | 15.91 | 5 |
+| A push with nothing new, one SSH connection for each call | 4.31 | 4.56 | 3 |
+| A push with one change, one shared connection | 8.95 | 9.52 | 3 |
+| A query of the remote over SSH, with no `bd` | 1.54 | 1.60 | 5 |
+| `podman image exists` | 0.01 | 0.01 | 5 |
+| `ssh-add -l` | under 0.01 | under 0.01 | 5 |
+| `bd dolt remote list` | 0.43 | 0.43 | 5 |
+| The three checks together | 0.56 | 0.59 | 5 |
+| `podman rm -f -t 0` of a running container | 0.37 | 0.52 | 5 |
+
+The database folder, `.beads`, was 19.6 MB after the 320 items were made, and 25 MB after about 30 more changes.
+
+A push with one change opens 8 connections and one with nothing new opens 2 (counted with `GIT_TRACE` against a local stand-in for SSH). That is why the shared connection halves a push.
+
+The sum for each operation of the protocol, from the medians above, with the shared connection and the checks (0.56). The pull that was timed with the shared connection had nothing new.
+
+| Operation | Commands besides the checks | Sum |
+| --- | --- | --- |
+| `describe` | no container | 0 |
+| `get`, recent copy | `show` | 0.72 (the image check alone) |
+| `list`, recent copy | `list` | 0.77 (the image check alone) |
+| `get`, old copy | pull, `show` | 4.91 |
+| `list`, old copy | pull, `list` | 4.96 |
+| `get`, unsent change | pull, push, `show` | 13.86 |
+| `add` | pull, `list`, `create`, `update`, `show`, push | 16.23 |
+| `update` of the state | pull, `show`, `update`, push | 14.59 |
+| `update` of the state with a comment | pull, `show`, `update`, `comments`, `comments add`, push | 15.82 |
+| `delete` | pull, `show`, `delete`, push | 14.64 |
+
+What else was seen:
+
+- `bd dolt remote list` prints one line for each remote: its name, spaces and its address. With none it prints `No remotes configured.` and exits 0.
+- A push goes to the address of that list, also when `sync.remote` in `.beads/config.yaml` names another one. With `sync.remote` set and no remote in the list, a push prints `No remote is configured` and exits 0.
+- `bd` rewrites some addresses. After `bd bootstrap`, an address that starts with `git+ssh://` is unchanged. One that starts with `ssh://` reads `git+ssh://` in `config.yaml` and in the list (both seen over the network). The form `user@host:path` reads `git+ssh://user@host/path` (seen with a local stand-in). A `file://` address stays in `config.yaml` and reads `git+file://` in the list.
+- No folder that `bd init` or `bd bootstrap` made holds a `.git`. `bd` keeps bare `repo.git` folders deep below `.beads`, which R9 does not look for.
+- A container that was killed in the middle of a pull left no container and no held lock, only temporary files below `.beads`. The copy held the old items or all the new ones, so a pull that was killed may have applied. The next pull completed. This was tried 9 times with a local remote and once over the network.
+- `bd` cannot push to a repository that has no branch.
 
 ## Notes
 

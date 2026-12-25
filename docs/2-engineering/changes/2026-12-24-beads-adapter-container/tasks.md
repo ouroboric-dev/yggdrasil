@@ -53,22 +53,22 @@ Inputs that the delta implies and that are most likely to bite. Each has its tes
 ## beads-adapter-container-T001: measure a tracker of a few hundred items
 
 - **Acceptance criteria:**
-  - [ ] The proposal's part Measured has a second table for a tracker of at least 300 items: the operations of the
+  - [x] The proposal's part Measured has a second table for a tracker of at least 300 items: the operations of the
         first table, `create`, `update`, `comments add`, a push with one change, and the size of the database folder.
-  - [ ] It gives the sum for each operation of the protocol, by the commands that the adapter runs: an `add` is
+  - [x] It gives the sum for each operation of the protocol, by the commands that the adapter runs: an `add` is
         pull, `list`, `create`, `update`, `show`, push.
-  - [ ] The first table's checks are timed too: `podman image exists`, `ssh-add -l` and `bd dolt remote list`, together.
-  - [ ] It gives the longest of the five runs too, and the shares of R18 are confirmed or changed from it: each share
+  - [x] The first table's checks are timed too: `podman image exists`, `ssh-add -l` and `bd dolt remote list`, together.
+  - [x] It gives the longest of the five runs too, and the shares of R18 are confirmed or changed from it: each share
         is at least twice the median. When the shares do not fit into 55 seconds, the work stops and the founder
         decides.
-  - [ ] It says what `bd dolt remote list` prints, and that a push goes to that address and nowhere else, also when
+  - [x] It says what `bd dolt remote list` prints, and that a push goes to that address and nowhere else, also when
         `sync.remote` in `.beads/config.yaml` names another one. When it does not, R13 needs another check first.
-  - [ ] It gives the text that is in `.beads/config.yaml` before a `bd bootstrap` beside what `bd dolt remote list`
+  - [x] It gives the text that is in `.beads/config.yaml` before a `bd bootstrap` beside what `bd dolt remote list`
         prints after it. When `bd` rewrites the address, R13 compares with the rewritten form, and the delta says
         which.
-  - [ ] It says whether the folder of a tracker that was made by hand (`bd init`) holds a `.git`, and whether one made
+  - [x] It says whether the folder of a tracker that was made by hand (`bd init`) holds a `.git`, and whether one made
         by `bd bootstrap` does. When one does, R9 would refuse it: the work stops and the founder decides.
-  - [ ] It says what a container that is killed in the middle of a pull leaves behind, and that the next pull works.
+  - [x] It says what a container that is killed in the middle of a pull leaves behind, and that the next pull works.
 - **Named test:** none; this task writes no code. Its proof is the table, with the date, the `bd` version and the
   commands.
 - **Layer:** the yggdrasil umbrella
@@ -202,8 +202,8 @@ text of a tracker does. The adapters of these tests are the scripts that the tes
   - [ ] `describe` answers `versions: [1, 2]`. A request of version 1 behaves as before.
   - [ ] With `run: container` and `sync: no`, every operation gives the answers that it gives with `bd` on the host,
         with no `bd` on `PATH`.
-  - [ ] The argument lists of the plain and the sync shape are those of R11, compared whole, and differ in the network
-        and the socket alone.
+  - [ ] The argument lists of the plain and the sync shape are those of R11, compared whole, and differ in the network,
+        the socket and the SSH command alone.
   - [ ] A scope folder with no `.beads`, a missing image, an engine that does not answer and a missing `podman` are
         each refused with `unreachable` and the message of R18, and no container started.
   - [ ] A command that runs past its time is ended and its container removed by name, with `rm -f -t 0`.
@@ -297,7 +297,10 @@ func openState(scope string) (*state, error)
 // sync.go
 var now = time.Now // tests set it
 // limits are the shares of R18; tests shorten them.
-var limits = struct{ lock, checks, pull, work, push, remove, beforeWork, beforeWrite time.Duration }{ /* R18 */ }
+var limits = struct{ lock, checks, pull, work, push, remove, beforeWork, beforeWrite time.Duration }{
+	lock: 13 * time.Second, checks: 3 * time.Second, pull: 9 * time.Second, work: 8 * time.Second,
+	push: 19 * time.Second, remove: 3 * time.Second, beforeWork: 27 * time.Second, beforeWrite: 3 * time.Second,
+}
 
 // sync pulls, and pushes when push is set, under the lock that the caller holds.
 func (r *runner) sync(ctx context.Context, push bool) error
