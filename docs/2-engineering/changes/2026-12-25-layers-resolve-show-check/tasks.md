@@ -267,21 +267,21 @@ and one function judges `Odd` for both, so that they cannot come to differ.
 ## layers-resolve-show-check-T004: Gungnir checks the exceptions of a chain
 
 - **Acceptance criteria:**
-  - [ ] The script's cases of `exceptions` are cases of the table, with the same verdicts.
-  - [ ] `expires: 2026-12-22` and `expires: "2026-12-22"` cover the whole of that day in UTC, and not the next. The
+  - [x] The script's cases of `exceptions` are cases of the table, with the same verdicts.
+  - [x] `expires: 2026-12-22` and `expires: "2026-12-22"` cover the whole of that day in UTC, and not the next. The
         message prints `2026-12-22` for both. `2026-12-22T00:00:00Z`, with quotes and without, is refused as no day.
-  - [ ] In a data file, a day without quotes that differs from the one above is printed as in
+  - [x] In a data file, a day without quotes that differs from the one above is printed as in
         `a: 2026-12-26 differs from 2026-12-25 (top)`. A day without quotes against the same day with quotes is a problem
         that shows `2026-12-25T00:00:00Z` and `2026-12-25`.
-  - [ ] `2026-13-01`, with quotes and without, is refused as no day. So is an ID with a line end at its end, as no ID.
-  - [ ] `what`, `why` and `approved_by`: `5` and a list are `is not text`, and `""`, a space and a zero-width space are
+  - [x] `2026-13-01`, with quotes and without, is refused as no day. So is an ID with a line end at its end, as no ID.
+  - [x] `what`, `why` and `approved_by`: `5` and a list are `is not text`, and `""`, a space and a zero-width space are
         `says nothing`. A record with `expire` or `Rule` is a problem that holds `unknown field`.
-  - [ ] In a chain of two layers with one name, a record of the lower one that names a rule of the upper one is a problem.
-  - [ ] An expired record is an error when its holder is checked, a warning for `odin` in its scope, nothing for a
+  - [x] In a chain of two layers with one name, a record of the lower one that names a rule of the upper one is a problem.
+  - [x] An expired record is an error when its holder is checked, a warning for `odin` in its scope, nothing for a
         repository outside it, and a warning when a layer above checks the holder.
-  - [ ] `scope: [odinn]` is an error for a record of the checked repository and for one of a layer above it. The names
+  - [x] `scope: [odinn]` is an error for a record of the checked repository and for one of a layer above it. The names
         below a layer come from a function; it is not called when every scope is `*`.
-  - [ ] When that function says that a repository could not be read: a name that it found passes, and one that it did not
+  - [x] When that function says that a repository could not be read: a name that it found passes, and one that it did not
         find is no problem and no pass, but an error that says so. The problems of the other records come with the error.
 - **Requirement:** R8
 - **Named test:** `layers/exceptions_test.go`: `TestExceptions`, `TestExceptionDays`, `TestWhoAnExpiryStops`,
@@ -301,32 +301,32 @@ midnight UTC into the day. An entry of a list that is a list or a mapping keeps 
 ## layers-resolve-show-check-T005: Gungnir reads a layer with git
 
 - **Acceptance criteria:**
-  - [ ] The head of a default branch named `trunk`, and a commit given by its ID, are read. The files are those of
+  - [x] The head of a default branch named `trunk`, and a commit given by its ID, are read. The files are those of
         `standards/`, `.ygg/guardrails/`, `.gitmodules` and `.pre-commit-config.yaml`. No object of another file is in
         the temporary folder, which `cat-file` shows with `GIT_NO_LAZY_FETCH=1`.
-  - [ ] A commit in which `standards` is a link, one in which `.ygg` is, one in which `.ygg/guardrails` is, and one with a
+  - [x] A commit in which `standards` is a link, one in which `.ygg` is, one in which `.ygg/guardrails` is, and one with a
         submodule at each: each is a problem that names the path, and never an empty level. The table is that of
         `TestALinkIsNoFolder`.
-  - [ ] A commit with a file below `.gitmodules/`: a problem that names `.gitmodules`. `ls-tree -r` lists no folder, so the
+  - [x] A commit with a file below `.gitmodules/`: a problem that names `.gitmodules`. `ls-tree -r` lists no folder, so the
         reader finds it from the path of the file. The near names of R6 are
         problems in a commit too, such as `standards/new.yml`, and `Standards/` and `.pre-commit-config.yml` at the top.
-  - [ ] 1,001 files: refused, and the server saw no second fetch.
-  - [ ] A file of 12 MiB that does not compress: refused, and no file in the temporary folder was ever larger than
+  - [x] 1,001 files: refused, and the server saw no second fetch.
+  - [x] A file of 12 MiB that does not compress: refused, and no file in the temporary folder was ever larger than
         10 MiB.
-  - [ ] A pack of 12 MiB that the system let through, because the test set the limit of the shell higher, is refused by its
+  - [x] A pack of 12 MiB that the system let through, because the test set the limit of the shell higher, is refused by its
         size.
-  - [ ] A file of 300 MB of zeros, which is small on the wire: refused by its size, and its contents were never asked for.
+  - [x] A file of 300 MB of zeros, which is small on the wire: refused by its size, and its contents were never asked for.
         So is one of 1 MiB plus one byte, and eleven of 1 MiB each.
-  - [ ] Folders that hold one another and name more than 10 MiB of files, and a path of more than 4,096 bytes, are each
+  - [x] Folders that hold one another and name more than 10 MiB of files, and a path of more than 4,096 bytes, are each
         refused with the words of R13.
-  - [ ] A commit whose top folder holds a name with `/`, a name twice, or `standards` after `zz`, is refused with
+  - [x] A commit whose top folder holds a name with `/`, a name twice, or `standards` after `zz`, is refused with
         the words of R13. So is one that holds `standards/a.md` twice. Another wrong order below the top is no problem. A folder `standards` after a file `standards.x` is in git's order, and is read.
-  - [ ] A small pack with an object that needs more than 64 MiB of memory at once, such as a commit with a very long message, is
+  - [x] A small pack with an object that needs more than 64 MiB of memory at once, such as a commit with a very long message, is
         refused.
-  - [ ] A git that never ends is stopped with its child, since each git call starts in a session of its own. The limit is a
+  - [x] A git that never ends is stopped with its child, since each git call starts in a session of its own. The limit is a
         field, which the test sets to one second.
-  - [ ] A missing repository and a missing commit: one line, with the repository and git's reason.
-  - [ ] The temporary folder is gone after a success, a failure and a cancelled context.
+  - [x] A missing repository and a missing commit: one line, with the repository and the reason.
+  - [x] The temporary folder is gone after a success, a failure and a cancelled context.
 - **Requirement:** R13, and R6 for a commit
 - **Named test:** `layers/git_test.go`: `TestReadAtHeadAndAtACommit`, `TestOnlyWhatIsRead`, `TestALinkInACommit`,
   `TestTooManyFiles`, `TestATreeOutOfOrder`, `TestAListOfFilesTooLarge`, `TestAFetchTooLarge`, `TestAFileThatUnpacksTooLarge`,
@@ -377,38 +377,42 @@ repositories `yggdrasil` and `odin` with the limit set.
 ## layers-resolve-show-check-T006: the fetch gives nothing away and runs nothing
 
 - **Acceptance criteria:**
-  - [ ] With an `insteadOf` of the operator that turns the address into `ext::sh -c 'touch <marker>'`, or into `file://`,
+  - [x] With an `insteadOf` of the operator that turns the address into `ext::sh -c 'touch <marker>'`, or into `file://`,
         the fetch fails, and the marker file does not exist.
-  - [ ] A layer whose `.gitattributes` names a filter of the operator's settings, a hook in the operator's
+  - [x] A layer whose `.gitattributes` names a filter of the operator's settings, a hook in the operator's
         `init.templateDir`, and a `core.fsmonitor` in the checked repository's config: each would write a marker, and none
         exists.
-  - [ ] Against a server that wants a password: a `credential.helper` of the operator is asked, and the fetch passes. With
+  - [x] Against a server that wants a password: a `credential.helper` of the operator is asked, and the fetch passes. With
         no helper it fails, and an askpass program set by `GIT_ASKPASS`, by `SSH_ASKPASS` and by `core.askPass`, one at a
         time, wrote no marker.
-  - [ ] A stand-in `ssh` on the path finds `BatchMode=yes` among its arguments, no `SSH_ASKPASS` in its environment,
+  - [x] A stand-in `ssh` on the path finds `BatchMode=yes` among its arguments, no `SSH_ASKPASS` in its environment,
         `SSH_ASKPASS_REQUIRE=never`, and no `/dev/tty` that it can open. An operator's `core.sshCommand` keeps its own
         arguments. With `GIT_SSH` set to a path with a space in it, that program is the one that runs, with
         `BatchMode=yes`; with `GIT_SSH` set to a `plink`, it runs with no such argument.
-  - [ ] The server sees no `http.extraHeader` and no cookie that were set for every host, and sees the header that was set
+  - [x] The server sees no `http.extraHeader` and no cookie that were set for every host, and sees the header that was set
         for its own address.
-  - [ ] A host with a header of its own gets that one and the common one: the test holds what R13 says, so that a git that
+  - [x] A host with a header of its own gets that one and the common one: the test holds what R13 says, so that a git that
         behaves otherwise is noticed.
-  - [ ] A redirect to another path, and one to another host, each fail with the message of R13, and the second host saw no
+  - [x] A redirect to another path, and one to another host, each fail with the message of R13, and the second host saw no
         request. Codes 301, 302, 307 and 308 are cases.
-  - [ ] With `GIT_TEST_ASSUME_DIFFERENT_OWNER=1`, which makes git treat each folder as another's, the index and `origin` of
+  - [x] With `GIT_TEST_ASSUME_DIFFERENT_OWNER=1`, which makes git treat each folder as another's, the index and `origin` of
         the checked repository are read.
-  - [ ] With `GIT_DIR` and `GIT_INDEX_FILE` set to another repository, that repository's index and config are the same
+  - [x] With `GIT_DIR` and `GIT_INDEX_FILE` set to another repository, that repository's index and config are the same
         bytes afterwards.
-  - [ ] The environment that git got has none of the three credential variables, has a variable of
+  - [x] The environment that git got has none of the three credential variables, has a variable of
         another name that the test set, and has `HOME`.
-  - [ ] A password in an address that an `insteadOf` made is in no message.
-  - [ ] A repository whose object names are SHA-256, at its head and at a commit given by its name, is refused with the
+  - [x] A password in an address that an `insteadOf` made is in no message.
+  - [x] A repository whose object names are SHA-256, at its head and at a commit given by its name, is refused with the
         words of R13, and with none of git's.
+  - [x] Added while building: an `insteadOf` with no `/` at the end of a side, for a host that the address then chooses, is
+        refused and the second host saw no request. So is one that leads to `https::` or `ssh::`.
+  - [x] Added while building: no word that a host sent stands in a message, and each known failure has its sentence of R13.
 - **Requirement:** R13
 - **Named test:** `layers/git_closed_test.go`: `TestTransports`, `TestNothingOfALayerRuns`, `TestNobodyIsAsked`,
   `TestTheSshCommand`, `TestHeadersAndCookies`, `TestNoRedirect`, `TestTheCallersRepositoryIsUntouched`,
-  `TestAFolderOfAnotherOwner`, `TestTheEnvironment`, `TestNoPasswordInAMessage`, `TestObjectNamesOfSHA256`
-- **Shown by:** `go test ./layers -run 'Transports|Runs|Asked|Ssh|Headers|Redirect|Untouched|Owner|Environment|Password|SHA256'`
+  `TestAFolderOfAnotherOwner`, `TestTheEnvironment`, `TestNoPasswordInAMessage`, `TestObjectNamesOfSHA256`,
+  `TestWhoChoosesTheHost`, `TestARewriteThatNamesAProgram`, `TestNoWordOfAHostInAMessage`, `TestWhatAFailedFetchSays`
+- **Shown by:** `go test ./layers -run 'Transports|Runs|Asked|Ssh|Headers|Redirect|Untouched|Owner|Environment|Password|SHA256|WhoChooses|Rewrite|NoWord|FailedFetch'`
 - **Layer:** engine/gungnir
 - **Size:** M
 - **Depends on:** layers-resolve-show-check-T005 and the second proof of T001
@@ -417,7 +421,9 @@ repositories `yggdrasil` and `odin` with the limit set.
 
 T005 already gives each git call a session of its own, `GIT_TERMINAL_PROMPT=0` and `-c core.hooksPath=/dev/null`. What is
 left is the variables and the transports. The two fetches of T005 gain `GIT_ALLOW_PROTOCOL=https:ssh`; its other calls keep
-`none`. Each call gains `SSH_ASKPASS_REQUIRE=never`, loses `GIT_ASKPASS` and `SSH_ASKPASS`, the variables that tie git to a
+`none`. As built, two more calls use the operator's settings and `https:ssh`: `config --get-regexp`, and
+`ls-remote --get-url` for the address after `insteadOf`. The setting against redirects is also written for that whole
+address, since one of the operator for the host would weigh more. Each call gains `SSH_ASKPASS_REQUIRE=never`, loses `GIT_ASKPASS` and `SSH_ASKPASS`, the variables that tie git to a
 repository and the three credential variables, as R13 says, and gains `-c core.askPass= -c credential.interactive=false
 -c http.extraHeader= -c http.cookieFile= -c http.followRedirects=false`. The ssh
 command is that of `GIT_SSH_COMMAND`, else `core.sshCommand`, else `GIT_SSH`, else `ssh`, which is git's own order. It is
@@ -449,6 +455,13 @@ where the address with `.git` answers and the one without redirects, and on GitH
   - [ ] The repository's address comes from the flag, then `GITHUB_REPOSITORY` with the host of `GITHUB_SERVER_URL`,
         then `origin`. With a parent and none of them: exit code 2. With no parent: no address is asked for.
   - [ ] The working tree of the checked repository is read, with a file that is not committed yet.
+  - [ ] Added while building: `https://host:443/a/b` and `https://host/a/b` are one repository, as `ssh` with port 22 is.
+        With two addresses of `origin`, or with `GITHUB_REPOSITORY` and `origin` that differ, a check of a
+        repository with a parent ends with exit code 2, and one with none passes. With `--parent` and no parent it is the
+        problem that names `none`, with an address or without. A user and a password in `origin` are in no message.
+  - [ ] Added while building: exit code 2 for a link, a submodule and a folder at `hierarchy.yaml`, for a tracked
+        `standards/a.md` that is not in the working tree, and for a folder in a submodule that is not checked out. With the
+        removal staged, it passes. A picture that is tracked and missing stops nothing.
   - [ ] `LoadHierarchy` gives `fs.ErrNotExist` for a missing folder too. So the check first shows that the folder is the
         top of a repository, and only then takes a missing file for the top of a tree. A folder that is not there, and one
         in no repository, are bad usage and never a pass.
@@ -457,11 +470,14 @@ where the address with `.git` answers and the one without redirects, and on GitH
   - [ ] A scope that cannot be checked (T004) is named, and the exit code is 2; with a problem beside
         it, both are printed, and the exit code is 1.
   - [ ] In a layer's `.gitmodules`: a file that does not parse, a submodule with no address, one with no path and one with
-        `ext::x` are each a problem that names the submodule or the file.
+        `ext::x` are each a problem that names the submodule or the file. Added while building: so are the submodules that git
+        would not take (R4).
 - **Requirement:** R3, R4, R5, R9
 - **Named test:** `layers/chain_test.go`: `TestChain`, `TestChainRefuses`, `TestChainWithOneName`, `TestAChildIsListed`, `TestParentFlag`,
-  `TestIdentity`, `TestTheWorkingTree`, `TestRefusedBeforeARead`, `TestABadGitmodules`
-- **Shown by:** `go test ./layers -run 'Chain|Listed|Parent|Identity|WorkingTree|Before|Gitmodules'`
+  `TestIdentity`, `TestTheWorkingTree`, `TestRefusedBeforeARead`, `TestABadGitmodules`,
+  `TestChainWithAScopeThatCannotBeChecked`, `TestASubmoduleThatIsNotCheckedOut`, `TestAFileThatIsOnlyInTheIndex`,
+  `TestTheIndexOfAHook`
+- **Shown by:** `go test ./layers -run 'Chain|Listed|Parent|Identity|WorkingTree|Before|Gitmodules|Submodule|Index'`
 - **Layer:** engine/gungnir
 - **Size:** M
 - **Depends on:** layers-resolve-show-check-T004, layers-resolve-show-check-T006
@@ -470,12 +486,13 @@ where the address with `.git` answers and the one without redirects, and on GitH
 
 ```go
 type Options struct {
-	Dir      string // any folder of the repository
-	Repo     string // --repo
-	Parent   string // --parent
-	Children bool   // --children (T009)
+	Dir      string  // any folder of the repository
+	Repo     *string // --repo; a pointer, so that an empty value is refused
+	Parent   *string // --parent
+	Children bool    // --children; T009 adds it
 	Source   Source
 	Now      time.Time
+	Flags    Flags // the names of the options in messages; empty is --repo and --parent
 }
 
 type Result struct {
@@ -483,7 +500,7 @@ type Result struct {
 	Rules    []Rule // in the order of the chain
 	Data     Merged
 	Problems []Problem
-	Below    []Level // with Children
+	Below    []Level // with Children; T009 adds it
 }
 
 // Resolve reads the chain and checks it. With a scope that could not be checked, both are there: the
@@ -539,6 +556,9 @@ The walk is one function, which takes the layer to start from. T009 uses it for 
   - [ ] **A layer in the middle that lost both locks:** `mid` has no `parent:` and no `--parent`. The check of `leaf` with
         `--parent org/mid` passes, and its last line is `chain: mid > leaf`. The check of `top` with `--children` fails and
         names `mid`.
+  - [ ] With `Options.Children` and no address of the checked repository: exit code 2, as with a parent (R5).
+  - [ ] Added while building: a repository below with a link at `.ygg`, or with an invalid `hierarchy.yaml`, is named as
+        one that could not be checked, as R11 does for a child that cannot be read. The others are checked.
   - [ ] A child whose `.gitmodules` does not parse is a problem, and so is a submodule in it with no address.
   - [ ] `https://evil.example/x` in the `children:` of a repository two levels down is a problem that names that host, and
         the `Source` was never called with it. With `hosts: [evil.example]` in the top's file it is read. With that line
@@ -557,6 +577,13 @@ The walk is one function, which takes the layer to start from. T009 uses it for 
 - **Layer:** engine/gungnir
 - **Size:** M
 - **Depends on:** layers-resolve-show-check-T008
+
+### What the plan says
+
+This task adds what T007 left out: `Options.Children`, `Result.Below`, and the name of the option `--children` in `Flags`.
+A hook of an umbrella that runs the check on the folder of a submodule must unset `GIT_INDEX_FILE` first. The variable
+names the umbrella's index there, and the check would stop with exit code 2 (R3). The architecture page says so. This was
+inferred from made-up indexes; no such hook was run.
 
 ## layers-resolve-show-check-T010: the hook of a child
 
@@ -754,7 +781,8 @@ on 2026-12-25: with `default_stages: [manual]` a hook without `stages` did not r
 
 - **Acceptance criteria:**
   - [ ] `ygg layers check` in a folder below the top of a repository gives the lines and the exit code of Gungnir's
-        command, with `ygg layers:` in front. `--children` and `--parent` are passed on; `--repo` is refused.
+        command, with `ygg layers:` in front. `--children` and `--parent` are passed on; `--repo` is refused,
+        and no message names it.
   - [ ] `ygg layers show` prints the four parts of R18 for a chain of three, as a golden file: a rule stands under its
         layer, `images.min_age_days: 14` names the layer that set it, and an exception whose scope does not cover the
         repository is left out. So is one whose `date` is after today; one whose `date` is today is there.
@@ -780,7 +808,8 @@ on 2026-12-25: with `default_stages: [manual]` a hook without `stages` did not r
 ### What the plan says
 
 A new file `internal/cli/layers.go` with `layersGroup`, made like `libraryGroup`. The tests put a `Source` in memory in
-a field of `command`, which no flag or variable sets. The printing of a check is Gungnir's; that of `show` is Odin's.
+a field of `command`, which no flag or variable sets. The names of the options stand in one place, `Options.Flags`: with an
+empty `Repo` there, no message asks for `--repo`. The printing of a check is Gungnir's; that of `show` is Odin's.
 
 ## layers-resolve-show-check-T015: a run stops at a change to the hierarchy file
 
