@@ -26,7 +26,7 @@ with code writes its named test first and sees it fail on the parent commit. The
 - The check's logic is tested against a tree in memory. Only the tests of the fetch, and one of the built command, run
   git. They read bare repositories in a temporary folder, through a server on `127.0.0.1` that the test starts.
 - No option, variable or setting of a built program serves a test (R15).
-- The script and its hook keep working at every step until T023.
+- The script and its hook keep working at every step until T025.
 - No edit of a list of guarded paths removes an entry.
 - A task that says **guarded** touches a path that a `guardrails.yaml` or a baseline guards, or a guardrail itself.
   Its pull request says so in its first line, for the person who approves it.
@@ -41,14 +41,14 @@ Inputs that the delta implies and that are most likely to bite. Each has its tes
 2. A key that is there twice, a second document, a `<<` that hides a lower number, a date with quotes, and `14` beside
    `14.0` (T003, T004).
 3. A hook's `GIT_DIR` and `GIT_INDEX_FILE` that point at the repository being committed (T006),
-   and the one call that needs that index (T008).
+   and the one call that needs that index (T009).
 4. An operator's `insteadOf` that turns an `https` address into another transport (T006).
 5. `--parent` with the same path on another host (T007).
-6. A repository that lists itself, two that name each other, and one that two layers list (T007, T008).
-7. A changed rule in the working tree of a layer, which only a repository two levels below breaks (T008).
-8. `.ygg` or `standards` replaced by a symbolic link: in a run (T013), in a working tree (T003) and in a commit (T005).
-9. A layer in the middle that lost both locks (T008), and a hook that is there and does nothing (T009).
-10. A repository that joins a tree, or moves in it, with every `lint` required (T009).
+6. A repository that lists itself, two that name each other, and one that two layers list (T007, T009).
+7. A changed rule in the working tree of a layer, which only a repository two levels below breaks (T009).
+8. `.ygg` or `standards` replaced by a symbolic link: in a run (T015), in a working tree (T003) and in a commit (T005).
+9. A layer in the middle that lost both locks (T009), and a hook that is there and does nothing (T010).
+10. A repository that joins a tree, or moves in it, with every `lint` required, and one that stays in the window (T011).
 
 ## Cases of the script's test that end
 
@@ -59,7 +59,7 @@ Inputs that the delta implies and that are most likely to bite. Each has its tes
 | cli: a leaf drops a level | The chain comes from `parent:`. T007 tests a dropped `parent:` instead. |
 | cli: no `## Standards` section | The check does not read `AGENTS.md`. |
 | cli: a chain link in the wrong form | The same. T002 tests the form of an address instead. |
-| cli: a child with no AGENTS.md at its pin | The same. T008 tests a child with no `hierarchy.yaml` at its pin instead. |
+| cli: a child with no AGENTS.md at its pin | The same. T009 tests a child with no `hierarchy.yaml` at its pin instead. |
 | cli: a root without `root: true` | No root is named. The top is the repository with no `parent:`. |
 | cli: a child path that is not a string | The check does not read `umbrella.yaml` (R4). |
 | cli: a repo listed nowhere | With a `parent:` it is an error now (R5), and without one it is the top of its own tree. |
@@ -73,7 +73,7 @@ Four more change a part of their verdict:
 - "cli: the repo's identity": `--repo` takes `<owner>/<repository>` alone, and no address. The forms of an address are
   tested on `origin`. A folder that is in no repository is bad usage.
 
-T003 to T010 keep the other 47 with their verdicts, under names that a reader finds from the script's.
+T003 to T012 keep the other 47 with their verdicts, under names that a reader finds from the script's.
 
 ## layers-resolve-show-check-T001: the spike of the hook in GitHub's lint
 
@@ -84,7 +84,7 @@ T003 to T010 keep the other 47 with their verdicts, under names that a reader fi
         where, the time of the hook's build with an empty cache, and the time of the whole `lint` with and without the
         cache of hook environments.
   - [ ] The same with `language_version` set to Gungnir's Go version in the hook's file, and which of the two forms
-        T011 uses.
+        T013 uses.
   - [ ] The hook runs on a machine with Go and on one without, or in a container without it, and the difference is
         written down.
   - [ ] **What stops the work:** the hook cannot be built on GitHub's runner; its first build takes more than three
@@ -132,17 +132,21 @@ uses that one, and Go may then fetch the version that `go.mod` asks for. With no
         `<<: *x`, `.nan`, `.inf`, bytes that are not UTF-8 and 1 MiB plus one byte are each refused, by
         `DecodeStrictYAML` and in a `hierarchy.yaml`. The files that Gungnir reads with `decodeYAML` today are read as
         before.
-  - [ ] `moving` with a `repository` and an `until` loads. One without `until`, with `until: soon` and with a third key
+  - [ ] `joining` with a `repository` and an `until` loads. One without `until`, with `until: soon` and with a third key
         is refused.
-- **Requirement:** R1, R2, the strict YAML of R7, and the form of `moving` (R26)
+  - [ ] `hosts: [git.example, git.example:8443]` loads. `https://git.example`, `*.example`, `-x`, an empty name and a name
+        there twice, once in capitals, are each refused.
+  - [ ] `DecodeLintConfig` takes an anchor with its alias, and gives the value in both places. It refuses each other input of
+        the strict list, `repos:` twice among them, `&a [*a]`, and a file of aliases that grows past 10,000 values.
+- **Requirement:** R1, R2, the strict YAML of R7, and the form of `joining` (R26) and of `hosts` (R11)
 - **Named test:** `schema/hierarchy_test.go`: `TestHierarchyLoads`, `TestHierarchyRefuses`,
   `TestAddressRefuses`, `TestSameRepository`, `TestRemoteAddresses`, `TestHierarchyThroughALink`,
-  `TestMovingLoads`; `schema/strict_test.go`: `TestStrictYAML`; `hierarchy` in `otherReaders` of
+  `TestJoiningLoads`, `TestHostsLoad`; `schema/strict_test.go`: `TestStrictYAML`, `TestLintConfigYAML`; `hierarchy` in `otherReaders` of
   `schema/contract_test.go`
-- **Shown by:** `go test ./schema -run 'Hierarchy|Address|SameRepository|Remote|Moving|Strict'`
+- **Shown by:** `go test ./schema -run 'Hierarchy|Address|SameRepository|Remote|Joining|Hosts|Strict|LintConfig'`
 - **Layer:** engine/gungnir
 - **Size:** M
-- **Depends on:** layers-resolve-show-check-T001, and the answer to q3
+- **Depends on:** layers-resolve-show-check-T001, and the answers to q3 and q4
 
 ### What the plan says
 
@@ -157,10 +161,11 @@ type Hierarchy struct {
 	Version  int       `yaml:"version"`
 	Parent   *Address  `yaml:"parent,omitempty"`
 	Children []Address `yaml:"children,omitempty"`
-	Moving   []Moving  `yaml:"moving,omitempty"`
+	Joining  []Joining `yaml:"joining,omitempty"`
+	Hosts    []string  `yaml:"hosts,omitempty"`
 }
 
-type Moving struct {
+type Joining struct {
 	Repository Address `yaml:"repository"`
 	Until      string  `yaml:"until"` // YYYY-MM-DD
 }
@@ -179,12 +184,16 @@ func (a Address) Name() string                              // the last segment,
 // schema/strict.go
 // DecodeStrictYAML refuses what R7 names, then calls decodeYAML.
 func DecodeStrictYAML(file string, data []byte) (any, error)
+
+// DecodeLintConfig is the same for .pre-commit-config.yaml, and resolves aliases.
+func DecodeLintConfig(file string, data []byte) (any, error)
 ```
 
 `decodeYAML` already refuses a second document, a key twice and a number that is not finite. Tried on 2026-12-25: it lets
 a tag, an alias, `<<` and a key such as `1` pass. So the new function first walks the `yaml.Node` of the document and
 refuses those, and then calls it. `decodeYAML` itself does not change, because `factory.yaml` and the other files may hold
-an alias today.
+an alias today. `pre-commit` was tried the same day with `repos:` there twice: it ran the hooks of the last, and said
+nothing.
 
 ## layers-resolve-show-check-T003: Gungnir checks the rules and the data of a chain
 
@@ -269,6 +278,8 @@ and one function judges `Odd` for both, so that they cannot come to differ.
   - [ ] 1,001 files: refused, and the server saw no second fetch.
   - [ ] A file of 12 MiB that does not compress: refused, and no file in the temporary folder was ever larger than
         10 MiB.
+  - [ ] A pack of 12 MiB that the system let through, because the test set the limit of the shell higher, is refused by its
+        size.
   - [ ] A file of 300 MB of zeros, which is small on the wire: refused by its size, and its contents were never asked for.
         So is one of 1 MiB plus one byte, and eleven of 1 MiB each.
   - [ ] A git that never ends is stopped with its child. The limit is a field, which the test sets to one second.
@@ -281,6 +292,9 @@ and one function judges `Odd` for both, so that they cannot come to differ.
 - **Shown by:** `go test ./layers -run 'Read|Commit|Large|TooMany|Limit|Failure|Folder'`
 - **Layer:** engine/gungnir
 - **Size:** M
+- **Systems:** the tests run on Linux, in the image of Gungnir's CI. The pull request says which `sh` it has and the
+  size at which it stopped. macOS is not tested; there the limit of the shell may be 10 or 20 MiB, and the pack's size
+  decides. Windows is not supported, since the limit needs `sh`.
 - **Depends on:** layers-resolve-show-check-T003
 
 ### What the plan says
@@ -300,11 +314,13 @@ which stops any file that git writes at 10 MiB:
 2. `ls-tree -r -z <commit> -- standards .ygg .gitmodules .pre-commit-config.yaml`, without `-l`. A mode of `120000` or
    `160000` is an `Odd`. Count the files here.
 3. `lim` with the same settings: `fetch --depth 1 --no-tags --filter=blob:none <address> <IDs of the wanted files>`.
-4. `cat-file --batch-check` on those IDs. Refuse by size here.
+4. The size of each pack in the folder, after each fetch: more than 10 MiB is refused. Then `cat-file --batch-check` on
+   those IDs. Refuse by size here.
 5. `cat-file --batch`.
 
 Steps 2, 4 and 5 run with `GIT_NO_LAZY_FETCH=1`. `unpackLimit=1` makes git keep a fetch as one pack, so the limit on one
-file is a limit on the fetch. `ls-tree -l` is not used, because it fetches every file to learn its size.
+file is a limit on the fetch. The unit of `ulimit -f` is 512 bytes for `sh` here and 1,024 for `bash` by its own name, both
+tried on one machine; that is why step 4 looks at the packs too. `ls-tree -l` is not used, because it fetches every file to learn its size.
 
 Tried on 2026-12-25 with git 2.56.1, against throwaway repositories behind git's own `git-http-backend`. A small layer
 came through with its three files, and a 3 MB file elsewhere in it was not fetched. With a file of 12 MB, step 3 failed,
@@ -325,10 +341,16 @@ repositories `yggdrasil` and `odin` with the limit set.
         time, wrote no marker.
   - [ ] A stand-in `ssh` on the path finds `BatchMode=yes` among its arguments, no `SSH_ASKPASS` in its environment,
         `SSH_ASKPASS_REQUIRE=never`, and no `/dev/tty` that it can open. An operator's `core.sshCommand` keeps its own
-        arguments.
+        arguments. With `GIT_SSH` set to a path with a space in it, that program is the one that runs, with
+        `BatchMode=yes`; with `GIT_SSH` set to a `plink`, it runs with no such argument.
   - [ ] The server sees no `http.extraHeader` and no cookie that were set for every host, and sees the header that was set
         for its own address.
-  - [ ] A redirect to another path, and one to another host, each fail, and the second host saw no request.
+  - [ ] A host with a header of its own gets that one and the common one: the test holds what R13 says, so that a git that
+        behaves otherwise is noticed.
+  - [ ] A redirect to another path, and one to another host, each fail with the message of R13, and the second host saw no
+        request. Codes 301, 302, 307 and 308 are cases.
+  - [ ] With `GIT_TEST_ASSUME_DIFFERENT_OWNER=1`, which makes git treat each folder as another's, the index and `origin` of
+        the checked repository are read.
   - [ ] With `GIT_DIR` and `GIT_INDEX_FILE` set to another repository, that repository's index and config are the same
         bytes afterwards.
   - [ ] The environment that git got has none of the three credential variables, nor what the answer to q2 of the delta
@@ -337,8 +359,8 @@ repositories `yggdrasil` and `odin` with the limit set.
 - **Requirement:** R13
 - **Named test:** `layers/git_closed_test.go`: `TestTransports`, `TestNothingOfALayerRuns`, `TestNobodyIsAsked`,
   `TestTheSshCommand`, `TestHeadersAndCookies`, `TestNoRedirect`, `TestTheCallersRepositoryIsUntouched`,
-  `TestTheEnvironment`, `TestNoPasswordInAMessage`
-- **Shown by:** `go test ./layers -run 'Transports|Runs|Asked|Ssh|Headers|Redirect|Untouched|Environment|Password'`
+  `TestAFolderOfAnotherOwner`, `TestTheEnvironment`, `TestNoPasswordInAMessage`
+- **Shown by:** `go test ./layers -run 'Transports|Runs|Asked|Ssh|Headers|Redirect|Untouched|Owner|Environment|Password'`
 - **Layer:** engine/gungnir
 - **Size:** M
 - **Depends on:** layers-resolve-show-check-T005, the second proof of T001, and the answer to q2
@@ -348,13 +370,16 @@ repositories `yggdrasil` and `odin` with the limit set.
 Each git call of T005 gains `GIT_ALLOW_PROTOCOL=https:ssh`, `GIT_TERMINAL_PROMPT=0` and `SSH_ASKPASS_REQUIRE=never`, loses
 `GIT_ASKPASS` and `SSH_ASKPASS`, and gains `-c core.hooksPath=/dev/null -c core.askPass= -c credential.interactive=false
 -c http.extraHeader= -c http.cookieFile= -c http.followRedirects=false`. It starts in a session of its own. The ssh
-command is that of `GIT_SSH_COMMAND`, else `core.sshCommand`, else `ssh`, with `-o BatchMode=yes` after it, unless
-`ssh.variant` says that it is not OpenSSH. The variables that tie git to a repository are those that
+command is that of `GIT_SSH_COMMAND`, else `core.sshCommand`, else `GIT_SSH`, else `ssh`, which is git's own order. It is
+passed on as `GIT_SSH_COMMAND` with `-o BatchMode=yes` after it; `GIT_SSH` is a path and is quoted for the shell. When
+`GIT_SSH_VARIANT`, `ssh.variant` or the program's name says that it is not OpenSSH, nothing is added. The variables that tie git to a repository are those that
 `git rev-parse --local-env-vars` prints, with the script's list as the least.
 
 Tried on 2026-12-25, as in T005. An empty `core.askPass` alone is not enough: git then still asks `GIT_ASKPASS`. The empty
 `http.extraHeader` clears the header for every host. A host that has a header of its own also gets the common one, which
-is why the test sets one at a time. Not tried: a real ssh server, and an OpenSSH before 10.6.
+R13 says. Git's words for a redirect are `The requested URL returned error: 301`, read with `LC_ALL=C`; tried on GitLab,
+where the address with `.git` answers and the one without redirects, and on GitHub, where both answer. With
+`-c safe.directory=<folder>` git reads a folder of another owner, and refuses it without. Not tried: a real ssh server, and an OpenSSH before 10.6.
 
 ## layers-resolve-show-check-T007: Gungnir works out the chain and checks the link
 
@@ -364,13 +389,10 @@ is why the test sets one at a time. Not tried: a real ssh server, and an OpenSSH
         The first two messages hold `a > b > a` and `a > a`, and the third the first and the last repository. A layer in the middle that cannot be read: exit code 2, its address, and no other problem.
   - [ ] A parent that lists the repository as a submodule, or under `children:`, or as both, passes. One that has it
         only at `standards/x` does not. One that does not list it is a problem that holds the line
-        `- https://github.com/org/leaf`.
+        `- https://github.com/org/leaf.git`, also when `origin` has no `.git`.
   - [ ] `--parent org/mid`: passes with that parent; a problem that names `org/mid` and `none` with no file and with
         no `parent:`; a problem that names both with another repository, and with the same path on another host.
         `org`, `org/mid/x`, `https://github.com/org/mid` and an empty value are bad usage.
-  - [ ] With a parent: no code owners file, one with no line for the folder, and one whose last such line has no
-        owner give one warning. `* @org/team`, `/.ygg/ @org/team` and `.ygg/guardrails/ @org/team` give none. A file in
-        `docs/` is not read when `.github/` has one. With no parent, none of them warns.
   - [ ] The repository's address comes from the flag, then `GITHUB_REPOSITORY` with the host of `GITHUB_SERVER_URL`,
         then `origin`. With a parent and none of them: exit code 2. With no parent: no address is asked for.
   - [ ] The working tree of the checked repository is read, with a file that is not committed yet.
@@ -378,12 +400,10 @@ is why the test sets one at a time. Not tried: a real ssh server, and an OpenSSH
   - [ ] An invalid `hierarchy.yaml` in the checked repository, and in a layer, ends with exit code 2 and its name.
   - [ ] In a layer's `.gitmodules`: a file that does not parse, a submodule with no address, one with no path and one with
         `ext::x` are each a problem that names the submodule or the file.
-  - [ ] A scope that names a repository two levels below its holder passes, from the holder and from a leaf. A name that
-        is nowhere below is a problem in both. The walk stops when each name is found, and with `*` there is none.
-- **Requirement:** R3, R4, R5, R8 for the walk, R9, R10
+- **Requirement:** R3, R4, R5, R9
 - **Named test:** `layers/chain_test.go`: `TestChain`, `TestChainRefuses`, `TestAChildIsListed`, `TestParentFlag`,
-  `TestIdentity`, `TestTheWorkingTree`, `TestRefusedBeforeARead`, `TestABadGitmodules`, `TestScopeWalk`; `layers/codeowners_test.go`: `TestCodeOwners`
-- **Shown by:** `go test ./layers -run 'Chain|Listed|Parent|Identity|WorkingTree|Before|Gitmodules|Scope|CodeOwners'`
+  `TestIdentity`, `TestTheWorkingTree`, `TestRefusedBeforeARead`, `TestABadGitmodules`
+- **Shown by:** `go test ./layers -run 'Chain|Listed|Parent|Identity|WorkingTree|Before|Gitmodules'`
 - **Layer:** engine/gungnir
 - **Size:** M
 - **Depends on:** layers-resolve-show-check-T004, layers-resolve-show-check-T006
@@ -395,7 +415,7 @@ type Options struct {
 	Dir      string // any folder of the repository
 	Repo     string // --repo
 	Parent   string // --parent
-	Children bool   // --children (T008)
+	Children bool   // --children (T009)
 	Source   Source
 	Now      time.Time
 }
@@ -412,7 +432,32 @@ type Result struct {
 func Resolve(ctx context.Context, o Options) (*Result, error)
 ```
 
-## layers-resolve-show-check-T008: Gungnir checks the tree below a layer
+## layers-resolve-show-check-T008: the walk for a scope, and the code owners
+
+- **Acceptance criteria:**
+  - [ ] A scope that names a repository two levels below its holder passes, from the holder and from a leaf. A name that
+        is nowhere below is a problem in both. The walk stops when each name is found, and with `*` there is none.
+  - [ ] A name that is not found is named with the record's ID and the layer that holds it. A repository that leaves the
+        tree while a record names it gives this message in the holder and in a leaf below it.
+  - [ ] The walk calls the `Source` for the holder's own host, for a host of a child that the holder lists, and for one in
+        its `hosts:`. For any other it reports the host and the line to add, and the `Source` was never called. A host in
+        the `hosts:` of a layer below the holder changes nothing.
+  - [ ] With a parent: no code owners file, one with no line for the folder, and one whose last such line has no
+        owner give one warning. `* @org/team`, `/.ygg/ @org/team` and `.ygg/guardrails/ @org/team` give none. A file in
+        `docs/` is not read when `.github/` has one. With no parent, none of them warns.
+- **Requirement:** R8 for the walk, R10, R11 for the hosts
+- **Named test:** `layers/walk_test.go`: `TestScopeWalk`, `TestScopeOfARepositoryThatLeft`, `TestHostsOfAWalk`;
+  `layers/codeowners_test.go`: `TestCodeOwners`
+- **Shown by:** `go test ./layers -run 'Scope|Hosts|CodeOwners'`
+- **Layer:** engine/gungnir
+- **Size:** S
+- **Depends on:** layers-resolve-show-check-T007, and the answer to q4
+
+### What the plan says
+
+The walk is one function, which takes the layer to start from. T009 uses it for `--children`.
+
+## layers-resolve-show-check-T009: Gungnir checks the tree below a layer
 
 - **Acceptance criteria:**
   - [ ] From the top of a tree of three levels, each repository below is named once with `ok`, two levels down too.
@@ -432,20 +477,20 @@ func Resolve(ctx context.Context, o Options) (*Result, error)
         names `mid`.
   - [ ] A child whose `.gitmodules` does not parse is a problem, and so is a submodule in it with no address.
   - [ ] `https://evil.example/x` in the `children:` of a repository two levels down is a problem that names that host, and
-        the `Source` was never called with it. When the top itself names a repository of that host, it is read. The walk
-        for a scope does the same.
+        the `Source` was never called with it. With `hosts: [evil.example]` in the top's file it is read. With that line
+        in the middle layer alone, the middle's check reads it and the top's does not.
   - [ ] A repository that two layers list, and a layer that lists one of those above it, are problems, and the walk
         ends.
 - **Requirement:** R11, and R4 for a child's `.gitmodules`
 - **Named test:** `layers/children_test.go`: `TestTheTreeBelow`, `TestALostLink`, `TestARuleTwoLevelsDown`,
   `TestAnExpiryBelow`, `TestThePins`, `TestThePinOfACommitInTheMaking`, `TestAMiddleLayerThatLeft`,
-  `TestAChildThatCannotBeRead`, `TestABadChildList`, `TestHostsOfAWalk`, `TestFoundTwice`
+  `TestAChildThatCannotBeRead`, `TestABadChildList`, `TestHostsFromAbove`, `TestFoundTwice`
 - **Shown by:** `go test ./layers -run 'Below|Link|Levels|Pin|Middle|Child|Hosts|Twice'`
 - **Layer:** engine/gungnir
 - **Size:** M
-- **Depends on:** layers-resolve-show-check-T007, and the answer to q4
+- **Depends on:** layers-resolve-show-check-T008
 
-## layers-resolve-show-check-T009: the hook of a child, and a child that joins or moves
+## layers-resolve-show-check-T010: the hook of a child
 
 - **Acceptance criteria:**
   - [ ] The entry of R12 passes, with `--parent` and its value as one word and as two, and with `--children`.
@@ -454,23 +499,48 @@ func Resolve(ctx context.Context, o Options) (*Result, error)
         that of another layer, `--repo org/x`, and a folder in `args`.
   - [ ] An older release tag than in the checked repository's entry is a warning. An entry that comes through a YAML
         alias is read as `pre-commit` reads it. A lint config that does not parse is a problem.
+  - [ ] A lint config with `repos:` there twice, the good hook in the first and none in the second, is a problem. So is one
+        with a second document, and one that brings the entry in by `<<`.
   - [ ] No hook, and no lint config, give what the answer to q1 of the delta says.
-  - [ ] A test plays each step of "to add" and "to move" of R26, for a child in `children:` and for a submodule. After each
-        step, the check of every repository of that tree, with its own arguments, exits 0: the child, A, B and the layer
-        above both.
-  - [ ] The same steps without `moving` fail: the layer's check in the first case, and A's in the second.
-  - [ ] On the day of `until` an unlinked child is a warning, and on the next day a problem. `until` 30 days ahead passes,
-        and 31 is a problem. So is an entry for a repository that is no child.
-  - [ ] A child in `moving` that names the layer and loosens a rule is a problem.
-- **Requirement:** R12, R26
-- **Named test:** `layers/hook_test.go`: `TestTheHookOfAChild`, `TestAChildWithNoHook`; `layers/moving_test.go`:
-  `TestAddingARepository`, `TestMovingARepository`, `TestTheWindow`, `TestAJoinedChildIsChecked`
-- **Shown by:** `go test ./layers -run 'Hook|Adding|Moving|Window|Joined'`
+- **Requirement:** R12
+- **Named test:** `layers/hook_test.go`: `TestTheHookOfAChild`, `TestAChildWithNoHook`,
+  `TestALintConfigThatHidesTheHook`
+- **Shown by:** `go test ./layers -run 'Hook'`
+- **Layer:** engine/gungnir
+- **Size:** S
+- **Depends on:** layers-resolve-show-check-T009, and the answer to q1
+
+## layers-resolve-show-check-T011: a child that joins, moves or leaves
+
+- **Acceptance criteria:**
+  - [ ] A test plays each step of "to add", "to move" and "to take out" of R26, for a child in `children:` and for a
+        submodule. After each step, it runs the check of the repository that the step changed, from its working tree and
+        with its own arguments, and that check exits 0. It runs the others too, and the two waits of R26 are the only ones
+        in which one fails: the child's, from the step that takes it off a list to its own step, and that of the layer it
+        joined and of the layers above, from there until the entry is out.
+  - [ ] "To add" and "to move" without `joining` fail at the first step. "To move" with a record in A that
+        names the child fails in A until the record loses the name. The last step for a submodule fails when the pointer does not move.
+  - [ ] In the window, the child has no `parent:`, a loosened baseline, a rule ID used twice and no hook, and a repository
+        below it drops a list entry. The check of the layer, and that of the layer above it, exit 0, and print a warning
+        for each of the five that names the file and the rule or key, and one for the entry with its last day.
+  - [ ] An entry on its last day is valid. On the next day it is a problem, and the five are problems too. 30 days ahead is
+        valid, and 31 is a problem with no effect. So is an entry for a repository that is no child. The problem of the
+        entry itself is found in the layer's own check without `--children` too.
+  - [ ] Each of these entries in a layer in the middle is a problem in the check of the top. One at the commit that the
+        top pins, and no longer at the head, is none.
+  - [ ] An entry for a child that names the layer is a problem in the layer's check and in the top's, and a rule that this
+        child loosens is a problem beside it.
+  - [ ] An invalid `hierarchy.yaml`, a repository that cannot be read and a host that is not named are no warnings in the
+        window.
+- **Requirement:** R26
+- **Named test:** `layers/joining_test.go`: `TestAddingARepository`, `TestMovingARepository`,
+  `TestTakingARepositoryOut`, `TestTheWindow`, `TestBadEntries`, `TestEntriesFromAbove`, `TestAJoinedChildIsChecked`
+- **Shown by:** `go test ./layers -run 'Adding|Moving|Taking|Window|Entries|Joined'`
 - **Layer:** engine/gungnir
 - **Size:** M
-- **Depends on:** layers-resolve-show-check-T008, and the answers to q1 and q3
+- **Depends on:** layers-resolve-show-check-T010, and the answer to q3
 
-## layers-resolve-show-check-T010: Gungnir's command
+## layers-resolve-show-check-T012: Gungnir's command
 
 - **Acceptance criteria:**
   - [ ] `layers check` prints the lines of R15, and exits 0, 1 and 2 as it says. No argument, an unknown word, an
@@ -496,7 +566,7 @@ func Resolve(ctx context.Context, o Options) (*Result, error)
 - **Shown by:** `go test ./cmd/layers ./layers .`
 - **Layer:** engine/gungnir
 - **Size:** M
-- **Depends on:** layers-resolve-show-check-T009
+- **Depends on:** layers-resolve-show-check-T011
 
 ### What the plan says
 
@@ -510,7 +580,7 @@ The seam is an argument of a function, so no operator and no repository can reac
 elsewhere with their own `insteadOf`, over `https` or `ssh`: that is their own machine, as the design says, and a
 repository cannot set it.
 
-## layers-resolve-show-check-T011: Gungnir's hook and its first tag
+## layers-resolve-show-check-T013: Gungnir's hook and its first tag
 
 - **Acceptance criteria:**
   - [ ] `pre-commit try-repo <gungnir> check-layers` in a scratch repository shows the last line of a check that
@@ -523,7 +593,7 @@ repository cannot set it.
 - **Shown by:** the two runs of `pre-commit`, then `git ls-remote --tags origin v0.1.0`
 - **Layer:** engine/gungnir
 - **Size:** S
-- **Depends on:** layers-resolve-show-check-T010
+- **Depends on:** layers-resolve-show-check-T012
 
 ### What the plan says
 
@@ -541,9 +611,9 @@ repository cannot set it.
 
 `verbose` is there because `pre-commit` hides what a hook that passed has printed. `stages` is there because of R16. Tried
 on 2026-12-25: with `default_stages: [manual]` a hook without `stages` did not run and `pre-commit` exited 0; with
-`stages: [pre-commit]` it ran. No later task starts before the tag is there, T013 apart.
+`stages: [pre-commit]` it ran. No later task starts before the tag is there, T015 apart.
 
-## layers-resolve-show-check-T012: `ygg layers check` and `ygg layers show`
+## layers-resolve-show-check-T014: `ygg layers check` and `ygg layers show`
 
 - **Acceptance criteria:**
   - [ ] `ygg layers check` in a folder below the top of a repository gives the lines and the exit code of Gungnir's
@@ -561,17 +631,17 @@ on 2026-12-25: with `default_stages: [manual]` a hook without `stages` did not r
 - **Requirement:** R14, R17, R18
 - **Named test:** `internal/cli/layers_test.go`: `TestLayersCheck`, `TestLayersShow`, `TestLayersShowRefuses`,
   `TestLayersShowEscapes`, `TestLayersReadNoConfig`; new cases in `groups_test.go`, and the count in `TestCommandSchemaMatchesHelp`
-- **Shown by:** `go test ./internal/cli -run 'Layers|Group|CommandSchema'`. T016 shows it on the real tree.
+- **Shown by:** `go test ./internal/cli -run 'Layers|Group|CommandSchema'`. T018 shows it on the real tree.
 - **Layer:** engine/odin
 - **Size:** M
-- **Depends on:** layers-resolve-show-check-T011 (the pin of Gungnir at the tag)
+- **Depends on:** layers-resolve-show-check-T013 (the pin of Gungnir at the tag)
 
 ### What the plan says
 
 A new file `internal/cli/layers.go` with `layersGroup`, made like `libraryGroup`. The tests put a `Source` in memory in
 a field of `command`, which no flag or variable sets. The printing of a check is Gungnir's; that of `show` is Odin's.
 
-## layers-resolve-show-check-T013: a run stops at a change to the hierarchy file
+## layers-resolve-show-check-T015: a run stops at a change to the hierarchy file
 
 **Guarded:** `internal/guardrail/**` and `internal/engine/gates.go`. It adds a stop and takes none away.
 
@@ -589,7 +659,7 @@ a field of `command`, which no flag or variable sets. The printing of a check is
 - **Requirement:** R19
 - **Named test:** `internal/guardrail/guardrail_test.go`: `TestTheHierarchyIsGuardedWithNoList`,
   `TestTheHierarchyIsGuardedBesideAList`, `TestAFolderReplacedByALink`, `TestTheDefaultsAreNotGuarded`,
-  `TestCheckPathsGuardsTheHierarchy`; `internal/engine`: `TestTheGateNamesOdinsOwnGuard`
+  `TestCheckPathsGuardsTheHierarchy`, `TestTheLintConfigIsGuarded` (when the answer to q5 is yes); `internal/engine`: `TestTheGateNamesOdinsOwnGuard`
 - **Shown by:** `go test ./internal/guardrail ./internal/engine`
 - **Layer:** engine/odin
 - **Size:** S
@@ -599,13 +669,13 @@ a field of `command`, which no flag or variable sets. The printing of a check is
 
 `Check` and `CheckPaths` return early when there is no list. They go on with an empty one instead, and `whyGuarded` adds
 the built-in reason, as it does for `guardrails.yaml`. The paths are `schema.GuardrailsFolder`, what is below it, and
-`.ygg` itself, which git names only when it is no folder. This task may land before T012, and it MUST land before T014,
+`.ygg` itself, which git names only when it is no folder. This task may land before T014, and it MUST land before T016,
 the first hierarchy file.
 
-## layers-resolve-show-check-T014: the company's hierarchy file
+## layers-resolve-show-check-T016: the company's hierarchy file
 
 - **Acceptance criteria:**
-  - [ ] Before the merge, the `ygg` that the operator runs is built from an Odin with T013. The pull request names its
+  - [ ] Before the merge, the `ygg` that the operator runs is built from an Odin with T015. The pull request names its
         commit. From here on, no hierarchy file lies in a repository unguarded.
   - [ ] The file has no `parent:` and lists `.github`, `mimir` and `ouroboric-packages`.
   - [ ] `layers check` in the company umbrella ends with `chain: ouroboric`.
@@ -615,9 +685,9 @@ the first hierarchy file.
 - **Shown by:** `pre-commit run --all-files`, and `layers check` built from Gungnir's tag
 - **Layer:** the company umbrella
 - **Size:** S
-- **Depends on:** layers-resolve-show-check-T011, and layers-resolve-show-check-T013 in the operator's own `ygg`
+- **Depends on:** layers-resolve-show-check-T013, and layers-resolve-show-check-T015 in the operator's own `ygg`
 
-## layers-resolve-show-check-T015: Yggdrasil's hierarchy file, baseline and hook
+## layers-resolve-show-check-T017: Yggdrasil's hierarchy file, baseline and hook
 
 **Guarded:** `standards/**`. It adds one entry to the baseline.
 
@@ -630,15 +700,15 @@ the first hierarchy file.
         `none`.
   - [ ] With `.github/workflows/**` taken out of the baseline in a local copy, `ygg layers check` exits 1 and names
         the file, the entry and `ouroboric`.
-  - [ ] The pointers of Gungnir and Odin are at the merged commits of T011 to T013.
+  - [ ] The pointers of Gungnir and Odin are at the merged commits of T013 to T015.
 - **Requirement:** R20, R21, R22
 - **Named test:** none of its own; the hook is the test, and the third point is its failing case.
 - **Shown by:** `pre-commit run check-layers --all-files`
 - **Layer:** the yggdrasil umbrella
 - **Size:** S
-- **Depends on:** layers-resolve-show-check-T012, layers-resolve-show-check-T013, layers-resolve-show-check-T014
+- **Depends on:** layers-resolve-show-check-T014, layers-resolve-show-check-T015, layers-resolve-show-check-T016
 
-## layers-resolve-show-check-T016: the eleven submodules of Yggdrasil
+## layers-resolve-show-check-T018: the eleven submodules of Yggdrasil
 
 - **Acceptance criteria:**
   - [ ] Eleven pull requests with the same change: a `hierarchy.yaml` that names `yggdrasil`, and the hook with
@@ -649,31 +719,31 @@ the first hierarchy file.
         no file and with another repository as `parent:` it exits 1, and names the layer it wanted and the one it found.
   - [ ] No other file changes. The tests of each leaf pass, also those that list the files of the repository.
 - **Requirement:** R20, R22
-- **Named test:** none; as T015
+- **Named test:** none; as T017
 - **Shown by:** `pre-commit run check-layers --all-files` in each, and one table of the eleven last lines
 - **Layer:** the eleven submodules
 - **Size:** S for each repository; three sessions: the four of `engine/`, the four of `realms/`, then `libraries/` and
   `bifrost`. Each repository is judged alone.
-- **Depends on:** layers-resolve-show-check-T015
+- **Depends on:** layers-resolve-show-check-T017
 
-## layers-resolve-show-check-T017: the four other children of the company
+## layers-resolve-show-check-T019: the four other children of the company
 
 - **Acceptance criteria:**
-  - [ ] As T016, for `asgard`, `.github`, `mimir` and `ouroboric-packages`, with `ouroboric` as the layer. The last
+  - [ ] As T018, for `asgard`, `.github`, `mimir` and `ouroboric-packages`, with `ouroboric` as the layer. The last
         line names the chain `ouroboric > <name>`.
 - **Requirement:** R20, R22
-- **Named test:** none; as T015
-- **Shown by:** as T016
+- **Named test:** none; as T017
+- **Shown by:** as T018
 - **Layer:** the four repositories
 - **Size:** S
-- **Depends on:** layers-resolve-show-check-T014
+- **Depends on:** layers-resolve-show-check-T016
 
-## layers-resolve-show-check-T018: Yggdrasil checks its tree, and the design is put right
+## layers-resolve-show-check-T020: Yggdrasil checks its tree, and the design is put right
 
 - **Acceptance criteria:**
-  - [ ] The eleven pointers are at the merged commits of T016, and the hook's `args` gain `--children`.
+  - [ ] The eleven pointers are at the merged commits of T018, and the hook's `args` gain `--children`.
   - [ ] The hook names each of the eleven with `ok`, at the head and at the pin.
-  - [ ] With one pointer moved back to a commit from before T016 in a local copy, the hook fails and names that
+  - [ ] With one pointer moved back to a commit from before T018 in a local copy, the hook fails and names that
         submodule and the commit.
   - [ ] §5.9 of the layers design says what R25 asks for, with the date, and nothing else in it changes.
 - **Requirement:** R11, R22, R25
@@ -681,14 +751,14 @@ the first hierarchy file.
 - **Shown by:** `pre-commit run check-layers --all-files`
 - **Layer:** the yggdrasil umbrella
 - **Size:** S
-- **Depends on:** layers-resolve-show-check-T016
+- **Depends on:** layers-resolve-show-check-T018
 
-## layers-resolve-show-check-T019: the company checks the whole tree
+## layers-resolve-show-check-T021: the company checks the whole tree
 
 **Guarded:** `standards/**` and `products/yggdrasil`, whose move is a release.
 
 - **Acceptance criteria:**
-  - [ ] The pointers of `yggdrasil` and `asgard` are at the merged commits of T018 and T017. The baseline gains
+  - [ ] The pointers of `yggdrasil` and `asgard` are at the merged commits of T020 and T019. The baseline gains
         `.ygg/guardrails/**` and keeps its entries, and gains `.pre-commit-config.yaml` too when Yggdrasil's did.
   - [ ] `scripts/testdata/check-standards/yggdrasil-baseline.yaml` gains the entry too, so the script's test passes.
   - [ ] The hook with `--children` names all sixteen repositories below with `ok`, and `check-standards` passes beside
@@ -699,9 +769,9 @@ the first hierarchy file.
 - **Shown by:** `pre-commit run check-layers --all-files` and the test
 - **Layer:** the company umbrella
 - **Size:** S
-- **Depends on:** layers-resolve-show-check-T017, layers-resolve-show-check-T018
+- **Depends on:** layers-resolve-show-check-T019, layers-resolve-show-check-T020
 
-## layers-resolve-show-check-T020: the daily check
+## layers-resolve-show-check-T022: the daily check
 
 **Guarded:** `.github/workflows/**`. The operator pushes the branch, since the bot cannot.
 
@@ -715,7 +785,7 @@ the first hierarchy file.
 - **Shown by:** `make check-layers`, and `gh run list --workflow layers.yml` through `as-bot.sh`
 - **Layer:** the company umbrella
 - **Size:** S
-- **Depends on:** layers-resolve-show-check-T019
+- **Depends on:** layers-resolve-show-check-T021
 
 ### What the plan says
 
@@ -724,14 +794,14 @@ The target takes the command from `PRE_COMMIT`, by default `pre-commit`. The wor
 task looks first. The workflow uses only actions that `lint.yml` uses, at the same commits, since the organisation
 allows only listed ones.
 
-## layers-resolve-show-check-T021: the scripts that write the hook
+## layers-resolve-show-check-T023: the scripts that write the hook
 
 - **Acceptance criteria:**
   - [ ] `add-ci.sh --add layers --parent org/top` appends the piece with `--parent, org/top` and no mark. `--parent`
         without `--add` adds the piece. The piece without `--parent`, `--parent org`, and a mark in another piece: exit
         2 and nothing written.
   - [ ] `new-repo.sh` with a parent makes a first commit with the `hierarchy.yaml` and the hook, and prints the line
-        for the layer above. With the config's `parent` and `--private` it writes neither, and with `--private
+        for the layer above, with `.git` at the end as in R5. With the config's `parent` and `--private` it writes neither, and with `--private
         --parent org/top` both. With a config that has no `parent` it does what it does today.
         In each case without a layer it prints the line of R23 that says that no rule from above binds the repository.
 - **Requirement:** R23
@@ -741,14 +811,14 @@ allows only listed ones.
 - **Shown by:** the three tests
 - **Layer:** the company umbrella
 - **Size:** M
-- **Depends on:** layers-resolve-show-check-T014
+- **Depends on:** layers-resolve-show-check-T016
 
 ### What the plan says
 
 `repo-config.sh` refuses a key it does not know, so it learns `parent` here. Only the founder runs `add-ci.sh` and
 `new-repo.sh`; their tests use the fakes of today.
 
-## layers-resolve-show-check-T022: the comparison with the script
+## layers-resolve-show-check-T024: the comparison with the script
 
 - **Acceptance criteria:**
   - [ ] A table in the proposal's part Measured has one line for each of the seventeen repositories: the commit, the
@@ -765,24 +835,24 @@ allows only listed ones.
 - **Shown by:** the table
 - **Layer:** the yggdrasil umbrella
 - **Size:** S
-- **Depends on:** layers-resolve-show-check-T020
+- **Depends on:** layers-resolve-show-check-T022
 
-## layers-resolve-show-check-T023: the script's hook leaves the repositories
+## layers-resolve-show-check-T025: the script's hook leaves the repositories
 
 - **Acceptance criteria:**
   - [ ] Fifteen pull requests that take the hook `check-standards` out of `.pre-commit-config.yaml`, and nothing else.
         The hook `check-brand`, where a repository has it, stays.
   - [ ] In each, `lint` passes with `check-layers`.
-  - [ ] The founder has read the table of T022 before the first one merges.
+  - [ ] The founder has read the table of T024 before the first one merges.
 - **Requirement:** R24
-- **Named test:** none; as T015
+- **Named test:** none; as T017
 - **Shown by:** `git grep -c check-standards -- .pre-commit-config.yaml` finds nothing in each repository
 - **Layer:** the repositories that run the hook today
-- **Size:** S for each repository; four sessions: the three groups of T016 without `bifrost`, then `yggdrasil` and the
-  four of T017
-- **Depends on:** layers-resolve-show-check-T022
+- **Size:** S for each repository; four sessions: the three groups of T018 without `bifrost`, then `yggdrasil` and the
+  four of T019
+- **Depends on:** layers-resolve-show-check-T024
 
-## layers-resolve-show-check-T024: the script goes
+## layers-resolve-show-check-T026: the script goes
 
 **Guarded:** `standards/**` and `products/yggdrasil`. It removes no rule and no entry of a list.
 
@@ -804,4 +874,4 @@ allows only listed ones.
 - **Shown by:** the `git grep` above, and the tests
 - **Layer:** the company umbrella
 - **Size:** M
-- **Depends on:** layers-resolve-show-check-T021, layers-resolve-show-check-T023
+- **Depends on:** layers-resolve-show-check-T023, layers-resolve-show-check-T025
