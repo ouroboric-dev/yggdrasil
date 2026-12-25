@@ -23,7 +23,7 @@ shorter one. A script's test is the file named in its task.
 
 **Step 2 is a later change.** One repository as a whole project is the change `single-repository`. Its delta and tasks
 are written up from a first draft, which the author keeps, once T023 is merged and the result of T002 is known. No task
-here waits for T002.
+here waits for T002. Steps 3 and 4 of the proposal now come before step 2 (roadmap, 2026-12-25).
 
 ## Constraints of every task
 

@@ -79,5 +79,5 @@ L6 and L7 (Asgard's template, the move of `guardrails.yaml`) fit anywhere after 
 - **Each step gets its change proposal and its plan when its turn comes,** and no sooner: a later step is
   planned with what the earlier ones taught.
 - **P3 and P4 were moved up to order 4 on 2026-12-25:** the founder's changes span several projects of a company, and
-  some depend on each other. Their design is [multi-leaf changes](design/2026-12-21-multi-leaf-changes-design.md).
+  some depend on each other. Their design is [changes across repositories](design/2026-12-21-multi-leaf-changes-design.md).
 - **Orders 1 and 2 stand alone.** They may run beside orders 3 to 6.
