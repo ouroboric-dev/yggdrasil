@@ -143,8 +143,9 @@ spec. `ygg` opens none: that is the operator's, or a script's.
 gate called `part-done`, and names each part that it waits for and what it needs: a merge, or something live. The gate is
 never passed alone, in any mode. A run that waits holds no container and no session.
 
-**Proposed.** A part that starts from a landed commit inside one umbrella does not wait (section 2). Its pull request then names the one to merge first. When that one changes in review, the run stops and shows the
-difference for both. Between projects, and for a pin, a part waits for the merge.
+**Proposed.** A part that starts from a landed commit inside one umbrella does not wait (section 2). Its pull request
+then names the one to merge first. When that one changes in review, the run stops and shows the difference for both.
+Between projects, and for a pin, a part waits for the merge.
 
 - **Merged:** a person resumes the run, and git confirms the merge, as the project shapes design says (section 5.5 there).
 - **Live:** a person says so when they resume, and the run records who said it and when. `ygg` asks no server.
