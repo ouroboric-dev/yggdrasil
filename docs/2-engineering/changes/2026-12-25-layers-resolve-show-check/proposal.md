@@ -90,7 +90,7 @@ The leaves the change expects to touch:
 - **Odin's git cannot read a private layer over `https` today.** `internal/git` sets `GIT_CONFIG_GLOBAL=/dev/null` and `GIT_CONFIG_NOSYSTEM=1`, so the operator's credential helper is never asked. The design counts on the operator's own access. Relaxing this in the wrong place would let the operator's git config into every git call of a run.
 - **Two YAML readers can disagree.** The script reads YAML with Python and Gungnir with Go, and they treat some dates and words differently. The comparison on the whole tree is the proof, not the unit tests alone.
 - **The check from above covers more.** Seven submodules are checked from above for the first time. A fault that nobody has seen could stop an umbrella's lint on the day of the switch.
-- **Lint needs Go.** The script's hook needs Python only. The new hook compiles Gungnir's source where the lint runs, which may add time or need a download. This is not measured.
+- **Lint needs Go.** The script's hook needs Python only. The new hook compiles Gungnir's source where the lint runs, which may add time or need a download. T001 measured it for a hook that prints one line; see Measured. The real check is not timed yet.
 - **Projects that work today.** The roadmap says that order 3 breaks none, and no part of a run reads a layer here. The one new stop is for a task that changes `.ygg/guardrails/**`, a folder that no repository has yet. Repositories pinned to the script's tag keep working after the script is removed, because the tag stays.
 - **It touches guarded files:** Gungnir's `schema/**`, Odin's `internal/guardrail/**`, and `standards/**` of both umbrellas. Each edit adds or tightens. A reviewer must check that none removes an entry.
 - **The work spans the whole tree,** so it lands as many pull requests in an order: Gungnir and its tag, Odin, the hierarchy files, the baselines, the hooks with their `--parent`, the daily check, the comparison with the script, then the script's removal. The daily check is a workflow file, which the pull-request bot cannot push, so the operator pushes that branch.
@@ -194,6 +194,65 @@ Where `--parent` stands against the design:
 ## Open questions
 
 None. The eleven questions (q1 to q11) were settled on 2026-12-25; see Decisions.
+
+## Measured
+
+T001 ran on 2026-12-25. Neither of its two proofs stops the work.
+
+### The hook in GitHub's lint
+
+**The hook builds on GitHub's runner, and no limit of T001 is reached.** Its first build took 2.5 to 16.3 seconds (the limit is three minutes). A cached run of the hook took less than 0.1 seconds on the machines where it was timed alone, and `pre-commit` printed `duration: 0s` for it in all six runs on the runner (the limit is 20 seconds).
+
+**The limit of 20 seconds is read as the hook alone,** not as the whole `lint` job. The whole cached job took 25, 26 and 15 seconds, so two of three runs would be over the limit if it were meant for the job. Four earlier cached jobs without the hook took 13 to 16 seconds. In the two slow jobs the other steps were slower too.
+
+The hook was `check-layers` with a command that prints one line. It ran in Gungnir's own `lint`, on the draft pull request [gungnir#140](https://github.com/ouroboric-dev/gungnir/pull/140), which is closed and not merged, and its branch is removed. `pre-commit` runs `go install ./...`, so each build also compiled `cmd/guardrails` and Gungnir's packages with their two dependencies.
+
+The runner was the image `ubuntu-24.04`, version 20261129.29.1, with 4 processors and `pre-commit` 4.6.2. It has Go 1.26.11 at `/usr/bin/go`, with `GOTOOLCHAIN=auto` and `GOPROXY=https://proxy.golang.org,direct`. Gungnir's `go.mod` asks for 1.26.0. One run for each cell:
+
+| Form | Built with | Another Go downloaded | Hook's build, empty cache | Whole job, empty cache | Whole job, cached | Cache, packed and on disk |
+| --- | --- | --- | --- | --- | --- | --- |
+| No `language_version`, last in the config | 1.26.11 | no | 2.5 s | 87 s | 25 s | 104 MB, 292 MB |
+| No `language_version`, first in the config | 1.26.11 | no | 15.7 s | 99 s, 3 s of it a test download | 15 s, 4 s of it a test download | 104 MB, 292 MB |
+| `language_version: 1.26.0`, last in the config | 1.26.0 | yes, by `pre-commit` from `dl.google.com` | 16.3 s | 97 s | 26 s | 165 MB, 560 MB |
+
+- The runs, in the order of the table, empty then cached: 51785969999 and 51786841266, 51786923241 and 51787179179, 51786270454 and 51786726466.
+- The build's time runs from the log line `Installing environment for` of Gungnir to the next line. The clone before it took 0.6 to 0.7 seconds where the log shows it.
+- The same form took 2.5 seconds last and 15.7 seconds first. The likely cause is Go's build cache: `gitleaks` and `actionlint` are Go hooks too, and were built before it. A repository with no other Go hook should expect the longer time.
+- When `go.mod` asks for a newer Go than the runner has, Go fetches it itself, through `proxy.golang.org`. That took 2.9 seconds on the runner, with `GOTOOLCHAIN=go1.26.12`.
+
+On other machines, the hook alone in a scratch repository:
+
+| Machine | Form | Built with | First run, empty caches | Cached run |
+| --- | --- | --- | --- | --- |
+| Linux, 16 processors, Go 1.27.5 on the path | no `language_version` | 1.27.5, the machine's | 4.3 s (9.1 s in an earlier try) | 0.08 s |
+| The same | `language_version: 1.26.0` | 1.26.0, downloaded | 8.5 s | 0.08 s |
+| Container (Debian 12, 4 processors, 4 GB), no Go | no `language_version` | 1.27.5, the newest release, downloaded | 14.2 s | 0.11 s |
+| The same | `language_version: 1.26.0` | 1.26.0, downloaded | 17.3 s | 0.2 to 0.3 s |
+
+With Go on the path, `pre-commit` uses it and downloads none. Without it, `pre-commit` asks `go.dev` for the newest release and downloads that from `dl.google.com`. The hook works in both cases, and the Go that builds it differs.
+
+**T013 uses the form with no `language_version`.** It is faster on the runner, and its cache is 61 MB smaller. A set version must also follow `go.mod`: with `language_version: 1.26.0` and `go 1.26.12` in `go.mod`, tried in a throwaway clone, the build fails with `go.mod requires go >= 1.26.12 (running go 1.26.0; GOTOOLCHAIN=local)`. The cost: each machine builds the hook with its own Go, not with one version.
+
+The commands: on the runner, `pre-commit run --all-files` in the unchanged `lint` workflow. Elsewhere, `time pre-commit run --all-files`, three times, in a scratch repository whose config holds this hook alone, with `PRE_COMMIT_HOME` and `GOCACHE` set to empty folders.
+
+**Not measured:**
+
+- The real check. It fetches the layers above over the network at each run, so a cached run of it takes longer than this one. T012 must time it against the limit of 20 seconds.
+- A machine with a Go older than 1.26.0 on the path, macOS, and a repository that is private.
+
+### One private file over https
+
+**A file of a private repository is fetched with the person's own credential helper, and nothing is asked.** The founder ran it against a small private repository, with GitHub's `gh` as the helper. The commands were the two fetches of T005 with the settings of T006, in a bash script. All seven checks passed:
+
+1. No `insteadOf` rewrites the address, so it stays `https`.
+2. Without a credential helper the fetch is refused.
+3. With the helper, the list of files is fetched.
+4. The wanted file is in the list.
+5. The file itself is not there yet.
+6. The second fetch brings that one file.
+7. The file is there, with its size.
+
+The founder reported no question at the terminal and no window. Not tried: another host than GitHub, and another helper than `gh`.
 
 ## Notes
 
