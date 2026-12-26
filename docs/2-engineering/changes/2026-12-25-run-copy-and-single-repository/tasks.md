@@ -470,7 +470,7 @@ func Root(work, run string) string                              // <work>/runs/<
 ```
 
 `internal/tree` reads only whether `../copy.json` names the folder, through a small function of its own, so that it does
-not import `runcopy`. `copy.json` is written last, so a folder without one is a copy that was never finished. Folders
+not import `runcopy`. `copy.json` is written last, so a folder without one is a copy that was never finished. Added in T024: `unfinished.json` stands there until then. Folders
 are made 0755, since the sandbox's user goes through them. `git.CheckURL` judges an address before a clone. A clone of a
 leaf's git folder uses `file://` with the path percent-encoded, which Odin builds itself. Until the copy is made, git
 runs with `-c core.logAllRefUpdates=false`, and a fetch with `--no-write-fetch-head`, so no log and no `FETCH_HEAD`
@@ -538,7 +538,7 @@ with `runcopy.Make` and the scripted agents.
         of an older one that is done.
   - [x] A `copy.json` that does not parse gives one warning with its path, and the others are shown.
   - [x] `ygg doctor --host` prints `copies: 3, 41.2 MB` in its form, with `ygg run rm`; it names, with its `rm -r`, a
-        folder in `runs/` with no `copy.json` and no records, one with a `copy.json` and no `run.json`, and one in
+        folder in `runs/` with `unfinished.json` alone and no records, one with a `copy.json` and no `run.json`, and one in
         `push/`. One with records and no `copy.json` is named as damaged, without that command. All are there
         afterwards. Each was last changed two days ago; the same three, changed a minute ago, are not named. The
         project's section checks the ledgers of the three runs of `P`.
