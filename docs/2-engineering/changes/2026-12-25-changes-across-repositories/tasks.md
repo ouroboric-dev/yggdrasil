@@ -321,7 +321,7 @@ The commands run in a new bare repository in a temporary folder, whose `objects/
   - [ ] A merge that was taken back counts as none, also when it was recorded before, and the word on `live` goes with it. When the work is there again, the run goes on. Once the waiting part has begun, a revert changes nothing for it.
   - [ ] A squash, a merge commit and a fast-forward count. A merge into another branch, one in the local branch alone, and one that was not fetched do not, and the lines say "as last fetched". After the merge the branch of the run may be deleted.
   - [ ] A later change of a file of the part gives a warning at each approval until the waiting part begins, and the run goes on. So it does for a merge that is recorded or named, and for a later part with the same need.
-  - [ ] `--merged` with a commit that has nothing of the work: one before the merge, the revert, one after it, and an unrelated one when nothing was merged are refused. When the merge was altered in review, an unrelated one is taken with a warning.
+  - [ ] `--merged` with a commit that has nothing of the work: one before the merge, the revert, one after it, and an unrelated one when nothing was merged are refused. When the merge was altered in review, an unrelated one is taken with a warning. One that has only some files of the part is taken with a warning that names the others.
   - [ ] Another `--merged` replaces a wrong one until the waiting part begins, and what was live is asked again.
   - [ ] A file that was renamed after the merge, and an older commit that was reverted, stop the run. `--merged` with the newest commit goes on.
   - [ ] Each word that is taken is said back. The printed command with `--live` names the waiting part, and is refused at the stop of a later part.
@@ -346,9 +346,9 @@ A merge is recorded with the needed part, for all that need it, and counts while
 - **Acceptance criteria:**
   - [ ] Every part of a run of several starts from its default branch as last fetched, also the first one, whose pin is behind. Its branch is a child of that commit. A run of one part starts at the pin.
   - [ ] What the part waits for is looked at once more in the step that writes `Start`, so that nothing comes between the look and the start. The pin of the `go.mod` that is checked, and `Start`, come from the same fetched commit.
-  - [ ] The start says which commit it takes, and that this is "as last fetched": in the output, and in the ledger at the first task of the part.
+  - [ ] The start says which commit it takes, of which branch, and that this is "as last fetched": in the output, and in the ledger at the first task of the part.
   - [ ] Two runs at once on the same repositories: the merged work of the one is not taken for that of the other, and a part that starts after the other's merge takes that merge along.
-  - [ ] A part whose own repository is not checked out, or whose default branch lacks the pin, waits with the command. A repository with only a part of its history (a shallow one) gives a copy that git can read.
+  - [ ] A part whose own repository is not checked out, or whose default branch lacks the pin or was renamed, waits with the command. A repository with only a part of its history (a shallow one) gives a copy that git can read.
   - [ ] A run in the project itself refuses a plan of several parts.
   - [ ] The implementer and each reviewer of `report` get the files of the need at the merged commit, also when `api` has moved on. After the session they are gone, and no commit has them.
   - [ ] A file that is missing, is a link or a folder, or makes the input larger than 4 MiB stops at `part-done` with its path, before a session. `--merged` with a later commit that has it goes on.
@@ -357,7 +357,7 @@ A merge is recorded with the needed part, for all that need it, and counts while
   - [ ] `merged_files` has its provider: until this task a graph that declares it passes the check of the graph and fails at the session.
   - [ ] A step that does not declare `merged_files` gets nothing. A part with no such need gets the word that there is none.
   - [ ] **A kill** at each step of the start (the commit is in the copy, `main` moved, the state is written) ends in the same start, and no work of the part is lost by the second try.
-- **Named test:** `internal/engine/parts_start_test.go`: `TestAPartStartsFromTheDefaultBranch`, `TestAPartStartsFromTheDefaultBranchWithTheWorkOfAnotherRun`, `TestAPartStartsFromTheDefaultBranchWithItsDesign`, `TestAPartStartsFromAShallowRepository`, `TestOnePartStartsFromThePin`, `TestMergedFiles`, `TestAPartThatCannotStart`, `TestAPartThatCannotStartOnceItsNeedIsGone`, `TestAKillWhileAPartStarts`, `TestAPartStartsFromTheCommitWhosePinWasChecked`, `TestAStartLosesNothing`, `TestTheFirstPartOfARealRunStarts`
+- **Named test:** `internal/engine/parts_start_test.go`: `TestAPartStartsFromTheDefaultBranch`, `TestAPartStartsFromTheDefaultBranchWithTheWorkOfAnotherRun`, `TestAPartStartsFromTheDefaultBranchWithItsDesign`, `TestAPartStartsFromAShallowRepository`, `TestOnePartStartsFromThePin`, `TestMergedFiles`, `TestAPartThatCannotStart`, `TestAStartWhoseDefaultBranchIsGone`, `TestAPartThatCannotStartOnceItsNeedIsGone`, `TestAKillWhileAPartStarts`, `TestAPartStartsFromTheCommitWhosePinWasChecked`, `TestAStartLosesNothing`, `TestTheFirstPartOfARealRunStarts`
 - **Shown by:** `go test ./internal/engine -run 'StartsFrom|MergedFiles|CannotStart|PartStarts|StartLoses|RealRunStarts'`
 - **Proves:** R12, R13
 - **Layer:** engine/odin
@@ -411,8 +411,8 @@ Every run keeps, in `<run>/kept/`, the realms, the skills that its graph names a
   - [ ] `ygg run rm` removes it with the run, and does not call it work of a person.
   - [ ] A copy that a kill cut off is made again when the source still matches the recorded hash, and is refused otherwise.
   - [ ] A run from before this task: its first `approve`, `retry` or `resume` makes the copies, only when everything matches. Else it is refused as today, with what to put back.
-- **Named test:** `internal/run/kept_test.go`: `TestARunGoesOnWithWhatItKept`, `TestWhatGuardsIsNeverKeptOld`, `TestAChangedCopyIsRefused`, `TestARunFromBeforeKeepsWhenAllMatches`
-- **Shown by:** `go test ./internal/run ./internal/engine`
+- **Named test:** `internal/run/kept_test.go`: `TestARunGoesOnWithWhatItKept`, `TestWhatGuardsIsNeverKeptOld`, `TestAChangedCopyIsRefused`, `TestARunFromBeforeKeepsWhenAllMatches`, `TestARealmThatJoinsIsKept`, `TestTheCopiesHaveTheModeOfTheRunsFolder`; `internal/cli/kept_test.go`: `TestARunThatWaitsSaysWhatItKept`, `TestRunRmTakesTheCopiesAlong`; `internal/engine/sandbox_test.go`: `TestNoSandboxReachesWhatTheRunKept`; `internal/fixture/capture_test.go`: `TestCaptureLeavesOutWhatTheRunKept`; `internal/realm/realm_test.go`: `TestCopyIsTheFilesThatTheHashReads`
+- **Shown by:** `go test ./internal/run ./internal/engine ./internal/cli ./internal/fixture ./internal/realm`
 - **Proves:** R8 (a run can wait for days)
 - **Layer:** engine/odin
 - **Size:** M
