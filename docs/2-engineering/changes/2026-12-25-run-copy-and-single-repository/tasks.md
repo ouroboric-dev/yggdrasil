@@ -16,7 +16,7 @@ flag goes last.
 [project shapes design](../../../1-product/design/2026-12-23-project-shapes-design.md) §5.1 to §5.6.
 
 **How it is built:** outside the factory, one pull request for each task, or two where its size says so, in the order of
-this file. T001 and T002 are done, T003 to T012 are merged, and T013, T026, T014 and T024 are built. T024 and T026 have later
+this file. T001 and T002 are done, and T003 to T014, T024 and T026 are merged. T024 and T026 have later
 numbers and stand where they are built; T025 was dropped. Each task but the proofs and the documents writes its named
 test first and sees it fail on the parent commit. The commands of a leaf are `go test ./...` and `go vet ./...`, and **Shown by** names the
 shorter one. A script's test is the file named in its task.
