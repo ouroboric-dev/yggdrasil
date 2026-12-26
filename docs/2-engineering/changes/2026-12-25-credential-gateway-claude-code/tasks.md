@@ -668,9 +668,9 @@ runs `ygg sandbox build` once after it. The pull request says both in its body, 
 ## credential-gateway-claude-code-T016: the umbrella takes the switch, and the documents say what is true
 
 - **Acceptance criteria:**
-  - [ ] The pointers of Gungnir, Jormungandr, Gleipnir and Odin move together to the commits that T017 proved, or to
-        later ones on which `ygg-smoke-gateway.sh` was run again and passed. The body names the commits and the line
-        `smoke-gateway: PASS`.
+  - [ ] The pointers of Gungnir, Jormungandr, Gleipnir and Odin move together to the commits that T017 proved, or
+        commits with the same trees, or later ones on which `ygg-smoke-gateway.sh` was run again and passed. The body
+        names the commits and the line `smoke-gateway: PASS`.
   - [ ] The body says that an operator runs `ygg sandbox build` once, and that the company's pin of yggdrasil waits for
         T018.
   - [ ] Each document of R29 says what the delta says, and none says that a Claude Code session gets a token.
