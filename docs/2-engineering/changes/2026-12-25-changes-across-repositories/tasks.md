@@ -225,13 +225,15 @@ The end of a run delivers all that landed, as it did, and does not ask whether a
 - **Acceptance criteria:**
   - [ ] With the order `api`, `web`, `lib`, `report`: three parts are built and delivered with no stop, then the run stops at `part-done`. The gate file has one line for `api`, with the whole command, and it works when it is pasted.
   - [ ] A task given up in `api`, in `unattended`: the run stops before `web`, and the line names the task and `ygg run retry`. The tasks of `web` are not marked blocked. The retry builds the task and then goes on.
-  - [ ] A path from `files` is quoted in the lines of the gate, as in T008.
+  - [ ] A path from `files`, the words of `live` and the reason of a delivery are quoted in the lines of the gate, as in T008.
+  - [ ] The line says which branch to push or to merge, and from which folder. No line comes twice. A repository that is not checked out any more and a branch that was deleted have a line before it, with the command.
+  - [ ] `ygg view status` prints the name that `approve` takes. What cannot be read before a part fails the run.
   - [ ] A `go.mod` that requires the module of the first part gives the line on the pin.
   - [ ] While it waits, the fake driver has no sandbox up, and a second process can take the lock of the run. `ygg run resume` changes nothing and exits with 3.
   - [ ] No task is built twice and none is skipped: a table over plans of up to four parts, with a kill at each edge between two parts.
   - [ ] No run ends with a part that is held back. For each part of the four with its task given up, the run is taken to its end: where another part needs it, the run stops before that one, and neither is delivered until the retry. At the end no part is delivered that should be held.
   - [ ] Until T012 and T013 no run gets here: a plan of several parts still fails the tasks node, also after a resume.
-- **Named test:** `internal/engine/parts_walk_test.go`: `TestStopBeforeAPartThatWaits`, `TestAGivenUpTaskMeetsNoNeed`, `TestAKillBetweenParts`, `TestAWaitHoldsNothing`, `TestTheLinesOfTheGate`, `TestNoRunEndsWithAHeldPart`, `TestNoRealRunHasPartsYet`; `internal/engine/parts_answer_test.go`: `TestAnApprovalLooksAgain`, `TestAnApprovalTriesAFailedDeliveryAgain`
+- **Named test:** `internal/engine/parts_walk_test.go`: `TestStopBeforeAPartThatWaits`, `TestAGivenUpTaskMeetsNoNeed`, `TestAKillBetweenParts`, `TestAWaitHoldsNothing`, `TestTheLinesOfTheGate`, `TestOneLineForWhatTwoNeedsAskFor`, `TestNoRunEndsWithAHeldPart`, `TestNoRealRunHasPartsYet`, `TestWhatCannotBeReadStartsNoPart`; `internal/engine/parts_answer_test.go`: `TestAnApprovalLooksAgain`, `TestAnApprovalTriesAFailedDeliveryAgain`
 - **Shown by:** `go test ./internal/engine -run 'Part|Waits|GivenUp|Wait|Lines|Approval'`
 - **Proves:** R8, R11
 - **Layer:** engine/odin. **Guarded:** `internal/engine/gates.go`
@@ -246,7 +248,7 @@ type PartRecord struct {
 	schema.Part
 	Start  string    `json:"start,omitempty"`   // the commit it started from; empty before it began
 	Merged string    `json:"merged,omitempty"`  // the merged commit, found or named
-	Words  []LiveWord `json:"live_words,omitempty"` // T012: the person's words on what this part asks to be live, with what was asked
+	Words  []LiveWord `json:"live_words,omitempty"` // T012: a person's word on each need that asks for something live, with its text
 	Tries  []PartTry  `json:"tries,omitempty"`      // T012: the approvals that left the run at the stop, with the person's note
 }
 // internal/engine/parts_wait.go: what the part of the next task waits for; empty when it can start
@@ -306,20 +308,24 @@ The commands run in a new bare repository in a temporary folder, whose `objects/
 
 - **Acceptance criteria:**
   - [ ] After the merge and a `git fetch`, `ygg run approve <id> part-done` goes on. Before it, the command prints the missing merge and exits with 3. The ledger has no `gate_approved` then.
-  - [ ] A word on `live` is for the part that waits. When `lib` and `report` both ask for something of `api`, the word at the stop of `lib` does not answer `report`. `--live` takes the repositories of which the waiting part asks it, and a refusal names them.
-  - [ ] A note given with an approval that stays is kept with that attempt. A refused answer records nothing.
+  - [ ] A word on `live` is kept with the need, and with the text that was confirmed. Two parts that need different things live from one part, `lib` and `report` from `api`, each ask for their own: the word at the stop of `lib` does not answer `report`. Another text is asked again. `--live` takes the repositories of which the waiting part asks it, and a refusal names them.
+  - [ ] A note given with an approval that stays is kept with that attempt, and the output says so. A refused answer records nothing.
   - [ ] With `live`, the merge alone is not enough. `--live api` before the merge is refused. A merge that was found stays recorded while the word on `live` is missing.
   - [ ] The parts are read again through the check of the plan's hash, since a plan that changed after the stop does not block `approve` at the plan gate. A changed plan stops here.
   - [ ] The ledger has the login name. The gate file, the report, the record and the documents do not.
+  - [ ] Decisions and answers are refused, with the reason.
   - [ ] An altered squash stays at the gate and prints the command. `--merged api=<commit>` then goes on, once and with no second question. A commit that is not on the line, or not after the base, is refused.
   - [ ] After a rebase with a later commit on a file of the part, the first approval stays at the gate and lists it. `--merged api=<commit>` goes on, and it is not asked again.
   - [ ] When `web` was built on the landed `api`, the gate of an altered `api` names `web`.
   - [ ] The text of a merge that was not found always names `--merged <path>=<commit>`, also when it lists no commit: a new file that went into a renamed folder lists none. When the list is cut, it says how many commits are left out.
-  - [ ] A revert after a squash gives a warning in the first line of the output, and the run goes on.
+  - [ ] A merge that was taken back counts as none, also when it was recorded before, and the word on `live` goes with it. When the work is there again, the run goes on. Once the waiting part has begun, a revert changes nothing for it.
+  - [ ] A squash, a merge commit and a fast-forward count. A merge into another branch, one in the local branch alone, and one that was not fetched do not, and the lines say "as last fetched". After the merge the branch of the run may be deleted.
+  - [ ] A later change of the same lines gives a warning in the first line of the output, and the run goes on.
+  - [ ] A `go.mod` that requires the merged module must name a commit with the work, in the default branch as last fetched. A tag that was not fetched, and a commit without the work, keep the run at the stop with the reason. The merge, a later tag and the landed commit itself go on.
   - [ ] `reject` is refused: nothing can be rejected here, what the run waits for, how the run ends for good with what is delivered kept, and the folder of the work that was not delivered. The two options are refused at every other gate.
   - [ ] **A kill** after the line in the ledger and before the state is written, and after both: the same command ends in the same state. A `delivery.json` or a ledger that says something else about the merge changes nothing.
-- **Named test:** `internal/engine/parts_answer_test.go`: `TestAMergeMeetsTheNeed`, `TestLiveNeedsAPerson`, `TestAnAlteredMergeIsNamedOnce`, `TestAKillWhileAnswering`, `TestTheStateIsTheRecordOfMerges`; `TestARevertAfterTheMergeIsAWarning`, `TestALaterCommitAfterARebaseAsksOnce`, `TestALongListOfCommitsIsCut`, `TestANoteStaysWithTheAttempt`, `TestAChangedPlanTakesNoAnswer`, `TestAMergeThatCannotBeLookedFor`; `internal/engine/parts_reject_test.go`: `TestRejectPartDone`; `internal/delivery/merged_test.go`: `TestNamedMerge`; `internal/cli/approve_part_test.go`: `TestApprovePartDone`, `TestRejectPartDone`
-- **Shown by:** `go test ./internal/engine ./internal/cli -run 'Merge|Live|Answer|PartDone|Revert|Rebase|LongList|Attempt|Plan'`
+- **Named test:** `internal/engine/parts_answer_test.go`: `TestAMergeMeetsTheNeed`, `TestLiveNeedsAPerson`, `TestAnAlteredMergeIsNamedOnce`, `TestAKillWhileAnswering`, `TestTheStateIsTheRecordOfMerges`; `TestALaterChangeAfterTheMergeIsAWarning`, `TestARevertedMergeIsNone`, `TestWhereAMergeCounts`, `TestThePinOfAMergedModule`, `TestPartDoneTakesNoDecisions`, `TestALaterCommitAfterARebaseAsksOnce`, `TestALongListOfCommitsIsCut`, `TestANoteStaysWithTheAttempt`, `TestAChangedPlanTakesNoAnswer`, `TestAMergeThatCannotBeLookedFor`; `internal/engine/parts_reject_test.go`: `TestRejectPartDone`; `internal/delivery/merged_test.go`: `TestNamedMerge`; `internal/runclean/haswork_test.go`: `TestHasWork`; `internal/cli/approve_part_test.go`: `TestApprovePartDone`, `TestRejectPartDone`
+- **Shown by:** `go test ./internal/engine ./internal/cli ./internal/delivery ./internal/runclean -run 'Merge|Live|Answer|PartDone|Rebase|LongList|Attempt|Plan|HasWork'`
 - **Proves:** R9, R11
 - **Layer:** engine/odin. **Guarded:** `internal/engine/gates.go`
 - **Size:** M
@@ -327,7 +333,7 @@ The commands run in a new bare repository in a temporary folder, whose `objects/
 
 ### What the plan says
 
-A merge is a fact about the needed part and is recorded once. The gate looks for it only after a person approved, since other commits on the same files before that say nothing. From then on it can have a second line for the same repository, with `--merged`. The ledger has no line for an approval that stays: `gate_pending` a second time would count as a second wait.
+A merge is recorded with the needed part, for all that need it, and counts while the default branch has the work. The gate looks for it only after a person approved, since other commits on the same files before that say nothing. From then on it can have a second line for the same repository, with `--merged`. The ledger has no line for an approval that stays: `gate_pending` a second time would count as a second wait.
 
 ## cross-repo-T013: the next part starts from what was merged
 
