@@ -55,7 +55,8 @@ parts_versions() { # parts_versions FILE: FILE with the version of each realm
     -e "s|\"@VERSION:niflheim-local@\"|$(version "$niflheim")|" -e "s|\"@VERSION:nidavellir-go@\"|$(version "$realm")|" "$1"
 }
 
-# What must not change in the operator's checkout: the files, the branch and the commit of each repository.
+# What must not change in the operator's checkout: the commit, the branch and what `git status` says of each repository. That does not
+# look at ignored files, nor at the other branches: a run delivers one of its own.
 parts_standing() {
   local r
   for r in . repos/api repos/web tools/report; do
@@ -74,7 +75,8 @@ parts_ygg() { # parts_ygg LOG ARG...: runs ygg from a folder that is none of the
   return "$rc"
 }
 
-parts_status() { (cd "$work" && ygg view status "$1" --project "$company") 2>&1; } # parts_status RUN
+# parts_status RUN: what the status says. One that fails says so and ends nothing: the check that reads it then fails.
+parts_status() { (cd "$work" && ygg view status "$1" --project "$company") 2>&1 || echo "ygg view status: exit $?"; }
 
 # parts_line RUN [WORD]: the command at the end of the first line of the status that has WORD (default: an approval).
 parts_line() {
@@ -111,16 +113,19 @@ parts_start() {
     parts_ygg "$log-run.txt" run --project "$company" --config "$config" --graph voluspa/change --brief "$3"
   run="$(sed -n 's/^Run \([^ ]*\) stopped at approval point plan-gate\..*/\1/p' "$log-run.txt" | tail -n 1)"
   if [ -z "$run" ]; then verdict 1 "$label: the run did not stop at the plan gate (its output is $log-run.txt)"; return 1; fi
+  parts_held "$run" "while it waits at the plan gate"
   # The approval is the operator's, as the output names it.
   local approve
   approve="$(sed -n "s/^  \(ygg run approve $run plan-gate[^\[]*\) \[.*/\1/p" "$log-run.txt" | tail -n 1)"
   parts_expect 3 "$label: the run waits before tools/report" "$log-build.txt" parts_paste "$log-build.txt" "$approve"
+  parts_held "$run" "while it waits before the report"
 }
 
 # parts_waits RUN: what holds while a run waits.
 parts_waits() {
-  local got held
-  got="$(parts_state "$1" repos/api)/$(parts_state "$1" tools/report)"
+  local api report got
+  api="$(parts_state "$1" repos/api)" report="$(parts_state "$1" tools/report)"
+  got="${api:-nothing}/${report:-nothing}"
   if [ "$got" = "delivered/waiting" ]; then verdict 0 "$label: the status says that repos/api is delivered and tools/report waits"
   else verdict 1 "$label: the status says $got of repos/api and tools/report, want delivered/waiting"; fi
   if git -C "$company/repos/api" rev-parse -q --verify "refs/heads/ygg/$1" >/dev/null &&
@@ -129,11 +134,16 @@ parts_waits() {
   else
     verdict 1 "$label: ygg/$1 is not in repos/api alone"
   fi
+}
+
+# parts_held RUN WHEN: PASS when the engine has no container of a run that waits, looked at once, at WHEN.
+parts_held() {
+  local held
   if held="$(parts_engine ps -a --filter "label=dev.ouroboric.ygg.run=$1" --format '{{.Names}}')"; then
-    if [ -z "$held" ]; then verdict 0 "$label: no container of the run is there while it waits"
-    else verdict 1 "$label: while the run waits, the engine has: ${held//$'\n'/ }"; fi
+    if [ -z "$held" ]; then verdict 0 "$label: no container of the run is there $2"
+    else verdict 1 "$label: $2, the engine has: ${held//$'\n'/ }"; fi
   else
-    verdict 1 "$label: the engine did not say which containers of the run it has"
+    verdict 1 "$label: $2, the engine did not say which containers of the run it has"
   fi
 }
 
@@ -153,10 +163,17 @@ parts_watch() {
   done
 }
 
-parts_mounts() { # parts_mounts FILE: PASS when containers were seen and none had a folder of the checkout
+parts_mounts() { # parts_mounts FILE: PASS when containers were seen and none had the checkout, a folder in it or one above it
+  local id source at bad=""
+  at="$(cd "$company" && pwd -P)"
+  while read -r id source; do
+    source="$(realpath -m -- "$source")"
+    case "$at/" in "${source%/}/"*) bad="$id $source" ;; esac
+    case "$source/" in "$at/"*) bad="$id $source" ;; esac
+  done < <(cat "$1" 2>/dev/null || true)
   if ! grep -q -F " $work/" "$1" 2>/dev/null; then verdict 1 "$label: no container of the runs was seen, so nothing says what they mount"
-  elif grep -q -F " $company" "$1"; then verdict 1 "$label: a container mounted a folder of the checkout: $(grep -m 1 -F " $company" "$1")"
-  else verdict 0 "$label: no container mounted a folder of the checkout ($(cut -d' ' -f1 "$1" | sort -u | wc -l | tr -d ' ') containers seen)"; fi
+  elif [ -n "$bad" ]; then verdict 1 "$label: a container mounted the checkout, a folder in it or one above it: $bad"
+  else verdict 0 "$label: of $(cut -d' ' -f1 "$1" | sort -u | wc -l | tr -d ' ') containers seen, none mounted the checkout, a folder in it or one above it"; fi
 }
 
 # parts_push RUN: pushes what the run delivered, with the command that the status prints; a run that is done prints none.
@@ -212,14 +229,17 @@ parts_case() { # parts_case squash|review|live
   parts_waits "$run"
   order="$(parts_status "$run" | sed -n 's/^part:  *\([^:]*\): .*/\1/p' | tr '\n' ' ')"
   order="${order% }"
-  if [ "$order" = "repos/api repos/web tools/report" ]; then verdict 0 "$label: the parts are built in the order $order, not in the plan's"
-  else verdict 1 "$label: the order of the parts is ${order:-not there}"; fi
-  if [ "$(parts_state "$run" repos/web)" = delivered ]; then verdict 0 "$label: the website was built and delivered with no wait"
-  else verdict 1 "$label: the website is not delivered at the wait"; fi
+  if [ "$order" = "repos/api repos/web tools/report" ]; then verdict 0 "$label: the status lists the parts as $order, which is not the plan's order"
+  else verdict 1 "$label: the status lists the parts as ${order:-nothing}"; fi
+  if [ "$(parts_state "$run" repos/web)" = delivered ]; then verdict 0 "$label: the website is delivered at the first wait for a merge"
+  else verdict 1 "$label: the website is not delivered at the first wait"; fi
 
   command="$(parts_line "$run")"
-  parts_expect 3 "$label: the printed command before the merge changes nothing: the run waits" "$dir_case/before.txt" parts_paste "$dir_case/before.txt" "$command"
+  parts_expect 3 "$label: after the printed command, before the merge, the run still waits" "$dir_case/before.txt" parts_paste "$dir_case/before.txt" "$command"
+  parts_held "$run" "after the printed command before the merge"
   parts_push "$run"
+  if grep -q '^repos/web was built on repos/api, so merge repos/api first' "$dir_case/push-$run.txt"; then verdict 0 "$label: the push says that repos/api is merged before repos/web"
+  else verdict 1 "$label: the push does not say that repos/api is merged before repos/web (its output is $dir_case/push-$run.txt)"; fi
   if parts_ygg "$dir_case/again.txt" run push "$run" && grep -q "already pushed" "$dir_case/again.txt"; then verdict 0 "$label: a second push says that it is already pushed"
   else verdict 1 "$label: a second push does not say that it is already pushed (its output is $dir_case/again.txt)"; fi
   if [ "$want" = review ]; then parts_merge "$run" repos/api altered || return 0; else parts_merge "$run" repos/api squash || return 0; fi
@@ -228,15 +248,18 @@ parts_case() { # parts_case squash|review|live
     squash) ;;
     review)
       parts_expect 3 "$label: a merge that review altered keeps the run at the gate" "$dir_case/altered.txt" parts_paste "$dir_case/altered.txt" "$command"
+      parts_held "$run" "after the altered merge"
       command="$(parts_line "$run" '<commit>')"
       command="${command//<commit>/$merged}" # what the line asks a person for
       ;;
     live)
       parts_expect 3 "$label: the merge alone is not enough where the plan asks for what is live" "$dir_case/merged.txt" \
         parts_ygg "$dir_case/merged.txt" run approve "$run" part-done --project "$company"
+      parts_held "$run" "after the merge alone"
       git -C "$company/repos/api" fetch -q origin
       parts_expect 3 "$label: the merge that was fetched is not enough either" "$dir_case/fetched.txt" \
         parts_ygg "$dir_case/fetched.txt" run approve "$run" part-done --project "$company"
+      parts_held "$run" "after the fetch"
       command="$(parts_line "$run" "$live")"
       ;;
   esac
@@ -257,6 +280,7 @@ parts_two() { # two runs at once on the same repositories, of which the second c
   parts_push "$first"
   parts_merge "$first" repos/api squash || return 0; m1="$merged"
   parts_expect 3 "$label: the merge of the first run does not end the wait of the second" "$dir_case/b-other.txt" parts_paste "$dir_case/b-other.txt" "$(parts_line "$second")"
+  parts_held "$second" "after the merge of the first run"
   parts_expect 0 "$label: the first run goes on after its own merge" "$dir_case/a-after.txt" parts_paste "$dir_case/a-after.txt" "$(parts_line "$first")"
   label="$label, the first run" parts_ends "$first" openapi.yaml internal/api/openapi.yaml "$m1"
   parts_push "$first"
@@ -305,9 +329,9 @@ parts_smoke() { # parts_smoke CASE...
     # A fetch, which a person ran, moves only what `status` says of origin.
     # shellcheck disable=SC2001 # a line each
     if [ "$(sed 's/ \[.*\]$//' <<<"$before")" = "$(parts_standing | sed 's/ \[.*\]$//')" ]; then
-      verdict 0 "$label: the operator's checkout stayed as it was: files, branches and commits"
+      verdict 0 "$label: each repository of the operator's checkout has the commit, the branch and the \`git status\` that it had"
     else
-      verdict 1 "$label: the operator's checkout is not as it was"
+      verdict 1 "$label: a repository of the operator's checkout has another commit, branch or \`git status\`"
     fi
   done
 }

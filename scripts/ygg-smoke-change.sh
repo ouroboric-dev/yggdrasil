@@ -76,9 +76,10 @@
 #   live    the plan asks for what is live: the merge alone is not enough;
 #   two     two runs at once: the merge of the one does not end the wait of the other, and the part that starts last has
 #           the work of both.
-# Each prints PASS or FAIL for: the stop at the plan gate, the order of the parts, the website built with no wait, the wait
-# before the report, no container of the run meanwhile, the pasted commands, the report built with the file as it was
-# merged, no container that mounted a folder of the checkout, and the checkout as it was.
+# Each prints PASS or FAIL for: the stop at the plan gate, the order of the parts in the status, the website delivered at the first
+# wait, the wait before the report, no container of the run after each command that leaves it waiting, the pasted
+# commands, what to merge first, the report built with the file as it was merged, no container seen that mounted the
+# checkout, a folder in it or one above it, and the commit, the branch and the `git status` of each repository.
 # With --parts --nested it makes the company of the change's proposal, whose shop has repositories of its own, and passes
 # when the run is refused and nothing is made. It builds no image and starts no container.
 # --guard, --backlog, --leaf and --parts cannot be used together.
