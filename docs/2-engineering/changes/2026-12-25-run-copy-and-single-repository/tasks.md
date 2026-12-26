@@ -946,7 +946,9 @@ an `OperatorPush`, which has the folder that git runs in as well, since a remote
 tree. It pushes the commit by its id and not the local branch, so a branch that moves while git asks for a password changes
 nothing. `GIT_NAMESPACE` is taken out too, and the hooks that a config names are off. The hooks of a remote that is a
 folder on the same machine are that repository's own. A folder in `push/` is `<run-id>-<digits>`, and `ygg doctor` prints
-the `rm -r` for one that was left. A ledger that is gone or cannot be read counts as that of a run with no sandbox.
+the `rm -r` for one that was left. A ledger that is gone or cannot be read counts as that of a run with no sandbox. Each
+stretch of a ledger is judged for itself, from where the run started, went on or changed its config to the next: one with
+a session needs a `sandbox_up`, or the line that says that the sandbox did not start.
 
 The second part is left: `--address`, `--record` and the push of created repositories. Until then a created repository is
 not pushed, and nor is an umbrella whose branch points at one. Their lines have the commands to do it by hand.
