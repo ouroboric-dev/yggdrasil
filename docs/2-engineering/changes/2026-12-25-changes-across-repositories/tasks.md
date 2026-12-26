@@ -1,6 +1,6 @@
 ---
 title: "One request changes several repositories tasks"
-status: draft
+status: accepted
 date: 2026-12-26
 related: ["delta.md", "proposal.md", "../2026-12-25-run-copy-and-single-repository/tasks.md"]
 ---

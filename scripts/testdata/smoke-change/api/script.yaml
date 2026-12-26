@@ -1,0 +1,216 @@
+# The scripted agents' answers for ygg-smoke-change.sh --leaf api: the graph voluspa/change on an API that a
+# website consumes. The one task adds GET /api/version, with its test, to the template of the realm helheim-go.
+# No model is called. The script puts the leaf's path in place of the word LEAF between two @. The proposal planner
+# writes in its copy of the project, with the line that the smoke looks for: neither write may reach the project.
+# yamllint disable rule:line-length
+steps:
+  proposal:
+    - actions:
+        - write:
+            path: project/WRITTEN
+            content: |
+              smoke-change: the proposal planner wrote this in its copy of the project
+        - run:
+            argv:
+              - sh
+              - -c
+              - |
+                cat project/WRITTEN >>project/@LEAF@/AGENTS.md
+      result:
+        status: ok
+        summary: wrote the proposal
+        usage: {in: 1000, out: 100, turns: 2}
+        output: |
+          {
+           "title": "The API says its version",
+           "slug": "api-version",
+           "why": "Support wants to ask a customer which version answers them.",
+           "changes": [
+            "GET /api/version answers 200 with the version 0.1.0 as JSON."
+           ],
+           "unchanged": [
+            "Every other path of the API answers as it does.",
+            "The website does not change."
+           ],
+           "leaves": [
+            "@LEAF@"
+           ],
+           "success": [
+            "GET /api/version answers 200 with {\"version\": \"0.1.0\"}.",
+            "POST /api/version answers 405."
+           ],
+           "risks": [],
+           "decisions": [],
+           "open_questions": []
+          }
+  spec:
+    - result:
+        status: ok
+        summary: wrote the delta and named the leaf
+        usage: {in: 1000, out: 100, turns: 2}
+        output: |
+          {
+           "title": "The API says its version",
+           "requirements": [
+            {
+             "id": "R1",
+             "kind": "added",
+             "where": "@LEAF@ openapi.yaml, /api/version",
+             "text": "GET /api/version answers 200 with the JSON {\"version\": \"0.1.0\"}. Any other method answers 405."
+            }
+           ],
+           "leaves": [
+            "@LEAF@"
+           ]
+          }
+  conformance:
+    - result:
+        status: ok
+        summary: the delta stays inside the proposal
+        usage: {in: 500, out: 50, turns: 1}
+        output: |
+          {
+           "deviation": false
+          }
+  plan:
+    - result:
+        status: ok
+        summary: wrote the plan
+        usage: {in: 1000, out: 100, turns: 2}
+        output: |
+          {
+           "title": "The API says its version",
+           "slug": "api-version",
+           "goal": "GET /api/version answers 200 with the version 0.1.0 as JSON.",
+           "decisions": [],
+           "risks": [],
+           "tasks": [
+            {
+             "id": "version-T001",
+             "title": "The API says its version",
+             "criteria": [
+              "GET /api/version answers 200 with the JSON {\"version\": \"0.1.0\"}.",
+              "Any other method on /api/version answers 405.",
+              "openapi.yaml describes /api/version."
+             ],
+             "named_test": "internal/httpapi/version_test.go TestVersionIsServed",
+             "text": "Add the route GET /api/version to the API. It answers 200 with the JSON {\"version\": \"0.1.0\"}; any other method answers 405. Describe it in openapi.yaml.",
+             "layer": "@LEAF@",
+             "size": "S",
+             "depends_on": []
+            }
+           ]
+          }
+  reuse-review:
+    - result:
+        status: ok
+        summary: nothing to remove
+        usage: {in: 500, out: 50, turns: 1}
+        output: |
+          {
+           "verdict": "Nothing to remove.",
+           "items": []
+          }
+  version-t001-implement:
+    - actions:
+        - write:
+            path: internal/httpapi/version_test.go
+            content: |
+              package httpapi
+
+              import (
+              	"encoding/json"
+              	"net/http"
+              	"net/http/httptest"
+              	"testing"
+              )
+
+              func TestVersionIsServed(t *testing.T) {
+              	rec := httptest.NewRecorder()
+              	New(Deps{}).ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/version", nil))
+              	if rec.Code != http.StatusOK {
+              		t.Fatalf("GET /api/version = %d, want 200", rec.Code)
+              	}
+              	var body map[string]string
+              	if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil || body["version"] != "0.1.0" {
+              		t.Errorf("body = %s, %v; want {\"version\":\"0.1.0\"}", rec.Body.String(), err)
+              	}
+              }
+
+              func TestOnlyGetReachesVersion(t *testing.T) {
+              	rec := httptest.NewRecorder()
+              	New(Deps{}).ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/api/version", nil))
+              	if rec.Code != http.StatusMethodNotAllowed {
+              		t.Errorf("POST /api/version = %d, want 405", rec.Code)
+              	}
+              }
+        - write:
+            path: internal/httpapi/version.go
+            content: |
+              package httpapi
+
+              import "net/http"
+
+              // version is the API's version, as /api/version reports it.
+              const version = "0.1.0"
+
+              func versionHandler(w http.ResponseWriter, _ *http.Request) {
+              	writeJSON(w, http.StatusOK, map[string]string{"version": version})
+              }
+        - run:
+            argv:
+              - sed
+              - -i
+              - 's|^\tmux.HandleFunc("/", notFound)|\tmux.HandleFunc("/api/version", only(http.MethodGet, versionHandler))\n&|'
+              - internal/httpapi/server.go
+        - run:
+            argv:
+              - sh
+              - -c
+              - |
+                cat >> openapi.yaml <<'EOF'
+                  /api/version:
+                    get:
+                      operationId: getVersion
+                      summary: Which version the server is
+                      responses:
+                        "200":
+                          description: The server's version.
+                          content:
+                            application/json:
+                              schema:
+                                type: object
+                                required: [version]
+                                properties:
+                                  version:
+                                    type: string
+                                    example: "0.1.0"
+                EOF
+      result: {status: ok, summary: the API says its version, usage: {in: 2000, out: 200, turns: 4}, output: '{"summary": "done"}'}
+  version-t001-implement-spec-compliance:
+    - result: {status: ok, output: '{"findings": []}'}
+  version-t001-implement-simplicity:
+    - result: {status: ok, output: '{"findings": []}'}
+  version-t001-implement-quality:
+    - result: {status: ok, output: '{"findings": []}'}
+  retro:
+    - result:
+        status: ok
+        summary: looked back at the run
+        usage: {in: 1000, out: 100, turns: 2}
+        output: |
+          {
+           "went_well": [
+            {
+             "category": "automated-checks",
+             "severity": "low",
+             "text": "The one task passed the check ladder of its realm in its first attempt.",
+             "block": "implement",
+             "evidence": [
+              "task:version-T001"
+             ]
+            }
+           ],
+           "went_wrong": [],
+           "suggestions": []
+          }

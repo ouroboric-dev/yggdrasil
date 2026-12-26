@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # The change smoke (change graph CG-T15): the library graph voluspa/change on a made-up Example Studio project, with
 # SCRIPTED agents on a real container engine. No model, no credentials, no money.
-#   ygg-smoke-change.sh [--folder DIR] [--yggdrasil DIR] [--library DIR] [--guard | --backlog] [--no-build] [--any-ygg]
+#   ygg-smoke-change.sh [--folder DIR] [--yggdrasil DIR] [--library DIR]
+#                       [--guard | --backlog | --leaf api|web|standalone [--at PATH]] [--no-build] [--any-ygg]
 # It builds the kit's fixture project (odin/testdata/smoke-change/project under --yggdrasil) in a new folder: an
 # umbrella that holds the kit's umbrella.yaml, and the leaf tools/hello (the kit's project/leaf, a Go module of the
 # realm nidavellir-go) as a git repo of its own, on main, added as a submodule of the umbrella the way Odin adds a leaf.
@@ -48,12 +49,24 @@
 #   - phase 2 opened the umbrella's pull request after the leaf's was merged;
 #   - the umbrella's branch is one commit on its main and holds the change folder's documents;
 #   - its pointer to tools/hello is the leaf's merged main, not the commit of the run.
-# --guard and --backlog cannot be used together.
+# With --leaf (cross-repository changes T001) the same graph changes a leaf of a realm that builds a product, and every
+# check above reads that leaf. The brief, the script and the umbrella.yaml come from testdata/smoke-change beside this
+# script, and each leaf is the template of its realm (the umbrella's, as it is in the working tree), so the realm's own
+# check ladder and the acceptance check of the pointer move judge real code:
+#   api         repos/api, of the realm helheim-go, in a project where the website repos/web consumes it;
+#   web         repos/web, of the realm midgard-react, in the same project;
+#   standalone  a website that consumes nothing, at repos/web or at the --at PATH, in a project with no API.
+#               At another path than repos/web the acceptance check fails until cross-repo-T024: it looks there.
+# It also prints PASS or FAIL for: the acceptance check of every realm of the project passed at the move.
+# A website holds the design input midgard-react/testdata/design-input in design/. A run that changes a website gets that
+# folder with --design: the realm's check tokens refuses a website in a run that has no design input.
+# --guard, --backlog and --leaf cannot be used together.
 # It ends with `smoke-change: PASS` or `smoke-change: FAIL (<first reason>)` and the folder.
 # Before anything is made it refuses: a Voluspa folder (--library, else the umbrella's) with no library.yaml or no
 # graphs/change/graph.yaml at its HEAD (the run reads a library at its commit); a realm nidavellir-go (the umbrella's)
 # with no pack.yaml at its HEAD, or whose pack has no accept check, which the graph's move runs (CG-T07); a kit that
-# lacks a file. The realm and the libraries are read at HEAD because the run reads them there: a change that is not
+# lacks a file; with --leaf, also a realm of the project with no accept check or no template, and a graph whose serves
+# does not name the realm of the leaf. The realm and the libraries are read at HEAD because the run reads them there: a change that is not
 # committed does not count.
 # Needs: DIR/factory.yaml (it names the engine in sandbox.engine; this script never writes it), what ygg-engine.sh
 # checks (the engine up and rootless, the devcontainer CLI 0.89.0), jq and git. --yggdrasil is the
@@ -78,8 +91,8 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 . "$HERE/lib/company-scripts.sh"
 # shellcheck source-path=SCRIPTDIR source=lib/ygg-config.sh
 . "$HERE/lib/ygg-config.sh"
-dir="" umbrella="$(ygg_default_umbrella "$HERE")" build=1 any_ygg=0 library="" guard=0 backlog=0
-usage() { echo "usage: ygg-smoke-change.sh [--folder DIR] [--yggdrasil DIR] [--library DIR] [--guard | --backlog] [--no-build] [--any-ygg]" >&2; exit 2; }
+dir="" umbrella="$(ygg_default_umbrella "$HERE")" build=1 any_ygg=0 library="" guard=0 backlog=0 kind="" at=""
+usage() { echo "usage: ygg-smoke-change.sh [--folder DIR] [--yggdrasil DIR] [--library DIR] [--guard | --backlog | --leaf api|web|standalone [--at PATH]] [--no-build] [--any-ygg]" >&2; exit 2; }
 fail() { echo "smoke-change: $*" >&2; exit 2; }
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -88,6 +101,8 @@ while [ $# -gt 0 ]; do
     --library) [ $# -ge 2 ] || usage; library="$2"; shift 2 ;;
     --guard) guard=1; shift ;;
     --backlog) backlog=1; shift ;;
+    --leaf) [ $# -ge 2 ] || usage; kind="$2"; [ -n "$kind" ] || usage; shift 2 ;;
+    --at) [ $# -ge 2 ] || usage; at="$2"; [ -n "$at" ] || usage; shift 2 ;;
     --no-build) build=0; shift ;;
     --any-ygg) any_ygg=1; shift ;;
     *) usage ;;
@@ -95,6 +110,22 @@ while [ $# -gt 0 ]; do
 done
 dir="$(ygg_folder "$dir")" || exit 2
 [ "$guard" -eq 0 ] || [ "$backlog" -eq 0 ] || fail "--guard and --backlog cannot be used together"
+# The leaf the run changes, and its realm.
+leaf_path=tools/hello leaf_realm=nidavellir-go
+case "$kind" in
+  '') ;;
+  api) leaf_path=repos/api leaf_realm=helheim-go ;;
+  web) leaf_path=repos/web leaf_realm=midgard-react ;;
+  standalone) leaf_path="${at:-repos/web}" leaf_realm=midgard-react ;;
+  *) usage ;;
+esac
+[ -z "$kind" ] || [ $((guard + backlog)) -eq 0 ] || fail "--leaf cannot be used with --guard or --backlog"
+if [ -n "$at" ]; then
+  [ "$kind" = standalone ] || fail "--at goes with --leaf standalone"
+  [[ "$at" =~ ^[a-z0-9][a-z0-9-]*(/[a-z0-9][a-z0-9-]*)*$ ]] ||
+    fail "--at '$at' is not a path of lower-case names in the project, such as sites/shop"
+  case "$at/" in docs/*) fail "--at '$at' is in docs/, where the run publishes the change folder" ;; esac
+fi
 if [ "$backlog" -eq 1 ]; then
   # The backlog flow is the company's (it depends on its backlog format, the bot and its pull-request rules): found in the
   # company umbrella that holds this checkout, or in OUROBORIC_SCRIPTS.
@@ -119,14 +150,27 @@ case "$engine" in unix://*) ;; *) fail "sandbox.engine in $dir/factory.yaml is '
 for tool in jq git; do command -v "$tool" >/dev/null 2>&1 || fail "$tool is not installed"; done
 umbrella="$(cd "$umbrella" 2>/dev/null && pwd)" || fail "no folder $umbrella (--yggdrasil)"
 odin="$(ygg_leaf "$umbrella" odin)" voluspa="$(ygg_leaf "$umbrella" voluspa)" jormungandr="$(ygg_leaf "$umbrella" jormungandr)"
-realm="$(ygg_leaf "$umbrella" nidavellir-go)"
+realm="$(ygg_leaf "$umbrella" "$leaf_realm")"
+helheim="$(ygg_leaf "$umbrella" helheim-go)" midgard="$(ygg_leaf "$umbrella" midgard-react)" niflheim="$(ygg_leaf "$umbrella" niflheim-local)"
 realms_dir="$(dirname "$realm")" # the folder of the realms: the umbrella, or its realms/
 if [ -n "$library" ]; then
   voluspa="$(cd "$library" 2>/dev/null && pwd)" || fail "no folder $library (--library)"
   [ -f "$voluspa/library.yaml" ] || fail "$voluspa/library.yaml is missing: --library is a Voluspa folder, which holds library.yaml"
 fi
 kit="$odin/testdata/smoke-change"
-for f in "$kit/factory.example.yaml" "$kit/brief.md" "$kit/script.yaml" "$kit/project/umbrella.yaml" "$kit/project/leaf/go.mod"; do
+files=("$kit/factory.example.yaml" "$kit/brief.md" "$kit/script.yaml" "$kit/project/umbrella.yaml" "$kit/project/leaf/go.mod")
+if [ -n "$kind" ]; then
+  answers="$HERE/testdata/smoke-change/$kind" tree="$HERE/testdata/smoke-change/product.yaml"
+  files=("$kit/factory.example.yaml" "$answers/brief.md" "$answers/script.yaml" "$niflheim/pack.yaml" "$midgard/testdata/design-input/tokens.css")
+  if [ "$kind" = standalone ]; then
+    tree="$HERE/testdata/smoke-change/website.yaml"
+    files+=("$midgard/templates/web-standalone/AGENTS.md")
+  else
+    files+=("$helheim/templates/api/AGENTS.md" "$midgard/templates/web/AGENTS.md")
+  fi
+  files+=("$tree")
+fi
+for f in "${files[@]}"; do
   [ -f "$f" ] || fail "$f is missing (--yggdrasil)"
 done
 ygg_guard smoke-change "$odin" "$any_ygg" 0 "${YGG_CMD:-}" || exit 2
@@ -152,12 +196,24 @@ where() { # where DIR PATH: how a refusal names the file PATH of DIR
 }
 at_head "$voluspa" graphs/change/graph.yaml >/dev/null ||
   fail "the graph voluspa/change has no $(where "$voluspa" graphs/change/graph.yaml) (--library, or the umbrella's voluspa)"
-pack="$(at_head "$realm" pack.yaml)" ||
-  fail "the realm nidavellir-go has no $(where "$realm" pack.yaml): --yggdrasil names a checkout whose nidavellir-go is checked out"
-# The move of voluspa/change runs the realm's check accept on the acceptance stack (CG-T07): a pack without it fails
-# the run at its first move, after every image is built, so it is refused here.
-grep -q -E '^[[:space:]]+accept:' <<<"$pack" ||
-  fail "the realm nidavellir-go has no accept check in $(where "$realm" pack.yaml): the move of voluspa/change runs it; use a checkout whose nidavellir-go has it (CG-T07)"
+# The move of voluspa/change runs the check accept of every realm of the project on the acceptance stack (CG-T07): a pack
+# without it fails the run at its first move, after every image is built, so it is refused here.
+has_accept() { # has_accept NAME DIR
+  local pack
+  pack="$(at_head "$2" pack.yaml)" ||
+    fail "the realm $1 has no $(where "$2" pack.yaml): --yggdrasil names a checkout whose $1 is checked out"
+  grep -q -E '^[[:space:]]+accept:' <<<"$pack" ||
+    fail "the realm $1 has no accept check in $(where "$2" pack.yaml): the move of voluspa/change runs it; use a checkout whose $1 has it (CG-T07)"
+}
+has_accept "$leaf_realm" "$realm"
+if [ -n "$kind" ]; then
+  has_accept midgard-react "$midgard"
+  # Odin refuses a run whose graph does not serve the realm of a leaf, after the images are built.
+  graph="$(at_head "$voluspa" graphs/change/graph.yaml)"
+  serves="$(awk '/^serves:/ {on = 1; print; next} on && /^[^[:space:]#-]/ {exit} on {print}' <<<"$graph" | sed 's/#.*//')"
+  grep -q -w -F -- "$leaf_realm" <<<"$serves" ||
+    fail "voluspa/change does not serve the realm $leaf_realm: serves in $(where "$voluspa" graphs/change/graph.yaml) lacks it (--library, or the umbrella's voluspa)"
+fi
 
 work="$(mktemp -d "$dir/smoke-change-$(date +%Y%m%d-%H%M%S).XXXX")"
 chmod 755 "$work"
@@ -176,24 +232,51 @@ ygg_strip_mounts "$cfg" # the engine sees the host's own paths: a kit's example 
 
 # The project: Example Studio's umbrella, and its leaf at the path the kit's umbrella.yaml lists, a git repo on main
 # added as a submodule and absorbed into the umbrella's .git, as Odin adds a leaf (internal/remote/local.go).
-leaf_path=tools/hello
 mark="smoke-change: the proposal planner wrote this in its copy of the project" # the kit's script.yaml writes it
 p="$work/project"
 leaf="$p/$leaf_path"
 commit() { git -C "$1" -c user.name=ygg -c user.email=ygg@example.invalid commit -q -m "$2"; }
-mkdir -p "$leaf"
+add_leaf() { # add_leaf PATH MESSAGE: the files of PATH become a git repo on main, a submodule of the umbrella
+  git -C "$p/$1" init -q -b main
+  git -C "$p/$1" add -A
+  commit "$p/$1" "$2"
+  git -C "$p" submodule add -q "./$1" "$1"
+  git -C "$p" submodule absorbgitdirs -- "$1"
+}
+template() { # template FROM PATH: the realm's template FROM is the leaf PATH, without what a build left in it
+  mkdir -p "$p/$2"
+  tar -C "$1" --exclude=./node_modules --exclude=./dist -cf - . | tar -C "$p/$2" -xf -
+  [ "$2" = repos/api ] || cp -R -- "$midgard/testdata/design-input" "$p/$2/design"
+  add_leaf "$2" "the template of $2"
+}
+version() { sed -n 's/^version:[[:space:]]*"\{0,1\}\([^"[:space:]]*\).*/\1/p' "$1/pack.yaml" | head -n 1; }
+brief="$kit/brief.md" design=""
+mkdir -p "$p"
 git -C "$p" init -q -b main
-cp -- "$kit/project/umbrella.yaml" "$p/umbrella.yaml"
-cp -R -- "$kit/project/leaf/." "$leaf/"
-if [ "$guard" -eq 1 ]; then # the list that the task's change to main.go must stop at (GS-T06)
-  printf 'version: 1\nguarded:\n  - path: main.go\n    why: the program the task changes\n' >"$leaf/guardrails.yaml"
+if [ -n "$kind" ]; then
+  brief="$work/brief.md"
+  sed "s|@LEAF@|$leaf_path|g" "$answers/brief.md" >"$brief"
+  sed "s|@LEAF@|$leaf_path|g" "$answers/script.yaml" >"$work/script.yaml"
+  sed -i "s|$kit/script.yaml|$work/script.yaml|g" "$cfg"
+  sed -e '/^#/d' -e "s|\"@LEAF@\"|$leaf_path|" -e "s|\"@VERSION:helheim-go@\"|$(version "$helheim")|" \
+    -e "s|\"@VERSION:midgard-react@\"|$(version "$midgard")|" -e "s|\"@VERSION:niflheim-local@\"|$(version "$niflheim")|" "$tree" >"$p/umbrella.yaml"
+  if [ "$kind" = standalone ]; then
+    template "$midgard/templates/web-standalone" "$leaf_path"
+  else
+    template "$helheim/templates/api" repos/api
+    template "$midgard/templates/web" repos/web
+  fi
+  [ "$kind" = api ] || design="$leaf/design"
+else
+  cp -- "$kit/project/umbrella.yaml" "$p/umbrella.yaml"
+  mkdir -p "$leaf"
+  cp -R -- "$kit/project/leaf/." "$leaf/"
+  if [ "$guard" -eq 1 ]; then # the list that the task's change to main.go must stop at (GS-T06)
+    printf 'version: 1\nguarded:\n  - path: main.go\n    why: the program the task changes\n' >"$leaf/guardrails.yaml"
+  fi
+  add_leaf "$leaf_path" "the tool hello of Example Studio"
 fi
-git -C "$leaf" init -q -b main
-git -C "$leaf" add -A
-commit "$leaf" "the tool hello of Example Studio"
-git -C "$p" submodule add -q "./$leaf_path" "$leaf_path"
-git -C "$p" submodule absorbgitdirs -- "$leaf_path"
-git -C "$p" add umbrella.yaml .gitmodules "$leaf_path"
+git -C "$p" add umbrella.yaml .gitmodules
 commit "$p" "the project of Example Studio, with its leaf $leaf_path"
 leaf0="$(git -C "$leaf" rev-parse HEAD)"
 
@@ -272,7 +355,7 @@ if [ "$backlog" -eq 1 ]; then
 else
   before="$(find "$p/.factory/runs" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | sort || true)"
   set +e
-  eval "$ygg run --project '$p' --config '$cfg' --graph voluspa/change --brief '$kit/brief.md' --disposable-clone" 2>&1 | tee "$work/run.txt"
+  eval "$ygg run --project '$p' --config '$cfg' --graph voluspa/change --brief '$brief'${design:+ --design '$design'} --disposable-clone" 2>&1 | tee "$work/run.txt"
   run_rc="${PIPESTATUS[0]}"
   set -e
   after="$(find "$p/.factory/runs" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | sort || true)"
@@ -382,6 +465,24 @@ if [ -n "$main" ] && [ "$main" != "$leaf0" ] && [ "$pointer" = "$main" ]; then
   verdict 0 "the umbrella's pointer to $leaf_path moved to that main ($pointer)"
 else
   verdict 1 "the umbrella's pointer to $leaf_path is at ${pointer:-nothing}, not at its main ${main:-(none)} after the task"
+fi
+
+# With --leaf, the acceptance checks: the move ran accept of each realm of the project, on the project as it is after the
+# task (the ledger's check_result names the realm; the last one counts), and each passed.
+if [ -n "$kind" ]; then
+  realms="helheim-go midgard-react" bad=""
+  [ "$kind" != standalone ] || realms="midgard-react"
+  for r in $realms; do
+    [ -z "$bad" ] || break
+    result="$(jq -r --arg realm "$r" 'select(.event == "check_result" and (."ygg.realm.name" // "") == $realm
+      and ((."ygg.result" // "") | startswith("accept:"))) | ."ygg.result"' "${R:-$work/no-run}/ledger.jsonl" 2>/dev/null | tail -n 1 || true)"
+    case "$result" in
+      "accept: exit 0") ;;
+      '') bad="the acceptance check of $r did not run at the move" ;;
+      *) bad="the acceptance check of $r did not pass at the move ($result)" ;;
+    esac
+  done
+  if [ -z "$bad" ]; then verdict 0 "the acceptance check of every realm of the project passed at the move ($realms)"; else verdict 1 "$bad"; fi
 fi
 
 # The grade: skipped, with no grader in factory.yaml.

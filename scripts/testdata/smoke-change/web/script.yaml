@@ -1,0 +1,220 @@
+# The scripted agents' answers for ygg-smoke-change.sh --leaf web: the graph voluspa/change on a website that
+# consumes an API. The one task adds a line to the home screen of the template of the realm midgard-react.
+# No model is called. The script puts the leaf's path in place of the word LEAF between two @. The proposal planner
+# writes in its copy of the project, with the line that the smoke looks for: neither write may reach the project.
+# yamllint disable rule:line-length
+steps:
+  proposal:
+    - actions:
+        - write:
+            path: project/WRITTEN
+            content: |
+              smoke-change: the proposal planner wrote this in its copy of the project
+        - run:
+            argv:
+              - sh
+              - -c
+              - |
+                cat project/WRITTEN >>project/@LEAF@/AGENTS.md
+      result:
+        status: ok
+        summary: wrote the proposal
+        usage: {in: 1000, out: 100, turns: 2}
+        output: |
+          {
+           "title": "The home screen says how often it checks",
+           "slug": "home-interval",
+           "why": "Nobody can tell that the home screen asks the API again by itself.",
+           "changes": [
+            "The home screen shows Checked every 30 seconds. below the health line."
+           ],
+           "unchanged": [
+            "The API and its contract do not change.",
+            "The home screen asks as often as it did."
+           ],
+           "leaves": [
+            "@LEAF@"
+           ],
+           "success": [
+            "The home screen shows Checked every 30 seconds. when the API answers and when it does not."
+           ],
+           "risks": [],
+           "decisions": [],
+           "open_questions": []
+          }
+  spec:
+    - result:
+        status: ok
+        summary: wrote the delta and named the leaf
+        usage: {in: 1000, out: 100, turns: 2}
+        output: |
+          {
+           "title": "The home screen says how often it checks",
+           "requirements": [
+            {
+             "id": "R1",
+             "kind": "added",
+             "where": "@LEAF@, the home screen",
+             "text": "The home screen shows Checked every 30 seconds. below the health line, in every state."
+            }
+           ],
+           "leaves": [
+            "@LEAF@"
+           ]
+          }
+  conformance:
+    - result:
+        status: ok
+        summary: the delta stays inside the proposal
+        usage: {in: 500, out: 50, turns: 1}
+        output: |
+          {
+           "deviation": false
+          }
+  plan:
+    - result:
+        status: ok
+        summary: wrote the plan
+        usage: {in: 1000, out: 100, turns: 2}
+        output: |
+          {
+           "title": "The home screen says how often it checks",
+           "slug": "home-interval",
+           "goal": "The home screen shows Checked every 30 seconds. below the health line.",
+           "decisions": [],
+           "risks": [],
+           "tasks": [
+            {
+             "id": "interval-T001",
+             "title": "The home screen says how often it checks",
+             "criteria": [
+              "The home screen shows Checked every 30 seconds. below the health line, in every state.",
+              "The API and its contract do not change."
+             ],
+             "named_test": "src/screens/home/view.test.tsx",
+             "text": "In src/screens/home/view.tsx, show the line Checked every 30 seconds. below the health line. Test it in view.test.tsx, and in the browser in e2e/smoke.spec.ts.",
+             "layer": "@LEAF@",
+             "size": "S",
+             "depends_on": []
+            }
+           ]
+          }
+  reuse-review:
+    - result:
+        status: ok
+        summary: nothing to remove
+        usage: {in: 500, out: 50, turns: 1}
+        output: |
+          {
+           "verdict": "Nothing to remove.",
+           "items": []
+          }
+  interval-t001-implement:
+    - actions:
+        - write:
+            path: src/screens/home/view.test.tsx
+            content: |
+              import { fireEvent, render, screen } from "@testing-library/react";
+              import { describe, expect, it, vi } from "vitest";
+              import type { HomeScreen } from "./screen";
+              import { HomeView } from "./view";
+
+              // A view's test builds the screen object by hand and renders the view: no API, no query client.
+              function show(state: HomeScreen) {
+                render(<HomeView screen={state} />);
+              }
+
+              describe("HomeView", () => {
+                it.each<[HomeScreen, string]>([
+                  [{ state: "loading", retry: () => {} }, "API: checking"],
+                  [{ state: "unreachable", retry: () => {} }, "API: not reachable"],
+                  [{ state: "ready", api: "database unavailable", retry: () => {} }, "API: database unavailable"],
+                ])("words the state $state", (state, words) => {
+                  show(state);
+                  expect(screen.getByRole("heading", { name: "Gallery" })).toBeInTheDocument();
+                  expect(screen.getByText(words)).toBeInTheDocument();
+                });
+
+                it("says how often it checks", () => {
+                  show({ state: "unreachable", retry: () => {} });
+                  expect(screen.getByText("Checked every 30 seconds.")).toBeInTheDocument();
+                });
+
+                it("asks again when Reload is pressed", () => {
+                  const retry = vi.fn();
+                  show({ state: "unreachable", retry });
+                  fireEvent.click(screen.getByRole("button", { name: "Reload" }));
+                  expect(retry).toHaveBeenCalledTimes(1);
+                });
+              });
+        - write:
+            path: src/screens/home/view.tsx
+            content: |
+              import { Button } from "@/components/ui/button";
+              import type { HomeScreen } from "./screen";
+
+              /** The words for each state a person can see. */
+              function health(screen: HomeScreen): string {
+                switch (screen.state) {
+                  case "loading":
+                    return "checking";
+                  case "unreachable":
+                    return "not reachable";
+                  case "ready":
+                    return screen.api;
+                }
+              }
+
+              export function HomeView({ screen }: { screen: HomeScreen }) {
+                return (
+                  <main className="ds-page">
+                    <section className="ds-stack">
+                      <h1>Gallery</h1>
+                      <p className="text-small text-muted-foreground">API: {health(screen)}</p>
+                      <p className="text-small text-muted-foreground">Checked every 30 seconds.</p>
+                      <Button variant="outlined" onClick={screen.retry}>
+                        Reload
+                      </Button>
+                    </section>
+                  </main>
+                );
+              }
+        - write:
+            path: e2e/smoke.spec.ts
+            content: |
+              import { expect, test } from "@playwright/test";
+
+              test("the home page shows that the API answers", async ({ page }) => {
+                await page.goto("/");
+                await expect(page.getByRole("heading", { name: "Gallery" })).toBeVisible();
+                await expect(page.getByText("API: ok")).toBeVisible();
+                await expect(page.getByText("Checked every 30 seconds.")).toBeVisible();
+              });
+      result: {status: ok, summary: the home screen says how often it checks, usage: {in: 2000, out: 200, turns: 4}, output: '{"summary": "done"}'}
+  interval-t001-implement-spec-compliance:
+    - result: {status: ok, output: '{"findings": []}'}
+  interval-t001-implement-simplicity:
+    - result: {status: ok, output: '{"findings": []}'}
+  interval-t001-implement-quality:
+    - result: {status: ok, output: '{"findings": []}'}
+  retro:
+    - result:
+        status: ok
+        summary: looked back at the run
+        usage: {in: 1000, out: 100, turns: 2}
+        output: |
+          {
+           "went_well": [
+            {
+             "category": "automated-checks",
+             "severity": "low",
+             "text": "The one task passed the check ladder of its realm in its first attempt.",
+             "block": "implement",
+             "evidence": [
+              "task:interval-T001"
+             ]
+            }
+           ],
+           "went_wrong": [],
+           "suggestions": []
+          }
