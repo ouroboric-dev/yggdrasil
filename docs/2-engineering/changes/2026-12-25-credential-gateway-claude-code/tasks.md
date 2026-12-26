@@ -79,7 +79,7 @@ others mend what a reader says of a live run today.
 **The order of the switch.** Odin takes Gleipnir by its commit, so T014 must not be on Gleipnir's `main` before Odin has
 all that it needs from there. T023 is a change of Gleipnir too, so it merges before T014. Between T014 and T015 no other
 pull request merges in Gleipnir. From T014 until T017 has passed, no pull request moves the umbrella's pointer of
-Gleipnir or Odin: T017 and T018 run on a build of the merged leaves, made with `ygg-build.sh --out FILE --beside-path`.
+Gleipnir or Odin: T017 and T018 run on a build whose sources equal the merged leaves, made with `ygg-build.sh --out FILE --beside-path`.
 The umbrella's pointers move after T017 has passed (T016). The company's pin of yggdrasil, which is the release, moves
 after T018 has passed. It moves only to an umbrella whose Gleipnir has the same `gateway/` and `claudecode/` as the
 build of T018, or after T018 was run again. So a list that is too short is found before an operator meets it.
@@ -690,8 +690,8 @@ runs `ygg sandbox build` once after it. The pull request says both in its body, 
 ## credential-gateway-claude-code-T017: the proof on a real engine, with a made-up token
 
 - **Acceptance criteria:**
-  - [ ] It runs on a `ygg` that `ygg-build.sh --out FILE --beside-path` made from the merged leaves. The installed `ygg`
-        and the umbrella's pointers are as before.
+  - [ ] It runs on a `ygg` that `ygg-build.sh --out FILE --beside-path` made, a `ygg` whose sources equal the merged
+        ones, file for file. The installed `ygg` and the umbrella's pointers are as before.
   - [x] A scripted session prints its environment, searches the files that it can read and lists the processes. The
         made-up token is not in its output. The case joins `TestSandboxEscapes`.
   - [x] While that run goes and after it, the search of the proposal's second success criterion finds the token
@@ -724,6 +724,8 @@ What no line of the script shows. The script prints the same list.
   and `ygg run rm` then say that they cannot tell, or remove nothing, and leave the gateway.
 - A program that crashes before its first request. A unit test with a stand-in gateway shows that it is tried again and
   spends no attempt: `TestHowAFailedSessionIsJudged`.
+- The file systems of the firewall's and the gateway's containers.
+- The engine's own processes and storage.
 - The token in hex, in the escapes of a URL or of JSON, in a compressed file or in two parts, which no search knows.
 
 - **Requirement:** R1, R11, R13, R18 to R22
