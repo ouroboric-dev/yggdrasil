@@ -205,15 +205,20 @@ The features are ordered once, in `readPlan`, so `plan.Expand` does not change, 
 - **Acceptance criteria:**
   - [ ] After the last task of a part, the operator's leaf has `ygg/<id>` at the landed commit while the run goes on. `delivery.json` has that entry alone, and `spec.md` has the bytes of the published delta.
   - [ ] A part with a given-up task that another part needs is not delivered. After `ygg run retry` lands the task, it is. One that nobody needs is delivered with what landed.
-  - [ ] A branch that a person made keeps the entry `pending` with its reason, and the run goes on.
+  - [ ] A branch that a person made keeps the entry `pending` with its reason, and the run goes on. The delivery is tried again after the next task.
+  - [ ] A delivery that Odin cannot write down fails the run at that point, and `ygg run resume` delivers.
   - [ ] A kill at each write in the delivery of a second part ends in the same refs.
   - [ ] A run of one part delivers as before, byte for byte.
-- **Named test:** `internal/delivery/part_test.go`: `TestDeliverAPart`, `TestAKillInTheSecondPart`; `internal/engine/parts_deliver_test.go`: `TestARunGoesOnAfterADelivery`, `TestAGivenUpTaskHoldsThePart`
+- **Named test:** `internal/delivery/part_test.go`: `TestDeliverAPart`, `TestAKillInTheSecondPart`; `internal/engine/parts_deliver_test.go`: `TestARunGoesOnAfterADelivery`, `TestAGivenUpTaskHoldsThePart`, `TestTheSpecOfAPart`
 - **Shown by:** `go test ./internal/delivery ./internal/engine -run 'Part|GoesOn'`
 - **Proves:** R6
 - **Layer:** engine/odin
 - **Size:** M
 - **Depends on:** T008, RC-T012, RC-T014, RC-T024, RC-T026
+
+### What the plan says
+
+The end of a run delivers all that landed, as it did, and does not ask whether a part is held. Until T010 stops the run before the part that needs it, only that keeps a held part back. No run gets here before T013, so the tests take the step past the tasks node themselves.
 
 ## cross-repo-T010: the run stops at `part-done`
 
@@ -406,16 +411,22 @@ Two pull requests, the second when T013 is in the `ygg` that runs.
 
 - **Acceptance criteria:**
   - [ ] The copy of the example has the shop, its two leaves and the site, each at its pin, on `main` and clean. The operator's repositories are the same bytes, and no path of the operator stands in a git folder of the copy.
-  - [ ] `copy.json` lists every repository with its kind and its umbrella. `tree.Resolve` finds each, with `<umbrella>/.git/modules/<name>` for a leaf.
+  - [ ] `copy.json` lists every repository with its kind and its umbrella. A direct leaf has neither field, so a copy of one level has the note that it had. `tree.Resolve` finds each, with `<umbrella>/.git/modules/<name>` for a leaf.
   - [ ] A `.git` folder in place of a leaf's `.git` file is not taken for its git folder, in the copy or in the checkout.
-  - [ ] The hostile names of RC-T008, one level down, are refused before a folder is made.
+  - [ ] The hostile names of RC-T008, one level down, are refused before a folder is made. So is an umbrella that is not checked out, with the command.
+  - [ ] A file or a link in place of the `.git` of an umbrella in the copy, or nothing there, is an error, and nothing is fetched in its place.
+  - [ ] What a person did in a repository below keeps the copy, and a copy of the example that a kill cut off at any git command may be deleted.
   - [ ] `ygg run` still refuses the example, now before it makes a copy. T006 lifts that.
-- **Named test:** `internal/runcopy/nested_test.go`: `TestMakeNested`, `TestMakeNestedRefusesAHostileName`; `internal/tree/copy_test.go`: `TestTheGitFolderOfANestedUmbrella`; `internal/cli/run_nested_test.go`: `TestANestedRunIsStillRefused`
+- **Named test:** `internal/runcopy/nested_test.go`: `TestMakeNested`, `TestMakeNestedRefusesAHostileName`, `TestNotesOfANestedProject`, `TestWorkInANestedCopy`; `internal/runcopy/killed_test.go`: `TestAKilledNestedCopyMayBeDeleted`; `internal/tree/copy_test.go`: `TestTheGitFolderOfANestedUmbrella`; `internal/cli/run_nested_test.go`: `TestANestedRunIsStillRefused`
 - **Shown by:** `go test ./internal/runcopy ./internal/tree ./internal/cli -run Nested`
 - **Proves:** R17
 - **Layer:** engine/odin
 - **Size:** M
 - **Depends on:** T001, RC-T008, RC-T014, RC-T024
+
+### What the plan says
+
+`runcopy.Spec.Nested` asks for such a copy, and only the tests set it. T006 has `ygg run` do so, and the field goes. The delivery, `ygg run rm` and the pin of a part still look for each repository in the project's own git folder: T006 has them ask `Copy.GitDirIn`.
 
 ## cross-repo-T005: a leaf is judged by its own umbrella
 
@@ -450,7 +461,8 @@ About fifteen places read `Setup.Project.Umbrella` today: in `internal/run` `run
   - [ ] A task lands in `products/shop/repos/api`. The pointer moved in the shop, and not in the company. The run delivers the leaf's branch.
   - [ ] The snapshot of the acceptance has the shop with its leaves at its top, and nothing of the company. That of the site has the company's direct leaves alone.
   - [ ] A check that fails in the shop sends the work back. A guarded path of the shop stops there, and the message names the repository.
-  - [ ] The refusal of a project that lists another project is gone.
+  - [ ] The delivery, the check of the copy after it, `ygg run rm` and the pin of a part find a repository of the shop, by `Copy.GitDirIn` in the copy and by the shop's own git folder in the checkout.
+  - [ ] The refusal of a project that lists another project is gone, and so is `runcopy.Spec.Nested`.
   - [ ] **On a real engine**, `ygg-smoke-change.sh --parts --nested` passes: the example of the proposal, with the site at `products/site`, from the plan to the last delivery.
 - **Named test:** `internal/engine/land_nested_test.go`: `TestLandInAProjectBelow`, `TestAcceptanceOfOneProduct`; `internal/run/snapshot_nested_test.go`: `TestSnapshotOfAnUmbrella`
 - **Shown by:** `go test ./internal/engine ./internal/run -run 'ProjectBelow|OneProduct|SnapshotOfAnUmbrella'`, then the smoke

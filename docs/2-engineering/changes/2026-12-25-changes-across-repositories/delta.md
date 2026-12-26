@@ -48,9 +48,9 @@ related: ["proposal.md", "tasks.md", "../../../1-product/design/2026-12-21-multi
 ### Step 1: a part is delivered, and the run waits
 
 - **R6** (modified), in Odin, the part on delivery (RC-R13)
-  - Will read: in a run of several parts, a part is delivered when its last task is over, by RC-R13 to RC-R16. The run then goes on. The last part and the project's own branch are delivered at the end, as today.
+  - Will read: in a run of several parts, a part is delivered when its last task is over, by RC-R13 to RC-R16. A task is over when it is done or given up. The run then goes on. A part that cannot be delivered stays `pending` with its reason, and is tried again after the next task and at the end. The last part and the project's own branch are delivered at the end, as today.
   - Will read: a part with a task that was given up is not delivered while another part needs it. When none does, it is delivered with what landed.
-  - Will read: beside `delivery.json` stands `spec.md`, the approved delta, or the proposal when the graph has no delta. The form of `delivery.json` does not change.
+  - Will read: beside `delivery.json` stands `spec.md`, the approved delta, or the proposal when the graph has no delta. It is there from the first part that is over, and a run of one part has none. The form of `delivery.json` does not change. The ledger has `part_delivered` for each part but the last, and after a kill perhaps twice.
   - Reads now: a run that stopped delivers nothing.
 - **R7** (added), in Gungnir `gate.go`
   - Will read: `part-done` stops in every mode, and no config overrides it.
@@ -93,7 +93,8 @@ related: ["proposal.md", "tasks.md", "../../../1-product/design/2026-12-21-multi
 ### Step 2: products with repositories of their own
 
 - **R17** (modified), in Odin, the run's copy (RC-R9)
-  - Will read: a child of the kind `umbrella` is in the copy at its pin, with its own children, at any depth. RC-R7 to RC-R10 and RC-R31 hold for each. In the copy, the git folder of an umbrella is a real folder `.git`, and that of a leaf is `modules/<name>` in it. Odin takes such a `.git` only for an umbrella, and only in a run's copy.
+  - Will read: a child of the kind `umbrella` is in the copy at its pin, with its own children, at any depth. RC-R7 to RC-R10 and RC-R31 hold for each. In the copy, the git folder of an umbrella is a real folder `.git`, and that of a leaf is `modules/<name>` in it. Odin takes such a `.git` only for an umbrella, and only in a run's copy. `copy.json` lists each repository by its path from the project, with `kind: umbrella` for an umbrella, and with its own umbrella when that is not the project. So the `copy.json` of a project of one level has the form that it had.
+  - Will read: a child of the kind `umbrella` that is not checked out is refused, with the command. A leaf is cloned in that case (RC-R9). An umbrella is not, because what it lists is checked before a folder is made (RC-R31), and only its repository says what that is.
   - Reads now: a project that lists another project is refused. This stays so until R18 and R19 hold.
 - **R18** (modified), in Odin, wherever a run reads the project's `umbrella.yaml` for a leaf
   - Will read: the realm of a repository, what it `consumes`, its services and its runtime realm come from its own umbrella. The graph, the libraries, the config and the caps come from the project. A session that gets the project gets the whole tree. A repository is named by its path from the project.
