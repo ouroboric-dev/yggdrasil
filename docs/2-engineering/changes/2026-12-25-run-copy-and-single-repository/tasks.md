@@ -877,20 +877,20 @@ what landed to the operator. The check of T007 stays too, until T022, since runs
 ## run-copy-T015: `ygg run push`
 
 - **Acceptance criteria:**
-  - [ ] After a run with a leaf and documents, `ygg run push <id>` prints one line for each, the leaf's first. Each
+  - [x] After a run with a leaf and documents, `ygg run push <id>` prints one line for each, the leaf's first. Each
         remote has `refs/heads/ygg/<id>` at the delivered commit, and its default branch where it was. Run again, it
         prints `already pushed` and starts no push.
-  - [ ] The test sets a global git config of the operator with a credential helper that creates `asked`, and an address
+  - [x] The test sets a global git config of the operator with a credential helper that creates `asked`, and an address
         of a local HTTP remote that wants one: `asked` exists after the push, and the push arrives. The same config is
         in no environment of another git command of the run: a `git` on `PATH` that logs `GIT_CONFIG_GLOBAL` shows it.
-  - [ ] **Hostile:** the scenario of R17, for a leaf that is checked out and for one that is not. The right remote holds
+  - [x] **Hostile:** the scenario of R17, for a leaf that is checked out and for one that is not. The right remote holds
         the landed commit, the other has no ref, and there is no mark. A plain push in the same folder leaves one. A
         hook `pre-push` in the operator's own repository did not run either.
-  - [ ] A leaf that is not checked out is pushed to the address that `.gitmodules` had at the start commit, also when
+  - [x] A leaf that is not checked out is pushed to the address that `.gitmodules` had at the start commit, also when
         the copy's `.gitmodules` and the operator's working tree name others; a relative address works. An address
         `ext::sh -c x`, one that starts with `-` and one with another scheme are refused before a git with the
         operator's settings starts. `<work>/push/` is empty after a success, a rejected push and an interrupt.
-  - [ ] Exit code 1, with the others pushed: a remote that has another commit at that branch, whose own text is printed
+  - [x] Exit code 1, with the others pushed: a remote that has another commit at that branch, whose own text is printed
         with no control character; an entry that is `pending`, whose line names `ygg run resume`.
   - [ ] **Created:** with no address, the leaves are pushed, the created repository and the umbrella are not, their
         lines say why and name `--address`, and the exit code is 1. After
@@ -904,12 +904,12 @@ what landed to the operator. The check of T007 stays too, until T022, since runs
         `--address` with the same address then pushes it. With another one it is refused, and names both. An address
         `https://user:word@host.example/r.git`, `https://word@host.example/r.git` and `ext::word` are each refused, and
         no file, ref or output holds `word`. Nor does the message on an `origin` set by hand that holds it.
-  - [ ] **The file is compared:** a `delivery.json` whose `run` and `branch` are those of another run is refused with
+  - [x] **The file is compared:** a `delivery.json` whose `run` and `branch` are those of another run is refused with
         exit code 2. One whose `git_dir` names a planted repository with a commit at that branch is refused with the
         path, and no remote gets anything. One whose `address` names another remote does not change where the push goes.
   - [ ] `--record engine/a=<landed>` sets `pushed` and `pushed_at` and starts no push; another commit, an unknown path
         and a `pending` entry are refused. `ygg run push` then prints `already pushed`.
-  - [ ] Exit code 2, with no push: a run in place; a run with no `delivery.json`; a run whose ledger has sessions and no
+  - [x] Exit code 2, with no push: a run in place; a run with no `delivery.json`; a run whose ledger has sessions and no
         `sandbox_up`; a project with the records of such a run in place. The last two name the run and the `git push` to
         type. No git command but the push has the operator's settings, and none asks the remote for its branches. With
         `GIT_DIR` set to another repository, the push is still the right one.
@@ -940,6 +940,16 @@ among them, which the usage text says. `TestOnlyPushUsesTheOperatorsSettings` re
 function starts `git` without `env()`. The fetch from the copy names the path that `GitDirOf` of T008 gives. The tests
 that push use the fake sandbox driver, so that the ledger has a `sandbox_up`. `--address` is written into the entry's
 `address`; the next `Deliver` then makes the umbrella's commit with it.
+
+As built, the first part is the push. It works for a run that waits too, for what is delivered of it. `PushAsOperator` takes
+an `OperatorPush`, which has the folder that git runs in as well, since a remote can have a path from the top of the working
+tree. It pushes the commit by its id and not the local branch, so a branch that moves while git asks for a password changes
+nothing. `GIT_NAMESPACE` is taken out too, and the hooks that a config names are off. The hooks of a remote that is a
+folder on the same machine are that repository's own. A folder in `push/` is `<run-id>-<digits>`, and `ygg doctor` prints
+the `rm -r` for one that was left. A ledger that is gone or cannot be read counts as that of a run with no sandbox.
+
+The second part is left: `--address`, `--record` and the push of created repositories. Until then a created repository is
+not pushed, and nor is an umbrella whose branch points at one. Their lines have the commands to do it by hand.
 
 ## run-copy-T016: the report goes on the delivered branch
 
