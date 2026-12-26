@@ -229,8 +229,10 @@ The end of a run delivers all that landed, as it did, and does not ask whether a
   - [ ] A `go.mod` that requires the module of the first part gives the line on the pin.
   - [ ] While it waits, the fake driver has no sandbox up, and a second process can take the lock of the run. `ygg run resume` changes nothing and exits with 3.
   - [ ] No task is built twice and none is skipped: a table over plans of up to four parts, with a kill at each edge between two parts.
-- **Named test:** `internal/engine/parts_walk_test.go`: `TestStopBeforeAPartThatWaits`, `TestAGivenUpTaskMeetsNoNeed`, `TestAKillBetweenParts`, `TestAWaitHoldsNothing`, `TestTheLinesOfTheGate`
-- **Shown by:** `go test ./internal/engine -run 'Parts|Waits|GivenUp|Wait|Lines'`
+  - [ ] No run ends with a part that is held back. For each part of the four with its task given up, the run is taken to its end: where another part needs it, the run stops before that one, and neither is delivered until the retry. At the end no part is delivered that should be held.
+  - [ ] Until T012 and T013 no run gets here: a plan of several parts still fails the tasks node, also after a resume.
+- **Named test:** `internal/engine/parts_walk_test.go`: `TestStopBeforeAPartThatWaits`, `TestAGivenUpTaskMeetsNoNeed`, `TestAKillBetweenParts`, `TestAWaitHoldsNothing`, `TestTheLinesOfTheGate`, `TestNoRunEndsWithAHeldPart`, `TestNoRealRunHasPartsYet`; `internal/engine/parts_answer_test.go`: `TestAnApprovalLooksAgain`, `TestAnApprovalTriesAFailedDeliveryAgain`
+- **Shown by:** `go test ./internal/engine -run 'Part|Waits|GivenUp|Wait|Lines|Approval'`
 - **Proves:** R8, R11
 - **Layer:** engine/odin. **Guarded:** `internal/engine/gates.go`
 - **Size:** M
@@ -246,11 +248,13 @@ type PartRecord struct {
 	Merged string    `json:"merged,omitempty"`  // the merged commit, found or named
 	LiveAt time.Time `json:"live_at,omitzero"`  // when a person said it is live
 }
-// internal/engine/parts.go: what the part of the next task waits for; empty when it can start
+// internal/engine/parts_wait.go: what the part of the next task waits for; empty when it can start
 func waitsFor(ctx context.Context, r *run.Run, nodes []schema.Node) ([]Wait, error)
 ```
 
 `advance` asks it after `nextTodo` and before `skipBlocked`, which would else mark the tasks of the waiting part as blocked. `Pending` is the node at the position and `PendingGate` is `part-done`, as at an exhausted loop. The commands take the gate's name. `Retry` clears a pending `part-done`, and no other gate.
+
+The gate file is `gates/part-done-<n>.md`, with the place of the part in the order, so a second look writes the same file. In this task `ygg run approve` already looks again, tries a failed delivery again, and stays with exit code 3 and no `gate_approved` while something is missing. T012 adds the search for the merge, `--live` and `--merged`. The lines print `--live` from here on. A part in which nothing landed has nothing to merge.
 
 ## cross-repo-T011: find a merge in what the person fetched
 
@@ -334,7 +338,7 @@ The commands run in a new bare repository in a temporary folder, whose `objects/
 - **Proves:** R12, R13
 - **Layer:** engine/odin
 - **Size:** M
-- **Depends on:** T012
+- **Depends on:** T010, T012. T010 lands first: without its stop the end of a run would deliver a part that is held back
 
 ### What the plan says
 
@@ -414,7 +418,8 @@ Two pull requests, the second when T013 is in the `ygg` that runs.
   - [ ] `copy.json` lists every repository with its kind and its umbrella. A direct leaf has neither field, so a copy of one level has the note that it had. `tree.Resolve` finds each, with `<umbrella>/.git/modules/<name>` for a leaf.
   - [ ] A `.git` folder in place of a leaf's `.git` file is not taken for its git folder, in the copy or in the checkout.
   - [ ] The hostile names of RC-T008, one level down, are refused before a folder is made. So is an umbrella that is not checked out, with the command.
-  - [ ] A file or a link in place of the `.git` of an umbrella in the copy, or nothing there, is an error, and nothing is fetched in its place.
+  - [ ] A file or a link in place of the `.git` of an umbrella in the copy, or of a folder on the way to it, is an error. Nothing that a copy lacks is fetched, a leaf neither.
+  - [ ] A folder is a copy only in `runs/<run>`, with the run and the name that its `copy.json` gives.
   - [ ] What a person did in a repository below keeps the copy, and a copy of the example that a kill cut off at any git command may be deleted.
   - [ ] `ygg run` still refuses the example, now before it makes a copy. T006 lifts that.
 - **Named test:** `internal/runcopy/nested_test.go`: `TestMakeNested`, `TestMakeNestedRefusesAHostileName`, `TestNotesOfANestedProject`, `TestWorkInANestedCopy`; `internal/runcopy/killed_test.go`: `TestAKilledNestedCopyMayBeDeleted`; `internal/tree/copy_test.go`: `TestTheGitFolderOfANestedUmbrella`; `internal/cli/run_nested_test.go`: `TestANestedRunIsStillRefused`
@@ -462,6 +467,7 @@ About fifteen places read `Setup.Project.Umbrella` today: in `internal/run` `run
   - [ ] The snapshot of the acceptance has the shop with its leaves at its top, and nothing of the company. That of the site has the company's direct leaves alone.
   - [ ] A check that fails in the shop sends the work back. A guarded path of the shop stops there, and the message names the repository.
   - [ ] The delivery, the check of the copy after it, `ygg run rm` and the pin of a part find a repository of the shop, by `Copy.GitDirIn` in the copy and by the shop's own git folder in the checkout.
+  - [ ] A nested `.git` is as protected from a sandbox as the project's own.
   - [ ] The refusal of a project that lists another project is gone, and so is `runcopy.Spec.Nested`.
   - [ ] **On a real engine**, `ygg-smoke-change.sh --parts --nested` passes: the example of the proposal, with the site at `products/site`, from the plan to the last delivery.
 - **Named test:** `internal/engine/land_nested_test.go`: `TestLandInAProjectBelow`, `TestAcceptanceOfOneProduct`; `internal/run/snapshot_nested_test.go`: `TestSnapshotOfAnUmbrella`
