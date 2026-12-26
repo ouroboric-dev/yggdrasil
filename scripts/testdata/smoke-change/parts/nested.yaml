@@ -1,0 +1,16 @@
+# The company of the proposal's example: a product with repositories of its own, and a website that is one repository.
+# ygg-smoke-change.sh --parts --nested puts the version of the realm in place of "@VERSION:midgard-react@".
+root: true
+owner: example-studio
+visibility: private
+children:
+  products/shop:
+    kind: umbrella
+    owner: example-studio
+    visibility: private
+  products/site:
+    kind: leaf
+    owner: example-studio
+    visibility: private
+    realm: midgard-react
+    realm_version: "@VERSION:midgard-react@"

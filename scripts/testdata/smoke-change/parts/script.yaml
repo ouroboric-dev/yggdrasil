@@ -1,0 +1,425 @@
+# The scripted agents' answers for ygg-smoke-change.sh --parts: one request changes an API, the website that
+# consumes it, and a Go tool that needs the merge of the API. No model is called. The plan lists the parts in
+# another order than the one in which they are built. The smoke puts what has to be live in the place of LIVE
+# between two @, or takes that line out.
+# yamllint disable rule:line-length
+steps:
+  proposal:
+    - result:
+        status: ok
+        summary: wrote the proposal
+        usage: {in: 1000, out: 100, turns: 2}
+        output: |
+          {
+           "title": "The API says its version, and the website and the report follow",
+           "slug": "api-version-parts",
+           "why": "Support wants to ask a customer which version answers them.",
+           "changes": [
+            "GET /api/version answers 200 with the version.",
+            "The website and the report take the API's new contract."
+           ],
+           "unchanged": [
+            "Everything else stays as it is."
+           ],
+           "leaves": [
+            "repos/api",
+            "repos/web",
+            "tools/report"
+           ],
+           "success": [
+            "GET /api/version answers 200 with {\"version\": \"0.1.0\"}.",
+            "The report's copy of the contract is the merged one."
+           ],
+           "risks": [],
+           "decisions": [],
+           "open_questions": []
+          }
+  spec:
+    - result:
+        status: ok
+        summary: wrote the delta and named the repositories
+        usage: {in: 1000, out: 100, turns: 2}
+        output: |
+          {
+           "title": "The API says its version, and the website and the report follow",
+           "requirements": [
+            {
+             "id": "R1",
+             "kind": "added",
+             "where": "repos/api openapi.yaml, /api/version",
+             "text": "GET /api/version answers 200 with the JSON {\"version\": \"0.1.0\"}. Any other method answers 405."
+            },
+            {
+             "id": "R2",
+             "kind": "added",
+             "where": "repos/web contracts/api.openapi.yaml",
+             "text": "The website's copy of the contract has /api/version."
+            },
+            {
+             "id": "R3",
+             "kind": "added",
+             "where": "tools/report internal/api/openapi.yaml",
+             "text": "The report has the API's contract as it was merged. It relies on R1."
+            }
+           ],
+           "leaves": [
+            "repos/api",
+            "repos/web",
+            "tools/report"
+           ]
+          }
+  conformance:
+    - result:
+        status: ok
+        summary: the delta stays inside the proposal
+        usage: {in: 500, out: 50, turns: 1}
+        output: |
+          {
+           "deviation": false
+          }
+  plan:
+    - result:
+        status: ok
+        summary: wrote the plan
+        usage: {in: 1000, out: 100, turns: 2}
+        output: |
+          {
+           "title": "The API says its version, and the website and the report follow",
+           "slug": "api-version-parts",
+           "goal": "The API says its version, and what reads its contract follows.",
+           "decisions": [],
+           "risks": [],
+           "tasks": [
+            {
+             "id": "version-T003",
+             "title": "The report knows the API",
+             "criteria": [
+              "internal/api/openapi.yaml is the API's contract as it was merged.",
+              "The package api says whether the contract has a path."
+             ],
+             "named_test": "internal/api/api_test.go TestTheContractHasTheVersion",
+             "text": "Copy the API's contract from the input merged_files to internal/api/openapi.yaml, whole. Add the package internal/api, whose function Has says whether the contract has a path.",
+             "layer": "tools/report",
+             "size": "S",
+             "depends_on": [
+              "version-T001"
+             ]
+            },
+            {
+             "id": "version-T001",
+             "title": "The API says its version",
+             "criteria": [
+              "GET /api/version answers 200 with the JSON {\"version\": \"0.1.0\"}.",
+              "Any other method on /api/version answers 405.",
+              "openapi.yaml describes /api/version."
+             ],
+             "named_test": "internal/httpapi/version_test.go TestVersionIsServed",
+             "text": "Add the route GET /api/version to the API. It answers 200 with the JSON {\"version\": \"0.1.0\"}; any other method answers 405. Describe it in openapi.yaml.",
+             "layer": "repos/api",
+             "size": "S",
+             "depends_on": []
+            },
+            {
+             "id": "version-T002",
+             "title": "The website follows the API",
+             "criteria": [
+              "contracts/api.openapi.yaml is the API's contract with /api/version, and the types are made from it.",
+              "The home screen shows Checked every 30 seconds. below the health line."
+             ],
+             "named_test": "src/screens/home/view.test.tsx",
+             "text": "Copy the API's contract from the input api_contract to contracts/api.openapi.yaml and run npm run gen:api. In src/screens/home/view.tsx, show the line Checked every 30 seconds. below the health line.",
+             "layer": "repos/web",
+             "size": "S",
+             "depends_on": [
+              "version-T001"
+             ]
+            }
+           ],
+           "parts": [
+            {
+             "repository": "tools/report",
+             "alone": "Nothing reads the report's new package yet.",
+             "needs": [
+              {
+               "repository": "repos/api",
+               "reason": "The report has a copy of the API's contract.",
+               "live": "@LIVE@",
+               "files": [
+                "openapi.yaml"
+               ]
+              }
+             ]
+            },
+            {
+             "repository": "repos/web",
+             "alone": "The website asks only for paths that the API has today.",
+             "needs": [
+              {
+               "repository": "repos/api",
+               "reason": "The website's types are made from the API's contract."
+              }
+             ]
+            },
+            {
+             "repository": "repos/api",
+             "alone": "A new path that nothing calls yet.",
+             "needs": []
+            }
+           ]
+          }
+  reuse-review:
+    - result:
+        status: ok
+        summary: nothing to remove
+        usage: {in: 500, out: 50, turns: 1}
+        output: |
+          {
+           "verdict": "Nothing to remove.",
+           "items": []
+          }
+  version-t001-implement:
+    - actions:
+        - write:
+            path: internal/httpapi/version_test.go
+            content: |
+              package httpapi
+
+              import (
+              	"encoding/json"
+              	"net/http"
+              	"net/http/httptest"
+              	"testing"
+              )
+
+              func TestVersionIsServed(t *testing.T) {
+              	rec := httptest.NewRecorder()
+              	New(Deps{}).ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/version", nil))
+              	if rec.Code != http.StatusOK {
+              		t.Fatalf("GET /api/version = %d, want 200", rec.Code)
+              	}
+              	var body map[string]string
+              	if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil || body["version"] != "0.1.0" {
+              		t.Errorf("body = %s, %v; want {\"version\":\"0.1.0\"}", rec.Body.String(), err)
+              	}
+              }
+
+              func TestOnlyGetReachesVersion(t *testing.T) {
+              	rec := httptest.NewRecorder()
+              	New(Deps{}).ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/api/version", nil))
+              	if rec.Code != http.StatusMethodNotAllowed {
+              		t.Errorf("POST /api/version = %d, want 405", rec.Code)
+              	}
+              }
+        - write:
+            path: internal/httpapi/version.go
+            content: |
+              package httpapi
+
+              import "net/http"
+
+              // version is the API's version, as /api/version reports it.
+              const version = "0.1.0"
+
+              func versionHandler(w http.ResponseWriter, _ *http.Request) {
+              	writeJSON(w, http.StatusOK, map[string]string{"version": version})
+              }
+        - run:
+            argv:
+              - sed
+              - -i
+              - 's|^\tmux.HandleFunc("/", notFound)|\tmux.HandleFunc("/api/version", only(http.MethodGet, versionHandler))\n&|'
+              - internal/httpapi/server.go
+        - run:
+            argv:
+              - sh
+              - -c
+              - |
+                cat >> openapi.yaml <<'EOF'
+                  /api/version:
+                    get:
+                      operationId: getVersion
+                      summary: Which version the server is
+                      responses:
+                        "200":
+                          description: The server's version.
+                          content:
+                            application/json:
+                              schema:
+                                type: object
+                                required: [version]
+                                properties:
+                                  version:
+                                    type: string
+                                    example: "0.1.0"
+                EOF
+      result: {status: ok, summary: the API says its version, usage: {in: 2000, out: 200, turns: 4}, output: '{"summary": "done"}'}
+  version-t001-implement-spec-compliance:
+    - result: {status: ok, output: '{"findings": []}'}
+  version-t001-implement-simplicity:
+    - result: {status: ok, output: '{"findings": []}'}
+  version-t001-implement-quality:
+    - result: {status: ok, output: '{"findings": []}'}
+  version-t002-implement:
+    - actions:
+        - write:
+            path: src/screens/home/view.test.tsx
+            content: |
+              import { fireEvent, render, screen } from "@testing-library/react";
+              import { describe, expect, it, vi } from "vitest";
+              import type { HomeScreen } from "./screen";
+              import { HomeView } from "./view";
+
+              // A view's test builds the screen object by hand and renders the view: no API, no query client.
+              function show(state: HomeScreen) {
+                render(<HomeView screen={state} />);
+              }
+
+              describe("HomeView", () => {
+                it.each<[HomeScreen, string]>([
+                  [{ state: "loading", retry: () => {} }, "API: checking"],
+                  [{ state: "unreachable", retry: () => {} }, "API: not reachable"],
+                  [{ state: "ready", api: "database unavailable", retry: () => {} }, "API: database unavailable"],
+                ])("words the state $state", (state, words) => {
+                  show(state);
+                  expect(screen.getByRole("heading", { name: "Gallery" })).toBeInTheDocument();
+                  expect(screen.getByText(words)).toBeInTheDocument();
+                });
+
+                it("says how often it checks", () => {
+                  show({ state: "unreachable", retry: () => {} });
+                  expect(screen.getByText("Checked every 30 seconds.")).toBeInTheDocument();
+                });
+
+                it("asks again when Reload is pressed", () => {
+                  const retry = vi.fn();
+                  show({ state: "unreachable", retry });
+                  fireEvent.click(screen.getByRole("button", { name: "Reload" }));
+                  expect(retry).toHaveBeenCalledTimes(1);
+                });
+              });
+        - write:
+            path: src/screens/home/view.tsx
+            content: |
+              import { Button } from "@/components/ui/button";
+              import type { HomeScreen } from "./screen";
+
+              /** The words for each state a person can see. */
+              function health(screen: HomeScreen): string {
+                switch (screen.state) {
+                  case "loading":
+                    return "checking";
+                  case "unreachable":
+                    return "not reachable";
+                  case "ready":
+                    return screen.api;
+                }
+              }
+
+              export function HomeView({ screen }: { screen: HomeScreen }) {
+                return (
+                  <main className="ds-page">
+                    <section className="ds-stack">
+                      <h1>Gallery</h1>
+                      <p className="text-small text-muted-foreground">API: {health(screen)}</p>
+                      <p className="text-small text-muted-foreground">Checked every 30 seconds.</p>
+                      <Button variant="outlined" onClick={screen.retry}>
+                        Reload
+                      </Button>
+                    </section>
+                  </main>
+                );
+              }
+        - write:
+            path: e2e/smoke.spec.ts
+            content: |
+              import { expect, test } from "@playwright/test";
+
+              test("the home page shows that the API answers", async ({ page }) => {
+                await page.goto("/");
+                await expect(page.getByRole("heading", { name: "Gallery" })).toBeVisible();
+                await expect(page.getByText("API: ok")).toBeVisible();
+                await expect(page.getByText("Checked every 30 seconds.")).toBeVisible();
+              });
+        - run:
+            argv:
+              - sh
+              - -c
+              - |
+                cp .ygg-inputs/api_contract/openapi.yaml contracts/api.openapi.yaml
+                npm ci --ignore-scripts --no-audit --no-fund
+                npm run gen:api
+      result: {status: ok, summary: the home screen says how often it checks, usage: {in: 2000, out: 200, turns: 4}, output: '{"summary": "done"}'}
+  version-t002-implement-spec-compliance:
+    - result: {status: ok, output: '{"findings": []}'}
+  version-t002-implement-simplicity:
+    - result: {status: ok, output: '{"findings": []}'}
+  version-t002-implement-quality:
+    - result: {status: ok, output: '{"findings": []}'}
+  version-t003-implement:
+    - actions:
+        - run:
+            argv:
+              - sh
+              - -c
+              - |
+                mkdir -p internal/api
+                cp .ygg-inputs/merged_files/repos/api/openapi.yaml internal/api/openapi.yaml
+        - write:
+            path: internal/api/api_test.go
+            content: |
+              package api
+
+              import "testing"
+
+              func TestTheContractHasTheVersion(t *testing.T) {
+              	if !Has("/api/version") {
+              		t.Error("what was merged does not have /api/version")
+              	}
+              	if Has("no such text") {
+              		t.Error("Has() finds a text that is not there")
+              	}
+              }
+        - write:
+            path: internal/api/api.go
+            content: |
+              // Package api has the API's contract, as it was merged.
+              package api
+
+              import (
+              	_ "embed"
+              	"strings"
+              )
+
+              //go:embed openapi.yaml
+              var merged string
+
+              // Has says whether what was merged has text.
+              func Has(text string) bool { return strings.Contains(merged, text) }
+      result: {status: ok, summary: the report has what was merged, usage: {in: 2000, out: 200, turns: 4}, output: '{"summary": "done"}'}
+  version-t003-implement-spec-compliance:
+    - result: {status: ok, output: '{"findings": []}'}
+  version-t003-implement-simplicity:
+    - result: {status: ok, output: '{"findings": []}'}
+  version-t003-implement-quality:
+    - result: {status: ok, output: '{"findings": []}'}
+  retro:
+    - result:
+        status: ok
+        summary: looked back at the run
+        usage: {in: 1000, out: 100, turns: 2}
+        output: |
+          {
+           "went_well": [
+            {
+             "category": "automated-checks",
+             "severity": "low",
+             "text": "Each task passed the check ladder of its realm in its first attempt.",
+             "block": "implement",
+             "evidence": [
+              "task:version-T001"
+             ]
+            }
+           ],
+           "went_wrong": [],
+           "suggestions": []
+          }
