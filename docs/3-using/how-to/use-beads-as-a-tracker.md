@@ -500,3 +500,10 @@ WARNING: The database on this machine can hold changes that the remote does not 
 - On a host that enforces SELinux, a container cannot use the agent socket, so a sync fails.
 - The state folder is `~/.local/state/bifrost/beads`. `XDG_STATE_HOME` does not move it.
 - The adapter is tested with `bd` 1.4.2.
+
+## 12. The tracker of this repository
+
+`umbrella.yaml` names the company's tracker, with its stage map. Only a person marks an item `ready`. The entry for your
+`factory.yaml` and the two statuses that the map needs are on
+[the company's page](https://github.com/ouroboric-dev/ouroboric/blob/main/docs/2-engineering/task-tracker.md#use-the-tracker-with-ygg).
+A run without `--item` does not use the tracker.
