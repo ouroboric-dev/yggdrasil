@@ -170,7 +170,6 @@ mkdir -p /srv/tracker && cd /srv/tracker
 export GIT_DIR=/dev/null BEADS_DIR=/srv/tracker/.beads DOLT_METRICS_DISABLED=1
 bd init --prefix shop --skip-agents --skip-hooks
 bd dolt remote add origin git+ssh://git@github.com/acme/tracker.git
-bd dolt push
 unset GIT_DIR BEADS_DIR
 ```
 
@@ -184,18 +183,24 @@ bifrost-beads bd --scope /srv/tracker --set run=container --set image=localhost/
 bifrost-beads bd --scope /srv/tracker --set run=container --set image=localhost/acme-beads:bd1.4.2 --set sync=no -- dolt remote add origin git+ssh://git@github.com/acme/tracker.git
 ```
 
-Send the database to the remote one time. A sync cannot do this: its pull fails with `no branches found in remote`,
-and `bifrost-beads bd` refuses `dolt push`. Run `bd` in one container yourself:
+Then send the database, as below.
+
+Send a new database to the remote one time with `sync --first`. A plain `sync` never decides that a remote holds no
+tracker.
+
+Host way:
 
 ```zsh
-podman run --rm --cpus 1 --memory 1g --userns=keep-id -v /srv/tracker:/data:z -w /data \
-  -v /srv/agent/agent.sock:/agent.sock -e SSH_AUTH_SOCK=/agent.sock -e HOME=/tmp -e BEADS_DIR=/data/.beads \
-  -e GIT_DIR=/dev/null -e BD_DISABLE_METRICS=1 -e DOLT_METRICS_DISABLED=1 \
-  --entrypoint bd localhost/acme-beads:bd1.4.2 dolt push
+bifrost-beads sync --first --scope /srv/tracker --set run=host --set sync=yes --set remote=git+ssh://git@github.com/acme/tracker.git
 ```
 
-This container has a network and the agent socket. Run this command only on the database that you made in this section.
-Then do section 8.
+Container way:
+
+```zsh
+bifrost-beads sync --first --scope /srv/tracker --set run=container --set image=localhost/acme-beads:bd1.4.2 --set remote=git+ssh://git@github.com/acme/tracker.git --set socket=/srv/agent/agent.sock --set fingerprint=SHA256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+```
+
+If the remote holds a tracker, `sync --first` sends nothing. Then do section 6.2 in an empty folder.
 
 ### 6.2 A copy of an existing tracker
 
@@ -387,7 +392,9 @@ A plain value holds letters, digits, spaces and the characters `_ . @ + -`.
 | `the database's remotes cannot be asked` | `bd` cannot list the remotes. | Correct the cause in the message. |
 | `bd dolt remote list answered output this adapter cannot read` | The `bd` version is not tested. | Use `bd` 1.4.2. |
 | `the pull failed`, `the push failed` | The remote refused, or the network failed. | Correct the cause in the message. Then do section 8. |
-| `no branches found in remote` | The remote holds no database yet. | Do the last step of section 6.1. |
+| `the remote holds no tracker data` | No database was sent to this remote. | For a new tracker, run `sync --first` (section 6.1). If not, check `remote`. |
+| `the remote is a Git repository with no commit` | The remote cannot take a database yet. | Add a commit, such as a `README.md`. Then run the command again. |
+| `the remote already holds a tracker, so nothing was pushed` | `sync --first` is for a new tracker only. | Use `sync`, or `bootstrap` for a new copy. |
 | `bd did not say that the pull is complete`, `bd did not say that the push is complete` | `bd` did not confirm the step. | Use `bd` 1.4.2. Then do section 8. |
 | `too little time was left to send it` | The change is on this machine only. | Do section 8. |
 | `a container could not be removed and may write still, so nothing was sent` | A container can still write. | Run `podman ps`, then `podman rm -f` with its name. Then do section 8. |
