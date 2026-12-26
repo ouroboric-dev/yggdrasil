@@ -710,9 +710,21 @@ runs `ygg sandbox build` once after it. The pull request says both in its body, 
 
 Run on 2026-12-26 on the branches before their merge, so the first criterion and the fifth stay open. The script ran once
 with `--long`: 30 lines passed, and the check under load failed because the run's own end took more than its limits on a
-starved processor (no gateway ended). Run alone on the same build, that check passed. No line shows these criteria of
-the proposal: a lock signal that cannot be read on btrfs, a program that crashes before its first request, and sessions
-with a shell side by side.
+starved processor (no gateway ended). Run alone on the same build, that check passed.
+
+What no line of the script shows. The script prints the same list.
+
+- The gateway container's own `/proc`, which is not read.
+- Two sessions with a shell at once in one run (a fanout with `parallel` above 1).
+- An answer of the provider that repeats the token, which the gateway would pass on unchanged.
+- A link that a session leaves where `ygg` reads on the host. The check that there was could not fail, and is gone.
+- A service with the gateway's name.
+- A gateway network that is not internal, has IPv6 or holds another container.
+- A lock signal that cannot be read on btrfs. The unit tests hide the lock file instead: `ygg doctor`, `ygg run clean`
+  and `ygg run rm` then say that they cannot tell, or remove nothing, and leave the gateway.
+- A program that crashes before its first request. A unit test with a stand-in gateway shows that it is tried again and
+  spends no attempt: `TestHowAFailedSessionIsJudged`.
+- The token in hex, in the escapes of a URL or of JSON, in a compressed file or in two parts, which no search knows.
 
 - **Requirement:** R1, R11, R13, R18 to R22
 - **Named test:** `internal/cli/sandbox_e2e_test.go`: `TestSandboxEscapes`, a new case;
