@@ -229,8 +229,9 @@ trackers:
 
 An entry with `settings` is sent in version 2 of the protocol (§5.2); one with none keeps using version 1, so an
 adapter that knows nothing of `settings` still works exactly as it does today. What each setting means, and which
-values it takes, is the adapter's own to decide and to check: `ygg` looks at one of them, `run: container`, only to
-know that the adapter may start containers of its own.
+values it takes, is the adapter's own to decide and to check: `ygg` reads one of them alone. With `run: container` it
+passes `CONTAINER_HOST`, set to the config's `sandbox.engine`, to the adapter, and it refuses the entry when the config
+names no `sandbox.engine` or has `sandbox.mounts`.
 
 - **Proposed:** an entry matches a project by the URL of its git remote `origin`, or by its folder when it has none. A
   project with a `tracker` and no matching entry is refused, and the message shows the entry to add.

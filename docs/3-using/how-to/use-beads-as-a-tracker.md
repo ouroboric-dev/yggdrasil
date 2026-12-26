@@ -9,45 +9,56 @@ related: [../../1-product/design/2026-12-22-tracker-adapters-design.md,
 
 # Use beads as a tracker
 
-`ygg backlog` and `ygg run --item` can work on a [beads](https://github.com/steveyegge/beads) database through
-`bifrost-beads`. The adapter runs `bd` in one of two ways, which you choose in your `factory.yaml`: on the host, where
-`bd` is already installed, or in a container, where it is not. Either way, you can let the adapter keep the remote
-current with a pull before each read of an old copy and a push after each change; a plain read answers from the local
-copy, with no network at all.
+`ygg backlog` and `ygg run --item` can use a [beads](https://github.com/steveyegge/beads) database. The adapter
+`bifrost-beads` connects them.
 
 ## 1. Choose a way
 
-| | The host way | The container way |
+| | Host way | Container way |
 | --- | --- | --- |
-| **`bd` lives** | on `PATH` | inside an image you name |
-| **Needs installed on the host** | `bd` | a container engine (`CONTAINER_HOST`) |
-| **A sync reaches the remote with** | your own SSH agent | an SSH agent's socket you name, through the container |
-| **`run` setting** | `host` (the default) | `container` |
+| `bd` is | on `PATH` | in an image that you name |
+| You need | `bd` | `podman`, an image and an SSH agent with one key |
+| Setting `run` | `host` (default) | `container` |
+| The adapter syncs | only with `sync: yes` | by default |
 
-Pick the host way when `bd` is already on the machine that runs `ygg`. Pick the container way when it is not, or when
-you want every `bd` command walled off from the host: no network of its own, no git or ssh configuration but the
-image's, and a socket that only a pull and a push ever see.
+## 2. Prepare the project
 
-## 2. Add the tracker to your project
+1. Build the program from the Yggdrasil checkout:
 
-In the project's `umbrella.yaml`, committed, say that it uses beads and map its statuses to stages. A new bd issue is
-`open`, so give `ready` a status of its own that a person promotes an issue to; `open` cannot mean both triage and
-ready, or everything an agent adds would count as ready:
+   ```zsh
+   go build -C integrations/bifrost -o "$(go env GOPATH)/bin/bifrost-beads" ./trackers/beads/cmd/bifrost-beads
+   ```
 
-```yaml
-tracker:
-  type: beads
-  stages: {triage: [open], ready: [ready], active: [in_progress], review: [review], done: [closed], dropped: [dropped]}
-```
+2. Make sure that `$(go env GOPATH)/bin` is on your `PATH`.
+3. Add the tracker to `umbrella.yaml`:
 
-`ready`, `review` and `dropped` above are custom bd statuses, named here only as examples; bd ships with one closed
-status, `closed`, and knows no name for `dropped` on its own.
+   ```yaml
+   tracker:
+     type: beads
+     stages: {triage: [open], ready: [ready], active: [in_progress], review: [review], done: [closed], dropped: [dropped]}
+   ```
 
-## 3. Set up the host way
+4. Create the statuses `ready`, `review` and `dropped` in `bd`. These names are examples.
 
-1. Install `bd` and set up its database once, outside the adapter: the adapter never runs `bd init` and never upgrades
-   or migrates it. Back up the database before an upgrade; one of bd's upgrades cannot be undone.
-2. Add an entry to your `factory.yaml`, private, naming the folder that holds the database as `scope`:
+A new issue is `open`. If `open` means ready, each item that an agent adds is ready. Keep the two apart.
+
+## 3. Put the database in its folder
+
+The folder that `scope` names holds the database in `.beads`.
+
+WARNING: Put the folder of a tracker that syncs outside every Git repository. Other people change the files of a
+repository, and `bd` reads settings from `.beads`.
+
+WARNING: Set `remote` in `factory.yaml` only. A committed file must never choose where a sync pushes.
+
+## 4. Set up the host way
+
+WARNING: Back up the database before you upgrade `bd`. You cannot undo one of the upgrades.
+
+1. Install `bd`.
+2. Set up the database with `bd`. The adapter does not run `bd init` and does not migrate a database.
+3. Run `bd metrics off`.
+4. Add this entry to `factory.yaml`. Keep `factory.yaml` outside the project.
 
    ```yaml
    trackers:
@@ -61,103 +72,260 @@ status, `closed`, and knows no name for `dropped` on its own.
          remote: git+ssh://git@github.com/acme/tracker.git
    ```
 
-   With no `settings` at all, the adapter runs `bd` from `PATH` in the scope folder and never syncs: today's behavior.
-   `sync: yes` here makes a read pull when its copy is older than `pull_after` (5 minutes by default) and a change pull
-   first and push after. `remote` is the address of the one remote a sync may reach, written as `bd dolt remote list`
-   prints it (`git+ssh://` for SSH); the adapter checks it before every sync and never syncs to another. Put it in
-   `factory.yaml`, never in a file the project commits: a committed file must never choose where a sync pushes.
-3. Point `socket` at your SSH agent's socket, for example `$SSH_AUTH_SOCK`, if the host's own agent is not the one `bd`
-   would otherwise use. The adapter passes it to `bd` as `SSH_AUTH_SOCK` for a pull and a push alone, and does not
-   check the agent itself; on the host, that check is yours.
-4. Turn bd's own anonymous usage metrics off once, since the adapter does not: `bd metrics off` in the database.
+5. If a sync needs an SSH agent, add the setting `socket` with the absolute path of its socket. `ygg` does not pass
+   `SSH_AUTH_SOCK` to the adapter.
 
-## 4. Set up the container way
+Without `settings`, the adapter runs `bd` in the folder and never syncs.
 
-1. Build, or have, an image that holds `bd`, `git`, an SSH client, and the pinned host key of the remote you sync to,
-   so a connection is refused the first time it would meet an unknown key, not accepted and remembered. The company's
-   own image for this is built from a `Containerfile` that starts from the task-tracker dashboard's image and adds
-   exactly those three things, plus an `ssh_config` that accepts only that pinned key, asks nothing interactively, and
-   reuses one connection for all the git calls of a single container.
-2. Make sure a container engine answers at the address `CONTAINER_HOST` names (`podman`, through `ygg-engine.sh` for
-   the company's own runs). The adapter checks that the engine answers and has the image before it starts a
-   container, and never builds or pulls one itself.
-3. Add an entry to `factory.yaml`:
+## 5. Set up the container way
 
-   ```yaml
-   trackers:
-     - project: github.com/acme/shop
-       kind: command
-       command: bifrost-beads
-       scope: /srv/tracker
-       settings:
-         run: container
-         image: localhost/acme-beads:bd1.4.2
-         remote: git+ssh://git@github.com/acme/tracker.git
-         socket: /srv/agent/agent.sock
-         fingerprint: SHA256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
-   ```
+WARNING: Each process that can reach the agent socket can push with its key. Give the key access to the tracker only.
 
-   `image` is required and has no default. `socket` is the absolute path of the SSH agent's socket that a sync
-   container may reach, outside the scope folder and with no link to it either; `fingerprint` is the one key that
-   agent may hold, `SHA256:` first, read with `ssh-add -l`. Both are required, since the container way always syncs
-   unless you set `sync: no`. `name` sets what a container's name starts with (default `bifrost-beads`) and `actor`
-   is the name `bd` records with a change (default `agent`); neither needs changing to try this out.
-4. Each container the adapter starts for this entry is new, is removed when its command ends, has at most 1 CPU and
-   1 GB, runs with no extra capability, as the operator's own user, and with none of the engine's proxy variables. Only
-   the two containers of a pull and a push get a network and the agent's socket; every other `bd` command runs with
-   neither. Every container, of either kind, runs no hook — neither git's nor bd's — sees no git repository or
-   configuration but the image's own, reaches a remote over `ssh` alone, and sends no usage event: one list of
-   settings, the same whether or not it has a network. The adapter passes the container's engine only `PATH`, `HOME`,
-   `TMPDIR`, the locale variables and `CONTAINER_HOST` of its own environment, and no other variable.
-5. There is no database yet? Run `bifrost-beads bootstrap --scope /srv/tracker --set run=container --set image=... [the
-   rest of the settings above]` once. It makes the first copy in a folder of its own inside the scope folder, and only
-   moves it into place once `bd` made it whole; a bootstrap that fails or is killed leaves nothing that looks like a
-   database, so it is safe to run again.
+1. Build an image with `bd` on `PATH`, `git` and an SSH client.
+2. Add the pinned host key of the remote to the image.
+3. Add the file `/etc/ssh/ssh_config.d/00-ouroboric.conf` to the image. The adapter gives this file alone to `ssh`.
+4. In that file, set `StrictHostKeyChecking yes` and `BatchMode yes`.
+5. In that file, set `GlobalKnownHostsFile` to the pinned host key and `UserKnownHostsFile /dev/null`.
+6. Start an SSH agent for this key only: `ssh-agent -a /srv/agent/agent.sock`.
+7. Load the key: `SSH_AUTH_SOCK=/srv/agent/agent.sock ssh-add PATH_TO_THE_KEY`.
+8. Read the fingerprint with `ssh-keygen -lf PATH_TO_THE_PUBLIC_KEY`.
+9. In `factory.yaml`, set `sandbox.engine` to the address of the engine.
+10. Do not set `sandbox.mounts`.
+11. Add this entry to `factory.yaml`. Keep `factory.yaml` outside the project.
 
-## 5. Check it
+    ```yaml
+    trackers:
+      - project: github.com/acme/shop
+        kind: command
+        command: bifrost-beads
+        scope: /srv/tracker
+        settings:
+          run: container
+          image: localhost/acme-beads:bd1.4.2
+          remote: git+ssh://git@github.com/acme/tracker.git
+          socket: /srv/agent/agent.sock
+          fingerprint: SHA256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+    ```
 
-Run `ygg backlog list` (or `ygg backlog get <key>`) against the project. A read with the container way starts a
-container with no network, unless its local copy is older than `pull_after` or holds a change that was not sent, in
-which case it pulls first. `ygg backlog add --title "..."` makes a new item, which a sync then pushes.
+Each command of the container way uses a new container:
 
-If a sync fails partway, nothing is lost: the change stays in the local database, marked, until it is sent. Send it by
-hand with:
+- The container has 1 CPU and 1 GB, and the adapter removes it at the end.
+- Only a pull and a push get a network and the agent socket.
+- No container runs a hook, and no container sends a usage event.
+- Each container uses the Git settings and SSH settings of the image only.
+
+`name` sets the start of each container name (default `bifrost-beads`). `actor` sets the name that `bd` records
+(default `agent`).
+
+## 6. Make the first copy
+
+Do these steps if the folder has no `.beads`.
+
+Host way:
 
 ```zsh
-bifrost-beads sync --scope /srv/tracker --set run=container --set image=... [the rest of the entry's settings]
+bifrost-beads bootstrap --scope /srv/tracker --set run=host --set sync=yes --set remote=git+ssh://git@github.com/acme/tracker.git
 ```
 
-The answer's `not_sent` field, when it is there, says why the last push did not reach the remote, that the change is
-safe on this machine, and that the next operation — this command included — tries again.
+Container way:
 
-## 6. What a message means
+```zsh
+export CONTAINER_HOST="unix://$XDG_RUNTIME_DIR/podman/podman.sock"
+bifrost-beads bootstrap --scope /srv/tracker --set run=container --set image=localhost/acme-beads:bd1.4.2 --set remote=git+ssh://git@github.com/acme/tracker.git --set socket=/srv/agent/agent.sock --set fingerprint=SHA256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+```
 
-| Refusal or warning | Means | What to do |
+A failed `bootstrap` leaves the folder without `.beads`. You can run the command again.
+
+## 7. Check the setup
+
+1. In the project, run `ygg backlog list`.
+2. Run `ygg backlog add --title "Try the tracker"`.
+3. Check that the item is at the remote.
+
+A list reads the local copy. It pulls first if the copy is older than `pull_after` (5 minutes) or if a change is not
+sent. A change pulls, writes and then pushes.
+
+## 8. Send an unsent change
+
+The next operation on the tracker sends an unsent change. To send it now, run the line of your way.
+
+Host way:
+
+```zsh
+bifrost-beads sync --scope /srv/tracker --set run=host --set sync=yes --set remote=git+ssh://git@github.com/acme/tracker.git
+```
+
+Container way (export `CONTAINER_HOST` first, as in section 6):
+
+```zsh
+bifrost-beads sync --scope /srv/tracker --set run=container --set image=localhost/acme-beads:bd1.4.2 --set remote=git+ssh://git@github.com/acme/tracker.git --set socket=/srv/agent/agent.sock --set fingerprint=SHA256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+```
+
+If your host entry sets `socket`, add `--set socket=PATH` to the host line.
+
+## 9. What a message means
+
+`<...>` stands for a name or a value. A message can have more text before or after the words in these tables.
+
+### 9.1 Warnings
+
+| Message | Meaning | Action |
 | --- | --- | --- |
-| `unreachable`, "the image `<image>` is missing" | The engine does not have the image | Build or pull it outside the adapter, then retry |
-| `unreachable`, "the container engine does not answer" | `CONTAINER_HOST` is wrong, or the engine is not running | Start the engine, or check `CONTAINER_HOST` |
-| `unreachable`, "the SSH agent is not running" | `ssh-add -l` cannot reach an agent at `socket` | Start an agent and point `socket` at its real path |
-| `unreachable`, "the SSH agent holds no key" | The agent is up but empty | `ssh-add` the key |
-| `unreachable`, "the SSH agent holds another key than the one the settings name" | The agent holds a key, but not `fingerprint` | Load the right key, or update `fingerprint` |
-| `unreachable`, a person must decide | `bd` could not merge the local and remote copies | Open the database by hand and resolve it; the adapter never chooses a side |
-| `invalid`, an unknown or disallowed setting | The entry's `settings` has a typo, a value `run: container` does not allow, or is missing one it requires | Fix the entry; nothing ran |
-| a message naming a file or folder under `.beads` | The adapter found something there that `bd` does not write on its own (an extra file in the git cache, a link, an unknown key in the database's own Dolt config) | Look at what is named; remove or change it by hand, then retry. `bd` makes its own cache again |
-| `not_sent: "..."` on an answer that otherwise succeeded | A change was made locally but the push failed | Nothing is lost; retry any operation on this tracker, or run `bifrost-beads sync` to send it now |
-| `stale`, with the age of the copy | A read answered from the local copy because it could not sync (no agent, no network, or sync is off) | Expected when `sync: no`; otherwise check the agent and the engine |
+| `warning: a change is not sent to the tracker:` | The change is on this machine only. | Correct the cause in the message. Then do section 8. |
+| `the change is safe on this machine; the next operation tries again, and bifrost-beads sync sends it now` | The push of your change failed. | Do section 8. |
+| `an earlier change is safe on this machine and was not sent yet` | An older change is not sent. | Do section 8. |
+| `edits may be unsent` | A program holds the tracker open for edits. | Close that program. Run `bifrost-beads mark --release` with your `--scope` and `--set` options. |
+| `warning: the tracker's copy is not up to date:` | The adapter cannot sync. The answer is from the local copy. | Correct the cause in the message. |
+| `the copy was last pulled <time>`, `the copy was never pulled` | This is the age of the local copy. | Correct the cause, then read again. |
+| `when the copy was last pulled is not known` | The record of the last pull is not usable. | Do section 8. |
+| `the answer is from the tracker's copy, last pulled <age> ago` | The copy is new enough. | No action is necessary. |
 
-## Limits
+A read during a change can say that the change is not sent while the push is in progress.
 
-- Anything that can reach the agent's socket can push to the remote with that key: scope the socket, and the agent
-  behind it, to what this tracker should be able to do.
-- `ygg` refuses the container way outright with `sandbox.mounts`: a sandboxed run's container cannot also start a `bd`
-  container of its own, so a tracker entry with `run: container` is only for the operator's own machine, never for a
-  realm running inside the sandbox.
-- A host that enforces SELinux will not let a container reach a socket mounted from the host in the way the adapter
-  mounts it, so a sync fails there; this is a limit of the host's policy, not of the adapter.
-- The state folder that tracks the lock, the marks and the last pull and sync for a scope folder is always under the
-  operator's own home folder (`~/.local/state/bifrost/beads/<id>`), whatever `XDG_STATE_HOME` says.
-- The scope folder must lie outside every git repository and outside the state folder itself; `ygg` checks this after
-  resolving every link on the way to it.
+### 9.2 Refusals of `ygg`
 
-Once this task tracker adapters design and this delta pass their first try against the company's own throwaway
-tracker, the result is recorded on Bifrost's architecture page beside the `bd` version tried.
+| Message | Action |
+| --- | --- |
+| `runs in a container, and the config names no sandbox.engine` | Set `sandbox.engine`. |
+| `runs in a container, which does not work with sandbox.mounts yet` | Remove `sandbox.mounts`, or use the host way. The adapter mounts paths as the host has them. |
+| `does not speak version <number> of the tracker protocol, which settings need` | Install a newer `bifrost-beads`. |
+| `a run could change a factory.yaml inside the project` | Move `factory.yaml` out of the project. |
+
+### 9.3 Settings and folders
+
+| Message | Action |
+| --- | --- |
+| `the setting <name> is not known` | Correct the name. |
+| `the setting <name> takes a value with no control character` | Correct the value. |
+| `the setting <name> is missing; it takes <what>` | Add the setting. |
+| `the setting run takes host or container` | Correct `run`. |
+| `the setting <name> takes a value only with run: container` | Remove the setting, or set `run: container`. |
+| `the setting image takes the name of an image, which does not start with -` | Correct `image`. |
+| `the setting name takes lowercase letters, digits, ., _ and -, a letter or digit first` | Correct `name`. |
+| `the setting actor takes a name on one line` | Correct `actor`. |
+| `the setting sync takes yes or no` | Correct `sync`. |
+| `the setting <name> takes a value only in an entry that syncs` | Remove the setting, or set `sync: yes`. |
+| `the setting remote takes the address of the one remote, with no password in it` | Remove the password from `remote`. |
+| `the setting pull_after takes a Go duration of zero or more, such as 5m` | Correct `pull_after`. |
+| `the setting socket takes an absolute path with no : and no line break` | Correct `socket`. |
+| `the setting fingerprint takes the fingerprint of the key, SHA256: first, as ssh-keygen -lf prints it` | Copy the fingerprint from `ssh-keygen -lf`. |
+| `target.scope takes an absolute path with no : and no line break` | Correct `scope`. |
+| `the setting socket lies inside the scope folder, which every container has` | Move the socket out of the folder. |
+| `the scope folder may not be /, the home folder or a folder above it` | Choose another folder. |
+| `the scope folder may not hold the state folder ~/.local/state/bifrost/beads` | Choose another folder. |
+| `the scope folder may not lie inside the state folder ~/.local/state/bifrost/beads` | Choose another folder. |
+| `the scope folder may not hold the SSH agent's socket that SSH_AUTH_SOCK names` | Choose another folder. |
+| `the scope folder may not hold the engine's socket` | Choose another folder. |
+| `a tracker that syncs may only be in a folder outside every repository` | Move the folder out of the repository. |
+| `the scope folder's path cannot be resolved`, `the socket's path cannot be resolved` | Correct the path or its links. |
+| `the home folder's path cannot be resolved`, `the state folder's path cannot be resolved` | Correct the path or its links. |
+| `the engine's socket's path cannot be resolved`, `the path of SSH_AUTH_SOCK cannot be resolved` | Correct the path or its links. |
+| `whether the folder lies in a repository cannot be told` | Make the folder and the folders above it readable. |
+| `HOME is not set or is not an absolute path` | Set `HOME`. |
+| `the state folder cannot be used` | Correct the folder that the message names. You must own it. |
+
+### 9.4 Engine, image and agent
+
+| Message | Action |
+| --- | --- |
+| `holds no .beads` | Do section 6, or correct `scope`. |
+| `podman was not found on PATH`, `ssh-add was not found on PATH`, `bd was not found on PATH` | Install the program. |
+| `the container engine does not answer` | Start the engine. Check `sandbox.engine` or `CONTAINER_HOST`. |
+| `is missing` after `the image <image>` | Build or pull the image. |
+| `the SSH agent is not running` | Start the agent at the path of `socket`. |
+| `the SSH agent holds no key` | Load the key with `ssh-add`. |
+| `the SSH agent holds another key than the one the settings name` | Keep one key in the agent: the key of `fingerprint`. |
+
+### 9.5 The files of the database
+
+The adapter checks these files before each sync of the container way. Each message starts with
+`nothing is synced:`, except the last three rows. The change stays on this machine.
+
+WARNING: Make a copy of the folder before you change or remove a file.
+
+| Message | Action |
+| --- | --- |
+| `.beads/metadata.json is not there` | Restore the file from a backup of the folder. Do not write the file by hand. |
+| `.beads/metadata.json sets <key>` | Remove the key. If a newer `bd` added the key, install a newer `bifrost-beads`. |
+| `.beads/metadata.json cannot be read` | Restore the file from a backup. |
+| `.beads/config.yaml sets <setting>` | Remove that line. Only `sync.remote` and `issue-prefix` can stay. `actor` and `export.auto` cannot. |
+| `.beads/config.yaml sets sync.remote` | Make `sync.remote` equal to `remote`, or remove the line. |
+| `.beads/config.yaml holds a line that is no setting` | Correct the line. |
+| `.beads/config.yaml holds a character that a sync does not read` | Remove the character. |
+| `.beads/config.yaml cannot be read` | Make the file a readable regular file. |
+| `.beads/.env is there`, `.beads/redirect is there`, `.beads/config.local.yaml is there`, `.beads/config.json is there` | Remove the file. |
+| `.beads/embeddeddolt/<database>/.dolt/config.json sets <key>` | Remove the key. |
+| `.beads/embeddeddolt/<database>/.dolt/config.json cannot be read` | Make the file readable JSON, or remove it. |
+| `a link lies below .beads, so nothing is synced` | Remove the link that the message names. |
+| `the git cache of the database is not as git writes it` | Remove the folder `git-remote-cache` that the message names. `bd` makes it again. |
+| `the scope folder cannot be searched for the git cache of the database` | Make the named path readable, or remove it. Each sync fails until you do. |
+
+After you change `remote`, remove the old `git-remote-cache` folder one time.
+
+### 9.6 Sync and changes
+
+| Message | Meaning | Action |
+| --- | --- | --- |
+| `the database's remote is not the one that the setting remote names` | The database has another remote, or a second one. | Do section 9.7. |
+| `the database's remotes cannot be asked` | `bd` cannot list the remotes. | Correct the cause in the message. |
+| `bd dolt remote list answered output this adapter cannot read` | The `bd` version is not tested. | Use `bd` 1.4.2. |
+| `the pull failed`, `the push failed` | The remote refused, or the network failed. | Correct the cause in the message. Then do section 8. |
+| `the pull did not end in time`, `the push did not end in time` | The network is slow, or the remote is large. | Do section 8. |
+| `the push did not start` | The state folder is not writable. | Correct the folder. |
+| `not synced:` | `bifrost-beads sync` did not finish. | Correct the cause that follows. Run the command again. |
+| `this machine's copy and the tracker's disagree, so a person must decide` | `bd` cannot merge the two copies. | Do section 10. |
+| `another command of the tracker is still running` | Another command holds the lock. | Wait, then try again. |
+| `the lock cannot be taken` | The lock file is not usable. | Correct the state folder. |
+| `too little time is left for the change` | The sync used too much time. | Try again. |
+| `too little time is left for the rest of the change` | A part of the change can be there. | Run `ygg backlog list` before you try again. |
+| `; a change may have been made`, `; a change was made` | The change is possibly or partly written. | Run `ygg backlog list` before you try again. |
+| `bd did not answer in time` | A command of `bd` was too slow. | Try again. |
+| `podman did not run`, `podman failed:` | The engine cannot run the container. | Correct the cause in the message. |
+| `could not be removed` after `the container <name>` | A container can still write. | Run `podman rm -f` with the name. Then try again. |
+| `the mark cannot be made` | The state folder is not writable. | Correct the folder. |
+
+### 9.7 Correct the remote
+
+Container way:
+
+1. Export `CONTAINER_HOST` as in section 6.
+2. List the remotes:
+
+   ```zsh
+   bifrost-beads bd --scope /srv/tracker --set run=container --set image=localhost/acme-beads:bd1.4.2 --set sync=no -- dolt remote list
+   ```
+
+3. For each wrong remote, run the same line, ending in `-- dolt remote remove NAME`.
+4. If no remote stays, run the same line, ending in `-- dolt remote add origin` and the address of `remote`.
+
+Host way: run `bd dolt remote list`, `remove` and `add` in the folder.
+
+### 9.8 Messages of the command line
+
+| Message | Action |
+| --- | --- |
+| `run=container needs CONTAINER_HOST, which names the engine` | Export `CONTAINER_HOST`. |
+| `the commands are bd, sync, bootstrap, status and mark` | Use one of these commands. |
+| `--set takes NAME=VALUE, each name once` | Correct the options. |
+| `needs an entry that syncs` | Set `sync: yes`. |
+| `runs outside the lock here; use bifrost-beads sync` | Use `bifrost-beads sync`. |
+| `bootstrap needs an entry that syncs, with the setting remote` | Add `sync` and `remote`. |
+| `has a .beads already` | Do not run `bootstrap`. |
+| `bd made no database, and the scope folder is as it was` | Read the output of `bd`. Correct the cause. |
+
+## 10. When the two copies disagree
+
+WARNING: The database on this machine can hold changes that the remote does not have. Do not remove it.
+
+1. Stop all runs that use this tracker.
+2. Copy the folder of `scope` to a safe place.
+3. Move `.beads` out of the folder.
+4. Do section 6.
+5. Read the items of the old copy with `bd`.
+6. Add the changes that the new copy does not have.
+
+## 11. Limits
+
+- On a host that enforces SELinux, a container cannot use the agent socket, so a sync fails.
+- The state folder is `~/.local/state/bifrost/beads`. `XDG_STATE_HOME` does not move it.
+- The adapter is tested with `bd` 1.4.2.
