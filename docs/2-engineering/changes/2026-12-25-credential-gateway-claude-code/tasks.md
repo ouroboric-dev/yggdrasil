@@ -56,15 +56,15 @@ task with code writes its named test first and sees it fail on the parent commit
 | T009 | no reader calls a live run ended | T008 | no | |
 | T010 | the two scripts read the same signal | T008 | no | |
 | T011 | Odin starts, feeds and stops a gateway | T002, T006 | no | |
-| T012 | Odin judges a failed session by the gateway's report | T020, T021 | no | |
+| T012 | Odin judges a failed session by the gateway's report | T011, T020 | no | |
 | T013 | `ygg doctor`, `ygg run clean` and `ygg sandbox build` know it | T006, T009 | no | |
 | T014 | the adapter takes a placeholder and no token | T002, T003, T006, T007, T011, T012, T013, T023 | no | |
-| T015 | **the switch** | T014, T023 | no | |
+| T015 | **the switch** | T014, T021, T023 | no | |
 | T016 | the umbrella's pointers move, with the documents | T017 | no | |
 | T017 | the proof with a made-up token, on a build beside the installed one | T015 | no | an engine |
 | T018 | the real run, on the same build | T017 | no | **a person, with the real token** |
 | T020 | Jormungandr's pause does not claim a used-up quota | nothing | no | |
-| T021 | Odin restarts a gateway, gives up, and keeps its log | T011 | no | |
+| T021 | Odin restarts a gateway, gives up, and keeps its log | T011, T012 | no | |
 | T022 | the free part completes the lists | T001 | no | an engine |
 | T023 | the sandbox's name server answers the listed names exactly | T007 | yes | an engine |
 
@@ -555,7 +555,7 @@ session uses it before T015: the adapters of this moment name no `GatewayNeed`.
 - **Shown by:** `go test ./internal/engine -run 'Judged|429|Rejected|403|Refusal'`
 - **Layer:** engine/odin
 - **Size:** M
-- **Depends on:** credential-gateway-claude-code-T020, credential-gateway-claude-code-T021
+- **Depends on:** credential-gateway-claude-code-T011, credential-gateway-claude-code-T020
 
 ### What the plan says
 
@@ -565,6 +565,8 @@ retrier and the pause stay as they are. The try function that `session` gives to
 the number of the try. At the last one, `n > r.Setup.Backoff.Retries`, it returns `FailureQuota` in place of
 `FailureTransient` for a 429. The task also changes the three places in `internal/cli/cli.go` and the line of the README
 that say what exit code 4 means. A fault of the factory is `FailureInfra`, which stops a run with no loop attempt today.
+The order of the three is T011, T012, T021: the row of a gateway that cannot be started again is made here, and T021
+builds what gives a gateway up.
 
 ## credential-gateway-claude-code-T013: the commands of an operator know the gateway
 
@@ -632,6 +634,16 @@ It refuses, and never passes a token.
   - [ ] An approval from the dashboard, with no terminal, starts a gateway of its own.
   - [ ] The made-up token is in no file of the run's folder, no event and no output after a run that was done, one
         that was refused, one that was killed and one whose provider answers 401.
+  - [ ] `ygg` sets its core limit to 0 before it asks the holder of the token for it. The test's command writes what
+        `ulimit -c` says, and it says 0.
+  - [ ] What gives the gateway the token returns what the holder gives at that moment, never a value from before. Its
+        error quotes nothing that the holder wrote.
+  - [ ] The gateway is opened after the sandboxes that the run recorded are stopped, and closed at the end of the run,
+        at an interrupt and at a panic.
+  - [ ] It is opened with the most sessions that the graph may run at once, with `gateway.jsonl` in the run's folder as
+        its log, with the terminal for its lines, and with the run's own `ygg run resume`, project included.
+  - [ ] A run whose gateway is given up ends its live sessions and stops with the message of R21.
+  - [ ] `ygg doctor` prints the lines of R23 for the image and for each credential that a session is still given.
 - **Requirement:** R18, R24, R1 for a whole run
 - **Named test:** `internal/run/gateway_test.go`: `TestWhichSandboxesGetAGateway`, `TestTheRefusalsComeFirst`,
   `TestARunWithoutOneIsUnchanged`; `internal/cli/gateway_run_test.go`: `TestARunHidesTheToken`,
@@ -639,9 +651,14 @@ It refuses, and never passes a token.
 - **Shown by:** `go test ./...`
 - **Layer:** engine/odin
 - **Size:** M
-- **Depends on:** credential-gateway-claude-code-T014, credential-gateway-claude-code-T023
+- **Depends on:** credential-gateway-claude-code-T014, credential-gateway-claude-code-T021,
+  credential-gateway-claude-code-T023
 
 ### What the plan says
+
+T011 to T013 and T021 built the parts and no run uses them. This task wires them: it gives `Open` its `Sessions`,
+`Log`, `Say` and `Resume`, and makes the package fit the engine's `Gateway`, with `Rejected()` and `GivenUp()`. The
+new lines of `ygg doctor` change the output that a test of today pins.
 
 The umbrella's pointers do not move with this pull request (T016). The way back is the build before it. An operator
 runs `ygg sandbox build` once after it. The pull request says both in its body, for the release note.
@@ -739,7 +756,7 @@ The type keeps its name, so Odin builds with it unchanged. Its `go.mod` takes th
   - [ ] A gateway that ends is started again at the same address, with the live placeholders and with no second run of
         the credential's command. No beat comes before the `begin` of each live session is written. The restart is one
         line in the terminal and in `gateway.jsonl`.
-  - [ ] The fourth end in ten minutes, the tenth restart, and three failed first starts each stop the run with the
+  - [ ] The fourth end in ten minutes, the tenth end, and three failed first starts each stop the run with the
         proposal's message, and end the live sessions. The clock is a variable that the test sets.
   - [ ] The gateway's container gets 128 MiB, and 128 MiB more for each session that the graph may run at once. `ygg`
         starts no more than that number.
@@ -753,7 +770,7 @@ The type keeps its name, so Odin builds with it unchanged. Its `go.mod` takes th
 - **Shown by:** `go test ./internal/gateway`
 - **Layer:** engine/odin
 - **Size:** M
-- **Depends on:** credential-gateway-claude-code-T011
+- **Depends on:** credential-gateway-claude-code-T011, credential-gateway-claude-code-T012
 
 ## credential-gateway-claude-code-T022: the free part of the recording completes the lists
 
