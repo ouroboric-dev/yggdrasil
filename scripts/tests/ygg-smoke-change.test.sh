@@ -476,6 +476,7 @@ case "$*" in
     [ -z "${FAKE_HELD:-}" ] || [ "$(grep -c " ps -a " "$FAKE_PARTS_DIR/podman" || true)" -lt "$((${FAKE_HELD_FROM:-1} - 1))" ] || echo "$FAKE_HELD" ;;
   *" ps "*) echo "c$$" ;; # another one each time
   *" inspect "*)
+    case "$*" in *"{{"*.Id*) echo "can't evaluate field Id" >&2; exit 125 ;; esac # podman's field is .ID
     if [ "${FAKE_MOUNT:-}" = none ]; then echo "$*" >>"$FAKE_PARTS_DIR/podman"; exit 1; fi
     work="$(find "$FAKE_PARTS_DIR/it" -mindepth 1 -maxdepth 1 -name 'smoke-change-*')"
     case_dir="$(find "$work" -mindepth 2 -maxdepth 2 -name company -printf '%h\n' | tail -n 1)"

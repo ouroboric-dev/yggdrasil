@@ -157,7 +157,7 @@ parts_watch() {
     for id in $(parts_engine ps --no-trunc --filter label=dev.ouroboric.ygg.run --format '{{.ID}}' 2>/dev/null || true); do
       case "$seen" in *" $id "*) continue ;; esac
       # shellcheck disable=SC2016 # a Go template
-      parts_engine inspect --type container --format '{{$id := .Id}}{{range .Mounts}}{{$id}} {{.Source}}{{"\n"}}{{end}}' "$id" >>"$1" 2>/dev/null || continue
+      parts_engine inspect --type container --format '{{$id := .ID}}{{range .Mounts}}{{$id}} {{.Source}}{{"\n"}}{{end}}' "$id" >>"$1" 2>/dev/null || continue
       seen="$seen$id "
     done
   done
