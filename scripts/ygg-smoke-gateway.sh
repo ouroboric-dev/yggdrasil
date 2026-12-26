@@ -241,8 +241,10 @@ if [ -z "$first" ] && [ "$code" != 0 ]; then first="go test ended with $code and
 if [ -z "$first" ] && ! grep -q '^PASS ' <<<"$lines"; then first="no check ran; see $work/go-test.txt"; fi
 # Every check that there is has to have run; with --long none may be skipped either.
 there="$(sed -n 's/^smoke-gateway-checks: \([0-9]\+\)$/\1/p' "$work/go-test.txt" | head -n 1)"
-passed="$(grep -c '^PASS ' <<<"$lines")" || true
-skipped="$(grep -c '^SKIP ' <<<"$lines")" || true
+# A check is a subtest of TestGatewaySmoke itself, which go test indents by four spaces; what is indented further is a
+# part of one.
+passed="$(grep -c '^    --- PASS: TestGatewaySmoke/' "$work/go-test.txt")" || true
+skipped="$(grep -c '^    --- SKIP: TestGatewaySmoke/' "$work/go-test.txt")" || true
 if [ -z "$first" ]; then
   if [ -z "$there" ]; then
     first="the test did not say how many checks there are; see $work/go-test.txt"

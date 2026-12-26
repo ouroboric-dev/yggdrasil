@@ -117,6 +117,10 @@ check "and exit 1" test "$rc" = 1
 told go-output 'smoke-gateway-checks: 3\n    --- PASS: TestGatewaySmoke/one (1s)\n    --- PASS: TestGatewaySmoke/two (1s)\n'
 smoke
 check "a check that did not run at all fails the run" has "smoke-gateway: FAIL (2 of 3 checks ran"
+# A check with checks of its own counts once, also one with a / in its name.
+told go-output 'smoke-gateway-checks: 2\n    --- PASS: TestGatewaySmoke/a_group (1s)\n        --- PASS: TestGatewaySmoke/a_group/one (1s)\n        --- PASS: TestGatewaySmoke/a_group/two (1s)\n    --- PASS: TestGatewaySmoke/GET_/v1/models (1s)\n'
+smoke
+check "checks of a check are not counted" has "smoke-gateway: PASS (2 of 2 checks;"
 told go-output '    --- PASS: TestGatewaySmoke/one (1s)\n'
 smoke
 check "as does a test that does not say how many there are" has "smoke-gateway: FAIL (the test did not say how many checks there are"
