@@ -1155,8 +1155,8 @@ reads it since T008.
   - [ ] The v0 spec's §3.1, §3.3 and §4 agree with R7 to R14. The pointers of Gungnir and Odin are at the merged
         commits.
   - [ ] They say how a run ends: the text and the exit codes of R16, `done, not delivered`, and `ygg run resume` for it.
-  - [ ] They say that two runs of one project can go on at once, each in its own copy. Near the cap for a day, the sessions
-        that already run can pass it together, by at most what one session of each may still cost.
+  - [ ] They say that two runs of one project can go on at once, each in its own copy. The cap for a day can be passed
+        by what the sessions that already run may still cost, and one run can have several open.
   - [ ] They say when a copy may go (R24): what keeps it, that squash-merged work does not, that its single commits then go
         with the copy, and the limits that R24 names.
   - [ ] B-587 is marked done in `docs/2-engineering/backlog.md`, and B-580 too when `ou-0mo.5.1` is merged; else its
