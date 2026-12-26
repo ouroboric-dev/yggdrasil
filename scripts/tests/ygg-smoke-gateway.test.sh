@@ -18,34 +18,55 @@ has() { grep -q -F -- "$1" "$T/out"; }
 hasnt() { ! grep -q -F -- "$1" "$T/out"; }
 inlog() { grep -q -F -- "$1" "$T/calls"; }
 export HOME="$T/home"; mkdir -p "$HOME"
-export YGG_ENGINE_CHECK=0 FAKE_CALLS="$T/calls"
-: >"$T/calls"
+export YGG_ENGINE_CHECK=0
+: >"$T/calls"; : >"$T/envs"
+# What a stand-in is told is in files: the script hands its children no variable that it does not name.
+told() { printf '%b' "$2" >"$T/$1"; }
 
 mkdir -p "$T/tree/scripts/lib" "$T/bin" "$T/work" "$T/yggdrasil/odin/internal/cli"
 cp "$S/ygg-smoke-gateway.sh" "$T/tree/scripts/"
 cp "$S/lib/ygg-leaf.sh" "$S/lib/ygg-home.sh" "$T/tree/scripts/lib/"
-cat >"$T/tree/scripts/ygg-build.sh" <<'EOF2'
+cat >"$T/tree/scripts/ygg-build.sh" <<EOF2
 #!/usr/bin/env bash
-echo "build $*" >>"$FAKE_CALLS"
-[ "${FAKE_BUILD_FAIL:-}" != 1 ] || exit 2
-while [ $# -gt 0 ]; do [ "$1" != --out ] || out="$2"; shift; done
-printf '#!/bin/sh\necho "ygg $*" >>"$FAKE_CALLS"\npodman build -t made-up .\npodman image exists made-up\n' >"$out"
-chmod +x "$out"
+env >>"$T/envs"
+echo "build \$*" >>"$T/calls"
+[ ! -e "$T/build-fails" ] || exit 2
+while [ \$# -gt 0 ]; do [ "\$1" != --out ] || out="\$2"; shift; done
+printf '#!/bin/sh\nenv >>"$T/envs"\necho "ygg \$*" >>"$T/calls"\npodman build -t made-up .\npodman image exists made-up\n' >"\$out"
+chmod +x "\$out"
 EOF2
-cat >"$T/bin/go" <<'EOF2'
+cat >"$T/bin/go" <<EOF2
 #!/usr/bin/env bash
-echo "go long=${YGG_SMOKE_LONG:-} ygg=${YGG_SMOKE_YGG##*/} $*" >>"$FAKE_CALLS"
-printf '%b' "$FAKE_GO_OUTPUT"
-exit "${FAKE_GO_CODE:-0}"
+env >>"$T/envs"
+echo "go long=\${YGG_SMOKE_LONG:-} ygg=\${YGG_SMOKE_YGG##*/} \$*" >>"$T/calls"
+# The names that the test would write, and then an end by a signal or a failure.
+[ ! -e "$T/names" ] || cat "$T/names" >>"\$YGG_SMOKE_NAMES"
+[ ! -e "$T/interrupt" ] || { kill -INT \$PPID; sleep 1; }
+cat "$T/go-output"
+exit "\$(cat "$T/go-code")"
 EOF2
 printf '#!/bin/sh\n' >"$T/bin/taskset"
-printf '#!/bin/sh\necho "podman $*" >>"$FAKE_CALLS"\n' >"$T/bin/podman"
+# It lists what a file says is there, and takes off it what it is asked to remove.
+cat >"$T/bin/podman" <<EOF2
+#!/usr/bin/env bash
+env >>"$T/envs"
+echo "podman \$*" >>"$T/calls"
+[ "\${1:-}" != --url ] || shift 2
+touch "$T/engine"
+case "\$1 \${2:-}" in
+  "ps "*) sed -n 's/^container //p' "$T/engine" | grep -e "\$(printf '%s' "\${*: -1}" | sed 's/^name=^//; s/^label=.*=//')" || true ;;
+  "images "*) sed -n 's/^image //p' "$T/engine" ;;
+  "network ls") sed -n 's/^network //p' "$T/engine" ;;
+  "rm "* | "rmi "* | "network rm") [ -e "$T/stuck" ] || for a in "\$@"; do grep -v -x -e "[a-z]* \$a" "$T/engine" >"$T/engine.new" || true; mv "$T/engine.new" "$T/engine"; done ;;
+esac
+EOF2
 chmod +x "$T/bin/podman"
 chmod +x "$T/tree/scripts/ygg-build.sh" "$T/bin/go" "$T/bin/taskset"
 export PATH="$T/bin:$PATH"
 SCRIPT="$T/tree/scripts/ygg-smoke-gateway.sh"
 smoke() { run "$SCRIPT" --folder "$T/work" --yggdrasil "$T/yggdrasil" "$@"; }
-export FAKE_GO_OUTPUT='--- PASS: TestGatewaySmoke (1.00s)\n    --- PASS: TestGatewaySmoke/a_first_check (1.00s)\n    --- SKIP: TestGatewaySmoke/a_long_check (0.00s)\n'
+told go-code 0
+told go-output '--- PASS: TestGatewaySmoke (1.00s)\n    --- PASS: TestGatewaySmoke/a_first_check (1.00s)\n    --- SKIP: TestGatewaySmoke/a_long_check (0.00s)\n'
 
 smoke
 check "without factory.yaml it is refused" test "$rc" = 2
@@ -70,15 +91,45 @@ check "the test's own limit is under two hours without --long" inlog "-timeout 1
 smoke --long
 check "--long reaches the test" inlog "go long=1"
 check "and the test gets the 40 minutes of that check more" inlog "-timeout 180m"
-FAKE_GO_CODE=1 FAKE_GO_OUTPUT='    --- PASS: TestGatewaySmoke/one (1s)\n    --- FAIL: TestGatewaySmoke/the_second (1s)\n    --- FAIL: TestGatewaySmoke/the_third (1s)\n' smoke
+told go-code 1; told go-output '    --- PASS: TestGatewaySmoke/one (1s)\n    --- FAIL: TestGatewaySmoke/the_second (1s)\n    --- FAIL: TestGatewaySmoke/the_third (1s)\n'
+smoke
 check "a failed check: exit 1" test "$rc" = 1
 check "the first reason" has "smoke-gateway: FAIL (the second)"
 check "no PASS at the end" hasnt "smoke-gateway: PASS"
 check "what is not shown is said, after a failure too" has "not shown: "
-FAKE_GO_CODE=1 FAKE_GO_OUTPUT='build failed\n' smoke
+told go-output 'build failed\n'
+smoke
 check "a test that did not build fails" has "smoke-gateway: FAIL (go test ended with 1"
-FAKE_GO_OUTPUT='ok\n' smoke
+told go-code 0; told go-output 'ok\n'
+smoke
 check "no check that ran is no pass" has "smoke-gateway: FAIL (no check ran"
-FAKE_BUILD_FAIL=1 smoke
+touch "$T/build-fails"
+smoke
 check "no ygg: refused" test "$rc" = 2
+rm "$T/build-fails"
+
+# A credential of the person's, a made-up one here, reaches no program that the script starts.
+: >"$T/envs"
+MADE_UP_API_KEY=made-up-value-of-a-key ANTHROPIC_API_KEY=made-up-value-of-another smoke
+check "the children were looked at" grep -q '^PATH=' "$T/envs"
+check "and none has a credential of the person's" sh -c "! grep -q made-up-value '$T/envs'"
+
+# What a test that was interrupted or failed left is removed by the run's own names, and what stays is named.
+told names 'prefix oj-t015-0000aaaa\nrun 20261226-100000-abc123\nrun ../../nothing\nprefix made\n'
+left() {
+  told engine 'container oj-t015-0000aaaa-standin\ncontainer 20261226-100000-abc123\ncontainer made-by-another\nimage localhost/oj-t015-0000aaaa-gateway:test\nimage localhost/made-by-another:1\nnetwork ygg-gw-20261226-100000-abc123\nnetwork ygg20261226100000abc123scratch_default\nnetwork podman\n'
+}
+for how in a-failure an-interrupt; do
+  left; : >"$T/calls"; told go-code 1
+  [ "$how" != an-interrupt ] || touch "$T/interrupt"
+  smoke
+  rm -f "$T/interrupt"
+  check "after $how, what the run made is gone, and nothing else" diff <(printf 'container made-by-another\nimage localhost/made-by-another:1\nnetwork podman\n') "$T/engine"
+  check "after $how, nothing is said to be left" hasnt "smoke-gateway: left:"
+done
+left; touch "$T/stuck"
+smoke
+check "what cannot be removed is named" has "smoke-gateway: left: network ygg-gw-20261226-100000-abc123"
+check "a container too" has "smoke-gateway: left: container oj-t015-0000aaaa-standin"
+rm "$T/stuck" "$T/names"
 exit $fail

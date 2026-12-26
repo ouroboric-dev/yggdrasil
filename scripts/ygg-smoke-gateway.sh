@@ -8,10 +8,23 @@
 # of it. --long also runs the check of a gateway that ends every four minutes, which takes 40 minutes.
 # Needs: DIR/factory.yaml (it names the engine in sandbox.engine; never written), what ygg-engine.sh checks, go and
 # taskset. Everything goes to a new folder DIR/smoke-gateway-<time>.*, which is kept: the ygg, the output (go-test.txt).
+# Its programs get an environment of the script's own, with no variable of the person's but those that find tools and
+# folders. What an interrupted or failed run leaves is removed by the run's own names, and what stays is named.
 # Each container and each image build gets one CPU and 1 GB. The check of five minutes under load keeps one processor
 # busy. The last lines say what the check does not show. Exit 0 every check passed, 1 one failed, 2 refused.
 # Defaults: DIR as ygg-engine.sh. For tests: YGG_ENGINE_CHECK=0 skips ygg-engine.sh.
 set -euo pipefail
+# No program that the script starts gets the person's environment, which may hold credentials: the checks read the
+# environment of each. The script starts itself again with these names alone, none of which holds one.
+if [ "${1:-}" != --own-environment ]; then
+  keep=()
+  for name in PATH HOME LANG TMPDIR XDG_RUNTIME_DIR XDG_CONFIG_HOME XDG_DATA_HOME XDG_CACHE_HOME DBUS_SESSION_BUS_ADDRESS \
+    GOPATH GOCACHE GOMODCACHE GOTOOLCHAIN GOMAXPROCS YGG_HOME YGG_FOLDER YGG_ENGINE_CHECK YGG_CLI_VERSION YGG_ENGINE_TIMEOUT; do
+    [ -z "${!name+set}" ] || keep+=("$name=${!name}")
+  done
+  exec env -i "${keep[@]}" bash "${BASH_SOURCE[0]}" --own-environment "$@"
+fi
+shift
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source-path=SCRIPTDIR source=lib/ygg-home.sh
 . "$HERE/lib/ygg-home.sh"
@@ -47,6 +60,47 @@ work="$(mktemp -d "$dir/smoke-gateway-$(date +%Y%m%d-%H%M%S).XXXX")"
 chmod 755 "$work"
 echo "smoke-gateway: made $work"
 mkdir -p "$work/tree" "$work/project" "$work/realm"
+# The test writes here what its containers, images and networks are named by. What it leaves, after an interrupt or a
+# failure, goes by these names alone, and what cannot be removed is named.
+: >"$work/names"
+listed() { # KIND NAME: what the engine holds of it, a line "kind name" each
+  case "$1" in
+    prefix)
+      podman --url "$engine" ps -a --format '{{.Names}}' --filter "name=^$2" | sed 's/^/container /'
+      podman --url "$engine" images --format '{{.Repository}}:{{.Tag}}' | grep "^localhost/$2" | sed 's/^/image /' ;;
+    run)
+      for label in dev.ouroboric.ygg.gateway dev.ouroboric.ygg.run; do
+        podman --url "$engine" ps -a --format '{{.Names}}' --filter "label=$label=$2" | sed 's/^/container /'
+      done
+      podman --url "$engine" network ls --format '{{.Name}}' | grep -e "^ygg-gw-$2\$" -e "^ygg${2//-/}.*_default\$" | sed 's/^/network /' ;;
+  esac
+}
+named() { # the names of the file that have the form of the test's own
+  grep -x -E 'prefix oj-t015-[0-9a-f]+|run [0-9]{8}-[0-9]{6}-[0-9a-f]+' "$work/names" | sort -u
+}
+cleanup() {
+  trap '' INT TERM
+  local kind name what
+  # Containers first: an image or a network that one holds is not removed.
+  for want in container image network; do
+    while read -r kind name; do
+      while read -r what thing; do
+        [ "$what" = "$want" ] || continue
+        case "$what" in
+          container) podman --url "$engine" rm -f -i -t 0 --depend "$thing" ;;
+          image) podman --url "$engine" rmi "$thing" ;;
+          network) podman --url "$engine" network rm "$thing" ;;
+        esac >/dev/null 2>&1 || true
+      done < <(listed "$kind" "$name" || true)
+    done < <(named || true)
+  done
+  while read -r kind name; do
+    listed "$kind" "$name" | sed 's/^/smoke-gateway: left: /' || true
+  done < <(named || true)
+}
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
 "$HERE/ygg-build.sh" --yggdrasil "$umbrella" --out "$work/ygg" --beside-path || fail "ygg was not built"
 # The images that the checks need: the factory's, and the stack of the checks that work in a leaf.
 stack="docker.io/library/golang:1.26.7-bookworm@sha256:e8c859f5632dcfde7b32d2012b4351728f6437930887c2f6a91ea242459e5514"
@@ -68,7 +122,7 @@ PATH="$work/bin:$PATH" "$work/ygg" sandbox build --project "$work/project" --con
 timeout=115m
 [ -z "$long" ] || timeout=180m
 code=0
-(cd "$odin" && YGG_SANDBOX_ENGINE="$engine" YGG_SANDBOX_TREE="$work/tree" YGG_SMOKE_YGG="$work/ygg" YGG_SMOKE_LONG="$long" \
+(cd "$odin" && YGG_SANDBOX_ENGINE="$engine" YGG_SANDBOX_TREE="$work/tree" YGG_SMOKE_YGG="$work/ygg" YGG_SMOKE_LONG="$long" YGG_SMOKE_NAMES="$work/names" \
   go test -tags sandbox -run '^TestGatewaySmoke$' -count=1 -v -timeout "$timeout" ./internal/cli) >"$work/go-test.txt" 2>&1 || code=$?
 
 # One line for each check: a subtest of TestGatewaySmoke, or of its group.
@@ -77,9 +131,18 @@ lines="$(sed -n 's/^ *--- \(PASS\|FAIL\|SKIP\): TestGatewaySmoke\/\([^ ]*\) .*/\
 first="$(printf '%s\n' "$lines" | sed -n 's/^FAIL //p' | head -n 1)"
 if [ -z "$first" ] && [ "$code" != 0 ]; then first="go test ended with $code and named no check; see $work/go-test.txt"; fi
 if [ -z "$first" ] && ! grep -q '^PASS ' <<<"$lines"; then first="no check ran; see $work/go-test.txt"; fi
-echo "not shown: the gateway container's own /proc, which is not read"
-echo "not shown: two sessions with a shell at once in one run (a fanout with parallel above 1)"
-echo "not shown: an answer of the provider that repeats the token, which the gateway would pass on unchanged"
+# What no line shows. The task T017 of the change holds the same list.
+sed 's/^/not shown: /' <<'EOF'
+the gateway container's own /proc, which is not read
+two sessions with a shell at once in one run (a fanout with parallel above 1)
+an answer of the provider that repeats the token, which the gateway would pass on unchanged
+a link that a session leaves where ygg reads on the host
+a service with the gateway's name
+a gateway network that is not internal, has IPv6 or holds another container
+a lock signal that cannot be read on btrfs
+a program that crashes before its first request
+the token in hex, in the escapes of a URL or of JSON, in a compressed file or in two parts, which no search knows
+EOF
 if [ -n "$first" ]; then
   echo "smoke-gateway: FAIL ($first)"
   exit 1
