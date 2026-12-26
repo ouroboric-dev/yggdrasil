@@ -96,7 +96,7 @@ Words used below. The **token** is the credential `claude`. The **gateway** is t
   - Will read: a sandbox with neither field has the files that it has today, byte for byte.
   - Reads now: only the model server's network may be external.
 - **R16** (modified), in Gleipnir `docs/architecture.md`, the Claude Code adapter
-  - Will read: the adapter takes `Task.Gateway`. It sets `ANTHROPIC_BASE_URL` to the address and `CLAUDE_CODE_OAUTH_TOKEN` to the placeholder, and reads no token. A task without a gateway is refused before the program starts: `claude-code: a session needs the gateway, and this task has none`. The six names that a task may never pass stay refused, and `CLAUDE_CODE_OAUTH_TOKEN` joins them. The adapter names no host for the firewall.
+  - Will read: the adapter takes `Task.Gateway`. It sets `ANTHROPIC_BASE_URL` to the address and `CLAUDE_CODE_OAUTH_TOKEN` to the placeholder, and reads no token. A task without a gateway is refused before the program starts: `claude-code: a session needs the gateway, and this task has none`. A task may pass no variable that begins with `ANTHROPIC_` or `CLAUDE_`, not `OPENROUTER_API_KEY`, and no proxy variable (`HTTP_PROXY`, `HTTPS_PROXY`, `ALL_PROXY` and `NO_PROXY`, in either case). The adapter names no host for the firewall.
   - Reads now: the list of refused names does not hold `CLAUDE_CODE_OAUTH_TOKEN`. The adapter passes the token to the session, and names `api.anthropic.com`.
 
 ### When the pin moves

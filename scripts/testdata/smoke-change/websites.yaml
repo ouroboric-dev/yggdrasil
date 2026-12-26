@@ -1,0 +1,28 @@
+# Example Studio with an API, a website that consumes it, and a second website that consumes nothing.
+# ygg-smoke-change.sh --leaf standalone --at PATH puts PATH and the realms' versions in place of the marked words.
+root: true
+owner: example-studio
+visibility: private
+runtime: niflheim-local
+runtime_version: "@VERSION:niflheim-local@"
+children:
+  repos/api:
+    kind: leaf
+    owner: example-studio
+    visibility: private
+    realm: helheim-go
+    realm_version: "@VERSION:helheim-go@"
+  repos/web:
+    kind: leaf
+    owner: example-studio
+    visibility: private
+    realm: midgard-react
+    realm_version: "@VERSION:midgard-react@"
+    consumes:
+      - repos/api
+  "@LEAF@":
+    kind: leaf
+    owner: example-studio
+    visibility: private
+    realm: midgard-react
+    realm_version: "@VERSION:midgard-react@"

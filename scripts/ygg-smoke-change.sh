@@ -55,12 +55,12 @@
 # check ladder and the acceptance check of the pointer move judge real code:
 #   api         repos/api, of the realm helheim-go, in a project where the website repos/web consumes it;
 #   web         repos/web, of the realm midgard-react, in the same project;
-#   standalone  a website that consumes nothing, at repos/web or at the --at PATH, in a project with no API.
-#               At another path than repos/web the acceptance check fails until cross-repo-T024: it looks there.
-#               The script prints a line NOTE then.
+#   standalone  a website that consumes nothing: at repos/web in a project with no API, or, with --at PATH, at PATH
+#               beside repos/api and the website repos/web, which consumes it (cross-repo-T024).
 # It also prints PASS or FAIL for: the leaf's own checks tdd, contract and security ran on the task and passed, and for a
 # website tokens, e2e and a11y, and for a standalone one pages; the acceptance check of every realm of the project
-# passed at the move.
+# passed at the move; and with --at, that check ran for each of the two websites, for repos/web with its API and for
+# PATH with none.
 # A website holds the design input midgard-react/testdata/design-input in design/. A run that changes a website gets that
 # folder with --design: the realm's check tokens refuses a website in a run that has no design input.
 # --guard, --backlog and --leaf cannot be used together.
@@ -127,7 +127,10 @@ if [ -n "$at" ]; then
   [ "$kind" = standalone ] || fail "--at goes with --leaf standalone"
   [[ "$at" =~ ^[a-z0-9][a-z0-9-]*(/[a-z0-9][a-z0-9-]*)*$ ]] ||
     fail "--at '$at' is not a path of lower-case names in the project, such as sites/shop"
-  case "$at/" in docs/*) fail "--at '$at' is in docs/, where the run publishes the change folder" ;; esac
+  case "$at/" in
+    docs/*) fail "--at '$at' is in docs/, where the run publishes the change folder" ;;
+    repos/ | repos/api/* | repos/web/*) fail "--at '$at' is the place of the project's API or of its other website: name another one" ;;
+  esac
 fi
 if [ "$backlog" -eq 1 ]; then
   # The backlog flow is the company's (it depends on its backlog format, the bot and its pull-request rules): found in the
@@ -166,6 +169,7 @@ if [ -n "$kind" ]; then
   answers="$HERE/testdata/smoke-change/$kind" tree="$HERE/testdata/smoke-change/product.yaml"
   files=("$kit/factory.example.yaml" "$answers/brief.md" "$answers/script.yaml" "$niflheim/pack.yaml")
   [ "$kind" != standalone ] || tree="$HERE/testdata/smoke-change/website.yaml"
+  [ -z "$at" ] || tree="$HERE/testdata/smoke-change/websites.yaml"
   files+=("$tree")
 fi
 for f in "${files[@]}"; do
@@ -206,11 +210,13 @@ has_accept() { # has_accept NAME DIR
 has_accept "$leaf_realm" "$realm"
 if [ -n "$kind" ]; then
   has_accept midgard-react "$midgard"
+  [ -z "$at" ] || has_accept helheim-go "$helheim"
   # Odin refuses a run whose graph does not serve the realm of a leaf, after the images are built.
   graph="$(at_head "$voluspa" graphs/change/graph.yaml)"
   if [ "$kind" = standalone ]; then
     at_head "$midgard" templates/web-standalone/AGENTS.md >/dev/null || fail "$(where "$midgard" templates/web-standalone/AGENTS.md) is missing"
-  else
+  fi
+  if [ "$kind" != standalone ] || [ -n "$at" ]; then
     at_head "$helheim" templates/api/AGENTS.md >/dev/null || fail "$(where "$helheim" templates/api/AGENTS.md) is missing"
     at_head "$midgard" templates/web/AGENTS.md >/dev/null || fail "$(where "$midgard" templates/web/AGENTS.md) is missing"
   fi
@@ -223,9 +229,6 @@ fi
 work="$(mktemp -d "$dir/smoke-change-$(date +%Y%m%d-%H%M%S).XXXX")"
 chmod 755 "$work"
 echo "smoke-change: made $work"
-if [ "$kind" = standalone ] && [ "$leaf_path" != repos/web ]; then
-  echo "NOTE  a FAIL of the acceptance check is expected for $leaf_path until cross-repo-T024: the check looks for repos/web"
-fi
 mkdir -p "$work/state"
 export XDG_STATE_HOME="$work/state"
 cfg="$work/factory.yaml"
@@ -275,12 +278,11 @@ if [ -n "$kind" ]; then
   sed -i "s|$kit/script.yaml|$work/script.yaml|g" "$cfg"
   sed -e '/^#/d' -e "s|\"@LEAF@\"|$leaf_path|" -e "s|\"@VERSION:helheim-go@\"|$(version "$helheim")|" \
     -e "s|\"@VERSION:midgard-react@\"|$(version "$midgard")|" -e "s|\"@VERSION:niflheim-local@\"|$(version "$niflheim")|" "$tree" >"$p/umbrella.yaml"
-  if [ "$kind" = standalone ]; then
-    template "$midgard/templates/web-standalone" "$leaf_path"
-  else
+  if [ "$kind" != standalone ] || [ -n "$at" ]; then
     template "$helheim/templates/api" repos/api
     template "$midgard/templates/web" repos/web
   fi
+  [ "$kind" != standalone ] || template "$midgard/templates/web-standalone" "$leaf_path"
   [ "$kind" = api ] || design="$leaf/design"
 else
   cp -- "$kit/project/umbrella.yaml" "$p/umbrella.yaml"
@@ -505,7 +507,7 @@ fi
 # task (the ledger's check_result names the realm; the last one counts), and each passed.
 if [ -n "$kind" ]; then
   realms="helheim-go midgard-react" bad=""
-  [ "$kind" != standalone ] || realms="midgard-react"
+  [ "$kind" != standalone ] || [ -n "$at" ] || realms="midgard-react"
   for r in $realms; do
     [ -z "$bad" ] || break
     result="$(jq -r --arg realm "$r" 'select(.event == "check_result" and (."ygg.realm.name" // "") == $realm
@@ -517,6 +519,29 @@ if [ -n "$kind" ]; then
     esac
   done
   if [ -z "$bad" ]; then verdict 0 "the acceptance check of every realm of the project passed at the move ($realms)"; else verdict 1 "$bad"; fi
+fi
+
+# With --at, both websites were checked: the ledger names each, and the log of each says in which shape.
+if [ -n "$at" ]; then
+  bad="" alone="no API leaf"
+  for w in repos/web "$leaf_path"; do
+    [ -z "$bad" ] || break
+    result="$(jq -r --arg note "the website $w" 'select(.event == "check_result" and ."ygg.realm.name" == "midgard-react" and ."ygg.note" == $note
+      and ((."ygg.result" // "") | startswith("accept:"))) | ."ygg.result"' "${R:-$work/no-run}/ledger.jsonl" 2>/dev/null | tail -n 1 || true)"
+    log="$(find "${R:-$work/no-run}/logs" -name "*-accept-midgard-react-${w//\//%2F}.log" 2>/dev/null | sort | tail -n 1 || true)"
+    shape=api
+    ! grep -q -s -F "$alone" "$log" || shape=standalone
+    want=api
+    [ "$w" != "$leaf_path" ] || want=standalone
+    if [ "$result" != "accept: exit 0" ]; then
+      bad="the acceptance check of the website $w did not pass at the move (${result:-it did not run})"
+    elif [ -z "$log" ]; then
+      bad="the acceptance check of the website $w left no log"
+    elif [ "$shape" != "$want" ]; then
+      bad="the acceptance check took the website $w for one of the other shape ($log)"
+    fi
+  done
+  if [ -z "$bad" ]; then verdict 0 "the acceptance check ran for each website: repos/web with its API, and $leaf_path with none"; else verdict 1 "$bad"; fi
 fi
 
 # The grade: skipped, with no grader in factory.yaml.

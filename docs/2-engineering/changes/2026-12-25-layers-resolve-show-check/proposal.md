@@ -90,7 +90,7 @@ The leaves the change expects to touch:
 - **Odin's git cannot read a private layer over `https` today.** `internal/git` sets `GIT_CONFIG_GLOBAL=/dev/null` and `GIT_CONFIG_NOSYSTEM=1`, so the operator's credential helper is never asked. The design counts on the operator's own access. Relaxing this in the wrong place would let the operator's git config into every git call of a run.
 - **Two YAML readers can disagree.** The script reads YAML with Python and Gungnir with Go, and they treat some dates and words differently. The comparison on the whole tree is the proof, not the unit tests alone.
 - **The check from above covers more.** Seven submodules are checked from above for the first time. A fault that nobody has seen could stop an umbrella's lint on the day of the switch.
-- **Lint needs Go.** The script's hook needs Python only. The new hook compiles Gungnir's source where the lint runs, which may add time or need a download. T001 measured it for a hook that prints one line; see Measured. The real check is not timed yet.
+- **Lint needs Go.** The script's hook needs Python only. The new hook compiles Gungnir's source where the lint runs, which may add time or need a download. T001 measured it for a hook that prints one line; see Measured. The check of the whole tree takes about 6 seconds, and that of one leaf about 1 second; see Measured.
 - **Projects that work today.** The roadmap says that order 3 breaks none, and no part of a run reads a layer here. The one new stop is for a task that changes `.ygg/guardrails/**`, a folder that no repository has yet. Repositories pinned to the script's tag keep working after the script is removed, because the tag stays.
 - **It touches guarded files:** Gungnir's `schema/**`, Odin's `internal/guardrail/**`, and `standards/**` of both umbrellas. Each edit adds or tightens. A reviewer must check that none removes an entry.
 - **The work spans the whole tree,** so it lands as many pull requests in an order: Gungnir and its tag, Odin, the hierarchy files, the baselines, the hooks with their `--parent`, the daily check, the comparison with the script, then the script's removal. The daily check is a workflow file, which the pull-request bot cannot push, so the operator pushes that branch.
@@ -237,12 +237,27 @@ The commands: on the runner, `pre-commit run --all-files` in the unchanged `lint
 
 **Not measured:**
 
-- The real command. It fetches layers over the network at each run, so a cached run of it takes longer than this one. T012 must time it against the limit of 20 seconds. The package behind it is timed below.
+- The real command on GitHub's runner. On one desktop it is timed below.
 - A machine with a Go older than 1.26.0 on the path, macOS, and a repository that is private.
 
 ### The check of the whole tree
 
 **The check from above took 15.9 and 15.8 seconds, in two runs.** It ran on 2026-12-26 with the package `layers` of T009, with `Children`, from a clone of the company umbrella and with no credentials. It made 15 reads one after another: 13 repositories, and the pins of `yggdrasil` and `asgard`. None failed. Nearly all of the time is the reads, about one second for each. So the time grows with each repository, and the limit of 20 seconds is near. T012 times the built command.
+
+### The built command
+
+**The check of the whole tree takes 5.6 to 6.4 seconds with reads side by side, and took 20.8 to 23.9 seconds one by one.** It ran on 2026-12-26 on a Linux desktop with 16 processors that was busy with other work, as `layers check --children` on a clone of the company umbrella, with public reads of GitHub, an empty `HOME` and no credentials.
+
+| Form | Runs | Seconds |
+| --- | --- | --- |
+| One by one, first build of T012 | 3 | 21.5, 20.8, 21.1 |
+| One by one, as merged | 3 | 22.3, 22.7, 23.9 |
+| Up to eight side by side | 3 | 5.6, 5.8, 6.4 |
+
+- The last two rows ran in turn, and their output and exit code were the same. The check made 22 reads of two fetches each when it was first timed one by one.
+- One by one is over the limit of 20 seconds of T001. The founder then decided on reading side by side.
+- The check of one leaf, with one layer above it, took 0.9 seconds.
+- These times are those of the command. As a hook of `pre-commit` in a scratch repository, the check of a leaf printed a duration of 1.4 seconds.
 
 ### One private file over https
 

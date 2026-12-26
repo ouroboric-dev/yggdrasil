@@ -12,7 +12,7 @@ the company's checker script is gone.
 the command, and gets its first tag. Odin uses it. The hierarchy files land from the top of the tree down, each with
 its hook. The daily check starts when every file is there. The script goes last.
 
-**Spec:** [the proposal](proposal.md), [the delta](delta.md) (R1 to R27), and the
+**Spec:** [the proposal](proposal.md), [the delta](delta.md) (R1 to R28), and the
 [layers design](../../../1-product/design/2026-12-23-layers-design.md) §5.2, §5.3 and §5.6 to §5.9.
 
 **How it is built:** outside the factory, one pull request for each task and repository, in the order below. A task
@@ -605,58 +605,66 @@ inferred from made-up indexes; no such hook was run.
 ## layers-resolve-show-check-T010: the hook of a child
 
 - **Acceptance criteria:**
-  - [ ] The entry of R12 passes, with `--parent` and its value as one word and as two, and with `--children`.
-  - [ ] Each of these is a problem that names the child and the key: another `repo`, `repo: local`, `rev: main`, a commit as
+  - [x] The entry of R12 passes, with `--parent` and its value as one word and as two, and with `--children`.
+  - [x] Each of these is a problem that names the child and the key: another `repo`, `repo: local`, `rev: main`, a commit as
         `rev`, `entry: "true"`, `stages: [manual]`, `alias: x`, a second hook with the same ID, no `--parent`, two of them,
         that of another layer, `--repo org/x`, and a folder in `args`.
-  - [ ] An older release tag than in the checked repository's entry is a warning. An entry that comes through a YAML
+  - [x] An older release tag than in the checked repository's entry is a warning. An entry that comes through a YAML
         alias is read as `pre-commit` reads it. A lint config that does not parse is a problem.
-  - [ ] A lint config with `repos:` there twice, the good hook in the first and none in the second, is a problem. So is one
+  - [x] A lint config with `repos:` there twice, the good hook in the first and none in the second, is a problem. So is one
         with a second document, and one that brings the entry in by `<<`.
-  - [ ] A lint config without the hook, and no lint config, are each a problem, with the exact message of R12.
-- **Requirement:** R12
+  - [x] A lint config without the hook, and no lint config, are each a problem, with the exact message of R12.
+  - [x] Added while building: a missing hook says what to write, also under a layer that is not on `github.com`.
+  - [x] Added while building: a byte order mark inside the lint config is a problem. Go's reader and `pre-commit` read such a file
+        in two ways, and the hook could be off unseen. The rule holds for every strict file, so the change is in `schema/**`.
+- **Requirement:** R12, and R7 for the byte order mark
 - **Named test:** `layers/hook_test.go`: `TestTheHookOfAChild`, `TestAChildWithNoHook`,
-  `TestALintConfigThatHidesTheHook`
+  `TestALintConfigThatHidesTheHook`, `TestAHookUnderAnotherLayer`, `TestTheHookUnderAnotherHost`, `TestAnOldHookOfAChild`,
+  `TestAnOldHookFurtherDown`, `TestAHookThatIsLong`
 - **Shown by:** `go test ./layers -run 'Hook'`
 - **Layer:** engine/gungnir
 - **Size:** S
 - **Depends on:** layers-resolve-show-check-T009
 
+### What was left out
+
+The hook at a pinned commit and the hook of the checked repository are not judged.
+
 ## layers-resolve-show-check-T011: a child that joins, moves or leaves
 
 - **Acceptance criteria:**
-  - [ ] **To add,** in a tree `top`, `mid`, `leaf`, for a child in `children:` and for a submodule. Each check runs with
+  - [x] **To add,** in a tree `top`, `mid`, `leaf`, for a child in `children:` and for a submodule. Each check runs with
         its own arguments. After `mid` lists `leaf` with an entry, `mid` exits 0 with warnings and `top` exits 1. After
         `leaf` names `mid` and has its hook, `leaf` exits 0, and `mid` and `top` exit 1 because the entry is to go. After
         `mid` takes the entry out and moves the pointer, all three exit 0. For a submodule, that last step without the
         pointer fails in `mid`.
-  - [ ] **To move,** played for A and B side by side, for A above B and for B above A, each with `top` above them,
+  - [x] **To move,** played for A and B side by side, for A above B and for B above A, each with `top` above them,
         for a child in `children:` and for a submodule. The repository that moves has a child of its own. Each step is checked from the working tree of the repository that it changes, and that check exits 0. At the end every
         check exits 0. With A above B, A's step before B's last one fails, and with B above A, B's before A's.
-  - [ ] **To take out:** each of the first three steps passes in the repository that it changes. T027 plays the fourth.
-  - [ ] **The release that takes two approvals:** `leaf` is linked. It drops `parent:` and `--parent`: its own check exits 0,
+  - [x] **To take out:** each of the first three steps passes in the repository that it changes. T027 plays the fourth.
+  - [x] **The release that takes two approvals:** `leaf` is linked. It drops `parent:` and `--parent`: its own check exits 0,
         those of `mid` and `top` 1. Then `mid` adds an entry: `mid` exits 0 with warnings, and `top` still exits 1. It does
         so on each day until the last, and after a renewal too.
-  - [ ] The first step of "to add" and of "to move" fails without the entry, in the layer that takes it.
-  - [ ] A layer with two children that have both joined fails when it takes out one entry, and passes when it takes out both.
-  - [ ] In the window, the child has no `parent:`, a loosened baseline, a rule ID used twice and no hook, and a repository
+  - [x] The first step of "to add" and of "to move" fails without the entry, in the layer that takes it.
+  - [x] A layer with two children that have both joined fails when it takes out one entry, and passes when it takes out both.
+  - [x] In the window, the child has no `parent:`, a loosened baseline, a rule ID used twice and no hook, and a repository
         below it drops a list entry. The check of `mid` exits 0, with a warning for each of the five that names the file
         and the rule or key, and one for the entry with its last day. The check of `top` exits 1, with the five as
         errors. The one for the link has the exact message of R26, and each other ends in the words of R26 that name
         `mid`, `leaf` and the day. There is no `listed twice` among them in a move.
-  - [ ] An entry on its last day is valid. On the next day it is a problem, and the five are problems too. 30 days ahead is
+  - [x] An entry on its last day is valid. On the next day it is a problem, and the five are problems too. 30 days ahead is
         valid, and 31 is a problem with no effect. So is an entry for a repository that is no child. The problem of the
         entry itself is found in the layer's own check without `--children` too.
-  - [ ] Each of these entries in a layer in the middle is a problem in the check of the top. One at the commit that the
+  - [x] Each of these entries in a layer in the middle is a problem in the check of the top. One at the commit that the
         top pins, and no longer at the head, is none.
-  - [ ] An entry for a child that names the layer is a problem in the layer's check and in the top's, and a rule that this
+  - [x] An entry for a child that names the layer is a problem in the layer's check and in the top's, and a rule that this
         child loosens is a problem beside it.
-  - [ ] An invalid `hierarchy.yaml`, a repository that cannot be read and a host that is not named are no warnings in the
+  - [x] An invalid `hierarchy.yaml`, a repository that cannot be read and a host that is not named are no warnings in the
         window.
 - **Requirement:** R26, R11
 - **Named test:** `layers/joining_test.go`: `TestAddingARepository`, `TestMovingARepository`,
   `TestTakingARepositoryOut`, `TestAReleaseStaysRedAbove`, `TestTwoAtOnce`, `TestTheWindow`,
-  `TestBadEntries`, `TestEntriesFromAbove`, `TestAJoinedChildIsChecked`
+  `TestBadEntries`, `TestEntriesFromAbove`, `TestAJoinedChildIsChecked`, and nine more for what building it added
 - **Shown by:** `go test ./layers -run 'Adding|Moving|Taking|Release|TwoAtOnce|Window|Entries|Joined'`
 - **Layer:** engine/gungnir
 - **Size:** M
@@ -676,28 +684,39 @@ It was added after the numbers were given, and it comes between T011 and T012, s
 
 - **Acceptance criteria:** in a tree `top`, `mid`, `leaf` of submodules, where `top` pins a commit of `mid` that lists
   `leaf`:
-  - [ ] `mid` takes `leaf` off its list: `mid` exits 0, and `top` exits 1 with the exact message of R27.
-  - [ ] **Both releases by two approvals stay red at the top.** By the list, in either order of the two steps: `top` exits 1
+  - [x] `mid` takes `leaf` off its list: `mid` exits 0, and `top` exits 1 with the exact message of R27.
+  - [x] **Both releases by two approvals stay red at the top.** By the list, in either order of the two steps: `top` exits 1
         until it confirms. By an entry in `joining`: `top` exits 1 with the message of R26, and a `left:` for `leaf` does not
         change that and is a problem of its own.
-  - [ ] **The pin does not silence it.** A working tree of `top` that only moves the pin of `mid` past the removal exits 1.
+  - [x] **The pin does not silence it.** A working tree of `top` that only moves the pin of `mid` past the removal exits 1.
         With `left: [leaf]` it exits 0, with the pin moved and without. When the default branch holds the new pin, `left:`
         gives a warning, and taking it out exits 0. Taking it out before that exits 1.
-  - [ ] `left:` for a repository that is still below, and for one that came back, is a problem.
-  - [ ] With one layer more between, both layers above fail, and the `left:` of the lower one does not help the upper one.
-  - [ ] When `mid` itself goes and had two children, there is one error, with the three names, and one entry confirms it.
-  - [ ] Each move of T011 inside `top` gives no such error, before and after `top` moves its pins. A move out of a layer
+  - [x] `left:` for a repository that is still below, and for one that came back, is a problem.
+  - [x] With one layer more between, both layers above fail, and the `left:` of the lower one does not help the upper one.
+  - [x] When `mid` itself goes and had two children, there is one error, with the three names, and one entry confirms it.
+  - [x] Each move of T011 inside `top` gives no such error, before and after `top` moves its pins. A move out of a layer
         that is above A and not above B fails in that layer until it confirms.
-  - [ ] A repository that joined after the last move of the pin gives a warning; when it leaves again, there is no error. So
+  - [x] A repository that joined after the last move of the pin gives a warning; when it leaves again, there is no error. So
         does a joining that was given up.
-  - [ ] A layer under `children:` that has children gives the warning of R27, and one that has none gives nothing.
-  - [ ] A pinned commit that cannot be read: exit code 2, also with the pin moved. After `top` takes `mid` off its list, and
+  - [x] A layer under `children:` that has children gives the warning of R27, and one that has none gives nothing.
+  - [x] A pinned commit that cannot be read: exit code 2, also with the pin moved. After `top` takes `mid` off its list, and
         after it lists it again, `top` exits 0.
-  - [ ] A `left:` with an address there twice, and one with a refused address, are refused as in T002.
+  - [x] A `left:` with an address there twice, and one with a refused address, are refused as in T002.
+  - [x] Added while building: a list of the default branch or of a pinned commit that is wrong, and a submodule there with no
+        commit, are warnings that name the list.
+  - [x] Added while building: a submodule that becomes an entry under `children:` does not hide a removal.
+  - [x] Added while building: the limit of 1,000 pinned commits, at its edge, and the end of the time.
+  - [x] Added after the review, in a change of its own: a pin of a commit with a shorter list than the one of the default branch is a warning,
+        also when the repository is still below, which it says then. It is none under `left:`, when the repository is reported as
+        gone, nor when another pin of the same child lists it.
 - **Requirement:** R27
 - **Named test:** `schema/hierarchy_test.go`: `TestLeftLoads`; `layers/gone_test.go`: `TestARepositoryIsGone`,
   `TestBothReleasesStayRed`, `TestThePinDoesNotSilence`, `TestLeftBeforeAndAfter`, `TestEachLayerConfirms`,
-  `TestALayerIsGone`, `TestMovesAreNotGone`, `TestNotApprovedYet`, `TestALayerWithNoPin`, `TestAPinThatCannotBeRead`;
+  `TestALayerIsGone`, `TestMovesAreNotGone`, `TestNotApprovedYet`, `TestALayerWithNoPin`, `TestAPinThatCannotBeRead`,
+  `TestAnApprovedListThatIsWrong`, `TestASubmoduleThatBecomesAnEntry`, `TestASubmoduleWithNoCommit`,
+  `TestTheLimitsOfPinnedCommits`, `TestTheTimeOfTheApprovedTree`, `TestAPinThatMovesToAShorterList`, `TestAPinThatLosesSeveral`,
+  `TestAPinOfABranchThatIsBehind`, `TestAChildWithTwoPins`,
+  `TestAPinThatMovesAndCannotBeCompared`;
   `layers/git_test.go`: `TestThePinsOfACommit`
 - **Shown by:** `go test ./schema ./layers -run 'Left|Gone|Red|Silence|Confirms|Approved|Pin'`
 - **Layer:** engine/gungnir
@@ -715,34 +734,44 @@ Every criterion above on links and pins, but the warning for a layer with no pin
 played on 2026-12-25 with a small model, which knows no rules and no git. The way out for a pin that cannot be read was
 played as two steps.
 
+### What was left out
+
+The warning of a shorter list compares the checked repository's own submodules only, not a pin further down.
+
 ## layers-resolve-show-check-T012: Gungnir's command
 
 - **Acceptance criteria:**
-  - [ ] `layers check` prints the lines of R15, and exits 0, 1 and 2 as it says. No argument, an unknown word, an
+  - [x] `layers check` prints the lines of R15, and exits 0, 1 and 2 as it says. No argument, an unknown word, an
         unknown flag, a flag given twice, two folders, a `<dir>` that is no folder, one in no repository, and
         `--repo https://github.com/a/b` are bad usage: exit 2, and the usage on standard error.
-  - [ ] The last line holds the chain with 0 problems, with one, and for a repository with no parent (its own name).
-  - [ ] A heading, a file name and an exception that hold an escape character, a line break or U+202E are printed as
+  - [x] The last line holds the chain with 0 problems, with one, and for a repository with no parent (its own name).
+  - [x] A heading, a file name and an exception that hold an escape character, a line break or U+202E are printed as
         `\u....`.
-  - [ ] The script's cases of `cli` that do not end (the table above) pass through `run`, on a tree in memory and a day
+  - [x] The script's cases of `cli` that do not end (the table above) pass through `run`, on a tree in memory and a day
         that the test gives.
-  - [ ] Two repositories with names of their own, no umbrella and no submodule: the upper holds a baseline and lists
+  - [x] Two repositories with names of their own, no umbrella and no submodule: the upper holds a baseline and lists
         the lower. The lower passes, and fails when it loosens the baseline.
-  - [ ] The built command, once from end to end: a leaf and its layer on `127.0.0.1`, reached because the test's own git
+  - [x] The built command, once from end to end: a leaf and its layer on `127.0.0.1`, reached because the test's own git
         settings turn `https://github.com/` into the address of that server and trust its certificate. It passes, and
         fails when the leaf drops a rule.
-  - [ ] The built command with a `parent:` of `file://`, and with an `insteadOf` to `file://`, exits 2. Its usage names
+  - [x] The built command with a `parent:` of `file://`, and with an `insteadOf` to `file://`, exits 2. Its usage names
         the options of R15 and no other.
-  - [ ] The built command, stopped with an interrupt while a fetch hangs, leaves no git running and no temporary folder. A
+  - [x] The built command, stopped with an interrupt while a fetch hangs, leaves no git running and no temporary folder. A
         Ctrl-C does not reach git by itself, since each call has a session of its own.
-  - [ ] The architecture page has the part "Layers", and "Depends on" names git and `sh`.
-  - [ ] Timed by hand, outside the tests: a run of the built command that fetches a real layer over the network. The time
+  - [x] The architecture page has the part "Layers", and "Depends on" names git and `sh`.
+  - [x] Timed by hand, outside the tests: a run of the built command that fetches a real layer over the network. The time
         is added to [Measured](proposal.md#measured), beside the limit of 20 seconds of T001, which timed a hook that
         fetched nothing. Over the limit, T013 does not start, and the founder decides.
-- **Requirement:** R14, R15
+  - [x] Added while building: SIGTERM, SIGHUP and SIGQUIT end the command as an interrupt does. A result that cannot be printed is
+        no pass.
+  - [x] Added after the timing, in a change of its own: `--children` reads up to eight repositories side by side, with the output,
+        the exit code and, until a limit ends it, the repositories asked for of reading one by one. No read is left behind.
+- **Requirement:** R14, R15, and R11 for reading side by side
 - **Named test:** `cmd/layers/main_test.go`: `TestUsage`, `TestLinesAndExitCodes`, `TestTheScriptsCases`,
   `TestAnotherCompany`, `TestTheBuiltCommand`, `TestTheBuiltCommandHasNoOtherWayIn`, `TestAnInterrupt`; `layers/print_test.go`:
-  `TestPrintedText`; `docs_test.go`: `TestTheArchitecturePageNamesTheLayers`
+  `TestPrintedText`, `TestPrint`, `TestAResultThatIsNotPrinted`, `TestWhichRepositoryAnErrorIsAbout`; `layers/ahead_test.go`:
+  `TestReadsSideBySide`, `TestPinsSideBySide`, `TestTheSameSideBySide`, `TestNoReadIsLeftBehind`,
+  `TestTheTimeOfReadsSideBySide`; `docs_test.go`: `TestTheArchitecturePageNamesTheLayers`
 - **Shown by:** `go test ./cmd/layers ./layers .`
 - **Layer:** engine/gungnir
 - **Size:** M
@@ -761,16 +790,24 @@ The seam is an argument of a function, so no operator and no repository can reac
 elsewhere with their own `insteadOf`, over `https` or `ssh`: that is their own machine, as the design says, and a
 repository cannot set it.
 
+One by one the command was over the limit of 20 seconds ([Measured](proposal.md#measured)). The founder decided on reading
+side by side, and T013 started after that.
+
+### What was left out
+
+A walk for a scope that starts above the checked repository is not read side by side.
+
 ## layers-resolve-show-check-T013: Gungnir's hook and its first tag
 
 - **Acceptance criteria:**
-  - [ ] `pre-commit try-repo <gungnir> check-layers` in a scratch repository shows the last line of a check that
+  - [x] `pre-commit try-repo <gungnir> check-layers` in a scratch repository shows the last line of a check that
         passed, and its warnings.
-  - [ ] With `default_stages: [manual]`, `exclude: .*` and `files: ^$` at the top of the scratch repository's lint config,
+  - [x] With `default_stages: [manual]`, `exclude: .*` and `files: ^$` at the top of the scratch repository's lint config,
         the hook still runs.
+  - [x] Added while building: the hook file is guarded in `guardrails.yaml`, and the page names what the hook does not see (R16).
   - [ ] After the merge, the founder pushes the tag `v0.1.0` on the merged commit.
 - **Requirement:** R16
-- **Named test:** `docs_test.go`: `TestTheHookFile`, which asserts each key of the file below
+- **Named test:** `docs_test.go`: `TestTheHookFile`, which compares the whole file below, and asserts its entry in `guardrails.yaml`
 - **Shown by:** the two runs of `pre-commit`, then `git ls-remote --tags origin v0.1.0`
 - **Layer:** engine/gungnir
 - **Size:** S
@@ -788,11 +825,15 @@ repository cannot set it.
   pass_filenames: false
   always_run: true
   verbose: true
+  minimum_pre_commit_version: 3.2.0
 ```
 
 `verbose` is there because `pre-commit` hides what a hook that passed has printed. `stages` is there because of R16. Tried
 on 2026-12-25: with `default_stages: [manual]` a hook without `stages` did not run and `pre-commit` exited 0; with
-`stages: [pre-commit]` it ran. No later task starts before the tag is there, T015 apart.
+`stages: [pre-commit]` it ran. `try-repo` writes a config of its own, so the second criterion was shown with a real config
+that names the repository and its commit. Both ran on 2026-12-26 with `pre-commit` 4.7.0, and not on GitHub's runner.
+`minimum_pre_commit_version` is there because an older `pre-commit` does not know the stage. No later task starts before
+the tag is there, T015 apart.
 
 ## layers-resolve-show-check-T014: `ygg layers check` and `ygg layers show`
 
@@ -830,31 +871,63 @@ empty `Repo` there, no message asks for `--repo`. The printing of a check is Gun
 
 ## layers-resolve-show-check-T015: a run stops at a change to the hierarchy file
 
-**Guarded:** `internal/guardrail/**` and `internal/engine/gates.go`. It adds a stop and takes none away.
+**Guarded:** `internal/guardrail/**`, `internal/pointer/**` and `internal/engine/land.go`. It adds stops and takes none away.
 
 - **Acceptance criteria:**
-  - [ ] In a repository with no `guardrails.yaml`, a task that adds, changes, deletes or renames
+  - [x] In a repository with no `guardrails.yaml`, a task that adds, changes, deletes or renames
         `.ygg/guardrails/hierarchy.yaml`, or adds another file in that folder, stops with the reason of R19. So does one
         that makes `.ygg` or `.ygg/guardrails` a link.
-  - [ ] The same with a list that does not name the folder. With an entry that names it, the entry's reason is shown.
-  - [ ] `.ygg/factory.yaml` alone does not stop.
-  - [ ] `.pre-commit-config.yaml` stops in a repository that holds a `hierarchy.yaml` before the change, with the reason of
+  - [x] The same with a list that does not name the folder. With an entry that names it, the entry's reason is shown
+        beside the built-in one.
+  - [x] Another file in `.ygg`, such as `.ygg/other.yaml`, does not stop. `.ygg/factory.yaml` does, by the rule for every
+        `factory.yaml`.
+  - [x] `.pre-commit-config.yaml` stops in a repository that holds a `hierarchy.yaml` before the change, with the reason of
         R19, and does not in one that holds none. A task that deletes both files stops at both.
-  - [ ] `CheckPaths` stops at the same paths, with a list and without one.
-  - [ ] The approval point's text names both kinds of guard, as R19 says.
-  - [ ] The tests of today in `guardrail_test.go` pass unchanged.
-- **Requirement:** R19
-- **Named test:** `internal/guardrail/guardrail_test.go`: `TestTheHierarchyIsGuardedWithNoList`,
+  - [x] `CheckPaths` stops at the same paths, with a list and without one.
+  - [x] The approval point's text names both kinds of guard, as R19 says.
+  - [x] The tests of today in `guardrail_test.go` pass unchanged.
+  - [x] Added while building: upper and lower case do not count, a doubt about the hierarchy file is no pass, and the rule
+        holds for a publication, a starter file and the template of a new repository.
+  - [x] Added after the review: a pointer move is judged by the paths that its commit changes, and a name under `generated:`
+        is a literal path. An entry of a repository's own `guardrails.yaml` holds there too.
+  - [x] Added after the review: a task that is taken back moves `main` only from where its own landings put it. Each
+        landing is recorded before `main` moves, so one that was stopped is known too. Else the run stops for a person and
+        lists the task's commits and the others, and it goes on when the task's commits are off `main`. A commit of the
+        task that a person rebased is known by its change; one whose content was changed too is not.
+        The leaf's record of its last land goes back with it.
+  - [x] Added after the review: the approval of a pointer move is compared with the very tree that is committed, and
+        the shrink guard counts the rows of that tree.
+  - [x] Added after the review: R28, with `creates: true` on the `init` node of a graph that builds new software.
+- **Requirement:** R19, R28
+- **Named test:** `internal/guardrail/hierarchy_test.go`: `TestTheHierarchyIsGuardedWithNoList`,
   `TestTheHierarchyIsGuardedBesideAList`, `TestAFolderReplacedByALink`, `TestTheDefaultsAreNotGuarded`,
-  `TestCheckPathsGuardsTheHierarchy`, `TestTheLintConfigIsGuarded`; `internal/engine`: `TestTheGateNamesOdinsOwnGuard`
-- **Shown by:** `go test ./internal/guardrail ./internal/engine`
-- **Layer:** engine/odin
+  `TestCheckPathsGuardsTheHierarchy`, `TestTheLintConfigIsGuarded`, `TestAHierarchyThatCannotBeLookedForIsNoPass`;
+  `internal/engine/guardrail_hierarchy_test.go`: `TestTheGateNamesOdinsOwnGuard`, `TestALandThatChangesTheLintConfig`,
+  `TestAMoveThatCommitsAHierarchyStops`, `TestAStarterHierarchyStops`, `TestAFileForTheProjectThatIsItsLintConfig`,
+  `TestACreatedRepositoryWithAHierarchyStops`; `internal/engine`: `TestAMoveIsJudgedByThePathsItCommits`,
+  `TestAPublicationCommitsItsOwnPathsAlone`, `TestATaskGivenUpNeverDropsAnothersCommit`,
+  `TestLandedGoesBackWithTheTask`, `TestWhereMainGoesWhenATaskIsTakenBack`, `TestALandThatWasStoppedAfterMainMoved`, `TestALandIsSavedBeforeMainMoves`,
+  `TestATaskTakenBackIsNoPersonsDesign`,
+  `TestAnInitNodeThatDoesNotCreateRefusesANewRepository`, `TestARunThatCanHaveNoRepositoryDoesNotStart`,
+  `TestASpecThatNamesANewRepositoryGoesBackOnceThenStopsTheRun`, `TestASpecIsToldOnceOfEachReason`,
+  `TestTheGateSaysThatASpecWentBackForADecisionOnlyWhenItDid`, `TestTheSpecOfAnOlderYggsRunIsNotSentBack`,
+  `TestAnOlderYggsRunWithAnAcceptedSpecStopsBeforeThePlan`, `TestAGraphThatCreatesRepositoriesNeedsASpecStage`,
+  `TestOneInitNodeOfTwoMayCreate`,
+  `TestInitCreatesNoRepositoryThatTheSpecDoesNotName`, `TestARunOfAnOlderYggThatIsBeforeItsNewRepositoriesIsNotTakenUp`,
+  `TestARunOfAnOlderYggThatIsHalfwayMakesNoMoreRepositories`; `internal/run`: `TestAGraphThatCreatesNothingNeedsARepository`,
+  `TestTheRefusalOfALibraryGraphNamesTheGraphAndItsLibrary`, `TestAResumedLibraryRunStillNamesItsGraph`,
+  `TestAResumedRunOfALocalLibraryNamesNoPin`;
+  `internal/pointer`: `TestAGeneratedNameIsALiteralPath`, `TestTheGuardIsAskedAboutEachPathOfTheCommit`,
+  `TestTheTreeThatTheGuardPassedIsCommitted`, `TestTheShrinkGuardReadsTheTreeThatIsCommitted`; in Gungnir `TestTheKeyCreatesReachesTheFlatGraph`; in Voluspa
+  `TestAChangeCreatesNoRepository`, `TestOnlyTheGraphsOfNewSoftwareCreateRepositories`
+- **Shown by:** `go test ./internal/guardrail ./internal/pointer ./internal/remote ./internal/run ./internal/engine`, and `go test .` in Voluspa
+- **Layer:** engine/odin, engine/gungnir for the key `creates`, and libraries/voluspa for the graphs
 - **Size:** S
 - **Depends on:** layers-resolve-show-check-T002 (a pin of Gungnir that holds it)
 
 ### What the plan says
 
-`Check` and `CheckPaths` return early when there is no list. They go on with an empty one instead, and `whyGuarded` adds
+`Check` and `CheckPaths` returned early when there was no list. They go on with an empty one instead, and `whyGuarded` adds
 the built-in reason, as it does for `guardrails.yaml`. The paths are `schema.GuardrailsFolder`, what is below it, and
 `.ygg` itself, which git names only when it is no folder. This task may land before T014, and it MUST land before T016,
 the first hierarchy file.

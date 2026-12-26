@@ -588,7 +588,9 @@ builds what gives a gateway up.
 ### What the plan says
 
 The line of `ygg doctor` on the image is printed only when a role has a `GatewayNeed`, so nothing changes for an
-operator before T015.
+operator before T015. `ygg run rm` removes nothing of a project while a gateway of a run that goes runs, is paused or
+cannot be told. `ygg run clean` reads the lock again before a gateway's network goes. The label alone does not decide:
+the run is a run id, and the names are `ygg-gateway-<run>-…` and `ygg-gw-<run>`.
 
 ## credential-gateway-claude-code-T014: the Claude Code adapter takes a placeholder and no token
 
@@ -596,8 +598,8 @@ operator before T015.
   - [ ] The session's command has `ANTHROPIC_BASE_URL` with the address and `CLAUDE_CODE_OAUTH_TOKEN` with the
         placeholder. With a token in the environment that the adapter can read, the token is nowhere in the command.
   - [ ] A task without a gateway is refused with the message of R16, and no process started.
-  - [ ] A task whose list of allowed variables names one of the six is refused as today, and so is one that names
-        `CLAUDE_CODE_OAUTH_TOKEN`.
+  - [ ] A task whose list of allowed variables names a variable that begins with `ANTHROPIC_` or `CLAUDE_`,
+        `OPENROUTER_API_KEY` or a proxy variable, in either case, is refused.
   - [ ] `Hosts` gives none. `Gateway` gives `anthropic` and one full name for `sonnet`, for `opus` and for each full
         name on the lists, and an error that names them for `haiku`.
 - **Requirement:** R16, and `Spec.Gateway` of R3
