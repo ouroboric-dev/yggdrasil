@@ -73,7 +73,8 @@
 # Jormungandr whose steps declare merged_files (--jormungandr, else the umbrella's). The cases (all of them, or --case):
 #   squash  the merge is a squash;
 #   review  the squash has one more line, as a reviewer adds it: the run stays, and goes on with the commit named;
-#   live    the plan asks for what is live: the merge alone is not enough;
+#   live    the plan asks for what is live: before the merge the word is refused (exit 2) and leaves the run as it was,
+#           and the merge alone is not enough;
 #   two     two runs at once: the merge of the one does not end the wait of the other, and the part that starts last has
 #           the work of both.
 # Each prints PASS or FAIL for: the stop at the plan gate, the order of the parts in the status, the website delivered at the first
@@ -83,7 +84,9 @@
 # With --parts --nested it makes the company of the change's proposal, whose shop has repositories of its own, and passes
 # when the run is refused and nothing is made. It builds no image and starts no container.
 # --guard, --backlog, --leaf and --parts cannot be used together.
-# It ends with `smoke-change: PASS` or `smoke-change: FAIL (<first reason>)` and the folder.
+# It ends with the folder and one line, which report.txt has too: `smoke-change: PASS` or `smoke-change: FAIL (<first
+# reason>)`, then what was run, the number of checks, the seconds, and the commits of Odin (as the ygg says it was built;
+# it needs go) and of this smoke, as in `; cases squash live, 40 checks, 2400 s, odin 0123456789ab, smoke 0123456789ab`.
 # Before anything is made it refuses: a Voluspa folder (--library, else the umbrella's) with no library.yaml or no
 # graphs/change/graph.yaml at its HEAD (the run reads a library at its commit); a realm nidavellir-go (the umbrella's)
 # with no pack.yaml at its HEAD, or whose pack has no accept check, which the graph's move runs (CG-T07); a kit that
@@ -212,6 +215,16 @@ for f in "${files[@]}"; do
 done
 ygg_guard smoke-change "$odin" "$any_ygg" 0 "${YGG_CMD:-}" || exit 2
 ygg="${YGG_CMD:-ygg}"
+# Of which commits this is a proof. They are read now: a checkout may move while the runs go on.
+odin_at="not known" smoke_at="not known"
+if built="$(go version -m "$(readlink -f -- "$(command -v -- "$ygg")")" 2>/dev/null)" && [[ $built =~ vcs\.revision=([0-9a-f]{12}) ]]; then
+  odin_at="${BASH_REMATCH[1]}"
+  [[ $built != *vcs.modified=true* ]] || odin_at="$odin_at with changes"
+fi
+if at_now="$(git -C "$HERE" rev-parse --short=12 HEAD 2>/dev/null)"; then
+  smoke_at="$at_now"
+  [ -z "$(git -C "$HERE" status --porcelain -- . 2>/dev/null)" ] || smoke_at="$smoke_at with changes"
+fi
 # A ' & | or backslash in a path would break the sed that writes the config: refuse it before anything is made.
 case "$umbrella$dir$engine$voluspa" in *[\&\|\\\']*) fail "a folder or the engine holds one of ' & | \\" ;; esac
 
@@ -310,6 +323,17 @@ verdict() { # verdict RC DESCRIPTION: PASS when RC is 0
   echo "$line"
   results+=("$line")
 }
+last_line() { # last_line VERDICT: the verdict and what it is a verdict of, printed and at the end of the report
+  local what="the change" line
+  if [ "$nested" -eq 1 ]; then what="the form --parts --nested"
+  elif [ "$parts" -eq 1 ]; then what="cases ${cases[*]}"
+  elif [ "$guard" -eq 1 ]; then what="the form --guard"
+  elif [ "$backlog" -eq 1 ]; then what="the form --backlog"
+  elif [ -n "$kind" ]; then what="the form --leaf $kind"; fi
+  line="smoke-change: $1; $what, ${#results[@]} checks, $SECONDS s, odin $odin_at, smoke $smoke_at"
+  echo "$line" >>"$work/report.txt"
+  echo "$line"
+}
 build_images() {
   [ "$build" -eq 1 ] || return 0
   echo "smoke-change: building the sandbox images (a built stack is skipped)"
@@ -317,7 +341,7 @@ build_images() {
   eval "$ygg sandbox build --config '$cfg' --all" || build_rc=$?
   if [ "$build_rc" -ne 0 ]; then
     echo "smoke-change: the folder is $work"
-    echo "smoke-change: FAIL (the sandbox build failed)"
+    last_line "FAIL (the sandbox build failed)"
     exit 1
   fi
 }
@@ -326,8 +350,8 @@ finish() { # prints the report and the verdict, and exits
   echo "smoke-change: the folder is $work"
   printf '%s\n' "${results[@]}" >"$work/report.txt"
   echo "smoke-change: the report is $work/report.txt"
-  if [ "${#reasons[@]}" -ne 0 ]; then echo "smoke-change: FAIL (${reasons[0]})"; exit 1; fi
-  echo "smoke-change: PASS"
+  if [ "${#reasons[@]}" -ne 0 ]; then last_line "FAIL (${reasons[0]})"; exit 1; fi
+  last_line PASS
   exit 0
 }
 commit() { git -C "$1" -c user.name=ygg -c user.email=ygg@example.invalid commit -q -m "$2"; }
@@ -358,8 +382,8 @@ if [ "$parts" -eq 1 ]; then
   if [ "$nested" -eq 1 ]; then
     parts_nested
   else
-    build_images
     [ "${#cases[@]}" -gt 0 ] || cases=(squash review live two)
+    build_images
     parts_smoke "${cases[@]}"
   fi
   finish

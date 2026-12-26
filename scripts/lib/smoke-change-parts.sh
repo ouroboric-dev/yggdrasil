@@ -295,6 +295,28 @@ parts_ends() {
   fi
 }
 
+# parts_too_early RUN COMMAND: pastes a command that says that something is live before it is merged. It is refused, and says why.
+parts_too_early() {
+  local before after log="$dir_case/before.txt"
+  if ! before="$(parts_record "$1")"; then verdict 1 "$label: the record of the run can't be read before the printed command"; return 0; fi
+  parts_expect 2 "$label: before the merge the printed command is refused, as nothing can be live yet" "$log" parts_paste "$log" "$2"
+  if grep -q -F -- '--live is refused for "repos/api", and nothing of your answer was recorded: it can be live only after its merge' "$log"; then
+    verdict 0 "$label: the refusal says that it can be live only after the merge, and that nothing was recorded"
+  else
+    verdict 1 "$label: the refusal does not say that it can be live only after the merge (its output is $log)"
+  fi
+  if ! after="$(parts_record "$1")"; then verdict 1 "$label: the record of the run can't be read after the printed command"
+  elif [ "$before" = "$after" ]; then verdict 0 "$label: the run waits as before: its status and its record are the same"
+  else verdict 1 "$label: the run does not wait as before: its status or its record is another one"; fi
+}
+
+# parts_record RUN: the status of a run, and the sums of its state and its ledger. Exit 1 when one can't be read.
+parts_record() {
+  local dir="$work/runs/$1/company/.factory/runs/$1"
+  parts_status "$1"
+  sha256sum "$dir/run.json" "$dir/ledger.jsonl" 2>/dev/null
+}
+
 parts_case() { # parts_case squash|review|live
   local want="$1" script="$dir_case/script.yaml" command order api live="The page of the API is up."
   if [ "$want" = live ]; then sed "s|@LIVE@|$live|" "$parts_data/script.yaml" >"$script"; else sed '/"live": "@LIVE@"/d' "$parts_data/script.yaml" >"$script"; fi
@@ -308,7 +330,8 @@ parts_case() { # parts_case squash|review|live
   else verdict 1 "$label: the website is not delivered at the first wait"; fi
 
   command="$(parts_line "$run")"
-  parts_expect 3 "$label: after the printed command, before the merge, the run still waits" "$dir_case/before.txt" parts_paste "$dir_case/before.txt" "$command"
+  if [ "$want" = live ]; then parts_too_early "$run" "$command"
+  else parts_expect 3 "$label: after the printed command, before the merge, the run still waits" "$dir_case/before.txt" parts_paste "$dir_case/before.txt" "$command"; fi
   parts_held "$run" "after the printed command before the merge"
   parts_push "$run"
   if grep -q '^repos/web was built on repos/api, so merge repos/api first' "$dir_case/push-$run.txt"; then verdict 0 "$label: the push says that repos/api is merged before repos/web"
@@ -395,7 +418,7 @@ parts_cut() {
   local rc=$?
   [ -z "$watcher" ] || kill "$watcher" 2>/dev/null || true
   echo "smoke-change: the folder is $work"
-  echo "smoke-change: FAIL ($label: the smoke ended in the middle, with exit code $rc)"
+  last_line "FAIL ($label: the smoke ended in the middle, with exit code $rc)"
 }
 
 parts_smoke() { # parts_smoke CASE...
