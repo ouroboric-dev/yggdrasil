@@ -344,6 +344,8 @@ its exit code, how long it waits and what a pull brings. A fake `ssh-add` is a s
 beside it names. The socket of a test is an empty file: the fake never opens it. Tests that set `limits` or `now` do not
 run in parallel.
 
+**As built:** done. Added by its review: the strict reading of the remote list and of each file that a sync reads. Left out: nothing of the criteria.
+
 ## beads-adapter-container-T006: Bifrost syncs a read when it must, and an entry may sync
 
 - **Acceptance criteria:**
@@ -387,6 +389,8 @@ func (r *runner) beforeRead(ctx context.Context) (stale, asOf, notSent string)
 `Handle` sets `not_sent` in one place, from the mark, after the operation. The fakes are those of T005. The architecture
 page of Bifrost gains R13 to R18 as they are then built.
 
+**As built:** done. Left out: nothing of the criteria.
+
 ## beads-adapter-container-T007: `bifrost-beads` serves a script
 
 - **Acceptance criteria:**
@@ -423,6 +427,8 @@ page of Bifrost gains R13 to R18 as they are then built.
 flags are parsed with the standard `flag` package; `--set` goes into a map and through `parseSettings`, where a name
 that is given twice is refused. The fakes are those of T004 and T005. The architecture page gains the table of R19.
 
+**As built:** done. Added by its review: the limit of `bootstrap`, the checks on its copy, the end by a signal, and the refused flags and sync steps. `sync --first` and the `Notice:` lines came after it, in a pull request of their own. Left out: nothing of the criteria.
+
 ## beads-adapter-container-T008: the documents of yggdrasil
 
 - **Acceptance criteria:**
@@ -446,6 +452,8 @@ the container way, check it with `ygg backlog list`, what a message means, limit
 from the company's `scripts/beads/Containerfile` and `ssh_config`, in words and not as a copy. After this task a person
 tries the first three success criteria of the proposal once, on the throwaway tracker of T001, and writes the result
 into Bifrost's architecture page beside the `bd` version.
+
+**As built:** done, with a way to a new tracker that the page proves on a test Git server, the container way. Left out: the pointers of Gungnir, Odin and Bifrost are not moved, since they need the merged commits. The trial of the proposal's success criteria on the throwaway tracker of T001 was not run, and Bifrost's architecture page does not record it. The two example entries were not compared with the test cases.
 
 ## beads-adapter-container-T009: the company's script starts bd through the adapter
 
@@ -496,3 +504,5 @@ not enough: an entry of a `factory.yaml` names the company's database only when 
 holds the new script. `docs/2-engineering/task-tracker.md` says this, with the command that shows it
 (`grep -l BIFROST_BEADS_CMD <checkout>/scripts/beads.sh`). A mark that an older script leaves is taken over by the next
 command of the new one.
+
+**As built:** built as a draft in the company umbrella, not merged. It waits for the adapter and for this repository's pointer. Left out: the run on a test server did not build the image.
