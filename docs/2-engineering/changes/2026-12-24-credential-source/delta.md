@@ -1,6 +1,6 @@
 ---
 title: "A credential comes from a command delta"
-status: accepted
+status: implemented
 date: 2026-12-24
 amended: 2026-12-24
 related: ["proposal.md"]
