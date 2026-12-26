@@ -11,15 +11,19 @@
 # Its programs get an environment of the script's own, with no variable of the person's but those that find tools and
 # folders. What an interrupted or failed run leaves is removed by the run's own names, and what stays is named.
 # Each container and each image build gets one CPU and 1 GB. The check of five minutes under load keeps one processor
-# busy. The last lines say what the check does not show. Exit 0 every check passed, 1 one failed, 2 refused.
+# busy. The last lines say what the check does not show. Exit 0 every check passed, 1 one failed or what the run made
+# is not shown to be gone, 2 refused, 129, 130 or 143 stopped by a signal: the first signal ends the test and cleans up,
+# the second ends the script. Each engine call of the cleanup has YGG_SMOKE_CALL_LIMIT seconds (60), and the test has
+# YGG_SMOKE_END_LIMIT (600) to end after a signal.
 # Defaults: DIR as ygg-engine.sh. For tests: YGG_ENGINE_CHECK=0 skips ygg-engine.sh.
 set -euo pipefail
 # No program that the script starts gets the person's environment, which may hold credentials: the checks read the
-# environment of each. The script starts itself again with these names alone, none of which holds one.
+# environment of each. The script starts itself again with these names alone. No name on the list holds a credential;
+# HOME, YGG_HOME and XDG_RUNTIME_DIR lead to folders that can hold one, and the script opens none there.
 if [ "${1:-}" != --own-environment ]; then
   keep=()
-  for name in PATH HOME LANG TMPDIR XDG_RUNTIME_DIR XDG_CONFIG_HOME XDG_DATA_HOME XDG_CACHE_HOME DBUS_SESSION_BUS_ADDRESS \
-    GOPATH GOCACHE GOMODCACHE GOTOOLCHAIN GOMAXPROCS YGG_HOME YGG_FOLDER YGG_ENGINE_CHECK YGG_CLI_VERSION YGG_ENGINE_TIMEOUT; do
+  for name in PATH HOME LANG TMPDIR XDG_RUNTIME_DIR XDG_CACHE_HOME GOPATH GOCACHE GOMODCACHE GOTOOLCHAIN GOMAXPROCS \
+    YGG_HOME YGG_FOLDER YGG_ENGINE_CHECK YGG_CLI_VERSION YGG_ENGINE_TIMEOUT YGG_SMOKE_CALL_LIMIT YGG_SMOKE_END_LIMIT; do
     [ -z "${!name+set}" ] || keep+=("$name=${!name}")
   done
   exec env -i "${keep[@]}" bash "${BASH_SOURCE[0]}" --own-environment "$@"
@@ -61,46 +65,102 @@ chmod 755 "$work"
 echo "smoke-gateway: made $work"
 mkdir -p "$work/tree" "$work/project" "$work/realm"
 # The test writes here what its containers, images and networks are named by. What it leaves, after an interrupt or a
-# failure, goes by these names alone, and what cannot be removed is named.
+# failure, goes by these names alone. What cannot be removed is named, and so is what could not be looked at.
 : >"$work/names"
-listed() { # KIND NAME: what the engine holds of it, a line "kind name" each
-  case "$1" in
-    prefix)
-      podman --url "$engine" ps -a --format '{{.Names}}' --filter "name=^$2" | sed 's/^/container /'
-      podman --url "$engine" images --format '{{.Repository}}:{{.Tag}}' | grep "^localhost/$2" | sed 's/^/image /' ;;
-    run)
-      for label in dev.ouroboric.ygg.gateway dev.ouroboric.ygg.run; do
-        podman --url "$engine" ps -a --format '{{.Names}}' --filter "label=$label=$2" | sed 's/^/container /'
-      done
-      podman --url "$engine" network ls --format '{{.Name}}' | grep -e "^ygg-gw-$2\$" -e "^ygg${2//-/}.*_default\$" | sed 's/^/network /' ;;
-  esac
+call_limit="${YGG_SMOKE_CALL_LIMIT:-60}" end_limit="${YGG_SMOKE_END_LIMIT:-600}"
+# Signals are counted. The first ends the test, or lets a cleanup go on; the second ends the script.
+signals=0 status=0 tests="" call="" hung="" cleaned="" unclean="" unchecked=""
+signalled() {
+  signals=$((signals + 1)); status="$1"
+  if [ "$signals" -ge 2 ]; then
+    [ -z "$call" ] || kill -TERM "$call" 2>/dev/null || true
+    [ -z "$tests" ] || kill -KILL -- "-$tests" 2>/dev/null || true
+    say_unchecked
+    cleaned=1 unclean=1
+    exit "$status"
+  fi
+  # cmd/go and the test both end by themselves on an interrupt, and the test then runs its cleanups.
+  [ -z "$tests" ] || kill -INT -- "-$tests" 2>/dev/null || true
+  echo "smoke-gateway: stopping; another signal ends at once" >&2 || true
 }
 named() { # the names of the file that have the form of the test's own
   grep -x -E 'prefix oj-t015-[0-9a-f]+|run [0-9]{8}-[0-9]{6}-[0-9a-f]+' "$work/names" | sort -u
 }
+say_unchecked() { # every name of the file, for a script that ends before it has looked
+  [ -n "$cleaned" ] || [ -n "$unchecked" ] || named | sed 's/^/smoke-gateway: could not be checked: /' || true
+}
+# One call of the engine, its output in $work/call.out. It has a limit, and a signal is heard while it runs. After a
+# call that ran out of time no other is made: the engine does not answer.
+engine_call() {
+  local rc=0
+  [ -z "$hung" ] || return 124
+  timeout -k 5 "$call_limit" podman --url "$engine" "$@" >"$work/call.out" 2>/dev/null &
+  call=$!
+  while kill -0 "$call" 2>/dev/null; do wait "$call" || true; done
+  wait "$call" || rc=$?
+  call=""
+  case "$rc" in 124 | 137) hung=1 ;; esac
+  return "$rc"
+}
+# listed KIND NAME: what the engine holds of it, into $work/listed, a line "kind name" each. It fails when a list does.
+listed() {
+  : >"$work/listed"
+  case "$1" in
+    prefix)
+      engine_call ps -a --format '{{.Names}}' --filter "name=^$2" || return 1
+      sed 's/^/container /' "$work/call.out" >>"$work/listed"
+      engine_call images --format '{{.Repository}}:{{.Tag}}' || return 1
+      grep "^localhost/$2" "$work/call.out" | sed 's/^/image /' >>"$work/listed" || true ;;
+    run)
+      for label in dev.ouroboric.ygg.gateway dev.ouroboric.ygg.run; do
+        engine_call ps -a --format '{{.Names}}' --filter "label=$label=$2" || return 1
+        sed 's/^/container /' "$work/call.out" >>"$work/listed"
+      done
+      engine_call network ls --format '{{.Name}}' || return 1
+      grep -e "^ygg-gw-$2\$" -e "^ygg${2//-/}.*_default\$" "$work/call.out" | sed 's/^/network /' >>"$work/listed" || true ;;
+  esac
+}
 cleanup() {
-  trap '' INT TERM
-  local kind name what
+  [ -z "$cleaned" ] || return 0
+  local kind name what thing want
+  named >"$work/named" || true
   # Containers first: an image or a network that one holds is not removed.
   for want in container image network; do
-    while read -r kind name; do
-      while read -r what thing; do
+    while read -r kind name <&3; do
+      listed "$kind" "$name" || continue
+      while read -r what thing <&4; do
         [ "$what" = "$want" ] || continue
         case "$what" in
-          container) podman --url "$engine" rm -f -i -t 0 --depend "$thing" ;;
-          image) podman --url "$engine" rmi "$thing" ;;
-          network) podman --url "$engine" network rm "$thing" ;;
-        esac >/dev/null 2>&1 || true
-      done < <(listed "$kind" "$name" || true)
-    done < <(named || true)
+          container) engine_call rm -f -i -t 0 --depend "$thing" || true ;;
+          image) engine_call rmi "$thing" || true ;;
+          network) engine_call network rm "$thing" || true ;;
+        esac
+      done 4< <(cat "$work/listed")
+    done 3<"$work/named"
   done
-  while read -r kind name; do
-    listed "$kind" "$name" | sed 's/^/smoke-gateway: left: /' || true
-  done < <(named || true)
+  while read -r kind name <&3; do
+    if ! listed "$kind" "$name"; then
+      echo "smoke-gateway: could not be checked: $kind $name"
+      unclean=1 unchecked=1
+    elif [ -s "$work/listed" ]; then
+      sed 's/^/smoke-gateway: left: /' "$work/listed"
+      unclean=1
+    fi
+  done 3<"$work/named"
+  cleaned=1
 }
-trap cleanup EXIT
-trap 'exit 130' INT
-trap 'exit 143' TERM
+finish() {
+  local rc=$?
+  set +e
+  cleanup
+  [ -z "$unclean" ] || [ "$rc" != 0 ] || rc=1
+  exit "$rc"
+}
+trap '' PIPE
+trap finish EXIT
+trap 'signalled 130' INT
+trap 'signalled 143' TERM
+trap 'signalled 129' HUP
 "$HERE/ygg-build.sh" --yggdrasil "$umbrella" --out "$work/ygg" --beside-path || fail "ygg was not built"
 # The images that the checks need: the factory's, and the stack of the checks that work in a leaf.
 stack="docker.io/library/golang:1.26.7-bookworm@sha256:e8c859f5632dcfde7b32d2012b4351728f6437930887c2f6a91ea242459e5514"
@@ -121,9 +181,27 @@ PATH="$work/bin:$PATH" "$work/ygg" sandbox build --project "$work/project" --con
 # The check of a gateway that ends every four minutes takes 40 minutes more.
 timeout=115m
 [ -z "$long" ] || timeout=180m
-code=0
+[ "$signals" = 0 ] || exit "$status"
+# The test runs in a process group of its own, so that a signal reaches the test binary and not cmd/go alone, and the
+# script hears one while it waits. Nothing is cleaned up before the group has ended.
+set -m
 (cd "$odin" && YGG_SANDBOX_ENGINE="$engine" YGG_SANDBOX_TREE="$work/tree" YGG_SMOKE_YGG="$work/ygg" YGG_SMOKE_LONG="$long" YGG_SMOKE_NAMES="$work/names" \
-  go test -tags sandbox -run '^TestGatewaySmoke$' -count=1 -v -timeout "$timeout" ./internal/cli) >"$work/go-test.txt" 2>&1 || code=$?
+  exec go test -tags sandbox -run '^TestGatewaySmoke$' -count=1 -v -timeout "$timeout" ./internal/cli) </dev/null >"$work/go-test.txt" 2>&1 &
+tests=$!
+set +m
+code=0 since=""
+while kill -0 -- "-$tests" 2>/dev/null; do
+  if [ "$signals" -gt 0 ]; then
+    since="${since:-$SECONDS}"
+    [ $((SECONDS - since)) -lt "$end_limit" ] || kill -KILL -- "-$tests" 2>/dev/null || true
+  fi
+  sleep 0.2 || true
+done
+wait "$tests" || code=$?
+tests=""
+# The cleanup comes before the report: what it cannot remove or see fails the run.
+cleanup
+[ "$signals" = 0 ] || exit "$status"
 
 # One line for each check: a subtest of TestGatewaySmoke, or of its group.
 lines="$(sed -n 's/^ *--- \(PASS\|FAIL\|SKIP\): TestGatewaySmoke\/\([^ ]*\) .*/\1 \2/p' "$work/go-test.txt" | tr '_' ' ')"
@@ -131,6 +209,7 @@ lines="$(sed -n 's/^ *--- \(PASS\|FAIL\|SKIP\): TestGatewaySmoke\/\([^ ]*\) .*/\
 first="$(printf '%s\n' "$lines" | sed -n 's/^FAIL //p' | head -n 1)"
 if [ -z "$first" ] && [ "$code" != 0 ]; then first="go test ended with $code and named no check; see $work/go-test.txt"; fi
 if [ -z "$first" ] && ! grep -q '^PASS ' <<<"$lines"; then first="no check ran; see $work/go-test.txt"; fi
+if [ -z "$first" ] && [ -n "$unclean" ]; then first="what the run made is not shown to be gone"; fi
 # What no line shows. The task T017 of the change holds the same list.
 sed 's/^/not shown: /' <<'EOF'
 the gateway container's own /proc, which is not read

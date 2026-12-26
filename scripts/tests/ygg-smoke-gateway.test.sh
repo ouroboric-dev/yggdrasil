@@ -29,6 +29,7 @@ cp "$S/lib/ygg-leaf.sh" "$S/lib/ygg-home.sh" "$T/tree/scripts/lib/"
 cat >"$T/tree/scripts/ygg-build.sh" <<EOF2
 #!/usr/bin/env bash
 env >>"$T/envs"
+env >"$T/build-env"
 echo "build \$*" >>"$T/calls"
 [ ! -e "$T/build-fails" ] || exit 2
 while [ \$# -gt 0 ]; do [ "\$1" != --out ] || out="\$2"; shift; done
@@ -41,7 +42,14 @@ env >>"$T/envs"
 echo "go long=\${YGG_SMOKE_LONG:-} ygg=\${YGG_SMOKE_YGG##*/} \$*" >>"$T/calls"
 # The names that the test would write, and then an end by a signal or a failure.
 [ ! -e "$T/names" ] || cat "$T/names" >>"\$YGG_SMOKE_NAMES"
-[ ! -e "$T/interrupt" ] || { kill -INT \$PPID; sleep 1; }
+if [ -e "$T/go-waits" ]; then
+  # It runs until a signal, and takes a moment to end, as the test does with its cleanups.
+  got() { [ -e "$T/go-deaf" ] && return 0; echo "go got a signal" >>"$T/calls"; sleep 1; echo "go ended" >>"$T/calls"; exit 1; }
+  trap got INT TERM HUP
+  echo "go waits" >>"$T/calls"
+  for _ in \$(seq 200); do sleep 0.1; done
+  echo "go ran out" >>"$T/calls"
+fi
 cat "$T/go-output"
 exit "\$(cat "$T/go-code")"
 EOF2
@@ -51,8 +59,11 @@ cat >"$T/bin/podman" <<EOF2
 #!/usr/bin/env bash
 env >>"$T/envs"
 echo "podman \$*" >>"$T/calls"
-[ "\${1:-}" != --url ] || shift 2
+ours=""; [ "\${1:-}" != --url ] || { shift 2; ours=1; }
 touch "$T/engine"
+# Slow are the calls of the script's own alone, which name the engine.
+[ -z "\$ours" ] || [ ! -e "$T/slow" ] || sleep "\$(cat "$T/slow")"
+if [ -e "$T/fail-list" ]; then case "\$1 \${2:-}" in "ps "* | "images "* | "network ls") exit 125 ;; esac; fi
 case "\$1 \${2:-}" in
   "ps "*) sed -n 's/^container //p' "$T/engine" | grep -e "\$(printf '%s' "\${*: -1}" | sed 's/^name=^//; s/^label=.*=//')" || true ;;
   "images "*) sed -n 's/^image //p' "$T/engine" ;;
@@ -119,17 +130,80 @@ told names 'prefix oj-t015-0000aaaa\nrun 20261226-100000-abc123\nrun ../../nothi
 left() {
   told engine 'container oj-t015-0000aaaa-standin\ncontainer 20261226-100000-abc123\ncontainer made-by-another\nimage localhost/oj-t015-0000aaaa-gateway:test\nimage localhost/made-by-another:1\nnetwork ygg-gw-20261226-100000-abc123\nnetwork ygg20261226100000abc123scratch_default\nnetwork podman\n'
 }
-for how in a-failure an-interrupt; do
-  left; : >"$T/calls"; told go-code 1
-  [ "$how" != an-interrupt ] || touch "$T/interrupt"
-  smoke
-  rm -f "$T/interrupt"
-  check "after $how, what the run made is gone, and nothing else" diff <(printf 'container made-by-another\nimage localhost/made-by-another:1\nnetwork podman\n') "$T/engine"
-  check "after $how, nothing is said to be left" hasnt "smoke-gateway: left:"
-done
+others() { printf 'container made-by-another\nimage localhost/made-by-another:1\nnetwork podman\n'; }
+left; told go-code 1
+smoke
+check "after a failure, what the run made is gone, and nothing else" diff <(others) "$T/engine"
+check "after a failure, nothing is said to be left" hasnt "smoke-gateway: left:"
 left; touch "$T/stuck"
 smoke
 check "what cannot be removed is named" has "smoke-gateway: left: network ygg-gw-20261226-100000-abc123"
 check "a container too" has "smoke-gateway: left: container oj-t015-0000aaaa-standin"
-rm "$T/stuck" "$T/names"
+left; told go-code 0; told go-output '    --- PASS: TestGatewaySmoke/one (1s)\n'
+smoke
+check "what cannot be removed fails a run whose checks passed" test "$rc" = 1
+check "with no PASS line" hasnt "smoke-gateway: PASS"
+rm "$T/stuck"
+
+# A listing that fails says nothing about what is there.
+left; touch "$T/fail-list"
+smoke
+check "a listing that fails: the exit code is not 0" test "$rc" != 0
+check "and each name is said to be unchecked" has "smoke-gateway: could not be checked: run 20261226-100000-abc123"
+check "a prefix too" has "smoke-gateway: could not be checked: prefix oj-t015-0000aaaa"
+check "with no PASS line" hasnt "smoke-gateway: PASS"
+rm "$T/fail-list"
+
+# An engine that does not answer holds a call for its limit, and after one that ran out no other is made.
+left; told slow 30
+start=$SECONDS
+YGG_SMOKE_CALL_LIMIT=1 smoke
+check "a hung engine does not hold the script" test $((SECONDS - start)) -lt 10
+check "and what was not looked at is named" has "smoke-gateway: could not be checked: run 20261226-100000-abc123"
+check "and the exit code is not 0" test "$rc" != 0
+rm "$T/slow"
+
+# Signals. The script runs in a process group of its own, as under a person's shell.
+begin() { : >"$T/calls"; set -m; "$SCRIPT" --folder "$T/work" --yggdrasil "$T/yggdrasil" >"$T/out" 2>&1 & script=$!; set +m; }
+seen() { for _ in $(seq 100); do grep -q -e "$1" "$T/calls" && return 0; sleep 0.1; done; return 1; }
+ended() { for _ in $(seq $(($1 * 10))); do kill -0 "$script" 2>/dev/null || { wait "$script"; rc=$?; return 0; }; sleep 0.1; done; kill -KILL "$script"; wait "$script"; rc=999; return 1; }
+touch "$T/go-waits"
+for signal in INT TERM HUP; do
+  left; begin
+  check "$signal: the test runs" seen "go waits"
+  kill -s "$signal" "$script"
+  check "$signal: the script ends" ended 15
+  check "$signal: the test is told" grep -q 'go got a signal' "$T/calls"
+  check "$signal: the cleanup starts after the test has ended" sh -c "sed -n '/go ended/,\$p' '$T/calls' | grep -q '^podman .* rm '"
+  check "$signal: nothing is removed before that" sh -c "! sed -n '1,/go ended/p' '$T/calls' | grep -q '^podman .* rm '"
+  check "$signal: what the run made is gone" diff <(others) "$T/engine"
+  check "$signal: the exit code is not 0" test "$rc" != 0
+done
+# A test that does not end at the signal is ended at a limit.
+left; touch "$T/go-deaf"; export YGG_SMOKE_END_LIMIT=2; begin
+seen "go waits"; kill -s INT "$script"
+check "a test that does not end is ended at the limit" ended 12
+check "and the cleanup follows" diff <(others) "$T/engine"
+rm "$T/go-deaf" "$T/go-waits"; unset YGG_SMOKE_END_LIMIT
+# A second signal ends the script, in the middle of a call too.
+left; told go-code 1; told slow 20; YGG_SMOKE_CALL_LIMIT=60 begin
+check "the cleanup has begun" seen "^podman --url"
+kill -s INT "$script"; sleep 0.5
+check "one signal does not end a cleanup" kill -0 "$script"
+kill -s INT "$script"
+check "a second signal ends the script" ended 5
+check "and says what was not looked at" has "smoke-gateway: could not be checked: run 20261226-100000-abc123"
+rm "$T/slow" "$T/names"
+
+# The names that a child gets, to the letter. A value is set for each name that the script passes, and for some that it
+# must not. The child is ygg-build.sh; its shell adds PWD, SHLVL and _ of its own.
+: >"$T/engine"; told go-code 0
+env -i PATH="$PATH" HOME="$HOME" LANG=C TMPDIR="$T" XDG_RUNTIME_DIR="$T" XDG_CACHE_HOME="$T/cache" GOPATH="$T/gopath" GOCACHE="$T/gocache" \
+  GOMODCACHE="$T/gomod" GOTOOLCHAIN=local GOMAXPROCS=2 YGG_HOME="$T/ygghome" YGG_FOLDER="$T/work" YGG_ENGINE_CHECK=0 YGG_CLI_VERSION=1 \
+  YGG_ENGINE_TIMEOUT=1 YGG_SMOKE_CALL_LIMIT=5 YGG_SMOKE_END_LIMIT=5 \
+  DBUS_SESSION_BUS_ADDRESS=unix:path=/made-up XDG_CONFIG_HOME="$T/config" XDG_DATA_HOME="$T/data" GOFLAGS=-mod=mod MADE_UP_API_KEY=made-up-value \
+  "$SCRIPT" --folder "$T/work" --yggdrasil "$T/yggdrasil" >"$T/out" 2>&1
+names() { sed -n 's/^\([A-Za-z_][A-Za-z0-9_]*\)=.*/\1/p' "$T/build-env" | grep -v -x -E 'PWD|OLDPWD|SHLVL|_' | LC_ALL=C sort; }
+check "a child gets these names and no other" diff <(printf '%s\n' GOCACHE GOMAXPROCS GOMODCACHE GOPATH GOTOOLCHAIN HOME LANG PATH TMPDIR XDG_CACHE_HOME XDG_RUNTIME_DIR \
+  YGG_CLI_VERSION YGG_ENGINE_CHECK YGG_ENGINE_TIMEOUT YGG_FOLDER YGG_HOME YGG_SMOKE_CALL_LIMIT YGG_SMOKE_END_LIMIT | LC_ALL=C sort) <(names)
 exit $fail
