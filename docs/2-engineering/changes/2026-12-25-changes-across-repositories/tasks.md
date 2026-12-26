@@ -246,7 +246,8 @@ type PartRecord struct {
 	schema.Part
 	Start  string    `json:"start,omitempty"`   // the commit it started from; empty before it began
 	Merged string    `json:"merged,omitempty"`  // the merged commit, found or named
-	LiveAt time.Time `json:"live_at,omitzero"`  // when a person said it is live
+	Words  []LiveWord `json:"live_words,omitempty"` // T012: the person's words on what this part asks to be live, with what was asked
+	Tries  []PartTry  `json:"tries,omitempty"`      // T012: the approvals that left the run at the stop, with the person's note
 }
 // internal/engine/parts_wait.go: what the part of the next task waits for; empty when it can start
 func waitsFor(ctx context.Context, r *run.Run, nodes []schema.Node) ([]Wait, error)
@@ -305,6 +306,8 @@ The commands run in a new bare repository in a temporary folder, whose `objects/
 
 - **Acceptance criteria:**
   - [ ] After the merge and a `git fetch`, `ygg run approve <id> part-done` goes on. Before it, the command prints the missing merge and exits with 3. The ledger has no `gate_approved` then.
+  - [ ] A word on `live` is for the part that waits. When `lib` and `report` both ask for something of `api`, the word at the stop of `lib` does not answer `report`. `--live` takes the repositories of which the waiting part asks it, and a refusal names them.
+  - [ ] A note given with an approval that stays is kept with that attempt. A refused answer records nothing.
   - [ ] With `live`, the merge alone is not enough. `--live api` before the merge is refused. A merge that was found stays recorded while the word on `live` is missing.
   - [ ] The parts are read again through the check of the plan's hash, since a plan that changed after the stop does not block `approve` at the plan gate. A changed plan stops here.
   - [ ] The ledger has the login name. The gate file, the report, the record and the documents do not.
@@ -313,14 +316,18 @@ The commands run in a new bare repository in a temporary folder, whose `objects/
   - [ ] When `web` was built on the landed `api`, the gate of an altered `api` names `web`.
   - [ ] The text of a merge that was not found always names `--merged <path>=<commit>`, also when it lists no commit: a new file that went into a renamed folder lists none. When the list is cut, it says how many commits are left out.
   - [ ] A revert after a squash gives a warning in the first line of the output, and the run goes on.
-  - [ ] `reject` is refused, with what to do instead, and the folder of the work that was not delivered. The two options are refused at every other gate.
+  - [ ] `reject` is refused: nothing can be rejected here, what the run waits for, how the run ends for good with what is delivered kept, and the folder of the work that was not delivered. The two options are refused at every other gate.
   - [ ] **A kill** after the line in the ledger and before the state is written, and after both: the same command ends in the same state. A `delivery.json` or a ledger that says something else about the merge changes nothing.
-- **Named test:** `internal/engine/parts_answer_test.go`: `TestAMergeMeetsTheNeed`, `TestLiveNeedsAPerson`, `TestAnAlteredMergeIsNamedOnce`, `TestAKillWhileAnswering`, `TestTheStateIsTheRecordOfMerges`; `internal/cli/approve_part_test.go`: `TestApprovePartDone`, `TestRejectPartDone`, `TestTheLoginNameStaysInTheLedger`
-- **Shown by:** `go test ./internal/engine ./internal/cli -run 'Merge|Live|Answering|PartDone|LoginName'`
+- **Named test:** `internal/engine/parts_answer_test.go`: `TestAMergeMeetsTheNeed`, `TestLiveNeedsAPerson`, `TestAnAlteredMergeIsNamedOnce`, `TestAKillWhileAnswering`, `TestTheStateIsTheRecordOfMerges`; `TestARevertAfterTheMergeIsAWarning`, `TestALaterCommitAfterARebaseAsksOnce`, `TestALongListOfCommitsIsCut`, `TestANoteStaysWithTheAttempt`, `TestAChangedPlanTakesNoAnswer`, `TestAMergeThatCannotBeLookedFor`; `internal/engine/parts_reject_test.go`: `TestRejectPartDone`; `internal/delivery/merged_test.go`: `TestNamedMerge`; `internal/cli/approve_part_test.go`: `TestApprovePartDone`, `TestRejectPartDone`
+- **Shown by:** `go test ./internal/engine ./internal/cli -run 'Merge|Live|Answer|PartDone|Revert|Rebase|LongList|Attempt|Plan'`
 - **Proves:** R9, R11
 - **Layer:** engine/odin. **Guarded:** `internal/engine/gates.go`
 - **Size:** M
 - **Depends on:** T010, T011
+
+### What the plan says
+
+A merge is a fact about the needed part and is recorded once. The gate looks for it only after a person approved, since other commits on the same files before that say nothing. From then on it can have a second line for the same repository, with `--merged`. The ledger has no line for an approval that stays: `gate_pending` a second time would count as a second wait.
 
 ## cross-repo-T013: the next part starts from what was merged
 
