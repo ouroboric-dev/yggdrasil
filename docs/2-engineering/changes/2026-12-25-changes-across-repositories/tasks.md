@@ -516,8 +516,9 @@ Two pull requests: `internal/run`, then `internal/engine`.
   - [ ] The shop's web repository gets the contract of the shop's API as landed. The site gets none, and is standalone.
   - [ ] One realm at two versions is refused before a session, with both umbrellas and both versions.
   - [ ] The test searches the code: outside one helper, and the code that makes a new project, nothing reads the project's `Children`.
-- **Named test:** `internal/run/umbrella_of_test.go`: `TestALeafHasItsOwnUmbrella`, `TestTwoVersionsOfARealm`, `TestNobodyReadsTheProjectsChildren`; `internal/engine/nested_test.go`: `TestLayersOfATree`, `TestTheContractOfASibling`
-- **Shown by:** `go test ./internal/run ./internal/engine -run 'Umbrella|Realm|Children|Layers|Sibling'`
+  - [ ] A part of the shop needs a part of the company, and in another plan a part of the company needs one of the shop. Each waits for the merge, or until it is live where the plan says so. Neither counts as `consumes`.
+- **Named test:** `internal/run/umbrella_of_test.go`: `TestALeafHasItsOwnUmbrella`, `TestTwoVersionsOfARealm`, `TestNobodyReadsTheProjectsChildren`; `internal/engine/nested_test.go`: `TestLayersOfATree`, `TestTheContractOfASibling`, `TestANeedAcrossUmbrellas`
+- **Shown by:** `go test ./internal/run ./internal/engine -run 'Umbrella|Realm|Children|Layers|Sibling|Across'`
 - **Proves:** R18
 - **Layer:** engine/odin
 - **Size:** L
@@ -532,6 +533,14 @@ func (s *Setup) UmbrellaOf(repo string) (u tree.Node, child string, c schema.Chi
 ```
 
 About fifteen places read `Setup.Project.Umbrella` today: in `internal/run` `run.go`, `prepare.go` and `realmrules.go`, and in `internal/engine` `stages.go`, `contractinput.go`, `binding.go`, `readyviews.go`, `realmrules.go`, `scenarios.go` and `init.go`. Those of `init.go` stay.
+
+Since then, the parts of a plan read it too. The second pull request changes:
+
+- `internal/engine/parts.go`, `parts_start.go`, `parts_wait.go`, `parts_deliver.go` and `parts_answer.go`: which need waits for a merge, and the order of the parts. `consumes` is asked of the umbrella that lists both repositories. The pins that `parts.go` and `parts_wait.go` read from the project's git folder are T006's.
+- `internal/engine/ownercheck.go`: which repositories a plan may name, and the list of them in the refusal.
+- `internal/engine/stages.go`, `contractinput.go`, `binding.go`, `readyviews.go`, `realmrules.go` and `scenarios.go`: the layers, the contract of a sibling and the rules of a leaf's shape.
+- `internal/routing/wiring.go`: the edges between the leaves of the whole tree. A service of a leaf comes from the runtime realm of its own umbrella.
+- `internal/cli/runitem.go`: a run from an item counts as private when any repository of the tree is private, and not only a direct one.
 
 ## cross-repo-T006: landing in a project below, on an engine
 
