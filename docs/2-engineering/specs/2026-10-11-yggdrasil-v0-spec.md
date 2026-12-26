@@ -1945,9 +1945,10 @@ benchmarks/<task-id>/
 | Infra failure (sandbox won't start) | stop the run; no retry loop |
 | Policy violation | hard stop and quarantine: workspace kept for investigation, never auto-resumed |
 
-A session with a gateway is judged by what the gateway reported of it, never by the program's words. A 429 pauses the
-run at once when the header `anthropic-ratelimit-unified-status` does not begin with `allowed`, and else after its
-tries (Odin, `docs/architecture.md`, "Gateway").
+A session with a gateway is judged by what the gateway reported of it, never by the program's words. A 429 whose
+header `anthropic-ratelimit-unified-status` does not begin with `allowed` pauses the run with no try of `ygg`'s own,
+after the program's own tries, about three minutes. Any other 429 pauses the run when `ygg`'s tries are used up (Odin,
+`docs/architecture.md`, "Gateway").
 
 `run.json` MUST be written atomically (temp file, then rename). `ygg doctor` finds and stops orphaned
 containers and processes.
