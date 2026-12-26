@@ -63,7 +63,7 @@ This company needs step 2. Step 1 does the same for a company whose repositories
 
 | Not in this change | By hand until then |
 | --- | --- |
-| Realms and skills that a waiting run keeps (T022; it comes back first) | Do not update `ygg`, a realm or a skill while a run waits. Else the run refuses to go on, and a new request does the rest. |
+| Realms and skills that a waiting run keeps (T022, before the switch of T017) | Do not update `ygg`, a realm or a skill while a run waits. Else the run refuses to go on, and a new request does the rest. |
 | The pointers of the umbrellas (T015) | After the merges, one pull request in each umbrella, lowest first. |
 | Moving a pin in `go.mod` (T014) | A pull request of its own in the second repository, merged before the gate is approved. The gate says so when it sees the pin. |
 | Dropping a part, and a run that ends as delivered in part | Close the pull request, leave the run, and make a new request for the rest. `ygg run rm` removes the run. |

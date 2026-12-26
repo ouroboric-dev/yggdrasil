@@ -345,15 +345,20 @@ A merge is recorded with the needed part, for all that need it, and counts while
 
 - **Acceptance criteria:**
   - [ ] Every part of a run of several starts from its default branch as last fetched, also the first one, whose pin is behind. Its branch is a child of that commit. A run of one part starts at the pin.
+  - [ ] What the part waits for is looked at once more in the step that writes `Start`, so that nothing comes between the look and the start. The pin of the `go.mod` that is checked, and `Start`, come from the same fetched commit.
+  - [ ] The start says which commit it takes, and that this is "as last fetched": in the output, and in the ledger at the first task of the part.
+  - [ ] Two runs at once on the same repositories: the merged work of the one is not taken for that of the other, and a part that starts after the other's merge takes that merge along.
+  - [ ] A part whose own repository is not checked out, or whose default branch lacks the pin, waits with the command. A repository with only a part of its history (a shallow one) gives a copy that git can read.
+  - [ ] A run in the project itself refuses a plan of several parts.
   - [ ] The implementer and each reviewer of `report` get the files of the need at the merged commit, also when `api` has moved on. After the session they are gone, and no commit has them.
-  - [ ] A file that is missing, is a link or a folder, or makes the input larger than 4 MiB stops at `part-done` with its path, before a session.
+  - [ ] A file that is missing, is a link or a folder, or makes the input larger than 4 MiB stops at `part-done` with its path, before a session. `--merged` with a later commit that has it goes on.
   - [ ] Two needs of a part on one repository may name the same file. Their lists are merged, and the file is written once: `writeFolder` refuses a file that is there.
   - [ ] The hash of a website's own `design/` (R21) is taken from the commit that its part starts from, and written with `Start`.
   - [ ] `merged_files` has its provider: until this task a graph that declares it passes the check of the graph and fails at the session.
   - [ ] A step that does not declare `merged_files` gets nothing. A part with no such need gets the word that there is none.
   - [ ] **A kill** at each step of the start (the commit is in the copy, `main` moved, the state is written) ends in the same start, and no work of the part is lost by the second try.
-- **Named test:** `internal/engine/parts_start_test.go`: `TestAPartStartsFromTheDefaultBranch`, `TestMergedFiles`, `TestAPartThatCannotStart`, `TestAKillWhileAPartStarts`
-- **Shown by:** `go test ./internal/engine -run 'StartsFrom|MergedFiles|CannotStart|PartStarts'`
+- **Named test:** `internal/engine/parts_start_test.go`: `TestAPartStartsFromTheDefaultBranch`, `TestAPartStartsFromTheDefaultBranchWithTheWorkOfAnotherRun`, `TestAPartStartsFromTheDefaultBranchWithItsDesign`, `TestAPartStartsFromAShallowRepository`, `TestOnePartStartsFromThePin`, `TestMergedFiles`, `TestAPartThatCannotStart`, `TestAPartThatCannotStartOnceItsNeedIsGone`, `TestAKillWhileAPartStarts`, `TestAPartStartsFromTheCommitWhosePinWasChecked`, `TestAStartLosesNothing`, `TestTheFirstPartOfARealRunStarts`
+- **Shown by:** `go test ./internal/engine -run 'StartsFrom|MergedFiles|CannotStart|PartStarts|StartLoses|RealRunStarts'`
 - **Proves:** R12, R13
 - **Layer:** engine/odin
 - **Size:** M
@@ -361,12 +366,13 @@ A merge is recorded with the needed part, for all that need it, and counts while
 
 ### What the plan says
 
-Odin's git fetches the commit from the operator's git folder into the copy, by path. `Start` is written last, and a start is made again as long as it is empty. The files use `RecordedFile` and `writeFolder`, as `api_contract` does. The pointer in the copy follows at the first landing, as today. The pointer of the first part stays at its landed commit there.
+Odin's git fetches the commit from the operator's git folder into the copy, by path. `Start` is written last, and a start is made again as long as it is empty. `Reads` is written with it: the commit at which the part reads the files of each need. They are read there in the operator's repository for each session, and written with `writeFolder`, as `api_contract` is. The pointer in the copy follows at the first landing, as today. The pointer of the first part stays at its landed commit there.
 
 ## cross-repo-T016: a run that waits is shown and pushed
 
 - **Acceptance criteria:**
   - [ ] `ygg view status` and the data of the run view have the parts, for a run that builds, one that waits for a merge and one that waits for `live`. The lines of the gate stand there, whole.
+  - [ ] The status shows the shortest form of a line first, what to merge and the command, and the rest after it. A person reads it who does not know the plan.
   - [ ] The state of a part and its lines come from one source, and a part always has a line. A part without one fails the check of the view, which hides the whole page.
   - [ ] `ygg run push` on a waiting run pushes what is delivered, and a second call says `already pushed`. The line of `web`, built on the landed `api`, says to merge `api` first, there and in the status.
 - **Named test:** `internal/cli/parts_status_test.go`: `TestStatusOfParts`; `internal/runview/parts_test.go`: `TestTheViewHasTheParts`; `internal/delivery/push_parts_test.go`: `TestPushWhileARunWaits`
@@ -378,7 +384,7 @@ Odin's git fetches the commit from the operator's git folder into the copy, by p
 
 ## cross-repo-T017: the steps know parts, and the graph asks for them
 
-Two pull requests, the second when T013 is in the `ygg` that runs.
+Two pull requests. The second is the switch: from then on a run can have several parts. It waits for all that a person needs at a wait: T013, T016, the first pull request, the smoke (T020), the documents (T021), and T022. A run that waits days for a merge is what this change is for, so an update of `ygg` or of a library must not strand it.
 
 - **Acceptance criteria:**
   - [ ] Jormungandr: the prompts say what R15 asks. The example of a plan in the prompt passes `schema.CheckParts`. The implementer and its three reviewers declare `merged_files`.
@@ -388,13 +394,30 @@ Two pull requests, the second when T013 is in the `ygg` that runs.
 - **Proves:** R15, R3 (the graph)
 - **Layer:** engine/jormungandr, then libraries/voluspa. **Guarded:** `graphs/change/graph.yaml`
 - **Size:** M
-- **Depends on:** T002, T003; the second on T001, T013
+- **Depends on:** T002, T003; the second on the first, T001, T013, T016, T020, T021, T022
+
+## cross-repo-T022: a waiting run keeps what it started with
+
+- **Acceptance criteria:**
+  - [ ] A run that waits at `part-done` goes on after the graph's library, a realm or a skill changed, with what it started with. The person changes nothing for it.
+  - [ ] What a run keeps is checked by the hashes that `run.json` has. A kept file that was changed is refused.
+  - [ ] What a run cannot go on with is said at the stop, with what to do.
+- **Named test:** to be named with its design
+- **Shown by:** `go test ./internal/run ./internal/engine`
+- **Proves:** R8 (a run can wait for days)
+- **Layer:** engine/odin
+- **Size:** M
+- **Depends on:** T013, T016
+
+The order of what is left in this step: T013, T016, T022, T020 with T021, the second pull request of T017, T023.
 
 ## cross-repo-T020: the smoke
 
 - **Acceptance criteria:**
   - [ ] `ygg-smoke-change.sh --parts` makes a company with bare remotes and the direct leaves `repos/api`, `repos/web`, which `consumes` it, and `tools/report`, a Go tool that reads the API and needs its merge. It merges as a person would, and pastes the commands that the gate prints.
   - [ ] It runs once with a squash, once with a change made in review, and once with `live`. It prints PASS for each success criterion of step 1.
+  - [ ] Two runs at once on the same repositories, with scripted agents: the merge of the one does not end the wait of the other, and the part that starts last has the work of both.
+  - [ ] Until the switch, the smoke runs a library of its own whose graph has `parts: true`.
   - [ ] At each wait `podman ps` has no container of the run. No container mounted a folder of the checkout.
   - [ ] `--parts --nested` makes the company of the proposal's example. Until T006 it passes when the run is refused.
 - **Named test:** `scripts/tests/ygg-smoke-change.test.sh`: "parts" and "parts, nested"
@@ -402,12 +425,13 @@ Two pull requests, the second when T013 is in the `ygg` that runs.
 - **Proves:** R16
 - **Layer:** the yggdrasil umbrella
 - **Size:** M
-- **Depends on:** T016, T017, T024, T025, RC-T021
+- **Depends on:** T016, the first pull request of T017, T022, T024, T025, RC-T021
 
 ## cross-repo-T021: the documents
 
 - **Acceptance criteria:**
   - [ ] A how-to says how a company's folder is set up, with a whole `umbrella.yaml` to copy; what a person does at each wait; and each row of the proposal's table of what is done by hand.
+  - [ ] A person can read it who does not know this plan. Until T022 is merged it says that `ygg`, a realm or a skill must not be updated while a run waits.
   - [ ] "What the factory requires of a project" and the v0 spec's §3.1, §3.4, §4.1, §4.3 and §7 agree with the delta.
 - **Named test:** none
 - **Shown by:** `pre-commit run --all-files`
@@ -426,7 +450,7 @@ Two pull requests, the second when T013 is in the `ygg` that runs.
 - **Proves:** the last success criterion
 - **Layer:** the yggdrasil umbrella (the page)
 - **Size:** S
-- **Depends on:** T021, and the founder's word on q5
+- **Depends on:** T021, the switch (T017), and the founder's word on q5
 
 ## Step 2: products with repositories of their own
 
@@ -494,11 +518,11 @@ About fifteen places read `Setup.Project.Umbrella` today: in `internal/run` `run
 - **Proves:** R19, and the last part of R17
 - **Layer:** engine/odin. **Guarded:** `internal/engine/land.go`
 - **Size:** M
-- **Depends on:** T005, T020
+- **Depends on:** T005, T020, the switch (T017)
 
 ## Later
 
-These keep their numbers. The proposal's [table](proposal.md#later-and-what-a-person-does-meanwhile) says what a person does meanwhile. T022, the realms and skills that a waiting run keeps, comes back first. Then, in no order yet: T007 (what is said before a run from a company starts), T014 (pins), T015 (pointers), T018 and T019 (the company's scripts), dropping a part, and `--only`.
+These keep their numbers. The proposal's [table](proposal.md#later-and-what-a-person-does-meanwhile) says what a person does meanwhile. In no order yet: T007 (what is said before a run from a company starts), T014 (pins), T015 (pointers), T018 and T019 (the company's scripts), dropping a part, and `--only`.
 
 ## Size
 
@@ -506,6 +530,6 @@ An estimate from reading, with tests, and nothing measured.
 
 | Step | Tasks | Pull requests | Lines |
 | --- | --- | --- | --- |
-| 1 | T001, T024, T025, T002, T003, T008 to T013, T016, T017, T020, T021, T023 | 20 | 6,500 |
+| 1 | T001, T024, T025, T002, T003, T008 to T013, T016, T017, T022, T020, T021, T023 | 21 | 6,900 |
 | 2 | T004, T005, T006 | 4 | 2,400 |
-| **Together** | 19 | 24 | about 8,900, two thirds of it tests |
+| **Together** | 20 | 25 | about 9,300, two thirds of it tests |
