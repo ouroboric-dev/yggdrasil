@@ -63,7 +63,7 @@ This company needs step 2. Step 1 does the same for a company whose repositories
 
 | Not in this change | By hand until then |
 | --- | --- |
-| Realms and skills that a waiting run keeps (T022, before the switch of T017) | Do not update `ygg`, a realm or a skill while a run waits. Else the run refuses to go on, and a new request does the rest. |
+| A run that keeps `ygg` itself, or goes on after what guards in a realm changed (T022 keeps the rest) | Do not update `ygg`, or a realm's image or checks, while a run waits. When the run refuses to go on, use the `ygg` or the realm from before, or make a new request for the rest. |
 | The pointers of the umbrellas (T015) | After the merges, one pull request in each umbrella, lowest first. |
 | Moving a pin in `go.mod` (T014) | A pull request of its own in the second repository, merged before the gate is approved. The gate says so when it sees the pin. |
 | Dropping a part, and a run that ends as delivered in part | Close the pull request, leave the run, and make a new request for the rest. `ygg run rm` removes the run. |
@@ -91,7 +91,7 @@ Shown with scripted agents, at no cost, but for the last.
 
 ## Risks
 
-- **A run waits for days.** Until T022 an update of the operator's tools can end it.
+- **A run waits for days.** A run keeps its realms, skills and graph (T022). An update of `ygg` itself, or of what guards in a realm, can still end it.
 - **The parts are never tested together** after the merges. The founder accepts this for the first version.
 - **The site is checked against its own copy** of the API's description, by a mock. Nothing compares that copy with the API. The sessions get the merged file to update it, and the reviewers see both.
 - **A change in review that nobody hears of.** When review changes the API after the shop's web repository was built on it, and no later part waits for the API, the run is over and says nothing. The CI of the web repository and the person who merges are what is left.

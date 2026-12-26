@@ -374,13 +374,14 @@ Odin's git fetches the commit from the operator's git folder into the copy, by p
   - [ ] `ygg view status` and the data of the run view have the parts, for a run that builds, one that waits for a merge and one that waits for `live`. The lines of the gate stand there, whole.
   - [ ] The status shows the shortest form of a line first, what to merge and the command, and the rest after it. A person reads it who does not know the plan.
   - [ ] The state of a part and its lines come from one source, and a part always has a line. A part without one fails the check of the view, which hides the whole page.
-  - [ ] `ygg run push` on a waiting run pushes what is delivered, and a second call says `already pushed`. The line of `web`, built on the landed `api`, says to merge `api` first, there and in the status.
-- **Named test:** `internal/cli/parts_status_test.go`: `TestStatusOfParts`; `internal/runview/parts_test.go`: `TestTheViewHasTheParts`; `internal/delivery/push_parts_test.go`: `TestPushWhileARunWaits`
+  - [ ] `ygg run push` on a waiting run pushes what is delivered, and a second call says `already pushed`. The line of `web`, built on the landed `api`, says to merge `api` first there. **Open:** there is no `ygg run push` yet. The author of the run copy builds it (RC-T015), and this criterion follows it, before the switch of T017.
+  - [ ] The status says of `web`, built on the landed `api`, to merge `api` first.
+- **Named test:** `internal/cli/parts_status_test.go`: `TestStatusOfParts`; `internal/runview/parts_test.go`: `TestTheViewHasTheParts`; `internal/delivery/push_parts_test.go`: `TestPushWhileARunWaits` (open, with its criterion)
 - **Shown by:** `go test ./internal/cli ./internal/runview ./internal/delivery -run Part`
 - **Proves:** R14
 - **Layer:** engine/odin
 - **Size:** S
-- **Depends on:** T012, RC-T015
+- **Depends on:** T012; the push on RC-T015
 
 ## cross-repo-T017: the steps know parts, and the graph asks for them
 
@@ -398,11 +399,19 @@ Two pull requests. The second is the switch: from then on a run can have several
 
 ## cross-repo-T022: a waiting run keeps what it started with
 
+Every run keeps, in `<run>/kept/`, the realms, the skills that its graph names and a graph that was given as a plain folder. A library graph is kept already, in `<run>/process/`. The copies are made at the start, and the run reads them from its first session on. It never reads the source again but to compare.
+
 - **Acceptance criteria:**
-  - [ ] A run that waits at `part-done` goes on after the graph's library, a realm or a skill changed, with what it started with. The person changes nothing for it.
-  - [ ] What a run keeps is checked by the hashes that `run.json` has. A kept file that was changed is refused.
-  - [ ] What a run cannot go on with is said at the stop, with what to do.
-- **Named test:** to be named with its design
+  - [ ] A run that waits goes on after the graph's library, a realm or a skill changed, with what it started with. The person changes nothing for it.
+  - [ ] `approve`, `retry` and `resume` say which realm, skill or plain graph the run goes on with although it moved on, and that a new run takes the new one. So does `ygg view status` while the run waits.
+  - [ ] **What guards is never kept old.** A realm carries the sandbox's image, its hosts and services, the checks and the guarding files of its templates; a plain graph carries the approval points. When one of these differs from the source as it is now, or the source cannot be read, the run stops as it does today and says what changed. The one difference that passes is a kept realm that opens fewer hosts. Guardrails, the hierarchy, the config with its caps and gates, and `ygg`'s own rules are read as they are today.
+  - [ ] What a run keeps is checked at each open, by the hashes that `run.json` has. A changed file, a link and an extra file are refused.
+  - [ ] No session can reach `kept/`. It has the mode of the run's folder.
+  - [ ] Nothing of `kept/` goes out: it is in no export, report, page, delivery or fixture. It can hold skills of the operator's private folder.
+  - [ ] `ygg run rm` removes it with the run, and does not call it work of a person.
+  - [ ] A copy that a kill cut off is made again when the source still matches the recorded hash, and is refused otherwise.
+  - [ ] A run from before this task: its first `approve`, `retry` or `resume` makes the copies, only when everything matches. Else it is refused as today, with what to put back.
+- **Named test:** `internal/run/kept_test.go`: `TestARunGoesOnWithWhatItKept`, `TestWhatGuardsIsNeverKeptOld`, `TestAChangedCopyIsRefused`, `TestARunFromBeforeKeepsWhenAllMatches`
 - **Shown by:** `go test ./internal/run ./internal/engine`
 - **Proves:** R8 (a run can wait for days)
 - **Layer:** engine/odin
@@ -431,7 +440,7 @@ The order of what is left in this step: T013, T016, T022, T020 with T021, the se
 
 - **Acceptance criteria:**
   - [ ] A how-to says how a company's folder is set up, with a whole `umbrella.yaml` to copy; what a person does at each wait; and each row of the proposal's table of what is done by hand.
-  - [ ] A person can read it who does not know this plan. Until T022 is merged it says that `ygg`, a realm or a skill must not be updated while a run waits.
+  - [ ] A person can read it who does not know this plan. It says the limit of T022: a run keeps its realms, skills and graph, but not `ygg` itself. A newer `ygg` goes on with its own code, and when it cannot read the run any more, the run is finished with the `ygg` from before the update, or a new one is started. It also says that a change of a realm's image or checks stops a waiting run.
   - [ ] "What the factory requires of a project" and the v0 spec's §3.1, §3.4, §4.1, §4.3 and §7 agree with the delta.
 - **Named test:** none
 - **Shown by:** `pre-commit run --all-files`
