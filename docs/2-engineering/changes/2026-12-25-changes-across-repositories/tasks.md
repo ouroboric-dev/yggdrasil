@@ -7,7 +7,7 @@ related: ["delta.md", "proposal.md", "../2026-12-25-run-copy-and-single-reposito
 
 **Goal:** one request changes several repositories, and a person only approves the plan and merges.
 
-**Spec:** [the proposal](proposal.md), [the delta](delta.md) (R1 to R20) and the [design](../../../1-product/design/2026-12-21-multi-leaf-changes-design.md).
+**Spec:** [the proposal](proposal.md), [the delta](delta.md) (R1 to R21) and the [design](../../../1-product/design/2026-12-21-multi-leaf-changes-design.md).
 
 **How it is built:** outside the factory, one pull request for each task unless it says two, in the order of this file. Until T012 and T013 are merged, a plan with more than one part is refused at the tasks node. Until T006, the last task of step 2, is merged, a project that lists another project is refused.
 
@@ -24,7 +24,7 @@ related: ["delta.md", "proposal.md", "../2026-12-25-run-copy-and-single-reposito
 | T021 | the smoke of a run in its copy | T020 |
 | T023 | the documents of a run in its copy | T021 |
 
-T001, T002, T003, T008 and T011 need nothing of RC that is still open.
+T001, T002, T003, T008, T011 and T025 need nothing of RC that is still open.
 
 ## Constraints of every task
 
@@ -40,7 +40,7 @@ T001, T002, T003, T008 and T011 need nothing of RC that is still open.
 2. A part that starts with a need not met, is built twice, or is skipped, after a retry or a kill (T010, T012, T013).
 3. A second place that says "merged" (T010, T012, T016).
 4. A run of one part, and the graphs `software` and `redesign`: no new stop (T008, T010).
-5. A website that no check opens, or that is checked in the wrong shape (T024).
+5. A website that no check opens, or that is checked in the wrong shape (T024), or against a `design/` that a session changed (T025).
 6. Step 2: a check, a service or a realm of one product used for another (T005, T006).
 7. The login name in anything but the ledger (T012).
 
@@ -74,7 +74,7 @@ Two pull requests: the realm, then Odin.
   - [ ] Odin: a website at `products/site` that consumes nothing gets the word, and `YGG_WEB_DIR=products/site`.
   - [ ] Odin: an umbrella has an API at `services/api`, a website at `apps/shop` that consumes it, and a standalone one at `apps/site`. A landing in any of them runs the check twice, each with its own command, folders and snapshot. The first failure stops the move and names the website.
   - [ ] Odin: the check of any other realm runs once, with no variable. An umbrella with `repos/api` and `repos/web` gets the same result as today.
-  - [ ] On a real engine, `ygg-smoke-change.sh --leaf standalone --at apps/site` passes beside an API.
+  - [ ] On a real engine, `ygg-smoke-change.sh --leaf standalone --at apps/site` passes beside an API. Today `--leaf standalone` makes a project with no API, so this task adds one beside it.
 - **Named test:** in the realm `standalone_checks_test.go`: `TestAcceptTakesItsShapeFromTheCommand`, `TestAcceptFailsWithoutTheAPI`; in Odin `internal/engine/acceptance_folders_test.go`: `TestAWebsiteAtAnotherPath`, `TestTwoWebsitesInOneUmbrella`, `TestOtherRealmsGetNoFolder`
 - **Shown by:** `go test ./...` in the realm, `go test ./internal/engine -run 'Website|NoFolder'`, then the smoke
 - **Proves:** R20
@@ -85,6 +85,25 @@ Two pull requests: the realm, then Odin.
 ### What the plan says
 
 `runAcceptance` goes over the leaves of a realm with `contract_copy`, in place of the realm alone, takes the realm in each leaf's shape (`RealmOf`), and gives the folders with `envRunner`. The API is the one that `apiContractOf` finds. Every website is checked at every move, as the one of today is, so a move never checks less. A run with no sandbox stays as it is. A project gets the realm's part when it pins the new version of the realm.
+
+## cross-repo-T025: each website is checked against its own design
+
+Two pull requests: Odin, then the words of the realm.
+
+- **Acceptance criteria:**
+  - [ ] Two websites with a different `design/`, in one run with no `--design`: each check gets the hash of its own.
+  - [ ] A session changes `design/`, and a second task follows in the same website. Both checks get the hash of the commit that the run started from.
+  - [ ] A `design/` with a link, with a git file, over the limits, not whole, or missing gives no hash, and the run goes on to the check, which fails.
+  - [ ] With `--design`, every website gets the hash of that folder.
+  - [ ] A resumed run gives the recorded hash, also when `design/` has changed on `main`.
+  - [ ] A check with another hash than its website's is not used again at the landing.
+  - [ ] Realm: with no hash, the check says what to do: put a whole design input in `design/` on the default branch, or start the run with `--design`.
+- **Named test:** in Odin `internal/engine/leafdesign_test.go`: `TestEachWebsiteIsGivenTheHashOfItsOwnDesign`, `TestASessionThatChangesTheDesignChangesNoHash`, `TestAnUnsoundDesignGivesNoHash`, `TestTheRunsDesignInputWins`, `TestAResumedRunKeepsTheHash`, `TestACheckWithTheWebsitesHashIsUsedAgain`; `internal/engine/landkept_test.go`: a case; `internal/run/design_test.go`: `TestTheHashOfALeafsOwnDesign`; in the realm `tokens_test.go`: a case
+- **Shown by:** `go test ./internal/run ./internal/engine -run 'Design|Hash|Kept'`, and `go test ./...` in the realm
+- **Proves:** R21
+- **Layer:** engine/odin, then realms/midgard-react. **Guarded:** `internal/engine/land.go`, `devcontainer/checks/**`
+- **Size:** S
+- **Depends on:** nothing
 
 ## cross-repo-T002: Gungnir holds the parts of a plan
 
@@ -142,7 +161,8 @@ func CheckParts(p Plan) error
   - [ ] The plan `report` (needs the merge of `api`), `api`, `web`, `lib` (needs nothing) comes out as `api`, `web`, `lib`, `report`, with its tasks in that order.
   - [ ] A plan of two parts stops at the plan gate in `unattended`, also with `gates: {plan: auto}`. The gate file has every part, need and `live`. A plan of one part passes as today.
   - [ ] Plans of `software` and `redesign` with two leaves go on with no stop.
-  - [ ] A run with no sandbox refuses a plan of two parts. Until T012 and T013 so does every run.
+  - [ ] A path from `files` is quoted wherever it is printed, so a control character in it does nothing to a terminal.
+  - [ ] A run with no sandbox refuses a plan of two parts. Until T012 and T013 so does every run. The refusal that T011 put in for any plan with `parts`, in a graph that asks for them, goes.
 - **Named test:** `internal/engine/parts_plan_test.go`: `TestWhatMeetsANeed`, `TestTheOrderOfParts`, `TestPartsOnlyWhereTheGraphAsks`, `TestAJoinedPairNeedsANeed`, `TestAPartThatCannotBegin`; `internal/gate/decide_test.go`: `TestAPlanWithPartsStops`; `internal/engine/gates_parts_test.go`: `TestTheGateFileListsTheParts`
 - **Shown by:** `go test ./internal/engine ./internal/gate -run 'Need|Part'`
 - **Proves:** R4, R5
@@ -174,6 +194,7 @@ The features are ordered once, in `readPlan`, so `plan.Expand` does not change, 
 - **Acceptance criteria:**
   - [ ] With the order `api`, `web`, `lib`, `report`: three parts are built and delivered with no stop, then the run stops at `part-done`. The gate file has one line for `api`, with the whole command, and it works when it is pasted.
   - [ ] A task given up in `api`, in `unattended`: the run stops before `web`, and the line names the task and `ygg run retry`. The tasks of `web` are not marked blocked. The retry builds the task and then goes on.
+  - [ ] A path from `files` is quoted in the lines of the gate, as in T008.
   - [ ] A `go.mod` that requires the module of the first part gives the line on the pin.
   - [ ] While it waits, the fake driver has no sandbox up, and a second process can take the lock of the run. `ygg run resume` changes nothing and exits with 3.
   - [ ] No task is built twice and none is skipped: a table over plans of up to four parts, with a kill at each edge between two parts.
@@ -204,15 +225,16 @@ func waitsFor(ctx context.Context, r *run.Run, nodes []schema.Node) ([]Wait, err
 
 - **Acceptance criteria:**
   - [ ] Found: a merge commit, a squash, a rebase of three commits, a fast-forward; a merge and a squash after "Update branch"; a squash and a rebase two lines from other work; a part of one commit, squashed, merged, and squashed after "Update branch".
-  - [ ] Not found: **a merge with a further commit**; a squash with one file more, with another indentation, with another file mode, with another binary file, and with **the same line in another function**; a rebase with one commit edited, and with a file added to its first commit; a squash with one file more and then an empty commit; a conflict solved by taking one side whole, in a merge and in a squash; other work alone.
-  - [ ] Found, and asks: a rebase and a part of one commit, each with a later commit on its files; a rebase and a fast-forward with a commit elsewhere, while `origin` still has the branch.
+  - [ ] Not found: **a merge with a further commit**; a squash with one file more, with another indentation, with another file mode, with another binary file, and with **the same line in another function**; a rebase with one commit edited, and with a file added to its first commit, also in a part whose commits undo each other; a rebase with two of its commits joined after that, and with a commit in it that does less than its own, and with a step that went in with a merge commit of its own; a squash with one file more and then an empty commit, or as many as the part has; a squash after other work on a file that several commits of the part have changed; a conflict solved by taking one side whole, in a merge and in a squash; other work alone.
+  - [ ] Found, and asks: a rebase and a part of one commit, each with a later commit on its files; a rebase and a fast-forward with a commit elsewhere, while `origin` still has the branch; a branch that the host rebased and moved the default branch to, with a further commit.
   - [ ] Found, and warns: a revert after a squash, on the same files; a rebase with a commit elsewhere, the branch gone.
   - [ ] What is not found gives the commits that touch the files, and the `git diff` command. Run as printed, it shows the difference.
   - [ ] No object, ref, config, index or `FETCH_HEAD` of the operator's repository changes, no command goes to the network, and a merge driver in the operator's config does not run.
   - [ ] With a `git` on `PATH` that says 2.37, `ygg doctor` fails, and `ygg run` refuses `voluspa/change` with exit code 2 before a session. Both name 2.38.
-- **Named test:** `internal/delivery/merged_test.go`: `TestFindTheMerge`, `TestAnAlteredChangeIsNoMerge`, `TestWhatAsks`, `TestLaterCommitsOnTheSameFiles`, `TestFindingAMergeChangesNothing`; `internal/cli/git_version_test.go`: `TestAnOldGitIsRefused`
-- **Shown by:** `go test ./internal/delivery ./internal/cli -run 'Merge|Altered|LaterCommits|OldGit'`
-- **Proves:** R10
+  - [ ] A plan with `parts` goes back to the planner in a graph that does not ask for them. In a graph that does, it fails the node until T008, since nothing waits for a merge yet.
+- **Named test:** `internal/delivery/merged_test.go`: `TestFindTheMerge`, `TestAnAlteredChangeIsNoMerge`, `TestWhatAsks`, `TestLaterCommitsOnTheSameFiles`, `TestFindingAMergeChangesNothing`; `internal/cli/git_version_test.go`: `TestAnOldGitIsRefused`, `TestARunWithPartsNeedsAGitThatFindsTheirMerges`; `internal/engine/tasks_test.go`: `TestAPlanWithPartsIsRefused`
+- **Shown by:** `go test ./internal/delivery ./internal/cli ./internal/engine -run 'Merge|Altered|LaterCommits|OldGit|Parts|Undo|Empty|DoesLess'`
+- **Proves:** R10, R3 (a plan with parts where the graph asks for none)
 - **Layer:** engine/odin
 - **Size:** M
 - **Depends on:** RC-T008
@@ -238,6 +260,10 @@ For each commit `C` of `git rev-list --first-parent --reverse <base>..<default b
 
 Rules 2 for one commit and 3 also compare `git diff-tree -r --numstat --summary --no-renames` of `C` with that of the delivered change. Without it, the last commit of a rebase whose first commit was altered passes as a squash.
 
+When commits of the part undo each other, the numbers do not tell a squash from a step of a rebase, and what a reviewer changed on the way would pass unseen. So rule 3 takes no `C` with one parent after a commit of the line on a file that several commits of the part have changed, nor when the part has an empty commit. A `C` with two parents counts there only when the landed commit is in its history. The price is one question on a clean squash after other work on such a file. Rule 2 also wants each of the *n* commits to change as many lines as its own commit of the part.
+
+`Altered` has the commits on the part's own files first, then those on files that only its steps changed.
+
 The commands run in a new bare repository in a temporary folder, whose `objects/info/alternates` names the operator's objects. So the trees that git writes, and the operator's settings and attributes, stay out of it. The cases of the first four lines above were tried on 2026-12-26 with git 2.56.1 and 2.39.5, with the same results.
 
 ## cross-repo-T012: a person answers at `part-done`
@@ -249,6 +275,7 @@ The commands run in a new bare repository in a temporary folder, whose `objects/
   - [ ] An altered squash stays at the gate and prints the command. `--merged api=<commit>` then goes on, once and with no second question. A commit that is not on the line, or not after the base, is refused.
   - [ ] After a rebase with a later commit on a file of the part, the first approval stays at the gate and lists it. `--merged api=<commit>` goes on, and it is not asked again.
   - [ ] When `web` was built on the landed `api`, the gate of an altered `api` names `web`.
+  - [ ] The text of a merge that was not found always names `--merged <path>=<commit>`, also when it lists no commit: a new file that went into a renamed folder lists none. When the list is cut, it says how many commits are left out.
   - [ ] A revert after a squash gives a warning in the first line of the output, and the run goes on.
   - [ ] `reject` is refused, with what to do instead, and the folder of the work that was not delivered. The two options are refused at every other gate.
   - [ ] **A kill** after the line in the ledger and before the state is written, and after both: the same command ends in the same state. A `delivery.json` or a ledger that says something else about the merge changes nothing.
@@ -265,6 +292,9 @@ The commands run in a new bare repository in a temporary folder, whose `objects/
   - [ ] Every part of a run of several starts from its default branch as last fetched, also the first one, whose pin is behind. Its branch is a child of that commit. A run of one part starts at the pin.
   - [ ] The implementer and each reviewer of `report` get the files of the need at the merged commit, also when `api` has moved on. After the session they are gone, and no commit has them.
   - [ ] A file that is missing, is a link or a folder, or makes the input larger than 4 MiB stops at `part-done` with its path, before a session.
+  - [ ] Two needs of a part on one repository may name the same file. Their lists are merged, and the file is written once: `writeFolder` refuses a file that is there.
+  - [ ] The hash of a website's own `design/` (R21) is taken from the commit that its part starts from, and written with `Start`.
+  - [ ] `merged_files` has its provider: until this task a graph that declares it passes the check of the graph and fails at the session.
   - [ ] A step that does not declare `merged_files` gets nothing. A part with no such need gets the word that there is none.
   - [ ] **A kill** at each step of the start (the commit is in the copy, `main` moved, the state is written) ends in the same start, and no work of the part is lost by the second try.
 - **Named test:** `internal/engine/parts_start_test.go`: `TestAPartStartsFromTheDefaultBranch`, `TestMergedFiles`, `TestAPartThatCannotStart`, `TestAKillWhileAPartStarts`
@@ -282,6 +312,7 @@ Odin's git fetches the commit from the operator's git folder into the copy, by p
 
 - **Acceptance criteria:**
   - [ ] `ygg view status` and the data of the run view have the parts, for a run that builds, one that waits for a merge and one that waits for `live`. The lines of the gate stand there, whole.
+  - [ ] The state of a part and its lines come from one source, and a part always has a line. A part without one fails the check of the view, which hides the whole page.
   - [ ] `ygg run push` on a waiting run pushes what is delivered, and a second call says `already pushed`. The line of `web`, built on the landed `api`, says to merge `api` first, there and in the status.
 - **Named test:** `internal/cli/parts_status_test.go`: `TestStatusOfParts`; `internal/runview/parts_test.go`: `TestTheViewHasTheParts`; `internal/delivery/push_parts_test.go`: `TestPushWhileARunWaits`
 - **Shown by:** `go test ./internal/cli ./internal/runview ./internal/delivery -run Part`
@@ -316,7 +347,7 @@ Two pull requests, the second when T013 is in the `ygg` that runs.
 - **Proves:** R16
 - **Layer:** the yggdrasil umbrella
 - **Size:** M
-- **Depends on:** T016, T017, T024, RC-T021
+- **Depends on:** T016, T017, T024, T025, RC-T021
 
 ## cross-repo-T021: the documents
 
@@ -411,6 +442,6 @@ An estimate from reading, with tests, and nothing measured.
 
 | Step | Tasks | Pull requests | Lines |
 | --- | --- | --- | --- |
-| 1 | T001, T024, T002, T003, T008 to T013, T016, T017, T020, T021, T023 | 18 | 6,100 |
+| 1 | T001, T024, T025, T002, T003, T008 to T013, T016, T017, T020, T021, T023 | 20 | 6,500 |
 | 2 | T004, T005, T006 | 4 | 2,400 |
-| **Together** | 18 | 22 | about 8,500, two thirds of it tests |
+| **Together** | 19 | 24 | about 8,900, two thirds of it tests |
