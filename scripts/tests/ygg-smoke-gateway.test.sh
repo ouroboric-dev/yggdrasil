@@ -63,6 +63,7 @@ check "ygg is built beside the installed one" inlog "--beside-path"
 check "the sandbox images are built with that ygg" inlog "ygg sandbox build"
 check "the test is run with that ygg" inlog "ygg=ygg test -tags sandbox"
 check "the build's config has the budget caps that ygg wants" grep -q 'per_day' "$T"/work/smoke-gateway-*/build.yaml
+check "and the roles that it wants" grep -q 'planner:' "$T"/work/smoke-gateway-*/build.yaml
 check "an image build of the sandbox gets one CPU and 1 GB" inlog "podman build --memory 1g --memory-swap 1g --cpu-quota 100000 -t made-up ."
 check "another engine call passes as it is" inlog "podman image exists made-up"
 check "the test's own limit is under two hours without --long" inlog "-timeout 115m"

@@ -53,8 +53,8 @@ stack="docker.io/library/golang:1.26.7-bookworm@sha256:e8c859f5632dcfde7b32d2012
 printf 'name: smoke\nversion: 0.1.0\ngraph: graph.yaml\nsandbox:\n  stack: %s\n' "$stack" >"$work/realm/pack.yaml"
 printf 'name: smoke\nversion: 1.0.0\nschema: 2\nnodes:\n  - { id: a, kind: agent, role: planner, prompt: p.md, scratch: true, input: [rejection], output: ygg.implement/v1 }\n' >"$work/realm/graph.yaml"
 echo "Nothing." >"$work/realm/p.md"
-# No session runs with this config; ygg wants the caps all the same.
-printf 'budget:\n  per_run: { tokens: 1, turns: 1 }\n  per_day: { tokens: 1, turns: 1 }\nsandbox:\n  engine: %s\n' "$engine" >"$work/build.yaml"
+# No session runs with this config; ygg wants a role and the caps all the same.
+printf 'mode: unattended\nroles:\n  planner: { agent: claude-code, model: sonnet }\nbudget:\n  per_run: { tokens: 1, turns: 1 }\n  per_day: { tokens: 1, turns: 1 }\nsandbox:\n  engine: %s\n' "$engine" >"$work/build.yaml"
 # `ygg sandbox build` sets no limit on an image build, so a podman of the check's own gives it one.
 mkdir -p "$work/bin"
 podman="$(command -v podman)" || fail "podman is not installed"
