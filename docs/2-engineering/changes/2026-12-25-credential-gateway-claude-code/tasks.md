@@ -625,27 +625,27 @@ It refuses, and never passes a token.
 ## credential-gateway-claude-code-T015: the switch: every Claude Code session goes through the gateway
 
 - **Acceptance criteria:**
-  - [ ] A run with a Claude Code role starts its gateway before its first sandbox. The specs of a leaf's, a reviewer's
+  - [x] A run with a Claude Code role starts its gateway before its first sandbox. The specs of a leaf's, a reviewer's
         and a scratch sandbox name it. Those of a snapshot, a release, a drawing and a bump do not.
-  - [ ] No sandbox of such a run has `api.anthropic.com` in its list of hosts.
-  - [ ] Each refusal of R18 comes with exit code 2, before the credential's command runs: the test's command writes a
+  - [x] No sandbox of such a run has `api.anthropic.com` in its list of hosts.
+  - [x] Each refusal of R18 comes with exit code 2, before the credential's command runs: the test's command writes a
         file, and the file is not there.
-  - [ ] A run with only scripted, OpenCode, pi or local roles starts no gateway, and its sandbox files are those of
+  - [x] A run with only scripted, OpenCode, pi or local roles starts no gateway, and its sandbox files are those of
         before.
-  - [ ] A run that an older `ygg` started and that is resumed starts a gateway and goes on.
-  - [ ] An approval from the dashboard, with no terminal, starts a gateway of its own.
-  - [ ] The made-up token is in no file of the run's folder, no event and no output after a run that was done, one
+  - [x] A run that an older `ygg` started and that is resumed starts a gateway and goes on.
+  - [x] An approval from the dashboard, with no terminal, starts a gateway of its own.
+  - [x] The made-up token is in no file of the run's folder, no event and no output after a run that was done, one
         that was refused, one that was killed and one whose provider answers 401.
-  - [ ] `ygg` sets its core limit to 0 before it asks the holder of the token for it. The test's command writes what
+  - [x] `ygg` sets its core limit to 0 before it asks the holder of the token for it. The test's command writes what
         `ulimit -c` says, and it says 0.
-  - [ ] What gives the gateway the token returns what the holder gives at that moment, never a value from before. Its
+  - [x] What gives the gateway the token returns what the holder gives at that moment, never a value from before. Its
         error quotes nothing that the holder wrote.
-  - [ ] The gateway is opened after the sandboxes that the run recorded are stopped, and closed at the end of the run,
+  - [x] The gateway is opened after the sandboxes that the run recorded are stopped, and closed at the end of the run,
         at an interrupt and at a panic.
-  - [ ] It is opened with the most sessions that the graph may run at once, with `gateway.jsonl` in the run's folder as
+  - [x] It is opened with the most sessions that the graph may run at once, with `gateway.jsonl` in the run's folder as
         its log, with the terminal for its lines, and with the run's own `ygg run resume`, project included.
-  - [ ] A run whose gateway is given up ends its live sessions and stops with the message of R21.
-  - [ ] `ygg doctor` prints the lines of R23 for the image and for each credential that a session is still given.
+  - [x] A run whose gateway is given up ends its live sessions and stops with the message of R21.
+  - [x] `ygg doctor` prints the lines of R23 for the image and for each credential that a session is still given.
 - **Requirement:** R18, R24, R1 for a whole run
 - **Named test:** `internal/run/gateway_test.go`: `TestWhichSandboxesGetAGateway`, `TestTheRefusalsComeFirst`,
   `TestARunWithoutOneIsUnchanged`; `internal/cli/gateway_run_test.go`: `TestARunHidesTheToken`,
@@ -692,21 +692,28 @@ runs `ygg sandbox build` once after it. The pull request says both in its body, 
 - **Acceptance criteria:**
   - [ ] It runs on a `ygg` that `ygg-build.sh --out FILE --beside-path` made from the merged leaves. The installed `ygg`
         and the umbrella's pointers are as before.
-  - [ ] A scripted session prints its environment, searches the files that it can read and lists the processes. The
+  - [x] A scripted session prints its environment, searches the files that it can read and lists the processes. The
         made-up token is not in its output. The case joins `TestSandboxEscapes`.
-  - [ ] While that run goes and after it, the search of the proposal's second success criterion finds the token
+  - [x] While that run goes and after it, the search of the proposal's second success criterion finds the token
         nowhere but in the place where the test planted it. A process that cannot be read is listed as unread.
         The memory of a process is not searched: R1 says which programs hold the token there.
-  - [ ] The pinned program does a whole task with tools, reviewers side by side and `ygg-submit` through `ygg` against
+  - [x] The pinned program does a whole task with tools, reviewers side by side and `ygg-submit` through `ygg` against
         the stand-in.
   - [ ] Each other success criterion of the proposal that needs an engine and no subscription is shown by one line of
         the output, `PASS` or `FAIL` with its name.
-  - [ ] Two runs at once both complete, and neither's placeholder is accepted by the other's gateway.
-  - [ ] With four busy processes for each processor of the host, a run of five minutes shows no gateway that ended for
+  - [x] Two runs at once both complete, and neither's placeholder is accepted by the other's gateway.
+  - [x] With four busy processes for each processor of the host, a run of five minutes shows no gateway that ended for
         silence. If one does, the eight seconds of R13 are raised, and the criterion of ten seconds after a stopped
         `ygg` with them.
-  - [ ] A stand-in that answers 429 for ever pauses the run with exit code 4, once with `rejected` and once with no
+  - [x] A stand-in that answers 429 for ever pauses the run with exit code 4, once with `rejected` and once with no
         header.
+
+Run on 2026-12-26 on the branches before their merge, so the first criterion and the fifth stay open. The script ran once
+with `--long`: 30 lines passed, and the check under load failed because the run's own end took more than its limits on a
+starved processor (no gateway ended). Run alone on the same build, that check passed. No line shows these criteria of
+the proposal: a lock signal that cannot be read on btrfs, a program that crashes before its first request, and sessions
+with a shell side by side.
+
 - **Requirement:** R1, R11, R13, R18 to R22
 - **Named test:** `internal/cli/sandbox_e2e_test.go`: `TestSandboxEscapes`, a new case;
   `scripts/ygg-smoke-gateway.sh`, with `scripts/tests/ygg-smoke-gateway.test.sh`
