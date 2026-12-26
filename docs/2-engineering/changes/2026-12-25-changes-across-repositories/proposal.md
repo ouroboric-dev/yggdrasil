@@ -63,7 +63,7 @@ This company needs step 2. Step 1 does the same for a company whose repositories
 
 | Not in this change | By hand until then |
 | --- | --- |
-| A run that keeps `ygg` itself, or goes on after what guards in a realm changed (T022 keeps the rest) | Do not update `ygg`, or a realm's image or checks, while a run waits. When the run refuses to go on, use the `ygg` or the realm from before, or make a new request for the rest. |
+| A run that keeps `ygg` itself, or goes on after what guards in a realm changed (T022 keeps the rest) | Do not update `ygg`, or a realm's image or checks, while a run waits. When the run refuses to go on, it prints the command that puts the realm back as it was. Give that, answer the stop again, and put the newer version back when the run is done. For `ygg`, use the one from before. Or make a new request for the rest. |
 | The pointers of the umbrellas (T015) | After the merges, one pull request in each umbrella, lowest first. |
 | Moving a pin in `go.mod` (T014) | A pull request of its own in the second repository, merged before the gate is approved. The gate says so when it sees the pin. |
 | Dropping a part, and a run that ends as delivered in part | Close the pull request, leave the run, and make a new request for the rest. `ygg run rm` removes the run. |
