@@ -29,7 +29,7 @@ cat >"$T/tree/scripts/ygg-build.sh" <<'EOF2'
 echo "build $*" >>"$FAKE_CALLS"
 [ "${FAKE_BUILD_FAIL:-}" != 1 ] || exit 2
 while [ $# -gt 0 ]; do [ "$1" != --out ] || out="$2"; shift; done
-printf '#!/bin/sh\necho "ygg $*" >>"$FAKE_CALLS"\n' >"$out"
+printf '#!/bin/sh\necho "ygg $*" >>"$FAKE_CALLS"\npodman build -t made-up .\npodman image exists made-up\n' >"$out"
 chmod +x "$out"
 EOF2
 cat >"$T/bin/go" <<'EOF2'
@@ -39,6 +39,8 @@ printf '%b' "$FAKE_GO_OUTPUT"
 exit "${FAKE_GO_CODE:-0}"
 EOF2
 printf '#!/bin/sh\n' >"$T/bin/taskset"
+printf '#!/bin/sh\necho "podman $*" >>"$FAKE_CALLS"\n' >"$T/bin/podman"
+chmod +x "$T/bin/podman"
 chmod +x "$T/tree/scripts/ygg-build.sh" "$T/bin/go" "$T/bin/taskset"
 export PATH="$T/bin:$PATH"
 SCRIPT="$T/tree/scripts/ygg-smoke-gateway.sh"
@@ -60,12 +62,17 @@ check "the last line" has "smoke-gateway: PASS"
 check "ygg is built beside the installed one" inlog "--beside-path"
 check "the sandbox images are built with that ygg" inlog "ygg sandbox build"
 check "the test is run with that ygg" inlog "ygg=ygg test -tags sandbox"
+check "an image build of the sandbox gets one CPU and 1 GB" inlog "podman build --memory 1g --memory-swap 1g --cpu-quota 100000 -t made-up ."
+check "another engine call passes as it is" inlog "podman image exists made-up"
+check "the test's own limit is under two hours without --long" inlog "-timeout 115m"
 smoke --long
 check "--long reaches the test" inlog "go long=1"
+check "and the test gets the 40 minutes of that check more" inlog "-timeout 180m"
 FAKE_GO_CODE=1 FAKE_GO_OUTPUT='    --- PASS: TestGatewaySmoke/one (1s)\n    --- FAIL: TestGatewaySmoke/the_second (1s)\n    --- FAIL: TestGatewaySmoke/the_third (1s)\n' smoke
 check "a failed check: exit 1" test "$rc" = 1
 check "the first reason" has "smoke-gateway: FAIL (the second)"
 check "no PASS at the end" hasnt "smoke-gateway: PASS"
+check "what is not shown is said, after a failure too" has "not shown: "
 FAKE_GO_CODE=1 FAKE_GO_OUTPUT='build failed\n' smoke
 check "a test that did not build fails" has "smoke-gateway: FAIL (go test ended with 1"
 FAKE_GO_OUTPUT='ok\n' smoke

@@ -8,7 +8,8 @@
 # of it. --long also runs the check of a gateway that ends every four minutes, which takes 40 minutes.
 # Needs: DIR/factory.yaml (it names the engine in sandbox.engine; never written), what ygg-engine.sh checks, go and
 # taskset. Everything goes to a new folder DIR/smoke-gateway-<time>.*, which is kept: the ygg, the output (go-test.txt).
-# The check of five minutes under load keeps one processor busy. Exit 0 every check passed, 1 one failed, 2 refused.
+# Each container and each image build gets one CPU and 1 GB. The check of five minutes under load keeps one processor
+# busy. The last lines say what the check does not show. Exit 0 every check passed, 1 one failed, 2 refused.
 # Defaults: DIR as ygg-engine.sh. For tests: YGG_ENGINE_CHECK=0 skips ygg-engine.sh.
 set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -53,11 +54,21 @@ printf 'name: smoke\nversion: 0.1.0\ngraph: graph.yaml\nsandbox:\n  stack: %s\n'
 printf 'name: smoke\nversion: 1.0.0\nschema: 2\nnodes:\n  - { id: a, kind: agent, role: planner, prompt: p.md, scratch: true, input: [rejection], output: ygg.implement/v1 }\n' >"$work/realm/graph.yaml"
 echo "Nothing." >"$work/realm/p.md"
 printf 'sandbox:\n  engine: %s\n' "$engine" >"$work/build.yaml"
-"$work/ygg" sandbox build --project "$work/project" --config "$work/build.yaml" --realm "$work/realm" || fail "the sandbox images were not built"
+# `ygg sandbox build` sets no limit on an image build, so a podman of the check's own gives it one.
+mkdir -p "$work/bin"
+podman="$(command -v podman)" || fail "podman is not installed"
+# shellcheck disable=SC2016 # the $ are the wrapper's own
+printf '#!/usr/bin/env bash\nif [ "${1:-}" = build ]; then shift; exec %q build --memory 1g --memory-swap 1g --cpu-quota 100000 "$@"; fi\nexec %q "$@"\n' \
+  "$podman" "$podman" >"$work/bin/podman"
+chmod 755 "$work/bin/podman"
+PATH="$work/bin:$PATH" "$work/ygg" sandbox build --project "$work/project" --config "$work/build.yaml" --realm "$work/realm" || fail "the sandbox images were not built"
 
+# The check of a gateway that ends every four minutes takes 40 minutes more.
+timeout=115m
+[ -z "$long" ] || timeout=180m
 code=0
 (cd "$odin" && YGG_SANDBOX_ENGINE="$engine" YGG_SANDBOX_TREE="$work/tree" YGG_SMOKE_YGG="$work/ygg" YGG_SMOKE_LONG="$long" \
-  go test -tags sandbox -run '^TestGatewaySmoke$' -count=1 -v -timeout 115m ./internal/cli) >"$work/go-test.txt" 2>&1 || code=$?
+  go test -tags sandbox -run '^TestGatewaySmoke$' -count=1 -v -timeout "$timeout" ./internal/cli) >"$work/go-test.txt" 2>&1 || code=$?
 
 # One line for each check: a subtest of TestGatewaySmoke, or of its group.
 lines="$(sed -n 's/^ *--- \(PASS\|FAIL\|SKIP\): TestGatewaySmoke\/\([^ ]*\) .*/\1 \2/p' "$work/go-test.txt" | tr '_' ' ')"
@@ -65,6 +76,9 @@ lines="$(sed -n 's/^ *--- \(PASS\|FAIL\|SKIP\): TestGatewaySmoke\/\([^ ]*\) .*/\
 first="$(printf '%s\n' "$lines" | sed -n 's/^FAIL //p' | head -n 1)"
 if [ -z "$first" ] && [ "$code" != 0 ]; then first="go test ended with $code and named no check; see $work/go-test.txt"; fi
 if [ -z "$first" ] && ! grep -q '^PASS ' <<<"$lines"; then first="no check ran; see $work/go-test.txt"; fi
+echo "not shown: the gateway container's own /proc, which is not read"
+echo "not shown: two sessions with a shell at once in one run (a fanout with parallel above 1)"
+echo "not shown: an answer of the provider that repeats the token, which the gateway would pass on unchanged"
 if [ -n "$first" ]; then
   echo "smoke-gateway: FAIL ($first)"
   exit 1
