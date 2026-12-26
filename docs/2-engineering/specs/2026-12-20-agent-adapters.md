@@ -187,7 +187,7 @@ show `options:` as a plain map. `GraphStoreRole` carries `options` for the edito
 
 | Adapter | Reads images | Paid | Local models | Sandbox only | Hosts (not local) |
 | --- | --- | --- | --- | --- | --- |
-| `claude-code` | always | no | no | yes | `api.anthropic.com` |
+| `claude-code` | always | no | no | yes | none: through the run's gateway |
 | `opencode` | when the role sets `images: true` | yes | yes | yes | `openrouter.ai` |
 | `scripted` | never | no | no | no | none |
 
