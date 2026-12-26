@@ -505,4 +505,4 @@ holds the new script. `docs/2-engineering/task-tracker.md` says this, with the c
 (`grep -l BIFROST_BEADS_CMD <checkout>/scripts/beads.sh`). A mark that an older script leaves is taken over by the next
 command of the new one.
 
-**As built:** built as a draft in the company umbrella, not merged. It waits for the adapter and for this repository's pointer. Left out: the run on a test server did not build the image.
+**As built:** built in the company umbrella, not merged. It waits for this repository's pointer at an adapter that answers `version`. Added by its review, on both sides: `version`, `bd --limit`, exit code 120 for a refusal; in the script, the check of the program before its first use, the old lock, the hold for an older dashboard and the advice that names the script's commands. The program's refusal has exit code 120, not the 125 of the plan above. A run on a test server built the image and showed the take-over of an older script's marks and dashboard, and the advice for an empty remote and for another tracker. Left out: nothing of the criteria.

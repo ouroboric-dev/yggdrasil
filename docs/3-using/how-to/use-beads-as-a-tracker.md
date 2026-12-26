@@ -444,7 +444,7 @@ Host way: run `bd dolt remote list`, `remove` and `add` in the folder.
 | Message | Action |
 | --- | --- |
 | `run=container needs CONTAINER_HOST, which names the engine` | Export `CONTAINER_HOST`. |
-| `the commands are bd, sync, bootstrap, status and mark` | Use one of these commands. |
+| `the commands are bd, sync, bootstrap, status, mark and version` | Use one of these commands. |
 | `--set takes NAME=VALUE, each name once` | Correct the options. |
 | `needs an entry that syncs` | Set `sync: yes`. |
 | `runs outside the lock here; use bifrost-beads sync` | Use `bifrost-beads sync`. |
@@ -453,12 +453,34 @@ Host way: run `bd dolt remote list`, `remove` and `add` in the folder.
 | `takes no argument after its flags` | Remove the extra words. |
 | `mark takes --hold or --release, not both` | Use one of the two flags. |
 | `--wait takes a number of seconds` | Give a number of zero or more. |
+| `--limit takes a number of seconds` | Give a number of zero or more. |
+| `version takes no argument` | Run `bifrost-beads version` alone. |
+| `bd ran past its limit of <number> s and was ended; what it changed may stand` | Look with `bd ... -- list` or `show` before you run the command again. |
 | `bootstrap needs an entry that syncs, with the setting remote` | Add `sync` and `remote`. |
 | `before bd's command is not one this program knows` | Put the flag after the command of `bd`. |
 | `has a .beads already` | Do not run `bootstrap`. |
 | `bd made no database, and the scope folder is as it was` | Read the output of `bd`. Correct the cause. |
 | `the copy that bd made is not one a sync runs with` | Correct the cause that follows. Then do section 6. |
 | `the scope folder <folder> is not there` | Correct `--scope`, or make the folder. |
+
+### 9.10 For a script
+
+`bifrost-beads version` prints one line, `bifrost-beads 1`. The number is the number of the command line's interface. It
+goes up when a script would need a newer program. The command takes no `--scope`, reads nothing and starts nothing.
+
+`bd --limit SECONDS` ends the command after that time. The engine and the program both end it. The program removes the
+container. In the host way, it ends `bd` and what `bd` started. Without `--limit`, or with `0`, `bd` has no time limit.
+
+| Exit code | Meaning |
+| --- | --- |
+| `0` | The command succeeded. |
+| `1` | From `sync`: the line `not synced:` says why. From `bd`: the code is `bd`'s own. |
+| `120` | `bifrost-beads` refused. What you asked for did not start. |
+| `124` | `bd` ran past `--limit` and was ended. A change may have been made. |
+| `125` | `bifrost-beads` failed after the command started, or `podman` could not run the container. |
+| `128` and more | A signal ended the command: `128` plus the number of the signal. |
+
+`bd` passes through each other exit code of its own.
 
 ## 10. When the two copies disagree
 
