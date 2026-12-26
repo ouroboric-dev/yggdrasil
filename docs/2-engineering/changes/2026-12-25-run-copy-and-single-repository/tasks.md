@@ -951,8 +951,15 @@ stretch of a ledger is judged for itself, from where the run started, went on or
 a session needs a `sandbox_up`, or the line that says that the sandbox did not start, also because its config broke a
 hardening rule.
 
-The second part is left: `--address`, `--record` and the push of created repositories. Until then a created repository is
-not pushed, and nor is an umbrella whose branch points at one. Their lines have the commands to do it by hand.
+Left, and why:
+
+- `--address`, and the push of created repositories. A run that builds new software goes on creating repositories, on this
+  machine only, so the option stays in the plan. It is built with the work on a single repository. It is refused until the
+  run is done, since it changes the umbrella's branch, and a run that waits has not delivered the umbrella yet. Until then a
+  created repository is not pushed, and nor is an umbrella whose branch points at one. Their lines have the commands to do
+  it by hand.
+- `--record`. It is built with T017, whose script is the one that uses it. A person who runs `ygg run push` needs no record:
+  the push writes it.
 
 ## run-copy-T016: the report goes on the delivered branch
 
