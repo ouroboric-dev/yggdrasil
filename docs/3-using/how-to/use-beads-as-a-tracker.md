@@ -453,7 +453,7 @@ Host way: run `bd dolt remote list`, `remove` and `add` in the folder.
 | `takes no argument after its flags` | Remove the extra words. |
 | `mark takes --hold or --release, not both` | Use one of the two flags. |
 | `--wait takes a number of seconds` | Give a number of zero or more. |
-| `--limit takes a number of seconds` | Give a number of zero or more. |
+| `--limit takes a number of seconds` | Give a number from 0 to 86400, which is one day. |
 | `version takes no argument` | Run `bifrost-beads version` alone. |
 | `bd ran past its limit of <number> s and was ended; what it changed may stand` | Look with `bd ... -- list` or `show` before you run the command again. |
 | `bootstrap needs an entry that syncs, with the setting remote` | Add `sync` and `remote`. |
@@ -466,10 +466,11 @@ Host way: run `bd dolt remote list`, `remove` and `add` in the folder.
 ### 9.10 For a script
 
 `bifrost-beads version` prints one line, `bifrost-beads 1`. The number is the number of the command line's interface. It
-goes up when a script would need a newer program. The command takes no `--scope`, reads nothing and starts nothing.
+goes up when a script would need a newer program, or when a check of a sync gets stricter. The command takes no `--scope`, reads nothing and starts nothing.
 
-`bd --limit SECONDS` ends the command after that time. The engine and the program both end it. The program removes the
-container. In the host way, it ends `bd` and what `bd` started. Without `--limit`, or with `0`, `bd` has no time limit.
+`bd --limit SECONDS`, of at most one day, ends the command after that time. The engine and the program both end it. The
+program removes the container. In the host way, it ends `bd` and what `bd` started. If standard input is a terminal, it
+ends `bd` alone. Without `--limit`, or with `0`, `bd` has no time limit.
 
 | Exit code | Meaning |
 | --- | --- |
