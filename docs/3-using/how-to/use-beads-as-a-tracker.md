@@ -134,7 +134,8 @@ export CONTAINER_HOST="unix://$XDG_RUNTIME_DIR/podman/podman.sock"
 bifrost-beads bootstrap --scope /srv/tracker --set run=container --set image=localhost/acme-beads:bd1.4.2 --set remote=git+ssh://git@github.com/acme/tracker.git --set socket=/srv/agent/agent.sock --set fingerprint=SHA256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
 ```
 
-A failed `bootstrap` leaves the folder without `.beads`. You can run the command again.
+`bootstrap` uses the copy only if a sync can run with it. A failed `bootstrap` leaves the folder without `.beads`.
+You can run the command again. In the container way, the engine stops a `bootstrap` after 10 minutes.
 
 ## 7. Check the setup
 
@@ -248,7 +249,8 @@ WARNING: Make a copy of the folder before you change or remove a file.
 | `.beads/metadata.json is not there` | Restore the file from a backup of the folder. Do not write the file by hand. |
 | `.beads/metadata.json sets <key>` | Remove the key. If a newer `bd` added the key, install a newer `bifrost-beads`. |
 | `.beads/metadata.json cannot be read` | Restore the file from a backup. |
-| `.beads/config.yaml sets <setting>` | Remove that line. Only `sync.remote` and `issue-prefix` can stay. `actor` and `export.auto` cannot. |
+| `.beads/metadata.json has a key twice` | Keep one of the two keys. |
+| `.beads/config.yaml sets <setting>` | Remove that setting, or give it a value that section 9.6 allows. |
 | `.beads/config.yaml sets sync.remote` | Make `sync.remote` equal to `remote`, or remove the line. |
 | `.beads/config.yaml holds a line that is no setting` | Correct the line. |
 | `.beads/config.yaml holds a character that a sync does not read` | Remove the character. |
@@ -256,23 +258,41 @@ WARNING: Make a copy of the folder before you change or remove a file.
 | `.beads/.env is there`, `.beads/redirect is there`, `.beads/config.local.yaml is there`, `.beads/config.json is there` | Remove the file. |
 | `.beads/embeddeddolt/<database>/.dolt/config.json sets <key>` | Remove the key. |
 | `.beads/embeddeddolt/<database>/.dolt/config.json cannot be read` | Make the file readable JSON, or remove it. |
+| `.beads/embeddeddolt/<database>/.dolt/config.json has a key twice` | Remove the keys. |
+| `.dolt/repo_state.json does not have exactly the remote origin` | Do section 9.8. The host way checks this file too. |
+| `is a database with the name of the git cache` | Give the database folder another name. |
+| `.beads/embeddeddolt cannot be read` | Make the folder readable. |
 | `a link lies below .beads, so nothing is synced` | Remove the link that the message names. |
 | `the git cache of the database is not as git writes it` | Remove the folder `git-remote-cache` that the message names. `bd` makes it again. |
 | `the scope folder cannot be searched for the git cache of the database` | Make the named path readable, or remove it. Each sync fails until you do. |
 
 After you change `remote`, remove the old `git-remote-cache` folder one time.
 
-### 9.6 Sync and changes
+### 9.6 Settings of `config.yaml`
+
+A sync runs only with these settings in `.beads/config.yaml`. They are the settings that the company's script allows.
+
+- `sync.remote`, equal to the setting `remote`.
+- With a value of plain words: `issue-prefix`, `actor`, `agent.profile`, `create.require-description`,
+  `hierarchy.max-depth`, `output.title-length`, `list.limit`, `validation.on-create`, `validation.on-close`,
+  `validation.on-sync`, `dolt.auto-commit`, `import.auto`, `prime.max-memories`, `prime.max-memory-chars`,
+  `prime.disabled` and `memories.budget-chars`.
+- Only as `false`: `export.auto`, `export.git-add`, `backup.enabled`, `backup.git-push` and `dolt.auto-push`.
+
+A plain value holds letters, digits, spaces and the characters `_ . @ + -`.
+
+### 9.7 Sync and changes
 
 | Message | Meaning | Action |
 | --- | --- | --- |
-| `the database's remote is not the one that the setting remote names` | The database has another remote, or a second one. | Do section 9.7. |
+| `the database's remote is not the one that the setting remote names` | The database has another remote, or a second one. | Do section 9.8. |
 | `the database's remotes cannot be asked` | `bd` cannot list the remotes. | Correct the cause in the message. |
 | `bd dolt remote list answered output this adapter cannot read` | The `bd` version is not tested. | Use `bd` 1.4.2. |
 | `the pull failed`, `the push failed` | The remote refused, or the network failed. | Correct the cause in the message. Then do section 8. |
 | `the pull did not end in time`, `the push did not end in time` | The network is slow, or the remote is large. | Do section 8. |
 | `the push did not start` | The state folder is not writable. | Correct the folder. |
 | `not synced:` | `bifrost-beads sync` did not finish. | Correct the cause that follows. Run the command again. |
+| `a signal ended the sync` | A program or a person stopped `sync`. | Do section 8. |
 | `this machine's copy and the tracker's disagree, so a person must decide` | `bd` cannot merge the two copies. | Do section 10. |
 | `another command of the tracker is still running` | Another command holds the lock. | Wait, then try again. |
 | `the lock cannot be taken` | The lock file is not usable. | Correct the state folder. |
@@ -284,7 +304,7 @@ After you change `remote`, remove the old `git-remote-cache` folder one time.
 | `could not be removed` after `the container <name>` | A container can still write. | Run `podman rm -f` with the name. Then try again. |
 | `the mark cannot be made` | The state folder is not writable. | Correct the folder. |
 
-### 9.7 Correct the remote
+### 9.8 Correct the remote
 
 Container way:
 
@@ -300,7 +320,7 @@ Container way:
 
 Host way: run `bd dolt remote list`, `remove` and `add` in the folder.
 
-### 9.8 Messages of the command line
+### 9.9 Messages of the command line
 
 | Message | Action |
 | --- | --- |
@@ -310,8 +330,11 @@ Host way: run `bd dolt remote list`, `remove` and `add` in the folder.
 | `needs an entry that syncs` | Set `sync: yes`. |
 | `runs outside the lock here; use bifrost-beads sync` | Use `bifrost-beads sync`. |
 | `bootstrap needs an entry that syncs, with the setting remote` | Add `sync` and `remote`. |
+| `before bd's command is not one this program knows` | Put the flag after the command of `bd`. |
 | `has a .beads already` | Do not run `bootstrap`. |
 | `bd made no database, and the scope folder is as it was` | Read the output of `bd`. Correct the cause. |
+| `the copy that bd made is not one a sync runs with` | Correct the cause that follows. Then do section 6. |
+| `the scope folder <folder> is not there` | Correct `--scope`, or make the folder. |
 
 ## 10. When the two copies disagree
 
