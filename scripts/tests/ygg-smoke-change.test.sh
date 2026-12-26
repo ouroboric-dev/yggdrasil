@@ -466,35 +466,72 @@ for r in helheim-go midgard-react niflheim-local; do git -C "$PU/$r" init -q -b 
 printf 'name: change\nnodes:\n  - id: ready\n    kind: tasks\n' >"$PU/voluspa/graphs/change/graph.yaml"
 commit_all "$PU/voluspa" "a node of kind tasks"
 
-# The stub engine: one container of a run at any time, with a folder of the smoke's; FAKE_HELD is what it says while a run
-# waits, from the time number FAKE_HELD_FROM on that it is asked; FAKE_MOUNT is the folder. It logs what it was asked once it has answered.
+# The stub engine: each run has one container while it lives, with a folder of the smoke's. FAKE_HELD is what it says while a
+# run waits, from the time number FAKE_HELD_FROM on that it is asked (fails: it says nothing and fails). FAKE_PS=fails: one
+# list of the containers fails. FAKE_MOUNT is a folder (checkout, above, beside, empty), or none (no container can be
+# read), late (the second look can), gone (the first look finds it gone), nolabel (it has no run), or stop (the watch is
+# ended meanwhile). It logs what it was asked once it has answered.
 mkdir -p "$T/parts-bin"
 cat >"$T/parts-bin/podman" <<'EOF'
 #!/usr/bin/env bash
+log="$FAKE_PARTS_DIR/podman" id="${!#}" rc=0
+first() { [ ! -e "$FAKE_PARTS_DIR/$1" ] && : >"$FAKE_PARTS_DIR/$1"; } # first NAME: true once
 case "$*" in
   *" ps -a "*)
-    [ -z "${FAKE_HELD:-}" ] || [ "$(grep -c " ps -a " "$FAKE_PARTS_DIR/podman" || true)" -lt "$((${FAKE_HELD_FROM:-1} - 1))" ] || echo "$FAKE_HELD" ;;
-  *" ps "*) echo "c$$" ;; # another one each time
+    if [ "${FAKE_HELD:-}" = fails ]; then rc=125
+    elif [ -n "${FAKE_HELD:-}" ] && [ "$(grep -c " ps -a " "$log" || true)" -ge "$((${FAKE_HELD_FROM:-1} - 1))" ]; then echo "$FAKE_HELD"; fi ;;
+  *" ps "*)
+    for f in "$FAKE_PARTS_DIR"/state/*/asked; do
+      [ -e "$f" ] || continue
+      r="$(basename "$(dirname "$f")")"
+      echo "c$(cat "$f")-$r" # another one at each start
+    done
+    if [ "${FAKE_PS:-}" = fails ] && first ps; then rc=125; fi ;;
+  *" container exists "*) [ "${FAKE_MOUNT:-}" != gone ] || rc=1 ;;
   *" inspect "*)
     case "$*" in *"{{"*.Id*) echo "can't evaluate field Id" >&2; exit 125 ;; esac # podman's field is .ID
-    if [ "${FAKE_MOUNT:-}" = none ]; then echo "$*" >>"$FAKE_PARTS_DIR/podman"; exit 1; fi
     work="$(find "$FAKE_PARTS_DIR/it" -mindepth 1 -maxdepth 1 -name 'smoke-change-*')"
     case_dir="$(find "$work" -mindepth 2 -maxdepth 2 -name company -printf '%h\n' | tail -n 1)"
     case "${FAKE_MOUNT:-}" in
-      checkout) echo "c $case_dir/company/repos/api" ;;
-      above) printf 'c %s\nc %s\n' "$work/copies/x" "$case_dir" ;;
-      beside) printf 'c %s\nc %s\n' "$work/copies/x" "$case_dir/company-2" ;;
-      *) echo "c $work/copies/x" ;;
+      none) echo "$*" >>"$log"; exit 125 ;;
+      late | gone) if first "seen-$id"; then exit 125; fi ;;
+    esac
+    run="${id#*-}"
+    [ "${FAKE_MOUNT:-}" != nolabel ] || run=""
+    printf 'run %s %s\nmount %s %s\n' "$id" "$run" "$id" "$work/copies/x"
+    case "${FAKE_MOUNT:-}" in
+      checkout) echo "mount $id $case_dir/company/repos/api" ;;
+      above) echo "mount $id $case_dir" ;;
+      beside) echo "mount $id $case_dir/company-2" ;;
+      empty) echo "mount $id " ;;
+      stop) kill "$(ps -o ppid= -p "$PPID" | tr -d ' ')" ;;
     esac ;;
 esac
-echo "$*" >>"$FAKE_PARTS_DIR/podman"
+echo "$*" >>"$log"
+exit "$rc"
 EOF
+# git, which fails at what FAKE_GIT names: standing (the state of the checkout), after (the same, once a run is done), or
+# report (whether tools/report has a branch of the run), or clone (the making of a bare remote).
+printf '#!/usr/bin/env bash\nreal=%q\n' "$(command -v git)" >"$T/parts-bin/git"
+cat >>"$T/parts-bin/git" <<'EOF'
+case "${FAKE_GIT:-} $*" in
+  standing*"/company/repos/api status --porcelain=v1 --branch") exit 128 ;;
+  after*"/company/repos/api status --porcelain=v1 --branch") ! grep -q -x -r --include=state "done" "$FAKE_PARTS_DIR/state" 2>/dev/null || exit 128 ;;
+  "clone clone -q --bare "*) exit 128 ;;
+  report*"/tools/report rev-parse "*refs/heads/ygg/* | report*"/tools/report for-each-ref "*) exit 128 ;;
+esac
+exec "$real" "$@"
+EOF
+chmod +x "$T/parts-bin/git"
 # The stub ygg, with the lines that Odin prints. A run is a folder of $FAKE_PARTS_DIR/state. FAKE_PARTS is a fault:
 # goes-on (no wait for the merge), takes-any (a merge that review altered is taken), no-live (what is live is not asked
 # for), other (the merge of another run is taken), old-file (the report gets the file as it was built, not as it was
 # merged), web-waits (the website is not delivered at the wait), touches (the checkout is changed), nested (a company with a
 # product of its own is not refused), no-branch (the API's branch is not in the checkout), no-plan-gate (the run does not stop there), order (the plan's order),
-# no-first (the push does not say what to merge first), no-status (ygg view status fails).
+# no-first (the push does not say what to merge first), no-status (ygg view status fails),
+# no-push-line (the status has no line for the push), b-todo (the second run of two does not wait at the report), no-merged (the
+# API is not merged in the status), no-results (the lines of the second run can't be written), made (a refused run left a
+# folder), no-folder (the run has no folder in the operator's).
 cat >"$T/parts-bin/fake-ygg" <<'EOF'
 #!/usr/bin/env bash
 set -eu
@@ -529,12 +566,14 @@ approve="ygg run approve $id part-done"
 case "$1 ${2:-}" in
   "run --project")
     project="$3"
-    if [ -e "$project/products/shop" ] && ! fault nested; then echo "products/shop is a project of its own: start the run in $project/products/shop" >&2; exit 2; fi
+    if [ -e "$project/products/shop" ] && ! fault nested; then ! fault made || mkdir -p "$(sed -n 's/^folder: //p' "$YGG_HOME/config.yaml")/runs/20261213-000003-cccccc"; echo "products/shop is a project of its own: start the run in $project/products/shop" >&2; exit 2; fi
     case "$said" in *region.md*) id=20261213-000002-bbbbbb ;; *) id=20261213-000001-aaaaaa ;; esac
     R="$S/$id"; rm -rf "$R"; mkdir -p "$R" # the ids are the same in each case
     echo "$project" >"$R/project"; echo waiting >"$R/state"
     git -C "$project/$api" rev-parse HEAD >"$R/base"
-    cat "$FAKE_PARTS_DIR/podman" 2>/dev/null | wc -l >"$R/asked"
+    fault no-folder || mkdir -p "$(sed -n 's/^folder: //p' "$YGG_HOME/config.yaml")/runs/$id"
+    ! fault no-results || [ "$id" != 20261213-000002-bbbbbb ] || mkdir "$(dirname "$project")/b.results"
+    cat "$FAKE_PARTS_DIR/podman" 2>/dev/null | wc -l >"$R/asking"; mv "$R/asking" "$R/asked"
     script="$(sed -n 's/.*script: \([^ ]*\).*/\1/p' "$5" | head -n 1)"
     sed -n 's/^ *"live": "\(.*\)".*/\1/p' "$script" >"$R/live"
     fault no-plan-gate && exit 0
@@ -543,7 +582,7 @@ case "$1 ${2:-}" in
   "run approve")
     if [ "$4" = plan-gate ]; then
       # The smoke looks at the engine now and then: the run lasts until it did.
-      for ((i = 0; i < 600; i++)); do ! tail -n "+$(($(cat "$R/asked") + 1))" "$FAKE_PARTS_DIR/podman" 2>/dev/null | grep -c inspect >/dev/null || break; sleep 0.1; done
+      for ((i = 0; i < 600; i++)); do ! tail -n "+$(($(cat "$R/asked") + 1))" "$FAKE_PARTS_DIR/podman" 2>/dev/null | grep -c "inspect.*$id" >/dev/null || break; sleep 0.1; done
       if [ "$id" = 20261213-000002-bbbbbb ]; then build "$api" "$(cat "$R/base")" internal/region/region.go "package region"
       else build "$api" "$(cat "$R/base")" openapi.yaml "  /api/version:"; build repos/web refs/upstream contracts/api.yaml x; fi
       ! fault no-branch || git -C "$project/$api" branch -q -D "ygg/$id"
@@ -580,20 +619,22 @@ case "$1 ${2:-}" in
     echo "status:   stopped"
     web="part:     repos/web: delivered"
     ! fault web-waits || web="part:     repos/web: todo"
-    if [ "$id" = 20261213-000002-bbbbbb ]; then echo "part:     repos/api: delivered"
+    if [ "$state" = merged ] && ! fault no-merged; then printf 'part:     repos/api: merged\n%s\n' "$web"
+    elif [ "$id" = 20261213-000002-bbbbbb ]; then echo "part:     repos/api: delivered"
     elif fault order; then printf '%s\npart:     repos/api: delivered\n' "$web"
     else printf 'part:     repos/api: delivered\n%s\n' "$web"; fi
-    echo "part:     tools/report: waiting. As last looked at:"
+    if fault b-todo && [ "$id" = 20261213-000002-bbbbbb ]; then echo "part:     tools/report: todo"
+    else echo "part:     tools/report: waiting. As last looked at:"; fi
     fetch="git -C $project/$api fetch origin && "
     if [ "$state" = merged ]; then echo "to do:    \"repos/api\": it is merged. Wait until this is live: \"$(cat "$R/live")\" Then run: $approve --live repos/api --part tools/report"; exit 0; fi
     if [ -e "$R/looked" ]; then
       echo "to do:    \"repos/api\": no merge of it was found. If it is not merged yet, push and merge its branch ygg/$id; if it is, see below. Then run: $fetch$approve"
     else
-      echo "to do:    \"repos/api\": push its branch. Run: ygg run push $id"
+      fault no-push-line || echo "to do:    \"repos/api\": push its branch. Run: ygg run push $id"
       echo "to do:    \"repos/api\": merge its branch ygg/$id. Then run: $fetch$approve"
     fi
     echo "in full:"
-    echo "  - \"repos/api\": if the branch ygg/$id is not pushed yet, push it. Where ygg can't push it, this says what to do. Run: ygg run push $id"
+    fault no-push-line || echo "  - \"repos/api\": if the branch ygg/$id is not pushed yet, push it. Where ygg can't push it, this says what to do. Run: ygg run push $id"
     [ ! -e "$R/looked" ] || echo "  - \"repos/api\": if you did merge it, ygg can't tell which commit it was. Give the last commit of that merge on the default branch. Then run: $approve --merged 'repos/api=<commit>'" ;;
   *) echo "the stub does not know: $said" >&2; exit 2 ;;
 esac
@@ -634,8 +675,11 @@ for k in first second; do
 done
 check "parts, two: no container after the merge of the other" passes "two: no container of the run is there after the merge of the first run"
 check "parts, review and live: no container after each command that leaves the run waiting" bash -c 'grep -q "^PASS  review: no container of the run is there after the altered merge" "$1" && grep -q "^PASS  live: no container of the run is there after the merge alone" "$1" && grep -q "^PASS  live: no container of the run is there after the fetch" "$1"' _ "$T/out"
+check "parts, two: the second run has the state that it waits in" passes "two, the second run: the status says that repos/api is delivered and tools/report waits"
+check "parts, live: the status has the merge" passes "live: the status says that repos/api is merged"
+check "parts: each run has its folder where a run that is refused leaves none" passes "squash: the run has a folder in the operator's folder of the runs"
 check "parts, two: the report has the work of both" passes "two: the report of the run that started last has the work of both"
-check "parts: no folder of the checkout is mounted" bash -c '[ "$(grep -c "^PASS  .*: of [0-9]* containers seen, none mounted the checkout, a folder in it or one above it" "$1")" -eq 4 ]' _ "$T/out"
+check "parts: no folder of the checkout is mounted" bash -c '[ "$(grep -c "^PASS  .*: of [1-9][0-9]* containers seen, none mounted the checkout, a folder in it or one above it" "$1")" -eq 4 ]' _ "$T/out"
 check "parts: the checkout is as it was" bash -c '[ "$(grep -c "^PASS  .*: each repository of the operator.s checkout has the commit, the branch and the .git status. that it had" "$1")" -eq 4 ]' _ "$T/out"
 check "parts: the runs use a Voluspa whose graph has parts: true, and the umbrella's stays" bash -c 'grep -q "^    parts: true" "$1/voluspa/graphs/change/graph.yaml" && grep -q -F "voluspa: { dir: $1/voluspa }" "$1/factory.yaml" && ! grep -q parts: "$2/voluspa/graphs/change/graph.yaml"' _ "$WP" "$PU"
 check "parts: umbrella.yaml has the realms' versions, no placeholder" bash -c 'grep -q "realm_version: 0.3.2" "$1" && grep -q "realm_version: 0.1.0" "$1" && ! grep -q "@" "$1"' _ "$WP/squash/company/umbrella.yaml"
@@ -684,7 +728,26 @@ new_case; FAKE_MOUNT=checkout parts_smoke --case squash; faulty "a mounted check
 new_case; FAKE_MOUNT=above parts_smoke --case squash; faulty "a mounted folder above the checkout" "squash: a container mounted the checkout, a folder in it or one above it"
 new_case; FAKE_MOUNT=beside parts_smoke --case squash
 check "parts, a mounted folder beside the checkout: exit 0" [ "$rc" -eq 0 ]
-new_case; FAKE_MOUNT=none parts_smoke --case squash; faulty "no container seen" "squash: no container of the runs was seen"
+new_case; FAKE_MOUNT=none parts_smoke --case squash; faulty "no container that can be read" "squash: the engine did not say what a container mounts"
+new_case; FAKE_MOUNT=nolabel parts_smoke --case squash; faulty "a run with no container seen" "squash: no container of the run 20261213-000001-aaaaaa was seen"
+new_case; FAKE_MOUNT=stop parts_smoke --case squash; faulty "a watch that ended" "squash: the watch of the containers ended before the case did"
+new_case; FAKE_PS=fails parts_smoke --case squash; faulty "a list of containers that fails" "squash: the engine did not list the containers"
+new_case; FAKE_HELD=fails parts_smoke --case squash; faulty "an engine that does not answer at a wait" "squash: while it waits before the report, the engine did not say"
+for m in late gone empty; do
+  new_case; FAKE_MOUNT="$m" parts_smoke --case squash
+  check "parts, a container that is $m: exit 0" [ "$rc" -eq 0 ]
+done
+new_case; FAKE_GIT=standing parts_smoke --case squash; faulty "a git that fails before the run" "squash: git does not say how the operator's checkout stands before the run"
+check "parts, a git that fails before the run: no run" bash -c '! grep -q "^run " "$1"' _ "$C/args"
+new_case; FAKE_GIT=after parts_smoke --case squash; faulty "a git that fails after the run" "squash: git does not say how the operator's checkout stands after the run"
+new_case; FAKE_GIT=report parts_smoke --case squash; faulty "a git that fails at the report" "squash: ygg/20261213-000001-aaaaaa is not in repos/api alone"
+new_case; FAKE_PARTS=no-push-line parts_smoke --case squash; faulty "a status with no line for the push" "squash: ygg run push pushes what was delivered: exit 99"
+new_case; FAKE_PARTS=b-todo parts_smoke --case two; faulty "a second run that does not wait" "two, the second run: the status says delivered/todo"
+new_case; FAKE_PARTS=no-merged parts_smoke --case live; faulty "a merge that the status lacks" "live: the status says delivered of repos/api, want merged"
+new_case; FAKE_PARTS=no-results parts_smoke --case two; faulty "lines of a run that are lost" "two: the lines of the run b are not there"
+new_case; FAKE_PARTS=no-folder parts_smoke --case squash; faulty "a run with no folder" "squash: the run has no folder in the operator's folder of the runs"
+new_case; FAKE_PARTS=made parts_smoke --nested; faulty "a refused run that left a folder" "nested: the run was not refused"
+new_case; FAKE_GIT=clone parts_smoke --case squash; check "parts, a case that ends in the middle: a verdict" bash -c '[ "$1" -ne 0 ] && grep -q "^smoke-change: FAIL (squash: the smoke ended in the middle" "$2"' _ "$rc" "$T/out"
 for args in "--guard" "--backlog" "--leaf api" "--nested --case two" "--case none"; do
   new_case
   # shellcheck disable=SC2086 # the words are the arguments

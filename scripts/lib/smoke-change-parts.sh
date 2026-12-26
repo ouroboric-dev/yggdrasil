@@ -56,12 +56,12 @@ parts_versions() { # parts_versions FILE: FILE with the version of each realm
 }
 
 # What must not change in the operator's checkout: the commit, the branch and what `git status` says of each repository. That does not
-# look at ignored files, nor at the other branches: a run delivers one of its own.
+# look at ignored files, nor at the other branches: a run delivers one of its own. Exit 1 when git does not say it.
 parts_standing() {
   local r
   for r in . repos/api repos/web tools/report; do
-    git -C "$company/$r" status --porcelain=v1 --branch
-    git -C "$company/$r" rev-parse HEAD
+    git -C "$company/$r" status --porcelain=v1 --branch || return 1
+    git -C "$company/$r" rev-parse HEAD || return 1
   done
 }
 
@@ -104,32 +104,44 @@ parts_expect() { # parts_expect WANT DESCRIPTION LOG COMMAND...: PASS when the c
 
 parts_state() { parts_status "$1" | sed -n "s|^part:  *$2: \([a-z ]*\).*|\1|p"; } # parts_state RUN REPOSITORY
 
+# parts_made: the folders of runs, in the operator's folders and in the checkout. Exit 1 when one that is there can't be read.
+parts_made() {
+  local dir dirs=()
+  for dir in "$YGG_HOME" "$work/runs" "$company/.factory"; do
+    [ ! -e "$dir" ] || dirs+=("$dir")
+  done
+  find "${dirs[@]}" -mindepth 1 -maxdepth 1 -name '2*'
+}
+
 # parts_start CASE SCRIPT BRIEF: starts a run and approves its plan. Sets run, its id; the run then waits before the report.
 parts_start() {
-  local log="$dir_case/$1" config="$dir_case/$1.yaml"
+  local log="$dir_case/$1" config="$dir_case/$1.yaml" approve made
   sed "s|$kit/script.yaml|$2|g" "$cfg" >"$config"
   # A path that a printed command does not name: the run finds its config by its record.
   parts_expect 3 "$label: a plan of several parts stops at the plan gate, in the mode unattended" "$log-run.txt" \
     parts_ygg "$log-run.txt" run --project "$company" --config "$config" --graph voluspa/change --brief "$3"
   run="$(sed -n 's/^Run \([^ ]*\) stopped at approval point plan-gate\..*/\1/p' "$log-run.txt" | tail -n 1)"
   if [ -z "$run" ]; then verdict 1 "$label: the run did not stop at the plan gate (its output is $log-run.txt)"; return 1; fi
+  # The case "nested" looks for such a folder, and wants none.
+  if made="$(parts_made)" && grep -q -x -F "$work/runs/$run" <<<"$made"; then verdict 0 "$label: the run has a folder in the operator's folder of the runs"
+  else verdict 1 "$label: the run has no folder in the operator's folder of the runs"; fi
   parts_held "$run" "while it waits at the plan gate"
   # The approval is the operator's, as the output names it.
-  local approve
   approve="$(sed -n "s/^  \(ygg run approve $run plan-gate[^\[]*\) \[.*/\1/p" "$log-run.txt" | tail -n 1)"
   parts_expect 3 "$label: the run waits before tools/report" "$log-build.txt" parts_paste "$log-build.txt" "$approve"
   parts_held "$run" "while it waits before the report"
+  parts_waits "$run"
 }
 
 # parts_waits RUN: what holds while a run waits.
 parts_waits() {
-  local api report got
+  local api report got branch
   api="$(parts_state "$1" repos/api)" report="$(parts_state "$1" tools/report)"
   got="${api:-nothing}/${report:-nothing}"
   if [ "$got" = "delivered/waiting" ]; then verdict 0 "$label: the status says that repos/api is delivered and tools/report waits"
   else verdict 1 "$label: the status says $got of repos/api and tools/report, want delivered/waiting"; fi
   if git -C "$company/repos/api" rev-parse -q --verify "refs/heads/ygg/$1" >/dev/null &&
-    ! git -C "$company/tools/report" rev-parse -q --verify "refs/heads/ygg/$1" >/dev/null; then
+    branch="$(git -C "$company/tools/report" for-each-ref "refs/heads/ygg/$1")" && [ -z "$branch" ]; then
     verdict 0 "$label: the branch of repos/api is in the operator's repository, and tools/report has none"
   else
     verdict 1 "$label: ygg/$1 is not in repos/api alone"
@@ -149,38 +161,69 @@ parts_held() {
 
 parts_engine() { podman --url "$engine" "$@"; }
 
-# parts_watch FILE: until it is stopped, writes the mounts of each container of the runs of this smoke into FILE, a line each:
-# the container's id and the folder of the host. The runs are told by their copies, which are in $work.
+# parts_watch FILE: until it is stopped, writes what it sees of each container of a run into FILE, a line each:
+#   run ID RUN        the container ID was read, and RUN is the run that its label names
+#   mount ID FOLDER   it mounts this folder of the host
+#   unread ID         it is there and could not be read; a later `run ID` takes that back
+#   unlisted          the engine did not list the containers
 parts_watch() {
-  local id seen=" "
+  local id ids seen now=" "
   while sleep 0.5; do
-    for id in $(parts_engine ps --no-trunc --filter label=dev.ouroboric.ygg.run --format '{{.ID}}' 2>/dev/null || true); do
-      case "$seen" in *" $id "*) continue ;; esac
+    if ! ids="$(parts_engine ps --no-trunc --filter label=dev.ouroboric.ygg.run --format '{{.ID}}' 2>/dev/null)"; then echo unlisted >>"$1"; fi
+    for id in $ids; do
+      case "$now" in *" $id "*) continue ;; esac
       # shellcheck disable=SC2016 # a Go template
-      parts_engine inspect --type container --format '{{$id := .ID}}{{range .Mounts}}{{$id}} {{.Source}}{{"\n"}}{{end}}' "$id" >>"$1" 2>/dev/null || continue
-      seen="$seen$id "
+      if seen="$(parts_engine inspect --type container --format \
+        '{{$id := .ID}}run {{$id}} {{index .Config.Labels "dev.ouroboric.ygg.run"}}{{"\n"}}{{range .Mounts}}mount {{$id}} {{.Source}}{{"\n"}}{{end}}' "$id" 2>/dev/null)"; then
+        printf '%s\n' "$seen" >>"$1"
+        now="$now$id "
+      elif parts_there "$id"; then
+        echo "unread $id" >>"$1"
+      fi
     done
   done
 }
 
-parts_mounts() { # parts_mounts FILE: PASS when containers were seen and none had the checkout, a folder in it or one above it
-  local id source at bad=""
-  at="$(cd "$company" && pwd -P)"
-  while read -r id source; do
-    source="$(realpath -m -- "$source")"
-    case "$at/" in "${source%/}/"*) bad="$id $source" ;; esac
-    case "$source/" in "$at/"*) bad="$id $source" ;; esac
-  done < <(cat "$1" 2>/dev/null || true)
-  if ! grep -q -F " $work/" "$1" 2>/dev/null; then verdict 1 "$label: no container of the runs was seen, so nothing says what they mount"
-  elif [ -n "$bad" ]; then verdict 1 "$label: a container mounted the checkout, a folder in it or one above it: $bad"
-  else verdict 0 "$label: of $(cut -d' ' -f1 "$1" | sort -u | wc -l | tr -d ' ') containers seen, none mounted the checkout, a folder in it or one above it"; fi
+parts_there() { # parts_there ID: false only when the engine says that the container is gone
+  local rc=0
+  parts_engine container exists "$1" 2>/dev/null || rc=$?
+  [ "$rc" -ne 1 ]
 }
 
-# parts_push RUN: pushes what the run delivered, with the command that the status prints; a run that is done prints none.
+# parts_mounts FILE RUN...: PASS when a container of each run was seen, each that was seen could be read, and none had the checkout, a
+# folder in it or one above it.
+parts_mounts() {
+  local file="$1" kind id rest at bad="" unread="" missing="" run count
+  shift
+  at="$(cd "$company" && pwd -P)"
+  if [ ! -s "$file" ]; then verdict 1 "$label: no container was seen, so nothing says what they mount"; return 0; fi
+  if grep -q '^unlisted$' "$file"; then verdict 1 "$label: the engine did not list the containers, $(grep -c '^unlisted$' "$file") times"; return 0; fi
+  while read -r kind id rest; do
+    case "$kind" in
+      mount)
+        [ -n "$rest" ] || continue # no folder of the host
+        rest="$(realpath -m -- "$rest")"
+        case "$at/" in "${rest%/}/"*) bad="$id $rest" ;; esac
+        case "$rest/" in "$at/"*) bad="$id $rest" ;; esac ;;
+    esac
+  done <"$file"
+  unread="$(awk '$1 == "unread" { left[$2] = 1 } $1 == "run" { delete left[$2] } END { for (id in left) { print id; exit } }' "$file")"
+  [ $# -gt 0 ] || missing="that was to start"
+  for run in "$@"; do
+    grep -q "^run [^ ]* $run\$" "$file" || missing="$run"
+  done
+  count="$(awk '$1 == "run" && !seen[$2]++ { n++ } END { print n + 0 }' "$file")"
+  if [ -n "$bad" ]; then verdict 1 "$label: a container mounted the checkout, a folder in it or one above it: $bad"
+  elif [ -n "$unread" ]; then verdict 1 "$label: the engine did not say what a container mounts: $unread"
+  elif [ -n "$missing" ]; then verdict 1 "$label: no container of the run $missing was seen, so nothing says what they mount"
+  else verdict 0 "$label: of $count containers seen, none mounted the checkout, a folder in it or one above it"; fi
+}
+
+# parts_push RUN: pushes what the run delivered, with the command that the status prints. Only a run that is done prints none.
 parts_push() {
   local command
   command="$(parts_line "$1" "ygg run push")"
-  [ -n "$command" ] || command="ygg run push $1"
+  if [ -z "$command" ] && [ "$(parts_status "$1" | sed -n 's/^status:  *//p')" = "done" ]; then command="ygg run push $1"; fi
   parts_expect 0 "$label: ygg run push pushes what was delivered" "$dir_case/push-$1.txt" parts_paste "$dir_case/push-$1.txt" "$command"
 }
 
@@ -223,10 +266,10 @@ parts_ends() {
 }
 
 parts_case() { # parts_case squash|review|live
-  local want="$1" script="$dir_case/script.yaml" command order live="The page of the API is up."
+  local want="$1" script="$dir_case/script.yaml" command order api live="The page of the API is up."
   if [ "$want" = live ]; then sed "s|@LIVE@|$live|" "$parts_data/script.yaml" >"$script"; else sed '/"live": "@LIVE@"/d' "$parts_data/script.yaml" >"$script"; fi
   parts_start a "$script" "$parts_data/brief.md" || return 0
-  parts_waits "$run"
+  runs=("$run")
   order="$(parts_status "$run" | sed -n 's/^part:  *\([^:]*\): .*/\1/p' | tr '\n' ' ')"
   order="${order% }"
   if [ "$order" = "repos/api repos/web tools/report" ]; then verdict 0 "$label: the status lists the parts as $order, which is not the plan's order"
@@ -260,6 +303,9 @@ parts_case() { # parts_case squash|review|live
       parts_expect 3 "$label: the merge that was fetched is not enough either" "$dir_case/fetched.txt" \
         parts_ygg "$dir_case/fetched.txt" run approve "$run" part-done --project "$company"
       parts_held "$run" "after the fetch"
+      api="$(parts_state "$run" repos/api)"
+      if [ "$api" = merged ]; then verdict 0 "$label: the status says that repos/api is merged"
+      else verdict 1 "$label: the status says ${api:-nothing} of repos/api, want merged"; fi
       command="$(parts_line "$run" "$live")"
       ;;
   esac
@@ -270,12 +316,13 @@ parts_case() { # parts_case squash|review|live
 parts_two() { # two runs at once on the same repositories, of which the second changes other files
   local first second m1 m2 script="$dir_case/script.yaml" base
   sed '/"live": "@LIVE@"/d' "$parts_data/script.yaml" >"$script"
-  (label="$label, the first run"; results=() reasons=(); parts_start a "$script" "$parts_data/brief.md"; parts_save a) >"$dir_case/a.txt" 2>&1 &
+  (label="$label, the first run"; results=() reasons=(); parts_start a "$script" "$parts_data/brief.md" || true; parts_save a) >"$dir_case/a.txt" 2>&1 &
   local one=$!
-  (label="$label, the second run"; results=() reasons=(); parts_start b "$parts_data/region.yaml" "$parts_data/region.md"; parts_save b) >"$dir_case/b.txt" 2>&1 || true
+  (label="$label, the second run"; results=() reasons=(); parts_start b "$parts_data/region.yaml" "$parts_data/region.md" || true; parts_save b) >"$dir_case/b.txt" 2>&1 || true
   wait "$one" || true
   parts_take a; first="$run"
   parts_take b; second="$run"
+  runs=(${first:+"$first"} ${second:+"$second"})
   if [ -z "$first" ] || [ -z "$second" ]; then verdict 1 "$label: the two runs did not both start"; return 0; fi
   parts_push "$first"
   parts_merge "$first" repos/api squash || return 0; m1="$merged"
@@ -298,48 +345,65 @@ parts_two() { # two runs at once on the same repositories, of which the second c
   fi
 }
 
-# The lines and the run of a start in a subshell, for the shell that waits for it.
+# The lines and the run of a start in a subshell, for the shell that waits for it. Lines that did not come are a FAIL.
 parts_save() {
   printf '%s\n' "${run:-}" >"$dir_case/$1.id"
   [ "${#results[@]}" -eq 0 ] || printf '%s\n' "${results[@]}" >"$dir_case/$1.results"
 }
 parts_take() {
   local line
-  run="$(cat "$dir_case/$1.id" 2>/dev/null || true)"
+  run=""
+  if [ ! -f "$dir_case/$1.id" ] || [ ! -f "$dir_case/$1.results" ]; then verdict 1 "$label: the lines of the run $1 are not there (its output is $dir_case/$1.txt)"; return 0; fi
+  run="$(cat "$dir_case/$1.id")"
   while IFS= read -r line; do
     case "$line" in PASS*) verdict 0 "${line#PASS  }" ;; FAIL*) verdict 1 "${line#FAIL  }" ;; esac
-  done < <(cat "$dir_case/$1.results" 2>/dev/null || true)
+  done <"$dir_case/$1.results"
+}
+
+# An end in the middle leaves no watch, and says so in the last line, as a FAIL does.
+parts_cut() {
+  local rc=$?
+  [ -z "$watcher" ] || kill "$watcher" 2>/dev/null || true
+  echo "smoke-change: the folder is $work"
+  echo "smoke-change: FAIL ($label: the smoke ended in the middle, with exit code $rc)"
 }
 
 parts_smoke() { # parts_smoke CASE...
-  local before
+  local before after
   for label in "$@"; do
     echo; echo "smoke-change: the case $label"
-    dir_case="$work/$label" run="" merged=""
+    dir_case="$work/$label" run="" merged="" runs=() watcher=""
+    trap parts_cut EXIT
     mkdir -p "$dir_case"
     parts_company "$dir_case"
-    before="$(parts_standing)"
+    if ! before="$(parts_standing)"; then
+      verdict 1 "$label: git does not say how the operator's checkout stands before the run"
+      trap - EXIT
+      continue
+    fi
     parts_watch "$dir_case/mounts.txt" & watcher=$!
-    trap 'kill "$watcher" 2>/dev/null || true' EXIT # an end in the middle leaves no watcher
     if [ "$label" = two ]; then parts_two; else parts_case "$label"; fi
-    kill "$watcher" 2>/dev/null || true
-    wait "$watcher" 2>/dev/null || true
-    trap - EXIT
-    parts_mounts "$dir_case/mounts.txt"
+    if kill "$watcher" 2>/dev/null; then wait "$watcher" 2>/dev/null || true
+    else verdict 1 "$label: the watch of the containers ended before the case did"; fi
+    parts_mounts "$dir_case/mounts.txt" "${runs[@]}"
     # A fetch, which a person ran, moves only what `status` says of origin.
     # shellcheck disable=SC2001 # a line each
-    if [ "$(sed 's/ \[.*\]$//' <<<"$before")" = "$(parts_standing | sed 's/ \[.*\]$//')" ]; then
+    if ! after="$(parts_standing)"; then
+      verdict 1 "$label: git does not say how the operator's checkout stands after the run"
+    elif [ "$(sed '/^## /s/ \[.*\]$//' <<<"$before")" = "$(sed '/^## /s/ \[.*\]$//' <<<"$after")" ]; then
       verdict 0 "$label: each repository of the operator's checkout has the commit, the branch and the \`git status\` that it had"
     else
       verdict 1 "$label: a repository of the operator's checkout has another commit, branch or \`git status\`"
     fi
+    trap - EXIT
   done
 }
 
 # The company of the proposal's example. A run in it is refused until odin takes a project below a project.
 parts_nested() {
   local rc=0 made
-  label=nested dir_case="$work/nested"
+  label=nested dir_case="$work/nested" watcher=""
+  trap parts_cut EXIT
   src="$dir_case/src" company="$dir_case/company"
   mkdir -p "$src/seed" "$src/shop" "$src/company"
   git -C "$src/shop" init -q -b main
@@ -356,10 +420,11 @@ parts_nested() {
   commit "$src/company" "Example Studio, with a shop and a site"
   git clone -q --recurse-submodules "$src/company" "$company"
   parts_ygg "$dir_case/run.txt" run --project "$company" --config "$cfg" --graph voluspa/change --brief "$parts_data/brief.md" || rc=$?
-  made="$(find "$YGG_HOME" "$work/runs" "$company/.factory" -mindepth 1 -maxdepth 1 -name '2*' 2>/dev/null | head -n 1 || true)"
+  made="$(parts_made)" || made="a folder that can't be read" # parts_start shows that this finds a run
   if [ "$rc" -eq 2 ] && grep -q -F "products/shop" "$dir_case/run.txt" && grep -q -F "a project of its own" "$dir_case/run.txt" && [ -z "$made" ]; then
     verdict 0 "nested: a run in a company whose product has repositories of its own is refused, and nothing is made (exit 2)"
   else
     verdict 1 "nested: the run was not refused for products/shop before anything was made (exit $rc; its output is $dir_case/run.txt)"
   fi
+  trap - EXIT
 }
