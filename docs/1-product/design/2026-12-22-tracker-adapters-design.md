@@ -225,6 +225,8 @@ trackers:
       run: container
       image: localhost/acme-beads:bd1.4.2
       remote: git+ssh://git@github.com/acme/tracker.git
+      socket: /srv/agent/agent.sock
+      fingerprint: SHA256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
 ```
 
 An entry with `settings` is sent in version 2 of the protocol (§5.2); one with none keeps using version 1, so an
