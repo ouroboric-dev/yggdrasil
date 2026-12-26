@@ -16,9 +16,9 @@ flag goes last.
 [project shapes design](../../../1-product/design/2026-12-23-project-shapes-design.md) §5.1 to §5.6.
 
 **How it is built:** outside the factory, one pull request for each task, or two where its size says so, in the order of
-this file. T001 and T002 are done, and T003, T004 and T005 are merged. T024 and T026 have later numbers and stand where
-they are built; T025 was dropped. Each task but the proofs and the documents writes its named test first and sees it
-fail on the parent commit. The commands of a leaf are `go test ./...` and `go vet ./...`, and **Shown by** names the
+this file. T001 and T002 are done, T003 to T012 are merged, and T013, T026, T014 and T024 are built. T024 and T026 have later
+numbers and stand where they are built; T025 was dropped. Each task but the proofs and the documents writes its named
+test first and sees it fail on the parent commit. The commands of a leaf are `go test ./...` and `go vet ./...`, and **Shown by** names the
 shorter one. A script's test is the file named in its task.
 
 **Step 2 is a later change.** One repository as a whole project is the change `single-repository`. Its delta and tasks
@@ -233,19 +233,19 @@ list is not written down.
 ## run-copy-T006: Gungnir holds the form of the delivery
 
 - **Acceptance criteria:**
-  - [ ] A file with an umbrella, a leaf and a created leaf, in the states `delivered`, `kept` and `pending`, loads, and
+  - [x] A file with an umbrella, a leaf and a created leaf, in the states `delivered`, `kept` and `pending`, loads, and
         writing it again gives the same bytes. So does one with an empty list, and a `pending` entry with no `reason`.
-  - [ ] Each of these is refused, with the file and the key in the message: `version: 2`; an unknown key; two entries
+  - [x] Each of these is refused, with the file and the key in the message: `version: 2`; an unknown key; two entries
         for `engine/odin`; `kind: repo`; `state: done`; `state: kept` with no `reason`; a `previous` of 12 digits; a
         `landed` of 12 digits; a relative `git_dir`; a path `../x`; an `address` `https://user:word@host.example/r.git`,
         whose message does not hold `word`; `pushed` without `pushed_at`.
-  - [ ] So are: a `run` that the ledger's pattern refuses; a `branch` that is not `ygg/<run>`; an all-zero commit id; a
+  - [x] So are: a `run` that the ledger's pattern refuses; a `branch` that is not `ygg/<run>`; an all-zero commit id; a
         key that stands twice in an object, at any depth; a control character in `git_dir` or in an `address`; an
         `address` with a scheme in capitals or one that is not known, with `ext::`, with a leading `-` in it, its user
         or its host; and one with a user part, `https://token@host.example/r.git`, unless it goes over ssh. No message
         holds the address.
-  - [ ] An entry of kind `single` or `umbrella` has the path `.`, and one of kind `leaf` has not.
-  - [ ] A run list whose entry has `undelivered` loads, and one without it gives the same bytes as before.
+  - [x] An entry of kind `single` or `umbrella` has the path `.`, and one of kind `leaf` has not.
+  - [x] A run list whose entry has `undelivered` loads, and one without it gives the same bytes as before.
 - **Named test:** `schema/delivery_test.go`: `TestDeliveryRoundTrip`, `TestDeliveryRefusals`,
   `TestDeliveryAddressUser`, `TestDeliveryAddressForm`, `TestDeliveryRefusesARepeatedKey`,
   `TestDeliveryRefusalsHideThePassword`, `TestRunListNamesAnUndeliveredRun`
@@ -297,17 +297,17 @@ version, so that the change `single-repository` needs no second one.
 ## run-copy-T007: Odin finds the project and the config
 
 - **Acceptance criteria:**
-  - [ ] From `<project>/engine/odin/internal`, `ygg run` takes `<project>`. From a product in a company's tree it takes
+  - [x] From `<project>/engine/odin/internal`, `ygg run` takes `<project>`. From a product in a company's tree it takes
         the product, not the company. `--project engine/odin` is refused: it names a folder with no project file.
-  - [ ] From a folder in no project it exits 2, and the message holds that folder and `umbrella.yaml`.
-  - [ ] With no `factory.yaml` in the current folder it reads `<work>/factory.yaml` and prints `config: <path>`. With
+  - [x] From a folder in no project it exits 2, and the message holds that folder and `umbrella.yaml`.
+  - [x] With no `factory.yaml` in the current folder it reads `<work>/factory.yaml` and prints `config: <path>`. With
         one that does not parse it exits 2, names it, and does not open the other. With neither, the message holds both
         paths. With `--config x.yaml` missing, only `x.yaml` is named. A run prints `project: <path>` first.
-  - [ ] **The guard, what lands:** a change that adds, edits, renames or deletes a `factory.yaml`, in any folder and any
+  - [x] **The guard, what lands:** a change that adds, edits, renames or deletes a `factory.yaml`, in any folder and any
         case, stops at `guardrail-change` with the path, in a repository with no `guardrails.yaml` and in one whose list
         names other paths. It does so at a land, a pointer move, a publication, and in what init puts into a
         repository. An approval is for that change alone. `my-factory.yaml` and `factory.yaml.md` do not stop.
-  - [ ] **The check, for a file that never lands:** with no `--config`, a `factory.yaml` inside a project, in the
+  - [x] **The check, for a file that never lands:** with no `--config`, a `factory.yaml` inside a project, in the
         project's own repository and in a leaf's, is used when it is committed and unchanged. The same holds for a start
         in one project with `--project` of another. Each of these is refused with exit code 2, before anything starts,
         with the path and `--config` in the message: an untracked one, an ignored one, one that is only staged, a
@@ -320,23 +320,23 @@ version, so that the change `single-repository` needs no second one.
         would use. `ygg run clean --workspace` takes a project's file under the same check. The same files are used when
         `--config` names them, and the file of a work folder outside every project is used as it is, also when that
         folder is the current one.
-  - [ ] **The config of a continued run:** a run's config lies inside a project, its own or another, and is changed
+  - [x] **The config of a continued run:** a run's config lies inside a project, its own or another, and is changed
         while the run waits. Each command that continues the run (`resume`, `approve`, `reject`, `retry` and `grade`)
         exits with 2 before it decides anything: the run's records are the same bytes, and the run still waits. The
         message says to put the file back or to name it with `--config`. After each of the two the run goes on, and with
         `--config`, which each of these commands takes, the ledger holds `config_changed` and the next command needs no
         flag. A changed config outside every project is read as before this task.
-  - [ ] **The engine of a run with a changed config:** the config lies inside a project. While its change is not
+  - [x] **The engine of a run with a changed config:** the config lies inside a project. While its change is not
         committed, `run rm` at the levels `run` and `clone` is refused, `run clean --workspace` skips the project, and
         no engine is asked, by `view status` neither. Each of these goes on when the change is committed, and when the
         file is as the run recorded it. `run rm` also goes on with `--config` and a copy of the recorded file, not with
         a changed copy.
-  - [ ] **What a report hides:** a run went on with a second config. `run report --redact` hides the values of both.
+  - [x] **What a report hides:** a run went on with a second config. `run report --redact` hides the values of both.
         With the current one in a project and changed, it exits with 2, also with `--config` and a changed copy; with an
         unchanged copy it writes the report. With the earlier one changed or gone, it writes the report and warns, with
         the name of that file, and an unchanged copy that `--config` names ends the warning.
-  - [ ] The export of `ygg bridge` with a changed config of a project is refused and writes no file.
-  - [ ] **The tracker of a run with a changed config:** `review`, `score`, `record` and `report` do not start the
+  - [x] The export of `ygg bridge` with a changed config of a project is refused and writes no file.
+  - [x] **The tracker of a run with a changed config:** `review`, `score`, `record` and `report` do not start the
         adapter. They leave a kept update kept, with a warning that names its file, and once the config is back the same
         command sends it. `rm`, where it is not refused, removes the run without starting the adapter, and its one
         warning gives the command that moves the item.
@@ -381,50 +381,50 @@ recorded.
 ## run-copy-T008: Odin makes a run's copy
 
 - **Acceptance criteria:**
-  - [ ] **Start:** `origin/HEAD` naming `trunk` gives the head of local `trunk`, and with no local one that of
+  - [x] **Start:** `origin/HEAD` naming `trunk` gives the head of local `trunk`, and with no local one that of
         `origin/trunk`; no remote gives `main`. Remotes without `origin`, an `origin` with no `HEAD`, and no `main` are
         each refused with a message that holds `--from`. `From: "v1.2"` gives the tag's commit; `From: "nope"` and
         `From: "--help"` are refused. An id that no branch and no tag holds is taken, and the copy is at it. A start
         commit with no `umbrella.yaml` is refused with the branch's name.
-  - [ ] **Shares nothing:** in the copy no regular file has more than one link, and there is no `alternates` file. This
+  - [x] **Shares nothing:** in the copy no regular file has more than one link, and there is no `alternates` file. This
         holds for four sources: a plain clone, one made with `git clone --shared`, a linked worktree, and a submodule of
         a company's umbrella. It holds for a source in a folder named `a%20b c` and in one named
         `Example Studio 100% real` too. A shallow project and a shallow leaf give a shallow copy.
-  - [ ] **The name:** it is the last part of `origin`'s address without `.git`, and that of the project's folder when
+  - [x] **The name:** it is the last part of `origin`'s address without `.git`, and that of the project's folder when
         there is no `origin`. An address that ends in `100%25 real.git`, `a%b.git` or `%.git`, and a folder `100% real`
         with no `origin`, give a name with `_` for each `%`. Copies of two projects whose names become the same stand
         beside each other, each with its own project in `copy.json`.
-  - [ ] **Only read:** a hash over every file of the operator's repositories, git folders included, is the same before
+  - [x] **Only read:** a hash over every file of the operator's repositories, git folders included, is the same before
         and after. The test first gives a tracked file a new time, so a status that refreshes the index would show.
-  - [ ] **Hostile:** a submodule named `../../x`, `a/../b`, `.git` or `-x`, one name inside another, a child with the
+  - [x] **Hostile:** a submodule named `../../x`, `a/../b`, `.git` or `-x`, one name inside another, a child with the
         path `../x`, an `origin` that ends in `/..` or in `/copy.json`, and a symbolic link in place of `modules/engine`
         are each refused, with the name in the message and no folder made. A `.git` file and configs planted in the
         operator's leaf as in R17 leave no mark, while a plain `git status` there leaves one.
-  - [ ] **Refused at the start:** a partial clone, and a repository with a local branch `ygg`, each with the repository.
-  - [ ] **Leaves:** a leaf is at the pin, on `main`, clean, with its git folder at `.git/modules/<name>`, also when only
+  - [x] **Refused at the start:** a partial clone, and a repository with a local branch `ygg`, each with the repository.
+  - [x] **Leaves:** a leaf is at the pin, on `main`, clean, with its git folder at `.git/modules/<name>`, also when only
         `refs/remotes/origin/side` held the pin. A pin that the local repository lacks is refused with the leaf, the
         commit and `git fetch`. A leaf that is not checked out comes from its address; when that address is gone, the
         refusal holds `git submodule update --init`. A submodule that is no child is not there.
-  - [ ] **Root:** `tree.FindRoot` and `tree.Resolve` on the copy give the project as the root and each leaf below it,
+  - [x] **Root:** `tree.FindRoot` and `tree.Resolve` on the copy give the project as the root and each leaf below it,
         though its `umbrella.yaml` has no `root`, and `git status --porcelain` of the copy is empty. A folder with no
         `copy.json` beside it is judged as before.
-  - [ ] **Addresses:** an `origin` `https://user:word@host.example/p.git` or `https://word@host.example/p.git` is
+  - [x] **Addresses:** an `origin` `https://user:word@host.example/p.git` or `https://word@host.example/p.git` is
         `https://host.example/p.git` in the copy, `ssh://git:word@host.example/p.git` is `ssh://git@host.example/p.git`,
         and `git@host.example:p.git` stays. No file and no output holds `word`. With `codecommit::eu-west-1://word@p`
         the copy has no `origin`, its folder has the name of the project's folder, and it is made. The same holds for a
         leaf's `origin` and for `submodule.<name>.url`. The operator's config is the same bytes. A leaf that is not
         checked out is cloned from its address with the user part, and the copy does not keep it. A refusal of
         `git.CheckURL` does not hold the address. A project and a leaf with no `origin` have none in the copy.
-  - [ ] **No path of the operator:** `submodule.<name>.url` in the copy is the address of `.gitmodules`, a relative one
+  - [x] **No path of the operator:** `submodule.<name>.url` in the copy is the address of `.gitmodules`, a relative one
         resolved against `origin`. No file under the copy's `.git` holds the path of the operator's project or work
         tree, plain or percent-encoded, in a project whose addresses are `https`. The logs, `FETCH_HEAD` and the git
         folders of the leaves are searched too, and a plain clone in the same test does hold it. A later commit in the
         copy is logged as usual.
-  - [ ] **Warnings:** each of the five cases of R5 gives its line with the right count, and a clean project gives none.
+  - [x] **Warnings:** each of the five cases of R5 gives its line with the right count, and a clean project gives none.
         A file that the operator's own ignore file names gives none either.
-  - [ ] `copy.json` has, for the project and each leaf, the start commit and each commit that a ref of the copy names
+  - [x] `copy.json` has, for the project and each leaf, the start commit and each commit that a ref of the copy names
         once.
-  - [ ] A failure in the third leaf, and a context that ends, leave no folder. A folder that exists is not touched.
+  - [x] A failure in the third leaf, and a context that ends, leave no folder. A folder that exists is not touched.
 - **Named test:** `internal/runcopy/start_test.go`: `TestStart`; `internal/runcopy/make_test.go`:
   `TestMakeSharesNothing`, `TestMakeOnlyReads`, `TestMakeLeaves`, `TestMakeAddresses`, `TestTheNameOfACopy`,
   `TestMakeHoldsNoPathOfTheOperator`, `TestMakeLeavesNothingBehind`, `TestMakeRefusesAHostileName`,
@@ -495,15 +495,15 @@ or `extensions.partialClone`. The operator's ignore file is `core.excludesFile` 
 ## run-copy-T009: every command with a run id finds the run
 
 - **Acceptance criteria:**
-  - [ ] With a run in `<work>/runs/<id>`, each of `resume`, `approve`, `reject`, `retry`, `review`, `grade`, `score`,
+  - [x] With a run in `<work>/runs/<id>`, each of `resume`, `approve`, `reject`, `retry`, `review`, `grade`, `score`,
         `record`, `report`, `view status`, `view metrics`, `runs rename` and `graph --run` finds it from an unrelated
         folder, with no `--project`.
-  - [ ] With `--project P`: a run in place in `P` wins over a copy of the same id; a copy whose project is `P` is found;
+  - [x] With `--project P`: a run in place in `P` wins over a copy of the same id; a copy whose project is `P` is found;
         a copy of `Q` is refused, with `Q` in the message. An unknown id is refused with both places in the message.
         With no `config.yaml`, a run in place is still found.
-  - [ ] A whole copy, `copy.json` included, that lies outside `<work>/runs` is a run in place: `Place.InCopy` is false.
-  - [ ] `ygg view status` prints a line `project:` and a line `folder:`, for a run in place too.
-  - [ ] Every test of today on runs in place passes unchanged.
+  - [x] A whole copy, `copy.json` included, that lies outside `<work>/runs` is a run in place: `Place.InCopy` is false.
+  - [x] `ygg view status` prints a line `project:` and a line `folder:`, for a run in place too.
+  - [x] Every test of today on runs in place passes unchanged.
 - **Named test:** `internal/runcopy/find_test.go`: `TestFindRun`; `internal/cli/find_run_test.go`:
   `TestEveryCommandFindsARunInItsCopy`, a table with one row for each command above
 - **Shown by:** `go test ./internal/runcopy ./internal/cli -run 'TestFindRun|TestEveryCommandFinds'`
@@ -531,13 +531,13 @@ with `runcopy.Make` and the scripted agents.
 ## run-copy-T010: the views of a project read all its runs
 
 - **Acceptance criteria:**
-  - [ ] With one run in place and two copies of project `P`, and one copy of `Q`: `ygg view metrics <first>..<last>
+  - [x] With one run in place and two copies of project `P`, and one copy of `Q`: `ygg view metrics <first>..<last>
         --project P` prints the three of `P` in the order of their ids. `ygg run rm --project P`, `ygg run clean
         --project P`, `ygg run report --redact` and `ygg graph --project P` see the same three.
-  - [ ] `ygg view board` shows the tasks of the newest run and of an older one that stopped, each with its run, and none
+  - [x] `ygg view board` shows the tasks of the newest run and of an older one that stopped, each with its run, and none
         of an older one that is done.
-  - [ ] A `copy.json` that does not parse gives one warning with its path, and the others are shown.
-  - [ ] `ygg doctor --host` prints `copies: 3, 41.2 MB` in its form, with `ygg run rm`; it names, with its `rm -r`, a
+  - [x] A `copy.json` that does not parse gives one warning with its path, and the others are shown.
+  - [x] `ygg doctor --host` prints `copies: 3, 41.2 MB` in its form, with `ygg run rm`; it names, with its `rm -r`, a
         folder in `runs/` with no `copy.json` and no records, one with a `copy.json` and no `run.json`, and one in
         `push/`. One with records and no `copy.json` is named as damaged, without that command. All are there
         afterwards. Each was last changed two days ago; the same three, changed a minute ago, are not named. The
@@ -559,12 +559,12 @@ with `runcopy.Make` and the scripted agents.
 ## run-copy-T011: the index, the journal and the tracker name the operator's project
 
 - **Acceptance criteria:**
-  - [ ] The start and end lines of a run in a copy hold `project`, the operator's folder, and the organisation and
+  - [x] The start and end lines of a run in a copy hold `project`, the operator's folder, and the organisation and
         product of that folder. A line without the field folds as before. `reindex` of the work folder gives a line with
         the field. The dashboard's list shows the operator's project.
-  - [ ] Two runs in two copies of `P` count against one cap for a day: the second is refused at the cap with the message
+  - [x] Two runs in two copies of `P` count against one cap for a day: the second is refused at the cap with the message
         of today. Their journal lines hold `P`.
-  - [ ] For a project with no `origin`, whose `trackers` entry names its folder, the first update, the update at the end
+  - [x] For a project with no `origin`, whose `trackers` entry names its folder, the first update, the update at the end
         and one that was kept in `tracker-pending.json` and sent by a later command all reach that entry.
 - **Named test:** `internal/runindex/project_test.go`: `TestALineNamesTheProject`; `internal/cli/runitem_copy_test.go`:
   `TestTheTrackerEntryIsTheOperatorsProject`; `internal/run/budget_copy_test.go`: `TestTheDayCapCountsAllCopies`
@@ -584,47 +584,47 @@ reader need that one. `run.Options` gains `Operator string`, the project to name
 ## run-copy-T012: Odin delivers the branches
 
 - **Acceptance criteria:**
-  - [ ] **Leaf:** after a run that landed in `engine/a`, the operator's git folder of `engine/a` has `ygg/<id>` at the
+  - [x] **Leaf:** after a run that landed in `engine/a`, the operator's git folder of `engine/a` has `ygg/<id>` at the
         landed commit and no other new ref. `git status --porcelain=v1 --branch`, the index and `FETCH_HEAD` of the
         project and the leaf are the same bytes as before, with an uncommitted file on another branch.
-  - [ ] **Umbrella:** a run that published a document, pinned a library, moved the pointer of `engine/a` twice and moved
+  - [x] **Umbrella:** a run that published a document, pinned a library, moved the pointer of `engine/a` twice and moved
         it last between two documents gives one commit on the start commit. `git diff --name-only` lists the documents
         and `umbrella.yaml` alone, and `git rev-parse ygg/<id>:engine/a` is the start commit's pin. A run that only
         moved pointers gives no branch and no entry. A tree in which an old pointer or its `.gitmodules` entry is gone
         or changed leaves the umbrella `pending` with the reason.
-  - [ ] **`umbrella.yaml`:** from a file with comments, blank lines and children in one line each, a run that pinned two
+  - [x] **`umbrella.yaml`:** from a file with comments, blank lines and children in one line each, a run that pinned two
         libraries gives a diff of three added lines. A changed pin gives the lines of `libraries` alone. A created
         repository gives a new `children`, and the rest keeps its text. A file without a last newline works. One that
         cannot be put together, such as one with an anchor that a changed entry holds, is delivered as the run has it.
         In every case it reads as the run's file does.
-  - [ ] **Created:** `git status` of the umbrella does not change. After `git merge ygg/<id>`,
+  - [x] **Created:** `git status` of the umbrella does not change. After `git merge ygg/<id>`,
         `git submodule update --init -- repos/new` checks out the landed commit, with the address of the submodule
         pointing nowhere. One in which nothing landed has both branches at its first commit. With a `modules/repos/new`
         of someone else there before, it is unchanged, and both the created repository and the umbrella are `pending`.
-  - [ ] **Kept:** a leaf that is not checked out is `kept` with a reason, `git_dir` is in the copy, and nothing is
+  - [x] **Kept:** a leaf that is not checked out is `kept` with a reason, `git_dir` is in the copy, and nothing is
         `pending`.
-  - [ ] A person's commit at the branch of a `pending` entry never becomes `previous`: after two more tries the branch
+  - [x] A person's commit at the branch of a `pending` entry never becomes `previous`: after two more tries the branch
         is still where the person put it.
-  - [ ] **Again:** `ygg/<id>` that a person made or moved stays where it is, in three cases: at a commit of their own,
+  - [x] **Again:** `ygg/<id>` that a person made or moved stays where it is, in three cases: at a commit of their own,
         at an older commit of the same line, and at the start commit. Its entry is `pending` with the reason, and the
         other repository is delivered. When the person removes the branch, the next `Deliver` makes it. After a retry
         that lands more, the leaf's branch moved forward, and the umbrella's has a second commit on the first. A branch
         that is checked out in the operator's working tree is not moved.
-  - [ ] **A kill at each step:** a run with a created repository, a leaf and documents is delivered, and stopped after
+  - [x] **A kill at each step:** a run with a created repository, a leaf and documents is delivered, and stopped after
         each of these: the commit of the umbrella; `delivery.json` with every entry `pending`; the created repository
         begun; made whole and not yet moved; moved; each fetch; each branch; each write of `delivery.json`. The next
         `Deliver` ends with everything `delivered`, and the refs of the operator are those of a delivery that was not
         stopped, by id. The same steps are stopped in a second delivery, after a retry.
-  - [ ] **Address:** with an operator's `origin` `https://word@host.example/r.git` the entry has
+  - [x] **Address:** with an operator's `origin` `https://word@host.example/r.git` the entry has
         `https://host.example/r.git`. With `codecommit::eu-west-1://word@r`, with `HTTPS://host.example/r.git` and with
         no `origin` it has no `address`, and everything is `delivered`. `word` is in no file of the copy and in no
         output. The operator's `origin` is unchanged.
-  - [ ] A link in place of `delivery.json` is refused, and what it points at is not read or changed.
-  - [ ] A `delivery.json` that cannot be written, first before any branch and then after one, gives an error. No branch
+  - [x] A link in place of `delivery.json` is refused, and what it points at is not read or changed.
+  - [x] A `delivery.json` that cannot be written, first before any branch and then after one, gives an error. No branch
         is there in the first case, and the next `Deliver` ends well in both.
-  - [ ] **Hostile:** the plant of R31 in the copy, made before `Deliver`: the right commits arrive and there is no mark.
+  - [x] **Hostile:** the plant of R31 in the copy, made before `Deliver`: the right commits arrive and there is no mark.
         A created repository whose name is `../x` is not delivered.
-  - [ ] A run that stopped or failed writes no `delivery.json` and no ref. A run in place writes none either, and nor
+  - [x] A run that stopped or failed writes no `delivery.json` and no ref. A run in place writes none either, and nor
         does a copy outside `<work>/runs`.
 - **Named test:** `internal/delivery/delivery_test.go`: `TestLeaf`, `TestUmbrellaMovesNoOldPointer`,
   `TestTheUmbrellaFileKeepsItsText`, `TestCreated`, `TestKept`, `TestAgain`, `TestAPersonsCommitStays`,
@@ -678,19 +678,19 @@ delivery through a hook that `Deliver` calls after each step, which is nil outsi
 ## run-copy-T026: a done run that is not delivered can be finished, and is shown
 
 - **Acceptance criteria:**
-  - [ ] A run in a copy that is done and has no `delivery.json`, or one with a `pending` entry, is delivered by
+  - [x] A run in a copy that is done and has no `delivery.json`, or one with a `pending` entry, is delivered by
         `ygg run resume <id>`. It works with a graph, a realm, a skill and a config that changed or are gone, with no
         engine and with no credential: the test removes each, and a fake engine and a fake credential command count no
         call.
-  - [ ] The exit code is 0 when everything arrived, 5 when the run gave up tasks, and 1 while a repository is `pending`,
+  - [x] The exit code is 0 when everything arrived, 5 when the run gave up tasks, and 1 while a repository is `pending`,
         also with tasks given up, whose list is printed. A run that is done and delivered is refused with 2 and today's
         text. So is a done run in place.
-  - [ ] `ygg view status` prints `done, not delivered (ygg run resume <id>)` and the reason of each entry. The data of
+  - [x] `ygg view status` prints `done, not delivered (ygg run resume <id>)` and the reason of each entry. The data of
         the dashboard has `undelivered` with that command, its list shows the state, and `ygg doctor` names the run. A
         delivered run, a run with a `kept` leaf and a run in place show what they show today.
-  - [ ] A run that was killed after it was done and before its end line has one in the run index after the resume, and
+  - [x] A run that was killed after it was done and before its end line has one in the run index after the resume, and
         the dashboard's list shows it as ended. A run that had one gets no second.
-  - [ ] While another `ygg` holds the run's lock, the resume is refused and nothing moves.
+  - [x] While another `ygg` holds the run's lock, the resume is refused and nothing moves.
 - **Named test:** `internal/cli/resume_delivery_test.go`: `TestResumeDeliversADoneRun`, `TestResumeNeedsOnlyTheCopy`,
   `TestExitCodesOfADelivery`; `internal/cli/undelivered_test.go`: `TestStatusShowsAnUndeliveredRun`;
   `internal/runview/undelivered_test.go`: `TestTheListNamesAnUndeliveredRun`
@@ -707,37 +707,52 @@ update that waits or calls `run.Open`. When there is something to deliver, it ta
 alone, and writes the end line when the index has none. One function gives the exit code of a delivery, and T024 uses
 it. The tests make their runs with `runcopy.Make` and the scripted agents, as T009 does.
 
+As built, `resumeDelivery` and `reportDone` are in `internal/cli/deliver.go`, and `reportDone` prints the text of R16. The
+resume looks again once it holds the lock. A run of a newer `ygg` is refused. A run that the index does not hold gets its
+end line with no workspace, since the config is not read. It names the command that sends a tracker update that is kept. `runview.Reader.Work` is the work folder in which the lists look
+for copies. The first commit of the task changes the box of a discard in the dashboard, which says what a copy loses.
+
 ## run-copy-T013: `ygg run rm` removes a copy, and keeps undelivered work
 
 - **Acceptance criteria:**
-  - [ ] A run in a copy whose branches are delivered goes with `--apply`: `<work>/runs/<id>` is gone, and so are its
+  - [x] A run in a copy whose branches are delivered goes with `--apply`: `<work>/runs/<id>` is gone, and so are its
         lines of the index and its containers. The operator's branches stay.
-  - [ ] Each of these is refused, also when the run is done and delivered, and nothing is removed. The message has the
+  - [x] Each of these is refused, also when the run is done and delivered, and nothing is removed. The message has the
         repository, and the commit, or the number and the ref:
-    - a landed commit that was not delivered, and one whose branch the operator deleted after a squash merge;
+    - a landed commit that was not delivered, and one whose branch the operator deleted and whose changes are not all in
+      the default branch;
     - a created repository or an umbrella that is `pending`, and an operator's repository that is gone;
     - a run that is done with a task given up, whose work is at `refs/ygg/<id>/blocked/<task>`;
     - commits at `refs/ygg/<id>/discarded/1` alone, and a run that failed with two commits that never landed;
     - a run that was killed in its first task, with one changed and one new file and no commit;
     - a stopped run whose document is on the copy's `main` alone.
-  - [ ] Each of these goes without the flag, since the run added nothing that is nowhere else:
+  - [x] Each of these goes without the flag, since the run added nothing that is nowhere else:
     - a run that changed `engine/a`, where `engine/b` with a long history is not checked out;
     - one whose topic branch the operator deleted after the copy was made;
     - one whose start commit the operator amended afterwards;
     - one whose changed leaf is `kept` and `pushed`, also when it was recorded and the operator's checkout is gone.
-  - [ ] A tag that a session made in the copy, on a commit of its own, is refused and named.
-  - [ ] A run with four of the refused cases lists all four in one message. `--discard-unpushed` removes it, and each
+  - [x] **Squash merge:** a run whose branch the operator squash-merged and deleted goes without the flag, also with later
+        commits beside it on `main` and when only `origin/main` has the merge, and the plan says how many commits go. It is
+        refused after a revert, also when only the newer of `main` and `origin/main` has it, when the two have diverged and one
+        lacks the change, after a squash of a part, when the run added and dropped a
+        file whose content is nowhere at the end, and when the default branch cannot be told. A merge driver in the operator's
+        config does not count.
+  - [x] Named too: files that `skip-worktree` or `assume-unchanged` hides, files in the folder of a submodule that was not
+        checked out, changes in a leaf of a leaf, linked working trees, and a rebase or a merge that has not ended.
+  - [x] A tag that a session made in the copy, on a commit of its own, is refused and named.
+  - [x] A run with four of the refused cases lists all four in one message. `--discard-unpushed` removes it, and each
         run above.
-  - [ ] A commit that is only in a remote-tracking ref or a tag of the operator is held. So is one that the operator
+  - [x] A commit that is only in a remote-tracking ref or a tag of the operator is held. So is one that the operator
         merged and then built on. A `pushed` equal to the commit holds it, and an older one does not. A file that git
         ignores does not count.
-  - [ ] **Hostile:** with the plant of R31 in the copy before `ygg run rm`, there is no mark, refused or removed. A rest
+  - [x] **Hostile:** with the plant of R31 in the copy before `ygg run rm`, there is no mark, refused or removed. A rest
         in `ygg-<id>/` of the operator's git folder goes, and nothing else there does.
-  - [ ] `--level forget` leaves the folder. `--level clone` on a copy does what `run` does. A symbolic link in place of
+  - [x] `--level forget` leaves the folder. `--level clone` on a copy does what `run` does. A symbolic link in place of
         `<work>/runs/<id>` is refused. The tests of today for runs in place and disposable clones pass unchanged.
 - **Named test:** `internal/runclean/copy_test.go`: `TestACopyGoesWhole`, `TestACopyThatHoldsTheOnlyWorkStays`,
   `TestACopyWithUnlandedWork`, `TestEverythingFoundIsListed`, `TestWhatTheRunDidNotAddDoesNotCount`,
-  `TestRemoveIgnoresAHostileCopy`
+  `TestRemoveIgnoresAHostileCopy`; `internal/runclean/squash_test.go`: `TestASquashMergeHoldsTheWork`,
+  `TestWhatNoSquashMergeHolds`, `TestNoMergeDriverSaysThatWorkIsHeld`
 - **Shown by:** `go test ./internal/runclean`
 - **Proves:** R24, and R31 for the removal
 - **Layer:** engine/odin
@@ -749,30 +764,36 @@ it. The tests make their runs with `runcopy.Make` and the scripted agents, as T0
 `Decision` gets the folder that goes, and `apply.go` keeps opening it with `os.Root` step by step, as it does for a
 clone. What is held nowhere else is counted in the copy, with the operator's objects read beside its own:
 `git --git-dir=<copy's> rev-list --stdin`. It gets every ref and `HEAD` of the copy. As `^<commit>` it gets the start
-commit and the `tips` of `copy.json`, every ref of the operator's repository, and every `pushed`. A created repository
-has no start commit, so its first commit counts too. `GIT_ALTERNATE_OBJECT_DIRECTORIES` names the operator's `objects`
+commit and the `tips` of `copy.json`, every branch, tag and remote-tracking ref of the operator's repository, and every
+`pushed`. A created repository has no start commit, so its first commit counts too. `GIT_ALTERNATE_OBJECT_DIRECTORIES` names the operator's `objects`
 folder for this one command, quoted, and nothing is written. When the operator's repository is gone or was never there,
 the command runs without it. The umbrella's own commits are not counted in this way: its tree by R14 is compared with
 that of the held commit. Files are `git --no-optional-locks status --porcelain -z --ignore-submodules=all`, by the
-chosen git folder. Whether a branch is merged is not asked. The refusal of work that never landed is a decision of
+chosen git folder, with the filters of the copy's config off. The refusal of work that never landed is a decision of
 the delta.
+
+What is left is asked for a squash merge (`internal/runclean/squash.go`): `git merge-tree --write-tree` of the default
+branch and the commit, in an empty repository that borrows the objects of both. What passes is then counted as held, and
+the difference is the number in the plan's line. When a branch does not hold it as it stands, its earlier commits are asked
+(R24, as decided on 2026-12-26). Commits that change nothing in the end go too, with a line of their own. The look is made in the plan and again under the locks, and has 2
+minutes for one copy.
 
 ## run-copy-T014: a run can be started in a copy
 
 - **Acceptance criteria:**
-  - [ ] `run.Start` with an `ID` makes the run with that id, and without one it makes its own, as today. An id that is
+  - [x] `run.Start` with an `ID` makes the run with that id, and without one it makes its own, as today. An id that is
         not valid, or whose folder has records, is refused.
-  - [ ] The function that begins a copy checks, makes the copy, and gives `run.Start` the copy as the project and the
+  - [x] The function that begins a copy checks, makes the copy, and gives `run.Start` the copy as the project and the
         operator's folder beside it. A test starts a run of the toy graph through it, with scripted agents, and the run
         is done in `<work>/runs/<id>`.
-  - [ ] A work folder with a `%` in its path, `100% real` or `a%20b`, and one reached through a link to such a folder,
+  - [x] A work folder with a `%` in its path, `100% real` or `a%20b`, and one reached through a link to such a folder,
         is refused with exit code 2 and a message that holds the path and says why. No folder was made. A run in place
         in such a folder is not refused by this rule.
-  - [ ] No work folder, a work folder inside the project, a `sandbox.mounts` that lacks the copy, a partial clone and a
+  - [x] No work folder, a work folder inside the project, a `sandbox.mounts` that lacks the copy, a partial clone and a
         local branch `ygg` each give a refusal before `runs/` has a new folder.
-  - [ ] A graph that does not exist, a refused tracker item and an interrupt while the copy is made each leave no folder
+  - [x] A graph that does not exist, a refused tracker item and an interrupt while the copy is made each leave no folder
         and no line in the index.
-  - [ ] `ygg run` itself still works in place: every test of today passes unchanged.
+  - [x] `ygg run` itself still works in place: every test of today passes unchanged.
 - **Named test:** `internal/run/start_id_test.go`: `TestStartTakesAnID`; `internal/cli/begin_copy_test.go`:
   `TestARunStartsInACopy`, `TestRefusedBeforeACopy`, `TestNothingIsLeftOfARefusedStart`
 - **Shown by:** `go test ./internal/run ./internal/cli -run 'StartTakes|StartsInACopy|RefusedBefore|NothingIsLeft'`
@@ -794,32 +815,35 @@ the folder needs the id first; `Start` and `startProcess` take it in place of a 
 the operator's project. The check of `sandbox.mounts` is `sandbox.Config.MapPath` on the copy's folder. Only the tests
 call `beginCopy` before T024.
 
+As built: the first branch of a run comes after its `run.json`, and a test holds that order. So a copy with no records and
+nothing that a person made there is of a run that never began (R25).
+
 ## run-copy-T024: `ygg run` works in its own copy
 
 - **Acceptance criteria:**
-  - [ ] From a project that is a submodule of a company's umbrella in a folder `Example Studio 100% real`, with no
+  - [x] From a project that is a submodule of a company's umbrella in a folder `Example Studio 100% real`, with no
         `root: true` in it, a run of the toy graph is done. The project's `git status` is as before, `ygg/<id>` is in
         the leaf, and the records are in `<work>/runs/<id>`. (B-587)
-  - [ ] The first lines say the project, the branch, the start commit and the config. `--from <commit>` starts there.
+  - [x] The first lines say the project, the branch, the start commit and the config. `--from <commit>` starts there.
         The warnings of R5 come before the first session, on standard error.
-  - [ ] The sandbox driver of the test sees no path of the operator's project in `Parent`, `Leaf` or `GitDir` of any
+  - [x] The sandbox driver of the test sees no path of the operator's project in `Parent`, `Leaf` or `GitDir` of any
         `Up`. The host's environment of an exec node holds none either.
-  - [ ] No `Leaf` and no `GitDir` of any `Up` is the folder of the run's records, that of `copy.json`, or one above
+  - [x] No `Leaf` and no `GitDir` of any `Up` is the folder of the run's records, that of `copy.json`, or one above
         them, in a run with a scratch session, a loop with a reviewer, a snapshot and a render. So no sandbox can write
         `delivery.json`.
-  - [ ] A session writes a `factory.yaml` that git ignores: the run goes on, and the operator's checkout has no such
+  - [x] A session writes a `factory.yaml` that git ignores: the run goes on, and the operator's checkout has no such
         file at any time, also when `ygg` is killed in that session. One that git does not ignore still stops at the
         land (R32).
-  - [ ] A run that ends delivers. `ygg` exits with 0, with 5 when tasks were given up, and with 1 when the operator's
+  - [x] A run that ends delivers. `ygg` exits with 0, with 5 when tasks were given up, and with 1 when the operator's
         `ygg/<id>` was made before the end; then `ygg run resume <id>` delivers after the branch is removed. The same
         holds when `approve` or `retry` ends the run.
-  - [ ] Two runs of one project that go on at once both end done, with two branches. A project whose default branch is
+  - [x] Two runs of one project that go on at once both end done, with two branches. A project whose default branch is
         `trunk` ends done, and `trunk` is where it was.
-  - [ ] After `ygg` is killed in a task, the file that the session wrote is in the copy, and `ygg run resume <id>` from
+  - [x] After `ygg` is killed in a task, the file that the session wrote is in the copy, and `ygg run resume <id>` from
         another folder ends the run. In a run with a sandbox the resume says that the file was discarded and not saved,
         and a commit past the checkpoint is under `refs/ygg/<id>/discarded/`. In a run without one, the file is there
         too. The text after a failure says which holds.
-  - [ ] With `--disposable-clone` the run works in place, writes no `copy.json` and no branch outside, and gives today's
+  - [x] With `--disposable-clone` the run works in place, writes no `copy.json` and no branch outside, and gives today's
         output. A run that was started by the parent commit's `ygg` in place is approved and finished in place.
 - **Named test:** `internal/cli/run_copy_test.go`: `TestARunFromASubmoduleOfACompany`, `TestARunLeavesTheCheckoutAlone`,
   `TestNoSandboxSeesTheCheckout`, `TestNoSandboxMountsTheRecords`, `TestAFactoryFileStaysInTheCopy`,
@@ -835,10 +859,15 @@ call `beginCopy` before T024.
 ### What the plan says
 
 `runStart` calls `beginCopy` unless the flag is given, and `reportAdvance` calls `delivery.Deliver` when the outcome is
-done, with the exit code of T026. Until T015 the line of a `kept` leaf names the folder in the copy, and T015 adds
-`ygg run push` to it. `resumeHint` takes whether the run has a sandbox. `TestDisposableCloneWorksInPlace` holds a
+done, with the text and the exit code of T026 (`reportDone`). Until T015 the line of a `kept` leaf names the folder in
+the copy, and T015 adds `ygg run push` to it. `resumeHint` takes whether the run has a sandbox. `TestDisposableCloneWorksInPlace` holds a
 `run.json` written by the parent commit, as a fixture. The tests of today that read records in the project after
 `ygg run` get `--disposable-clone`; the pull request lists them.
+
+As built: `beginCopy` tells `runStart` the branch and the start commit before the copy is made, so the first lines come first.
+A graph or a role that is not there is refused then too. A tracker item that is refused is found after the copy is made, and the
+copy is removed (tracker item `ou-ey2`). `ygg bridge` calls `runStart` with an empty project of its own, so it works in place as the
+proposal says.
 
 From this task on a session writes in the copy, so a `factory.yaml` that never lands does not reach the operator's
 checkout, also not after a kill, and it goes with the copy. The guard of R32 stays as it is, since the branch brings
@@ -1125,6 +1154,11 @@ reads it since T008.
         a branch `main`. The page on requirements has a list of what a copy leaves out.
   - [ ] The v0 spec's §3.1, §3.3 and §4 agree with R7 to R14. The pointers of Gungnir and Odin are at the merged
         commits.
+  - [ ] They say how a run ends: the text and the exit codes of R16, `done, not delivered`, and `ygg run resume` for it.
+  - [ ] They say that two runs of one project can go on at once, each in its own copy. Near the cap for a day, the sessions
+        that already run can pass it together, by at most what one session of each may still cost.
+  - [ ] They say when a copy may go (R24): what keeps it, that squash-merged work does not, that its single commits then go
+        with the copy, and the limits that R24 names.
   - [ ] B-587 is marked done in `docs/2-engineering/backlog.md`, and B-580 too when `ou-0mo.5.1` is merged; else its
         status says what is left.
   - [ ] A person follows the runbook once on a throwaway project, from `ygg init` to a merged branch, and the pull

@@ -72,8 +72,13 @@ Two pull requests: the realm, then Odin.
   - [ ] Realm: `accept standalone` checks a website as standalone, also beside a `repos/api`. **`accept` without the word fails when the API's folder is missing.** An unknown word is refused. `pack.yaml` has the command in `leaf.standalone.commands`.
   - [ ] Realm: the scenarios check, which shares `lib/product.sh`, behaves as before.
   - [ ] Odin: a website at `products/site` that consumes nothing gets the word, and `YGG_WEB_DIR=products/site`.
-  - [ ] Odin: an umbrella has an API at `services/api`, a website at `apps/shop` that consumes it, and a standalone one at `apps/site`. A landing in any of them runs the check twice, each with its own command, folders and snapshot. The first failure stops the move and names the website.
+  - [ ] Odin: an umbrella has an API at `services/api`, a website at `apps/shop` that consumes it, and a standalone one at `apps/site`. A landing in any of them runs the check twice, each with its own command, folders and snapshot. The first failure stops the move, names the website and says how many websites were not checked yet.
   - [ ] Odin: the check of any other realm runs once, with no variable. An umbrella with `repos/api` and `repos/web` gets the same result as today.
+  - [ ] An old realm with a new Odin: a run is refused at its start when the project has a standalone website whose realm has no `accept` command for one, and a leaf at `repos/api`, whatever its realm. The old check looks there and nowhere else, so a project with its API at another path is not refused. The refusal says which version to pin where.
+  - [ ] A website that consumes leaves of which none names an API's contract, or several do, is refused at the start of a run, with the line of `umbrella.yaml` to change. An API at `repos/api` goes on as before. With an old realm, several are refused too.
+  - [ ] In a new product, whose leaves the spec names, `init` asks the same of them before it makes any.
+  - [ ] With several websites, the snapshot of one is removed when it passed and its sandbox stopped. After a failure it stays. A sandbox that does not stop fails the move.
+  - [ ] A new realm with an old Odin, which names no folder: the check fails and says to update `ygg` when `repos/web` is not there, and when it gets the word beside a `repos/api`.
   - [ ] On a real engine, `ygg-smoke-change.sh --leaf standalone --at apps/site` passes beside an API. Today `--leaf standalone` makes a project with no API, so this task adds one beside it.
 - **Named test:** in the realm `standalone_checks_test.go`: `TestAcceptTakesItsShapeFromTheCommand`, `TestAcceptFailsWithoutTheAPI`; in Odin `internal/engine/acceptance_folders_test.go`: `TestAWebsiteAtAnotherPath`, `TestTwoWebsitesInOneUmbrella`, `TestOtherRealmsGetNoFolder`
 - **Shown by:** `go test ./...` in the realm, `go test ./internal/engine -run 'Website|NoFolder'`, then the smoke
@@ -86,20 +91,39 @@ Two pull requests: the realm, then Odin.
 
 `runAcceptance` goes over the leaves of a realm with `contract_copy`, in place of the realm alone, takes the realm in each leaf's shape (`RealmOf`), and gives the folders with `envRunner`. The API is the one that `apiContractOf` finds. Every website is checked at every move, as the one of today is, so a move never checks less. A run with no sandbox stays as it is. A project gets the realm's part when it pins the new version of the realm.
 
+With one website, its snapshot, its log and its line in the ledger keep the names they have. With several, each has its own, and a website's sandbox stops before the next one starts, since each holds the services of the whole product.
+
+**Two gaps stay with an old Odin, and only a newer `ygg` closes them.** It runs the check once for the realm, on `repos/web`, with the command of the first of its websites, and the realm cannot see the rest:
+
+- In a project with `repos/api`, `repos/web` and a second website later in the alphabet, it checks `repos/web` and says nothing of the other.
+- In a project where `apps/site` consumes nothing and `repos/web` consumes `services/api`, `repos/web` gets the word of `apps/site`. It then passes against a mock of its API.
+
+**One gap stays with an old realm, and only a newer realm closes it:** a website consumes one API at another path than `repos/api`, and the realm of that API names no contract. The check then passes against a mock. Odin cannot tell such an API from a leaf that is none, and goes on as before.
+
 ## cross-repo-T025: each website is checked against its own design
 
 Two pull requests: Odin, then the words of the realm.
 
 - **Acceptance criteria:**
   - [ ] Two websites with a different `design/`, in one run with no `--design`: each check gets the hash of its own.
-  - [ ] A session changes `design/`, and a second task follows in the same website. Both checks get the hash of the commit that the run started from.
+  - [ ] A session changes `design/`, and a second task follows in the same website. The first attempt fails, and every check gets the hash of the commit that the website's branch starts from.
   - [ ] A `design/` with a link, with a git file, over the limits, not whole, or missing gives no hash, and the run goes on to the check, which fails.
   - [ ] With `--design`, every website gets the hash of that folder.
   - [ ] A resumed run gives the recorded hash, also when `design/` has changed on `main`.
   - [ ] A check with another hash than its website's is not used again at the landing.
-  - [ ] Realm: with no hash, the check says what to do: put a whole design input in `design/` on the default branch, or start the run with `--design`.
-- **Named test:** in Odin `internal/engine/leafdesign_test.go`: `TestEachWebsiteIsGivenTheHashOfItsOwnDesign`, `TestASessionThatChangesTheDesignChangesNoHash`, `TestAnUnsoundDesignGivesNoHash`, `TestTheRunsDesignInputWins`, `TestAResumedRunKeepsTheHash`, `TestACheckWithTheWebsitesHashIsUsedAgain`; `internal/engine/landkept_test.go`: a case; `internal/run/design_test.go`: `TestTheHashOfALeafsOwnDesign`; in the realm `tokens_test.go`: a case
-- **Shown by:** `go test ./internal/run ./internal/engine -run 'Design|Hash|Kept'`, and `go test ./...` in the realm
+  - [ ] A website that git cannot read stops the run at its start, at a resume and where it joins later, and leaves no branch. Once it can be read, the same run goes on.
+  - [ ] The commit holds the same design: an attempt that breaks this fails with a finding, and a landing that breaks it is refused, with `--design` too, and when the landing keeps the checks of the loop.
+  - [ ] The task passes, and a person commits another `design/` to `main`: the landing stops for a person, no session runs after it, and `main` keeps the person's design. A resume says the same again. When the person takes the change back, the resume lands. A person's change outside `design/` lands as before.
+  - [ ] `main` gets another `design/` before a second task: the task does not start, and no session runs. Once the change is taken back, it starts and is given the recorded hash.
+  - [ ] With `--design`, a person takes back the copy that `init` made: the landing stops, and no session runs after it. The message says to start a new run with that design as `--design`.
+  - [ ] After a stop at a pointer move, the message has the whole id of the landed commit. With `main` put back to it, the resume moves the pointer.
+  - [ ] With `--design`, a website whose `.gitattributes` changes what git stores of the folder stops the run at the copy, before any attempt, with the file named.
+  - [ ] A kill after a website got the run's branch, and before `run.json` has its record: the resume takes the branch when it stands at `main`. A branch anywhere else is refused.
+  - [ ] The start of a run with no `--design` says that it cannot change the `design/` of a website. It names each website with no sound `design/`, with the file and the reason, and each one that cannot be read or is not checked out. None of them stops the start. The websites that are not checked out share one line, and so do those with no `design/`. With `--design`, the start names each website that cannot be read.
+  - [ ] Realm: with no hash, the check says what to do: commit a whole design input at `design/` to `main`, then start a new run. It names `--design` only for a graph that copies that folder into the website, and it says that an older `ygg` gives no hash.
+  - [ ] Realm: with another hash, the check says to put `design/` back, and to change nothing and say so when `main` has another one than the task started from. It does not call the website's own design the run's design input.
+- **Named test:** in Odin `internal/engine/leafdesign_test.go`: `TestEachWebsiteIsGivenTheHashOfItsOwnDesign`, `TestASessionThatChangesTheDesignChangesNoHash`, `TestAnUnsoundDesignGivesNoHash`, `TestTheRunsDesignInputWins`, `TestAResumedRunKeepsTheHash`, `TestACheckWithTheWebsitesHashIsUsedAgain`, `TestAStartThatCannotReadADesignGoesOnOnceItCan`, `TestAWebsiteThatJoinsAndCannotBeReadJoinsOnceItCan`, `TestAStartSaysWhatItCannotDoWithTheDesigns`, `TestALandingHoldsTheSameDesign`, `TestALandingStopsForAPersonWhoChangedTheDesignOnMain`, `TestAPointerMoveStopsForAPersonWhoChangedTheDesignOnMain`, `TestATaskDoesNotStartOnAPersonsDesign`, `TestALandingStopsForAPersonWhoTookTheCopyBack`, `TestAPointerMovesOnceMainIsPutBack`, `TestInitStopsWhenGitStoresAnotherDesign`, `TestAStartTakesTheBranchOfAKilledOne`; `internal/engine/landkept_test.go`: a case; `internal/run/design_test.go`: `TestTheHashOfALeafsOwnDesign`, `TestTheCommitHoldsTheSameDesign`, `TestAPersonsChangeOfTheDesignOnMain`; in the realm `tokens_test.go`: cases
+- **Shown by:** `go test ./internal/run ./internal/engine -run 'Design|Hash|Kept|Website|Condition'`, and `go test ./...` in the realm
 - **Proves:** R21
 - **Layer:** engine/odin, then realms/midgard-react. **Guarded:** `internal/engine/land.go`, `devcontainer/checks/**`
 - **Size:** S
@@ -163,8 +187,10 @@ func CheckParts(p Plan) error
   - [ ] Plans of `software` and `redesign` with two leaves go on with no stop.
   - [ ] A path from `files` is quoted wherever it is printed, so a control character in it does nothing to a terminal.
   - [ ] A run with no sandbox refuses a plan of two parts. Until T012 and T013 so does every run. The refusal that T011 put in for any plan with `parts`, in a graph that asks for them, goes.
-- **Named test:** `internal/engine/parts_plan_test.go`: `TestWhatMeetsANeed`, `TestTheOrderOfParts`, `TestPartsOnlyWhereTheGraphAsks`, `TestAJoinedPairNeedsANeed`, `TestAPartThatCannotBegin`; `internal/gate/decide_test.go`: `TestAPlanWithPartsStops`; `internal/engine/gates_parts_test.go`: `TestTheGateFileListsTheParts`
-- **Shown by:** `go test ./internal/engine ./internal/gate -run 'Need|Part'`
+  - [ ] A graph with `parts: true` and no plan gate between that node and the tasks is refused when it is loaded, before anything is paid for. So is a graph where one `tasks` node has `parts: true` and another has not. A plan that cannot be read at the plan gate fails the gate, which never passes.
+  - [ ] What the planner wrote stands in the gate file on one line, after words of Odin's own, so it cannot look like a line of Odin's.
+- **Named test:** `internal/engine/parts_plan_test.go`: `TestWhatMeetsANeed`, `TestTheOrderOfParts`, `TestPartsOnlyWhereTheGraphAsks`, `TestAJoinedPairNeedsANeed`, `TestAPartThatCannotBegin`; `internal/gate/decide_test.go`: `TestAPlanWithPartsStops`; `internal/engine/gates_parts_test.go`: `TestTheGateFileListsTheParts`, `TestPartsThatCannotBeReadStopAtTheGate`; `internal/run/graphchecks_test.go`: `TestAGraphWithPartsNeedsAPlanGate`
+- **Shown by:** `go test ./internal/engine ./internal/gate ./internal/run -run 'Need|Part'`
 - **Proves:** R4, R5
 - **Layer:** engine/odin. **Guarded:** `internal/engine/gates.go`, `internal/gate/**`
 - **Size:** M
@@ -271,6 +297,7 @@ The commands run in a new bare repository in a temporary folder, whose `objects/
 - **Acceptance criteria:**
   - [ ] After the merge and a `git fetch`, `ygg run approve <id> part-done` goes on. Before it, the command prints the missing merge and exits with 3. The ledger has no `gate_approved` then.
   - [ ] With `live`, the merge alone is not enough. `--live api` before the merge is refused. A merge that was found stays recorded while the word on `live` is missing.
+  - [ ] The parts are read again through the check of the plan's hash, since a plan that changed after the stop does not block `approve` at the plan gate. A changed plan stops here.
   - [ ] The ledger has the login name. The gate file, the report, the record and the documents do not.
   - [ ] An altered squash stays at the gate and prints the command. `--merged api=<commit>` then goes on, once and with no second question. A commit that is not on the line, or not after the base, is refused.
   - [ ] After a rebase with a later commit on a file of the part, the first approval stays at the gate and lists it. `--merged api=<commit>` goes on, and it is not asked again.

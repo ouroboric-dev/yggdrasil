@@ -91,7 +91,7 @@ realm "$U/nidavellir-go"
 # FAKE_RC its exit code; FAKE_MISSING a file the change folder lacks; FAKE_NO_COPY the proposal planner wrote nothing
 # in its copy; FAKE_LEAK where the planner's writes reach the project (umbrella: WRITTEN committed in it; leaf: the
 # mark committed in the leaf, on a branch; worktree: WRITTEN left in the umbrella's working copy); FAKE_NO_LAND the
-# leaf's main does not move; FAKE_ACCEPT the realms whose acceptance check the move ran, REALM or REALM=EXIT; FAKE_CHECKS the checks of the leaf that ran on the task, NAME or NAME=EXIT; FAKE_NO_MOVE the umbrella's pointer does not move; FAKE_GRADED the grade ran.
+# leaf's main does not move; FAKE_ACCEPT the realms whose acceptance check the move ran, REALM or REALM=EXIT; FAKE_SITES the websites it ran for, PATH=SHAPE or PATH=SHAPE=EXIT; FAKE_CHECKS the checks of the leaf that ran on the task, NAME or NAME=EXIT; FAKE_NO_MOVE the umbrella's pointer does not move; FAKE_GRADED the grade ran.
 cat >"$T/bin/fake-ygg" <<'EOF'
 #!/usr/bin/env bash
 case "${1:-} ${2:-}" in
@@ -191,6 +191,13 @@ grade="graded: skipped, no grader in factory.yaml"
   for a in ${FAKE_ACCEPT:-}; do
     code=0; case "$a" in *=*) code="${a#*=}" ;; esac
     ev check_result t001-move "accept: exit $code" | jq -c --arg r "${a%%=*}" '. + {"ygg.realm.name": $r}'
+  done
+  for a in ${FAKE_SITES:-}; do
+    IFS='=' read -r site shape code <<<"$a"
+    ev check_result t001-move "accept: exit ${code:-0}" | jq -c --arg n "the website $site" '. + {"ygg.realm.name": "midgard-react", "ygg.note": $n}'
+    mkdir -p "$R/logs"
+    text="the API is built"; [ "$shape" = api ] || text="== no API leaf and no contract"
+    echo "$text" >"$R/logs/t001-move-1-accept-midgard-react-${site//\//%2F}.log"
   done
   ev node_started grade; ev node_finished grade "$grade"
   if [ "${FAKE_RC:-0}" -eq 0 ]; then ev run_finished ""; else ev node_failed retro; ev run_failed ""; fi
@@ -380,12 +387,23 @@ check "leaf api: the run gets no --design" bash -c '! grep -q -- "--design" "$1"
 new_case; FAKE_LEAF=repos/web FAKE_FILE=web.txt leaf_smoke --leaf web
 check "leaf web: the run gets the website's design input" grep -q -F -- "--design $(work)/project/repos/web/design" "$C/args"
 
-new_case; FAKE_LEAF=sites/shop FAKE_FILE=web-standalone.txt leaf_smoke --leaf standalone --at sites/shop
+new_case; FAKE_SITES="repos/web=api sites/shop=standalone" FAKE_LEAF=sites/shop FAKE_FILE=web-standalone.txt leaf_smoke --leaf standalone --at sites/shop
 WA="$(work)"
 check "--at: exit 0" [ "$rc" -eq 0 ]
-check "--at: the website is there, and nowhere else" bash -c '[ -f "$1/sites/shop/web-standalone.txt" ] && [ ! -e "$1/repos" ] && grep -q -x "  sites/shop:" "$1/umbrella.yaml"' _ "$WA/project"
+check "--at: the website is there, beside an API and the website that consumes it" bash -c '[ -f "$1/sites/shop/web-standalone.txt" ] && [ -f "$1/repos/api/api.txt" ] && [ -f "$1/repos/web/web.txt" ] &&
+  grep -q -x "  sites/shop:" "$1/umbrella.yaml" && [ "$(grep -c "consumes:" "$1/umbrella.yaml")" -eq 1 ] && ! grep -q "@" "$1/umbrella.yaml"' _ "$WA/project"
 check "--at: the task landed there" passes "the task landed on sites/shop's main"
-check "--at: a note says that the acceptance check is expected to fail" grep -q -E "^NOTE  .*sites/shop.*cross-repo-T024" "$T/out"
+check "--at: both realms' acceptance checks passed" passes "the acceptance check of every realm of the project passed at the move \\(helheim-go midgard-react\\)"
+check "--at: each website was checked in its shape" passes "the acceptance check ran for each website: repos/web with its API, and sites/shop with none"
+at_case() { new_case; FAKE_SITES="$1" FAKE_LEAF=sites/shop FAKE_FILE=web-standalone.txt leaf_smoke --leaf standalone --at sites/shop; }
+at_case "repos/web=api"
+check "--at, one website was not checked: FAIL names it" fails "the acceptance check of the website sites/shop did not pass at the move \\(it did not run\\)"
+at_case "repos/web=api=1 sites/shop=standalone"
+check "--at, the other website failed: FAIL names it" fails "the acceptance check of the website repos/web did not pass at the move \\(accept: exit 1\\)"
+at_case "repos/web=standalone sites/shop=standalone"
+check "--at, a website with an API was checked with none: FAIL names it" fails "the acceptance check took the website repos/web for one of the other shape"
+at_case "repos/web=api sites/shop=api"
+check "--at, the website with no API was checked with one: FAIL names it" fails "the acceptance check took the website sites/shop for one of the other shape"
 
 new_case; FAKE_LEAF=repos/web FAKE_FILE=web.txt FAKE_NO_LAND=1 leaf_smoke --leaf web
 check "leaf web, nothing lands: FAIL" fails "the task did not land: repos/web's main"
@@ -407,7 +425,7 @@ check "leaf api, a check of the leaf failed last: FAIL names it" fails "the leaf
 
 for args in "--leaf tool" "--leaf" "--at sites/shop" "--leaf api --at sites/shop" "--leaf web --guard" "--leaf web --backlog" \
   "--leaf standalone --at ../out" "--leaf standalone --at /abs" "--leaf standalone --at a//b" "--leaf standalone --at .factory" \
-  "--leaf standalone --at docs/x"; do
+  "--leaf standalone --at docs/x" "--leaf standalone --at repos" "--leaf standalone --at repos/web" "--leaf standalone --at repos/api/x"; do
   new_case
   # shellcheck disable=SC2086 # the words of a case are the arguments
   leaf_smoke $args

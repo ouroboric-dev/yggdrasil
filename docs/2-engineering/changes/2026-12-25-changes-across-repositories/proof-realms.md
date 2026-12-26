@@ -17,7 +17,7 @@ model was asked and nothing was paid. "Seen" is what a run showed. "Read" is wha
 | Does `voluspa/change` change an API? | **Yes** (seen) |
 | Does it change a website that consumes the API? | **Yes, when the run is started with `--design`**; without it the task is given up (both seen) |
 | Does it change a website that consumes nothing, at `repos/web`? | **Yes**, with `--design` (seen) |
-| And at another path, `apps/site`? | **Not yet**: the task passes, and the acceptance check looks for `repos/web` (seen); T024 mends that |
+| And at another path, `apps/site`? | **Yes**, since T024, also beside an API and the website that consumes it (seen); see [two websites](#two-websites-in-one-project) |
 | Does one run change two websites that have different designs? | **No** (read); see [the design input](#the-design-input) |
 | Does it compare a changed screen with a picture? | **No** (read); see [the screens](#the-screens) |
 | Does the sandbox take a leaf of an umbrella inside a run's copy? | **Yes**, with Gungnir's `SandboxSpec.Validate` unchanged (seen) |
@@ -48,10 +48,33 @@ _: line 1: cd: repos/web: No such file or directory
 ```
 
 The check takes the folder of the website from `YGG_WEB_DIR`, else `repos/web`, and Odin does not set that variable
-(read). The delta says so, and T024 sets it. Until then the acceptance check passes only a website at `repos/web`.
+(read). The delta says so, and T024 sets it. Without T024 the acceptance check passes only a website at `repos/web`.
 
 Versions: Podman 6.2.1 (rootless), Linux; odin `2408313dbf93`, jormungandr `11668bcad7f0`, helheim-go `b326c2585adf`,
 midgard-react `857f8327eb38`, niflheim-local `abcedc3dccc4`.
+
+## Two websites in one project
+
+`--leaf standalone --at apps/site` was run again with both parts of T024, and ended in `smoke-change: PASS` (seen). Its
+project now has `repos/api`, `repos/web`, which consumes it, and `apps/site`, which consumes nothing. The task landed in
+`apps/site`. At the move, the acceptance check ran for the API's realm, then for each website in a snapshot of its own:
+
+| Website | What its check did |
+| --- | --- |
+| `apps/site` | no API: built and served the website, compared its style guide, ran its browser tests |
+| `repos/web` | compared its contract with the API's, built and started the API, then the same steps, and called every operation of the contract |
+
+The sandbox of the first website had stopped before that of the second started.
+
+What it does not show: `apps/site` has no copy of a contract, so the run started no mock. The contract of `repos/api` had
+one operation, `GET /api/healthz`.
+
+**This run had limits that a usual run does not have:** every container had 1 CPU and 1 GB, set from outside by a wrapper
+of the engine's client, since the factory has no such setting. No container ran out of memory; one reached the 1 GB. So
+the run says nothing of how long a usual one takes.
+
+Versions: odin `8a79d53a59d3`, midgard-react `611b8a5db70b`, gleipnir `a53cbea165c8`, voluspa `90bd226308f9`, the others
+as above.
 
 ## The design input
 
