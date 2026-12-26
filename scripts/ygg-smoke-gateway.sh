@@ -13,10 +13,11 @@
 # Each container and each image build gets one CPU and 1 GB. The check of five minutes under load keeps one processor
 # busy. The last lines say what the check does not show. Exit 0 every check passed, 1 one failed or what the run made
 # is not shown to be gone, 2 refused, 129, 130 or 143 stopped by a signal: the first signal ends the test and cleans up,
-# a second INT or TERM ends the script, a HUP never does. Each engine call of the cleanup has YGG_SMOKE_CALL_LIMIT
-# seconds (60). YGG_SMOKE_END_LIMIT (600) is what the test has to end after a signal, what its other processes have to
-# end after it, and what the cleanup has in all. Both are whole numbers above 0. A program in a process group of its
-# own, such as a tool that ygg or the test started that way, does not hear the signal that the script passes on.
+# a second INT or TERM ends the script, a HUP never does, though it counts as the first: a HUP and then one INT ends
+# the script at once. Each engine call of the cleanup has YGG_SMOKE_CALL_LIMIT seconds (60). YGG_SMOKE_END_LIMIT (600)
+# is what the test has to end after a signal, what its other processes have to end after it, and what the cleanup has
+# in all. Both are whole numbers above 0. A program in a process group of its own, such as a tool that ygg or the test
+# started that way, does not hear the signal that the script passes on.
 # Defaults: DIR as ygg-engine.sh. For tests: YGG_ENGINE_CHECK=0 skips ygg-engine.sh.
 set -euo pipefail
 # No program that the script starts gets the person's environment, which may hold credentials: the checks read the
@@ -76,11 +77,10 @@ mkdir -p "$work/tree" "$work/project" "$work/realm"
 # failure, goes by these names alone. What cannot be removed is named, and so is what could not be looked at.
 : >"$work/names"
 # Signals are counted. The first ends the test, or lets a cleanup go on; a second INT or TERM ends the script. A HUP
-# comes twice from a terminal that closes, so it never ends it.
-signals=0 ends=0 status=0 tests="" call="" hung="" cleaned="" unclean="" unchecked="" deadline=""
+# comes twice from a terminal that closes, so it never ends it; it is counted, so one INT or TERM after it ends it.
+signals=0 status=0 tests="" call="" hung="" cleaned="" unclean="" unchecked="" deadline=""
 signalled() {
   signals=$((signals + 1)); status="$1"
-  [ "$1" = 129 ] || ends=$((ends + 1))
   if [ "$1" != 129 ] && [ "$signals" -ge 2 ]; then
     [ -z "$call" ] || kill -TERM "$call" 2>/dev/null || true
     [ -z "$tests" ] || kill -KILL -- "-$tests" 2>/dev/null || true

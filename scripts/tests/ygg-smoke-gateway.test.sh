@@ -254,6 +254,13 @@ check "a hangup, and another, do not end it" kill -0 "$script"
 kill -s TERM "$script"
 check "a second interrupt or termination ends the script" ended 5
 check "and says what was not looked at" has "smoke-gateway: could not be checked: run 20261226-100000-abc123"
+# A hangup never ends it, and it counts as the first signal: one interrupt after it does.
+left; begin
+check "the cleanup has begun again" seen "^podman --url"
+kill -s HUP "$script"; sleep 0.5
+check "a hangup does not end a cleanup" kill -0 "$script"
+kill -s INT "$script"
+check "one interrupt after a hangup ends the script" ended 5
 rm "$T/slow" "$T/names"
 
 # The names that a child gets, to the letter. With the engine check on, which these stand-ins leave out, a child has
