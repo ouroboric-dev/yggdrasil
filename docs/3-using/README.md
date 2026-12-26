@@ -8,6 +8,8 @@ This section is for operators of the factory. It's organised by [Diátaxis](http
   node's fields do, read a prompt, preview a realm, and read the verdict.
 - [How to build a process from parts](how-to/build-a-process-from-parts.md): name the libraries in `factory.yaml`,
   run `voluspa/software`, set a parameter, read a library from its working folder, and move a pin with `ygg library pin`.
+- [Use beads as a tracker](how-to/use-beads-as-a-tracker.md): set `ygg backlog` up against a beads database, on the
+  host or in a container, so that a sync keeps it current with its remote.
 - [What the factory requires of a project](explanation/what-the-factory-requires-of-a-project.md): what the engine,
   a graph and a realm each ask of a project, and how to bring in a repository the factory did not create.
 - [Operations](operations/README.md): name a graph, and run the content smoke run.

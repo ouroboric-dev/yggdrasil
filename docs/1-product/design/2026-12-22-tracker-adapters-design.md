@@ -115,6 +115,15 @@ standard output, then the program exits. Each request carries a protocol version
 delete interface. An update replaces the earlier `report`, which was shaped around what a run says and not around what a
 tracker holds. No adapter existed yet, so the protocol stays version 1.
 
+**Decided** (2026-12-24, with the beads adapter's container setup): version 2 adds two things a version 1 request or
+answer must not hold, since an adapter that only speaks version 1 could not act on them. A request's `target` MAY carry
+`settings`, the map of the entry's settings as the operator wrote them (§5.4); an answer MAY carry up to three texts
+about the adapter's own copy of the tracker: `not_sent` (a change is unsent, and why), `stale` (a read could not bring
+its copy up to date, and why) and `as_of` (the time of the last pull, for a read answered from the copy). `ygg` sends
+version 2 only for an entry that has `settings`; an entry with none still gets version 1, as before. `describe` is always asked in version 1, so every adapter can answer it, and its answer's `versions` say which
+versions the adapter speaks. An answer carries the version of its own request, or version 1 when the adapter does not
+speak the version asked.
+
 | Operation | Does |
 | --- | --- |
 | `describe` | Says the protocol versions and abilities: which optional fields, and whether it can comment, change the title and body, change the state, add and delete. Says whether the tracker is public |
@@ -199,6 +208,29 @@ trackers:
     url: https://api.github.com
     token_env: ACME_GITHUB_TOKEN
 ```
+
+**Decided** (2026-12-24, with the beads adapter's container setup): an entry MAY also carry `settings`, a map of
+strings to strings that an adapter alone reads and checks; `ygg` passes it through unchanged. It exists for an adapter
+that needs more from the operator than a command, a scope, a URL and a credential, such as how to run its program and
+whether to keep the tracker's own copy current:
+
+```yaml
+# factory.yaml
+trackers:
+  - project: github.com/acme/shop
+    kind: command
+    command: bifrost-beads
+    scope: /srv/tracker
+    settings:
+      run: container
+      image: localhost/acme-beads:bd1.4.2
+      remote: git+ssh://git@github.com/acme/tracker.git
+```
+
+An entry with `settings` is sent in version 2 of the protocol (§5.2); one with none keeps using version 1, so an
+adapter that knows nothing of `settings` still works exactly as it does today. What each setting means, and which
+values it takes, is the adapter's own to decide and to check: `ygg` looks at one of them, `run: container`, only to
+know that the adapter may start containers of its own.
 
 - **Proposed:** an entry matches a project by the URL of its git remote `origin`, or by its folder when it has none. A
   project with a `tracker` and no matching entry is refused, and the message shows the entry to add.
@@ -287,7 +319,7 @@ that ends done without a pull request of its own is `delivered`, and whatever op
 
 | | `backlog.md` | GitHub Issues | beads |
 | --- | --- | --- | --- |
-| **Needs from the operator** | A working copy | A repository and a token | `bd` installed and its database set up |
+| **Needs from the operator** | A working copy | A repository and a token | Either `bd` installed and its database set up, or an image that holds `bd` with the database folder mounted into a container |
 | **`state`** | A new `Stage:` line in the item | Open or closed, or a label that the map names (**proposed**) | The `bd` status |
 | **A comment** | A `Report:` line in the item | A comment | A comment |
 | **A change of state** | Changes the `Stage:` line | Sets the label or closes | `bd update` |
@@ -309,6 +341,12 @@ that ends done without a pull request of its own is `delivered`, and whatever op
 - **Decided** (2026-12-23), for beads only: if the real `bd` can edit a comment, `bifrost-beads` edits it in place. If
   it cannot, the same id sent with other text adds a further comment, and the same text sent again adds none. This is
   beads' exception to the rule that a comment sent twice with the same id leaves one comment (§5.2).
+- **Decided** (2026-12-24, with the beads adapter's container setup): an entry's `settings` (§5.4) choose which way
+  `bd` runs, `host` (on the operator's `PATH`, the default) or `container` (an image the operator names, with no part
+  of beads installed on the host), and whether the adapter keeps the tracker current. A read answers from the local
+  copy, and syncs with the remote first only when that copy is old or holds a change that was not yet sent; a change
+  pulls before it works and pushes after. See [use beads as a tracker](../../3-using/how-to/use-beads-as-a-tracker.md)
+  for how to set either way up.
 
 ### 5.7 What agents find
 
