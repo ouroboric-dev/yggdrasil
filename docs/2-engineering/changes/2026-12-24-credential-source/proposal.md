@@ -1,6 +1,6 @@
 ---
 title: "A credential comes from a command proposal"
-status: accepted
+status: implemented
 date: 2026-12-24
 related: ["../../../1-product/design/2026-12-24-credential-gateway-design.md", "../../../1-product/roadmap.md"]
 ---
