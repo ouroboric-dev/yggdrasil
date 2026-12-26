@@ -752,7 +752,8 @@ for copies. The first commit of the task changes the box of a discard in the das
 - **Named test:** `internal/runclean/copy_test.go`: `TestACopyGoesWhole`, `TestACopyThatHoldsTheOnlyWorkStays`,
   `TestACopyWithUnlandedWork`, `TestEverythingFoundIsListed`, `TestWhatTheRunDidNotAddDoesNotCount`,
   `TestRemoveIgnoresAHostileCopy`; `internal/runclean/squash_test.go`: `TestASquashMergeHoldsTheWork`,
-  `TestWhatNoSquashMergeHolds`, `TestNoMergeDriverSaysThatWorkIsHeld`
+  `TestWhatNoSquashMergeHolds`, `TestNoMergeDriverSaysThatWorkIsHeld`, `TestWorkThatWasTakenBackStays`,
+  `TestTheLooksOfACommandEndTogether`
 - **Shown by:** `go test ./internal/runclean`
 - **Proves:** R24, and R31 for the removal
 - **Layer:** engine/odin
@@ -776,7 +777,7 @@ What is left is asked for a squash merge (`internal/runclean/squash.go`): `git m
 branch and the commit, in an empty repository that borrows the objects of both. What passes is then counted as held, and
 the difference is the number in the plan's line. When a branch does not hold it as it stands, its earlier commits are asked
 (R24, as decided on 2026-12-26). Commits that change nothing in the end go too, with a line of their own. The look is made in the plan and again under the locks, and has 2
-minutes for one copy.
+minutes for one copy. The part of it that goes through the history of a branch has 10 seconds for all the copies of a plan.
 
 ## run-copy-T014: a run can be started in a copy
 
