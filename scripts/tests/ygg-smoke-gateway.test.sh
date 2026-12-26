@@ -4,6 +4,11 @@
 # A stand-in go, ygg-build.sh and taskset: no engine, no network, no token.
 # shellcheck disable=SC2329,SC2016 # check calls has and hasnt by name; the $ in the patterns is literal
 set -uo pipefail
+# The checks of signals need them heard: a shell that started with one ignored cannot trap it, and nor can what it
+# starts. Such a shell starts this file again with the three at their defaults.
+if [ -n "$(trap -p INT TERM HUP)" ]; then
+  exec env --default-signal=INT,TERM,HUP bash "${BASH_SOURCE[0]}" "$@"
+fi
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 S="$HERE/.."
 T="$(mktemp -d)"
@@ -32,9 +37,11 @@ env >>"$T/envs"
 env >"$T/build-env"
 echo "build \$*" >>"$T/calls"
 [ ! -e "$T/build-fails" ] || exit 2
+[ ! -e "$T/build-signal" ] || kill -TERM \$PPID
 while [ \$# -gt 0 ]; do [ "\$1" != --out ] || out="\$2"; shift; done
 printf '#!/bin/sh\nenv >>"$T/envs"\necho "ygg \$*" >>"$T/calls"\npodman build -t made-up .\npodman image exists made-up\n' >"\$out"
 chmod +x "\$out"
+printf 'format: 1\\nbuilt: now\\numbrella: /made/up\\nodin: 0dd1n0000000\\ngleipnir: 9161e1000000\\nsha256: made-up\\n' >"\$out.build.txt"
 EOF2
 cat >"$T/bin/go" <<EOF2
 #!/usr/bin/env bash
@@ -42,6 +49,7 @@ env >>"$T/envs"
 echo "go long=\${YGG_SMOKE_LONG:-} ygg=\${YGG_SMOKE_YGG##*/} \$*" >>"$T/calls"
 # The names that the test would write, and then an end by a signal or a failure.
 [ ! -e "$T/names" ] || cat "$T/names" >>"\$YGG_SMOKE_NAMES"
+[ ! -e "$T/go-leaves" ] || { sleep 20 >/dev/null 2>&1 & }
 if [ -e "$T/go-waits" ]; then
   # It runs until a signal, and takes a moment to end, as the test does with its cleanups.
   got() { [ -e "$T/go-deaf" ] && return 0; echo "go got a signal" >>"$T/calls"; sleep 1; echo "go ended" >>"$T/calls"; exit 1; }
@@ -77,7 +85,7 @@ export PATH="$T/bin:$PATH"
 SCRIPT="$T/tree/scripts/ygg-smoke-gateway.sh"
 smoke() { run "$SCRIPT" --folder "$T/work" --yggdrasil "$T/yggdrasil" "$@"; }
 told go-code 0
-told go-output '--- PASS: TestGatewaySmoke (1.00s)\n    --- PASS: TestGatewaySmoke/a_first_check (1.00s)\n    --- SKIP: TestGatewaySmoke/a_long_check (0.00s)\n'
+told go-output 'smoke-gateway-checks: 2\n--- PASS: TestGatewaySmoke (1.00s)\n    --- PASS: TestGatewaySmoke/a_first_check (1.00s)\n    --- SKIP: TestGatewaySmoke/a_long_check (0.00s)\n'
 
 smoke
 check "without factory.yaml it is refused" test "$rc" = 2
@@ -91,6 +99,8 @@ check "every check that ran passed: exit 0" test "$rc" = 0
 check "a line for a pass" has "PASS a first check"
 check "a line for a skip" has "SKIP a long check"
 check "the last line" has "smoke-gateway: PASS"
+check "with the number of checks beside it" has "smoke-gateway: PASS (1 of 2 checks, 1 skipped;"
+check "and the commits" has "odin 0dd1n0000000, gleipnir 9161e1000000"
 check "ygg is built beside the installed one" inlog "--beside-path"
 check "the sandbox images are built with that ygg" inlog "ygg sandbox build"
 check "the test is run with that ygg" inlog "ygg=ygg test -tags sandbox"
@@ -102,12 +112,22 @@ check "the test's own limit is under two hours without --long" inlog "-timeout 1
 smoke --long
 check "--long reaches the test" inlog "go long=1"
 check "and the test gets the 40 minutes of that check more" inlog "-timeout 180m"
+check "with --long a check that was skipped fails the run" has "smoke-gateway: FAIL (1 of 2 checks were skipped"
+check "and exit 1" test "$rc" = 1
+told go-output 'smoke-gateway-checks: 3\n    --- PASS: TestGatewaySmoke/one (1s)\n    --- PASS: TestGatewaySmoke/two (1s)\n'
+smoke
+check "a check that did not run at all fails the run" has "smoke-gateway: FAIL (2 of 3 checks ran"
+told go-output '    --- PASS: TestGatewaySmoke/one (1s)\n'
+smoke
+check "as does a test that does not say how many there are" has "smoke-gateway: FAIL (the test did not say how many checks there are"
 told go-code 1; told go-output '    --- PASS: TestGatewaySmoke/one (1s)\n    --- FAIL: TestGatewaySmoke/the_second (1s)\n    --- FAIL: TestGatewaySmoke/the_third (1s)\n'
 smoke
 check "a failed check: exit 1" test "$rc" = 1
 check "the first reason" has "smoke-gateway: FAIL (the second)"
 check "no PASS at the end" hasnt "smoke-gateway: PASS"
 check "what is not shown is said, after a failure too" has "not shown: "
+check "the containers of the firewall and the gateway among it" has "not shown: the file systems of the firewall's and the gateway's containers"
+check "and the engine's own" has "not shown: the engine's own processes and storage"
 told go-output 'build failed\n'
 smoke
 check "a test that did not build fails" has "smoke-gateway: FAIL (go test ended with 1"
@@ -139,7 +159,7 @@ left; touch "$T/stuck"
 smoke
 check "what cannot be removed is named" has "smoke-gateway: left: network ygg-gw-20261226-100000-abc123"
 check "a container too" has "smoke-gateway: left: container oj-t015-0000aaaa-standin"
-left; told go-code 0; told go-output '    --- PASS: TestGatewaySmoke/one (1s)\n'
+left; told go-code 0; told go-output 'smoke-gateway-checks: 1\n    --- PASS: TestGatewaySmoke/one (1s)\n'
 smoke
 check "what cannot be removed fails a run whose checks passed" test "$rc" = 1
 check "with no PASS line" hasnt "smoke-gateway: PASS"
@@ -162,6 +182,41 @@ check "a hung engine does not hold the script" test $((SECONDS - start)) -lt 10
 check "and what was not looked at is named" has "smoke-gateway: could not be checked: run 20261226-100000-abc123"
 check "and the exit code is not 0" test "$rc" != 0
 rm "$T/slow"
+
+# The limits are whole numbers above 0.
+for bad in 0 -1 1.5 ten 08 ''; do
+  for name in YGG_SMOKE_CALL_LIMIT YGG_SMOKE_END_LIMIT; do
+    : >"$T/calls"
+    [ -n "$bad" ] || continue
+    export "$name=$bad"; smoke; unset "$name"
+    check "$name=$bad is refused" test "$rc" = 2
+    check "and nothing is started" sh -c "! grep -q . '$T/calls'"
+  done
+done
+
+# The cleanup has a limit in all, also where each call of it stays under its own.
+left; told go-code 1; told slow 2
+start=$SECONDS
+YGG_SMOKE_CALL_LIMIT=5 YGG_SMOKE_END_LIMIT=3 smoke
+check "a slow engine does not hold the cleanup past its limit" test $((SECONDS - start)) -lt 12
+check "and what was not looked at is named" has "smoke-gateway: could not be checked: run 20261226-100000-abc123"
+rm "$T/slow"
+
+# A process that the test leaves in its group is ended at the limit, and named.
+left; told go-code 0; told go-output 'smoke-gateway-checks: 1\n    --- PASS: TestGatewaySmoke/one (1s)\n'; touch "$T/go-leaves"
+start=$SECONDS
+YGG_SMOKE_END_LIMIT=2 smoke
+rm "$T/go-leaves"
+check "a process that the test leaves does not hold the script" test $((SECONDS - start)) -lt 12
+check "it is named" has "smoke-gateway: left: process "
+check "and the run fails" test "$rc" = 1
+
+# A signal that came while ygg was built stops the script before the next step.
+left; : >"$T/calls"; touch "$T/build-signal"
+smoke
+rm "$T/build-signal"
+check "a signal during the build of ygg ends the script" test "$rc" = 143
+check "before the sandbox images" sh -c "! grep -q '^ygg sandbox build' '$T/calls'"
 
 # Signals. The script runs in a process group of its own, as under a person's shell.
 begin() { : >"$T/calls"; set -m; "$SCRIPT" --folder "$T/work" --yggdrasil "$T/yggdrasil" >"$T/out" 2>&1 & script=$!; set +m; }
@@ -190,12 +245,16 @@ left; told go-code 1; told slow 20; YGG_SMOKE_CALL_LIMIT=60 begin
 check "the cleanup has begun" seen "^podman --url"
 kill -s INT "$script"; sleep 0.5
 check "one signal does not end a cleanup" kill -0 "$script"
-kill -s INT "$script"
-check "a second signal ends the script" ended 5
+kill -s HUP "$script"; sleep 0.3; kill -s HUP "$script"; sleep 0.5
+check "a hangup, and another, do not end it" kill -0 "$script"
+kill -s TERM "$script"
+check "a second interrupt or termination ends the script" ended 5
 check "and says what was not looked at" has "smoke-gateway: could not be checked: run 20261226-100000-abc123"
 rm "$T/slow" "$T/names"
 
-# The names that a child gets, to the letter. A value is set for each name that the script passes, and for some that it
+# The names that a child gets, to the letter. With the engine check on, which these stand-ins leave out, a child has
+# three names more, which ygg-engine.sh sets: CONTAINER_HOST, DOCKER_CONFIG and REGISTRY_AUTH_FILE.
+# Here: A value is set for each name that the script passes, and for some that it
 # must not. The child is ygg-build.sh; its shell adds PWD, SHLVL and _ of its own.
 : >"$T/engine"; told go-code 0
 env -i PATH="$PATH" HOME="$HOME" LANG=C TMPDIR="$T" XDG_RUNTIME_DIR="$T" XDG_CACHE_HOME="$T/cache" GOPATH="$T/gopath" GOCACHE="$T/gocache" \

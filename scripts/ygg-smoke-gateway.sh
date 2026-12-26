@@ -13,8 +13,10 @@
 # Each container and each image build gets one CPU and 1 GB. The check of five minutes under load keeps one processor
 # busy. The last lines say what the check does not show. Exit 0 every check passed, 1 one failed or what the run made
 # is not shown to be gone, 2 refused, 129, 130 or 143 stopped by a signal: the first signal ends the test and cleans up,
-# the second ends the script. Each engine call of the cleanup has YGG_SMOKE_CALL_LIMIT seconds (60), and the test has
-# YGG_SMOKE_END_LIMIT (600) to end after a signal.
+# a second INT or TERM ends the script, a HUP never does. Each engine call of the cleanup has YGG_SMOKE_CALL_LIMIT
+# seconds (60). YGG_SMOKE_END_LIMIT (600) is what the test has to end after a signal, what its other processes have to
+# end after it, and what the cleanup has in all. Both are whole numbers above 0. A program in a process group of its
+# own, such as a tool that ygg or the test started that way, does not hear the signal that the script passes on.
 # Defaults: DIR as ygg-engine.sh. For tests: YGG_ENGINE_CHECK=0 skips ygg-engine.sh.
 set -euo pipefail
 # No program that the script starts gets the person's environment, which may hold credentials: the checks read the
@@ -45,6 +47,12 @@ while [ $# -gt 0 ]; do
     *) usage ;;
   esac
 done
+call_limit="${YGG_SMOKE_CALL_LIMIT:-60}" end_limit="${YGG_SMOKE_END_LIMIT:-600}"
+for limit in "$call_limit" "$end_limit"; do
+  case "$limit" in
+    '' | *[!0-9]* | 0*) fail "YGG_SMOKE_CALL_LIMIT and YGG_SMOKE_END_LIMIT are whole numbers of seconds above 0, not '$limit'" ;;
+  esac
+done
 dir="$(ygg_folder "$dir")" || exit 2
 export PATH="$dir/dc/node_modules/.bin:$PATH"
 if [ "${YGG_ENGINE_CHECK:-1}" = 1 ]; then
@@ -67,12 +75,13 @@ mkdir -p "$work/tree" "$work/project" "$work/realm"
 # The test writes here what its containers, images and networks are named by. What it leaves, after an interrupt or a
 # failure, goes by these names alone. What cannot be removed is named, and so is what could not be looked at.
 : >"$work/names"
-call_limit="${YGG_SMOKE_CALL_LIMIT:-60}" end_limit="${YGG_SMOKE_END_LIMIT:-600}"
-# Signals are counted. The first ends the test, or lets a cleanup go on; the second ends the script.
-signals=0 status=0 tests="" call="" hung="" cleaned="" unclean="" unchecked=""
+# Signals are counted. The first ends the test, or lets a cleanup go on; a second INT or TERM ends the script. A HUP
+# comes twice from a terminal that closes, so it never ends it.
+signals=0 ends=0 status=0 tests="" call="" hung="" cleaned="" unclean="" unchecked="" deadline=""
 signalled() {
   signals=$((signals + 1)); status="$1"
-  if [ "$signals" -ge 2 ]; then
+  [ "$1" = 129 ] || ends=$((ends + 1))
+  if [ "$1" != 129 ] && [ "$signals" -ge 2 ]; then
     [ -z "$call" ] || kill -TERM "$call" 2>/dev/null || true
     [ -z "$tests" ] || kill -KILL -- "-$tests" 2>/dev/null || true
     say_unchecked
@@ -92,9 +101,13 @@ say_unchecked() { # every name of the file, for a script that ends before it has
 # One call of the engine, its output in $work/call.out. It has a limit, and a signal is heard while it runs. After a
 # call that ran out of time no other is made: the engine does not answer.
 engine_call() {
-  local rc=0
+  local rc=0 limit="$call_limit"
+  if [ -n "$deadline" ]; then
+    [ $((deadline - SECONDS)) -ge "$limit" ] || limit=$((deadline - SECONDS))
+    [ "$limit" -gt 0 ] || hung=1
+  fi
   [ -z "$hung" ] || return 124
-  timeout -k 5 "$call_limit" podman --url "$engine" "$@" >"$work/call.out" 2>/dev/null &
+  timeout -k 5 "$limit" podman --url "$engine" "$@" >"$work/call.out" 2>/dev/null &
   call=$!
   while kill -0 "$call" 2>/dev/null; do wait "$call" || true; done
   wait "$call" || rc=$?
@@ -123,6 +136,7 @@ listed() {
 cleanup() {
   [ -z "$cleaned" ] || return 0
   local kind name what thing want
+  deadline=$((SECONDS + end_limit))
   named >"$work/named" || true
   # Containers first: an image or a network that one holds is not removed.
   for want in container image network; do
@@ -161,7 +175,10 @@ trap finish EXIT
 trap 'signalled 130' INT
 trap 'signalled 143' TERM
 trap 'signalled 129' HUP
-"$HERE/ygg-build.sh" --yggdrasil "$umbrella" --out "$work/ygg" --beside-path || fail "ygg was not built"
+# A signal ends the step that runs, and no next one starts.
+stopped() { [ "$signals" = 0 ] || exit "$status"; }
+"$HERE/ygg-build.sh" --yggdrasil "$umbrella" --out "$work/ygg" --beside-path || { stopped; fail "ygg was not built"; }
+stopped
 # The images that the checks need: the factory's, and the stack of the checks that work in a leaf.
 stack="docker.io/library/golang:1.26.7-bookworm@sha256:e8c859f5632dcfde7b32d2012b4351728f6437930887c2f6a91ea242459e5514"
 printf 'name: smoke\nversion: 0.1.0\ngraph: graph.yaml\nsandbox:\n  stack: %s\n' "$stack" >"$work/realm/pack.yaml"
@@ -176,12 +193,12 @@ podman="$(command -v podman)" || fail "podman is not installed"
 printf '#!/usr/bin/env bash\nif [ "${1:-}" = build ]; then shift; exec %q build --memory 1g --memory-swap 1g --cpu-quota 100000 "$@"; fi\nexec %q "$@"\n' \
   "$podman" "$podman" >"$work/bin/podman"
 chmod 755 "$work/bin/podman"
-PATH="$work/bin:$PATH" "$work/ygg" sandbox build --project "$work/project" --config "$work/build.yaml" --realm "$work/realm" || fail "the sandbox images were not built"
+PATH="$work/bin:$PATH" "$work/ygg" sandbox build --project "$work/project" --config "$work/build.yaml" --realm "$work/realm" || { stopped; fail "the sandbox images were not built"; }
 
 # The check of a gateway that ends every four minutes takes 40 minutes more.
 timeout=115m
 [ -z "$long" ] || timeout=180m
-[ "$signals" = 0 ] || exit "$status"
+stopped
 # The test runs in a process group of its own, so that a signal reaches the test binary and not cmd/go alone, and the
 # script hears one while it waits. Nothing is cleaned up before the group has ended.
 set -m
@@ -189,11 +206,24 @@ set -m
   exec go test -tags sandbox -run '^TestGatewaySmoke$' -count=1 -v -timeout "$timeout" ./internal/cli) </dev/null >"$work/go-test.txt" 2>&1 &
 tests=$!
 set +m
-code=0 since=""
+code=0 since="" after=""
 while kill -0 -- "-$tests" 2>/dev/null; do
   if [ "$signals" -gt 0 ]; then
     since="${since:-$SECONDS}"
     [ $((SECONDS - since)) -lt "$end_limit" ] || kill -KILL -- "-$tests" 2>/dev/null || true
+  fi
+  # go test has ended, and its group has not: what it left has the same limit, and is named.
+  if ! kill -0 "$tests" 2>/dev/null; then
+    after="${after:-$SECONDS}"
+    if [ $((SECONDS - after)) -ge "$end_limit" ]; then
+      left="$(ps -e -o pgid=,pid=,comm= | awk -v group="$tests" '$1 == group { print "process " $2 " (" $3 ")" }')" || true
+      if [ -n "$left" ]; then
+        printf '%s\n' "$left" | sed 's/^/smoke-gateway: left: /'
+        unclean=1
+      fi
+      kill -KILL -- "-$tests" 2>/dev/null || true
+      break
+    fi
   fi
   sleep 0.2 || true
 done
@@ -201,7 +231,7 @@ wait "$tests" || code=$?
 tests=""
 # The cleanup comes before the report: what it cannot remove or see fails the run.
 cleanup
-[ "$signals" = 0 ] || exit "$status"
+stopped
 
 # One line for each check: a subtest of TestGatewaySmoke, or of its group.
 lines="$(sed -n 's/^ *--- \(PASS\|FAIL\|SKIP\): TestGatewaySmoke\/\([^ ]*\) .*/\1 \2/p' "$work/go-test.txt" | tr '_' ' ')"
@@ -209,6 +239,19 @@ lines="$(sed -n 's/^ *--- \(PASS\|FAIL\|SKIP\): TestGatewaySmoke\/\([^ ]*\) .*/\
 first="$(printf '%s\n' "$lines" | sed -n 's/^FAIL //p' | head -n 1)"
 if [ -z "$first" ] && [ "$code" != 0 ]; then first="go test ended with $code and named no check; see $work/go-test.txt"; fi
 if [ -z "$first" ] && ! grep -q '^PASS ' <<<"$lines"; then first="no check ran; see $work/go-test.txt"; fi
+# Every check that there is has to have run; with --long none may be skipped either.
+there="$(sed -n 's/^smoke-gateway-checks: \([0-9]\+\)$/\1/p' "$work/go-test.txt" | head -n 1)"
+passed="$(grep -c '^PASS ' <<<"$lines")" || true
+skipped="$(grep -c '^SKIP ' <<<"$lines")" || true
+if [ -z "$first" ]; then
+  if [ -z "$there" ]; then
+    first="the test did not say how many checks there are; see $work/go-test.txt"
+  elif [ -n "$long" ] && [ "$skipped" != 0 ]; then
+    first="$skipped of $there checks were skipped, and --long runs them all"
+  elif [ $((passed + skipped)) != "$there" ]; then
+    first="$((passed + skipped)) of $there checks ran; see $work/go-test.txt"
+  fi
+fi
 if [ -z "$first" ] && [ -n "$unclean" ]; then first="what the run made is not shown to be gone"; fi
 # What no line shows. The task T017 of the change holds the same list.
 sed 's/^/not shown: /' <<'EOF'
@@ -220,10 +263,17 @@ a service with the gateway's name
 a gateway network that is not internal, has IPv6 or holds another container
 a lock signal that cannot be read on btrfs
 a program that crashes before its first request
+the file systems of the firewall's and the gateway's containers
+the engine's own processes and storage
 the token in hex, in the escapes of a URL or of JSON, in a compressed file or in two parts, which no search knows
 EOF
 if [ -n "$first" ]; then
   echo "smoke-gateway: FAIL ($first)"
   exit 1
 fi
-echo "smoke-gateway: PASS"
+# The commits that the run was built from: the umbrella's, and each leaf's as ygg-build.sh wrote them.
+commits="$({ echo "umbrella: $(git -C "$umbrella" rev-parse --short=12 HEAD 2>/dev/null || echo unknown)"
+  grep -v -E '^(format|built|umbrella|sha256):' "$work/ygg.build.txt"; } | sed 's/: / /' | paste -s -d ',' | sed 's/,/, /g')"
+note=""
+[ "$skipped" = 0 ] || note=", $skipped skipped"
+echo "smoke-gateway: PASS ($passed of $there checks$note; $commits)"
