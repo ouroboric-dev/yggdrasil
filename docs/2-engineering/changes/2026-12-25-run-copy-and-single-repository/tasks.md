@@ -948,7 +948,8 @@ nothing. `GIT_NAMESPACE` is taken out too, and the hooks that a config names are
 folder on the same machine are that repository's own. A folder in `push/` is `<run-id>-<digits>`, and `ygg doctor` prints
 the `rm -r` for one that was left. A ledger that is gone or cannot be read counts as that of a run with no sandbox. Each
 stretch of a ledger is judged for itself, from where the run started, went on or changed its config to the next: one with
-a session needs a `sandbox_up`, or the line that says that the sandbox did not start.
+a session needs a `sandbox_up`, or the line that says that the sandbox did not start, also because its config broke a
+hardening rule.
 
 The second part is left: `--address`, `--record` and the push of created repositories. Until then a created repository is
 not pushed, and nor is an umbrella whose branch points at one. Their lines have the commands to do it by hand.
