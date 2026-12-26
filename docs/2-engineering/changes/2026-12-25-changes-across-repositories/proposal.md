@@ -1,6 +1,6 @@
 ---
 title: "One request changes several repositories proposal"
-status: draft
+status: accepted
 date: 2026-12-26
 related: ["../../../1-product/design/2026-12-21-multi-leaf-changes-design.md", "../../../1-product/design/2026-12-23-project-shapes-design.md", "../../../1-product/roadmap.md", "../2026-12-25-run-copy-and-single-repository/proposal.md"]
 ---

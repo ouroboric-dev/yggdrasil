@@ -4,13 +4,13 @@
 # voluspa/change does (the change folder, the task landed in the leaf, the pointer moved, the proposal planner's
 # copy, the ledger), with the faults a case asks for. No model, no engine, no network, no money.
 # SHARD=<name>[,<name>…] runs only that section; unset runs all. A selection matching nothing fails at the end.
-# Sections: success failures guard backlog library grouped build refusals.
+# Sections: success failures guard leaf backlog library grouped build refusals.
 # shellcheck disable=SC2329,SC2016 # check calls the helpers by name; the $ in bash -c text is literal
 set -uo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source-path=SCRIPTDIR source=hermetic.sh
 . "$HERE/hermetic.sh"
-HERMETIC_TOOLS="git jq sed" hermetic_enter "$@"
+HERMETIC_TOOLS="git jq sed tar" hermetic_enter "$@"
 S="$HERE/.."
 fail=0
 SHARD_MATCHED=0
@@ -91,7 +91,7 @@ realm "$U/nidavellir-go"
 # FAKE_RC its exit code; FAKE_MISSING a file the change folder lacks; FAKE_NO_COPY the proposal planner wrote nothing
 # in its copy; FAKE_LEAK where the planner's writes reach the project (umbrella: WRITTEN committed in it; leaf: the
 # mark committed in the leaf, on a branch; worktree: WRITTEN left in the umbrella's working copy); FAKE_NO_LAND the
-# leaf's main does not move; FAKE_NO_MOVE the umbrella's pointer does not move; FAKE_GRADED the grade ran.
+# leaf's main does not move; FAKE_ACCEPT the realms whose acceptance check the move ran, REALM or REALM=EXIT; FAKE_CHECKS the checks of the leaf that ran on the task, NAME or NAME=EXIT; FAKE_NO_MOVE the umbrella's pointer does not move; FAKE_GRADED the grade ran.
 cat >"$T/bin/fake-ygg" <<'EOF'
 #!/usr/bin/env bash
 case "${1:-} ${2:-}" in
@@ -124,9 +124,10 @@ R="$proj/.factory/runs/$id"
 mkdir -p "$R"
 c() { git -C "$1" -c user.name=ygg -c user.email=ygg@example.invalid commit -q -m "$2"; }
 ev() { jq -cn --arg e "$1" --arg n "$2" --arg r "${3:-}" '{event: $e, "ygg.node.id": $n, "ygg.attempt": 1, "ygg.result": $r}'; }
-leaf="$proj/tools/hello"
-land() { echo "// hello NAME" >>"$leaf/main.go"; git -C "$leaf" add main.go; c "$leaf" "hello greets a name (run $id, node hello-t001-land)"; }
-move() { git -C "$proj" add tools/hello; c "$proj" "Move tools/hello (run $id, node hello-t001-move)"; }
+leaf_path="${FAKE_LEAF:-tools/hello}" file="${FAKE_FILE:-main.go}" # the leaf the run changes, and the file
+leaf="$proj/$leaf_path"
+land() { echo "// hello NAME" >>"$leaf/$file"; git -C "$leaf" add "$file"; c "$leaf" "hello greets a name (run $id, node hello-t001-land)"; }
+move() { git -C "$proj" add "$leaf_path"; c "$proj" "Move $leaf_path (run $id, node hello-t001-move)"; }
 stop() { # stop NODE: a hard stop at guardrail-change, as Odin writes it
   mkdir -p "$R/gates"
   printf '# Hard stop at node %s (guardrail-change)\n\n## Why\n\nthe change touches guarded paths:\n  main.go (the program the task changes)\n' "$1" >"$R/gates/$1-1.md"
@@ -145,9 +146,9 @@ if [ "$cmd" = approve ]; then
   exit 0
 fi
 if [ -z "${FAKE_NO_COPY:-}" ]; then
-  mkdir -p "$R/scratch/proposal/project/tools/hello"
+  mkdir -p "$R/scratch/proposal/project/$leaf_path"
   echo "$mark" >"$R/scratch/proposal/project/WRITTEN"
-  printf '# AGENTS.md: hello\n\n%s\n' "$mark" >"$R/scratch/proposal/project/tools/hello/AGENTS.md"
+  printf '# AGENTS.md: hello\n\n%s\n' "$mark" >"$R/scratch/proposal/project/$leaf_path/AGENTS.md"
 fi
 folder="$proj/docs/2-engineering/changes/2026-12-13-hello-name"
 mkdir -p "$folder"
@@ -176,13 +177,21 @@ if [ -z "${FAKE_NO_LAND:-}" ]; then land; fi
 if [ -z "${FAKE_NO_MOVE:-}" ]; then move; fi
 head_c="$(git -C "$leaf" rev-parse HEAD)" status=done
 [ "${FAKE_RC:-0}" -eq 0 ] || status=failed
-jq -n --arg id "$id" --arg s "$status" --arg b "$base_c" --arg l "$head_c" '{id: $id, status: $s, leaves: {"tools/hello": {base: $b, landed: $l, checked: [{check: "static", commit: $l}, {check: "unit", commit: $l}]}}}' >"$R/run.json"
+jq -n --arg id "$id" --arg s "$status" --arg b "$base_c" --arg l "$head_c" --arg p "$leaf_path" '{id: $id, status: $s, leaves: {($p): {base: $b, landed: $l, checked: [{check: "static", commit: $l}, {check: "unit", commit: $l}]}}}' >"$R/run.json"
 echo '{"status":"done","findings":{"raised_by_check":0,"raised_by_review":0,"closed":0,"overruled":0},"usage":{"in_tokens":1,"out_tokens":1,"billed_usd":0,"estimated_usd":0,"sessions":1},"time":{"elapsed_ms":1000,"active_ms":1000},"tasks":[{"id":"hello-T001","title":"hello greets a name","leaf":"tools/hello","status":"done","attempts":1}]}' >"$R/record.json"
 grade="graded: skipped, no grader in factory.yaml"
 [ -z "${FAKE_GRADED:-}" ] || grade="graded: reward 1"
 {
   ev run_started ""
   ev node_started proposal; ev node_finished proposal
+  for a in ${FAKE_CHECKS:-}; do
+    code=0; case "$a" in *=*) code="${a#*=}" ;; esac
+    ev check_result t001-implement "${a%%=*}: exit $code"
+  done
+  for a in ${FAKE_ACCEPT:-}; do
+    code=0; case "$a" in *=*) code="${a#*=}" ;; esac
+    ev check_result t001-move "accept: exit $code" | jq -c --arg r "${a%%=*}" '. + {"ygg.realm.name": $r}'
+  done
   ev node_started grade; ev node_finished grade "$grade"
   if [ "${FAKE_RC:-0}" -eq 0 ]; then ev run_finished ""; else ev node_failed retro; ev run_failed ""; fi
 } >"$R/ledger.jsonl"
@@ -305,6 +314,122 @@ check "no --guard: never approved" bash -c '! grep -q "^approve" "$1"' _ "$C/arg
 
 fi
 
+if shard leaf; then
+# --- --leaf: the same graph on a leaf of a realm that builds a product, made from the realm's own template ---
+# A made-up umbrella with those realms: each a git repo with a pack.yaml and its templates.
+LU="$T/leaf-umbrella"
+cp -R "$U" "$LU"
+build_realm() { # build_realm NAME VERSION TEMPLATE...: a realm with accept, and a file in each template
+  local d="$LU/$1" t
+  mkdir -p "$d"
+  printf 'name: %s\nversion: %s\nchecks:\n  accept: [/opt/ygg/checks/accept.sh]\n' "$1" "$2" >"$d/pack.yaml"
+  shift 2
+  for t in "$@"; do
+    mkdir -p "$d/templates/$t/node_modules"
+    printf '# AGENTS.md: %s\n' "$t" >"$d/templates/$t/AGENTS.md"
+    printf 'the file of %s\n' "$t" >"$d/templates/$t/$t.txt"
+    printf 'node_modules/\n' >"$d/templates/$t/.gitignore"
+    printf 'x\n' >"$d/templates/$t/node_modules/x"
+  done
+}
+build_realm helheim-go 0.3.1 api
+build_realm midgard-react 0.3.2 web web-standalone
+mkdir -p "$LU/midgard-react/testdata/design-input"
+printf ':root{}\n' >"$LU/midgard-react/testdata/design-input/tokens.css"
+build_realm niflheim-local 0.2.1
+for r in helheim-go midgard-react niflheim-local; do git -C "$LU/$r" init -q -b main; commit_all "$LU/$r" "the realm"; done
+sed -i '1a serves: [midgard-react, helheim-go, nidavellir-go]' "$LU/voluspa/graphs/change/graph.yaml"
+commit_all "$LU/voluspa" "serves the build realms"
+export FAKE_ACCEPT="helheim-go midgard-react" FAKE_CHECKS="static tokens tdd contract security e2e a11y pages"
+# The leaf is what the realm has committed, as the run reads it: neither of these two is in it.
+printf 'not committed\n' >>"$LU/midgard-react/templates/web/web.txt"
+printf 'not committed\n' >"$LU/midgard-react/testdata/design-input/draft.css"
+leaf_smoke() { run "$S/ygg-smoke-change.sh" --folder "$C/it" --yggdrasil "$LU" --any-ygg "$@"; }
+
+for kind in api web standalone; do
+  path=repos/web file=web.txt children="repos/api repos/web "
+  case "$kind" in api) path=repos/api file=api.txt ;; standalone) file=web-standalone.txt children="repos/web " ;; esac
+  new_case; FAKE_LEAF="$path" FAKE_FILE="$file" leaf_smoke --leaf "$kind"
+  WL="$(work)"
+  check "leaf $kind: exit 0" [ "$rc" -eq 0 ]
+  check "leaf $kind: verdict" has "smoke-change: PASS"
+  check "leaf $kind: no FAIL line" hasnt "FAIL  "
+  check "leaf $kind: the task landed in it" passes "the task landed on $path's main"
+  check "leaf $kind: the pointer moved" passes "the umbrella's pointer to $path moved to that main"
+  check "leaf $kind: the planner's copy is read at the leaf" passes "the proposal planner wrote WRITTEN and edited $path/AGENTS.md"
+  check "leaf $kind: ygg gets the kit's brief" grep -q -F -- "--graph voluspa/change --brief $WL/brief.md" "$C/args"
+  check "leaf $kind: the brief and the script name the leaf, no placeholder left" bash -c 'grep -q -F "$2" "$1/brief.md" && grep -q -F "layer\": \"$2\"" "$1/script.yaml" && ! grep -q "@LEAF@" "$1/brief.md" "$1/script.yaml"' _ "$WL" "$path"
+  check "leaf $kind: the scripted task has the two criteria a plan needs" bash -c '[ "$(sed -n "/\"criteria\": \[/,/\]/p" "$1/script.yaml" | grep -c "^ *\".*\",\{0,1\}$")" -ge 2 ]' _ "$WL"
+  check "leaf $kind: the config's agents answer from that script" bash -c 'grep -q -F "script: $1/script.yaml" "$1/factory.yaml" && ! grep -q -F "smoke-change/script.yaml" "$1/factory.yaml"' _ "$WL"
+  check "leaf $kind: the project's leaves" bash -c '[ "$(git -C "$1/project" config -f .gitmodules --get-regexp "path$" | cut -d" " -f2 | sort | tr "\n" " ")" = "$2" ]' _ "$WL" "$children"
+  check "leaf $kind: umbrella.yaml has the realms' versions, no placeholder" bash -c 'grep -q -F "realm_version: 0.3.2" "$1" && grep -q -F "runtime_version: 0.2.1" "$1" && ! grep -q "@" "$1"' _ "$WL/project/umbrella.yaml"
+  check "leaf $kind: the leaf holds its template, with no node_modules" bash -c 'git -C "$1" cat-file -e "HEAD~1:$2" && [ ! -e "$1/node_modules" ]' _ "$WL/project/$path" "$file"
+  check "leaf $kind: the website holds the design input" git -C "$WL/project/repos/web" cat-file -e main:design/tokens.css
+  check "leaf $kind: the website is what the realm has committed" bash -c '! git -C "$1" grep -q "not committed" main -- . ' _ "$WL/project/repos/web"
+  check "leaf $kind: the leaf's own checks passed" passes "the leaf's own checks ran and passed \\($(case "$kind" in api) echo "tdd contract security" ;; web) echo "tdd contract security tokens e2e a11y" ;; *) echo "tdd contract security tokens e2e a11y pages" ;; esac)\\)"
+  check "leaf $kind: no note on --at" hasnt "NOTE  "
+  check "leaf $kind: the acceptance checks passed" passes "the acceptance check of every realm of the project passed at the move \\($(case "$kind" in standalone) echo midgard-react ;; *) echo "helheim-go midgard-react" ;; esac)\\)"
+  if [ "$kind" = standalone ]; then
+    check "leaf standalone: it consumes nothing" bash -c '! grep -q consumes "$1"' _ "$WL/project/umbrella.yaml"
+  else
+    check "leaf $kind: the website consumes the API" bash -c 'grep -A1 "consumes:" "$1" | grep -q -F -- "- repos/api"' _ "$WL/project/umbrella.yaml"
+  fi
+done
+new_case; FAKE_LEAF=repos/api FAKE_FILE=api.txt leaf_smoke --leaf api
+check "leaf api: the run gets no --design" bash -c '! grep -q -- "--design" "$1"' _ "$C/args"
+new_case; FAKE_LEAF=repos/web FAKE_FILE=web.txt leaf_smoke --leaf web
+check "leaf web: the run gets the website's design input" grep -q -F -- "--design $(work)/project/repos/web/design" "$C/args"
+
+new_case; FAKE_LEAF=sites/shop FAKE_FILE=web-standalone.txt leaf_smoke --leaf standalone --at sites/shop
+WA="$(work)"
+check "--at: exit 0" [ "$rc" -eq 0 ]
+check "--at: the website is there, and nowhere else" bash -c '[ -f "$1/sites/shop/web-standalone.txt" ] && [ ! -e "$1/repos" ] && grep -q -x "  sites/shop:" "$1/umbrella.yaml"' _ "$WA/project"
+check "--at: the task landed there" passes "the task landed on sites/shop's main"
+check "--at: a note says that the acceptance check is expected to fail" grep -q -E "^NOTE  .*sites/shop.*cross-repo-T024" "$T/out"
+
+new_case; FAKE_LEAF=repos/web FAKE_FILE=web.txt FAKE_NO_LAND=1 leaf_smoke --leaf web
+check "leaf web, nothing lands: FAIL" fails "the task did not land: repos/web's main"
+
+new_case; FAKE_LEAF=repos/api FAKE_FILE=api.txt FAKE_ACCEPT=helheim-go leaf_smoke --leaf api
+check "leaf api, a realm's acceptance check never ran: FAIL names it" fails "the acceptance check of midgard-react did not run at the move"
+new_case; FAKE_LEAF=repos/api FAKE_FILE=api.txt FAKE_ACCEPT="helheim-go=1 midgard-react" leaf_smoke --leaf api
+check "leaf api, a realm's acceptance check failed: exit 1" [ "$rc" -eq 1 ]
+check "leaf api, a realm's acceptance check failed: FAIL names it" fails "the acceptance check of helheim-go did not pass at the move \\(accept: exit 1\\)"
+
+new_case; FAKE_LEAF=repos/api FAKE_FILE=api.txt FAKE_CHECKS="static tdd security" leaf_smoke --leaf api
+check "leaf api, a check of the leaf never ran: FAIL names it" fails "the leaf's own check contract did not run"
+new_case; FAKE_LEAF=repos/web FAKE_FILE=web.txt FAKE_CHECKS="tokens tdd contract security a11y" leaf_smoke --leaf web
+check "leaf web, a check of a website never ran: FAIL names it" fails "the leaf's own check e2e did not run"
+new_case; FAKE_LEAF=repos/web FAKE_FILE=web-standalone.txt FAKE_CHECKS="tokens tdd contract security e2e a11y" leaf_smoke --leaf standalone
+check "leaf standalone, the check of its pages never ran: FAIL names it" fails "the leaf's own check pages did not run"
+new_case; FAKE_LEAF=repos/api FAKE_FILE=api.txt FAKE_CHECKS="tdd contract security security=1" leaf_smoke --leaf api
+check "leaf api, a check of the leaf failed last: FAIL names it" fails "the leaf's own check security did not pass \\(security: exit 1\\)"
+
+for args in "--leaf tool" "--leaf" "--at sites/shop" "--leaf api --at sites/shop" "--leaf web --guard" "--leaf web --backlog" \
+  "--leaf standalone --at ../out" "--leaf standalone --at /abs" "--leaf standalone --at a//b" "--leaf standalone --at .factory" \
+  "--leaf standalone --at docs/x"; do
+  new_case
+  # shellcheck disable=SC2086 # the words of a case are the arguments
+  leaf_smoke $args
+  check "refused, nothing made: $args" bash -c '[ "$1" -eq 2 ]' _ "$rc"
+  check "nothing made: $args" nothing_made
+done
+new_case; leaf_smoke --leaf web --library "$U/voluspa"
+check "a graph that does not serve the leaf's realm: exit 2" [ "$rc" -eq 2 ]
+check "a graph that does not serve the leaf's realm: names the realm and the file" bash -c 'grep -q "does not serve the realm midgard-react" "$1" && grep -q -F "graphs/change/graph.yaml at HEAD" "$1"' _ "$T/out"
+check "a graph that does not serve the leaf's realm: nothing made" nothing_made
+sed -i '/accept:/d' "$LU/midgard-react/pack.yaml"; commit_all "$LU/midgard-react" "no accept"
+new_case; leaf_smoke --leaf api
+check "a realm of the project without accept: exit 2" [ "$rc" -eq 2 ]
+check "a realm of the project without accept: names it" has "the realm midgard-react has no accept check"
+check "a realm of the project without accept: nothing made" nothing_made
+rm -rf "$LU/helheim-go/templates"; commit_all "$LU/helheim-go" "no template"
+new_case; leaf_smoke --leaf api
+check "a realm with no template: exit 2" [ "$rc" -eq 2 ]
+unset FAKE_ACCEPT FAKE_CHECKS
+
+fi
+
 if shard backlog; then
 # shellcheck source-path=SCRIPTDIR source=../lib/company-scripts.sh
 . "$S/lib/company-scripts.sh"
@@ -392,6 +517,9 @@ check "backlog, nothing lands: exit 1" [ "$rc" -eq 1 ]
 check "backlog, nothing lands: phase 1 FAILs" fails "phase 1 did not open the leaf's pull request"
 new_case; smoke --backlog --guard
 check "--backlog with --guard: refused, nothing made" bash -c '[ "$1" -eq 2 ] && grep -q "cannot be used together" "$2"' _ "$rc" "$T/out"
+else
+  echo "SKIP the --backlog run: ygg-backlog-run.sh and ygg-run-prs.sh are not in a company scripts folder (OUROBORIC_SCRIPTS)"
+fi
 
 fi
 
@@ -497,12 +625,9 @@ check "a --library with a quote is refused: exit 2" [ "$rc" -eq 2 ]
 for opt in --graph --design --nonsense; do
   new_case; smoke "$opt" x
   check "an option the smoke does not take ($opt): exit 2" [ "$rc" -eq 2 ]
-  check "an option the smoke does not take ($opt): the usage" has "usage: ygg-smoke-change.sh [--folder DIR] [--yggdrasil DIR] [--library DIR] [--guard | --backlog] [--no-build] [--any-ygg]"
+  check "an option the smoke does not take ($opt): the usage" has "usage: ygg-smoke-change.sh [--folder DIR] [--yggdrasil DIR] [--library DIR] [--guard | --backlog | --leaf api|web|standalone [--at PATH]] [--no-build] [--any-ygg]"
 done
 
-else
-  echo "SKIP the --backlog run: ygg-backlog-run.sh and ygg-run-prs.sh are not in a company scripts folder (OUROBORIC_SCRIPTS)"
-fi
 fi
 
 if [ -n "${SHARD:-}" ] && [ "$SHARD_MATCHED" -eq 0 ]; then echo "FAIL SHARD=$SHARD matches no section of this test"; fail=1; fi

@@ -1,0 +1,201 @@
+# The scripted agents' answers for ygg-smoke-change.sh --leaf standalone: the graph voluspa/change on a website that
+# consumes nothing. The one task adds a line to the home page of the standalone template of the realm midgard-react.
+# No model is called. The script puts the leaf's path in place of the word LEAF between two @. The proposal planner
+# writes in its copy of the project, with the line that the smoke looks for: neither write may reach the project.
+# yamllint disable rule:line-length
+steps:
+  proposal:
+    - actions:
+        - write:
+            path: project/WRITTEN
+            content: |
+              smoke-change: the proposal planner wrote this in its copy of the project
+        - run:
+            argv:
+              - sh
+              - -c
+              - |
+                cat project/WRITTEN >>project/@LEAF@/AGENTS.md
+      result:
+        status: ok
+        summary: wrote the proposal
+        usage: {in: 1000, out: 100, turns: 2}
+        output: |
+          {
+           "title": "The home page shows the opening hours",
+           "slug": "opening-hours",
+           "why": "Visitors ask the studio when it is open.",
+           "changes": [
+            "The home page shows Open Tuesday to Saturday, 10:00 to 18:00. below the intro."
+           ],
+           "unchanged": [
+            "No other page changes."
+           ],
+           "leaves": [
+            "@LEAF@"
+           ],
+           "success": [
+            "The home page shows Open Tuesday to Saturday, 10:00 to 18:00. with scripts off."
+           ],
+           "risks": [],
+           "decisions": [],
+           "open_questions": []
+          }
+  spec:
+    - result:
+        status: ok
+        summary: wrote the delta and named the leaf
+        usage: {in: 1000, out: 100, turns: 2}
+        output: |
+          {
+           "title": "The home page shows the opening hours",
+           "requirements": [
+            {
+             "id": "R1",
+             "kind": "added",
+             "where": "@LEAF@, the home page",
+             "text": "The home page shows Open Tuesday to Saturday, 10:00 to 18:00. below the intro."
+            }
+           ],
+           "leaves": [
+            "@LEAF@"
+           ]
+          }
+  conformance:
+    - result:
+        status: ok
+        summary: the delta stays inside the proposal
+        usage: {in: 500, out: 50, turns: 1}
+        output: |
+          {
+           "deviation": false
+          }
+  plan:
+    - result:
+        status: ok
+        summary: wrote the plan
+        usage: {in: 1000, out: 100, turns: 2}
+        output: |
+          {
+           "title": "The home page shows the opening hours",
+           "slug": "opening-hours",
+           "goal": "The home page shows Open Tuesday to Saturday, 10:00 to 18:00. below the intro.",
+           "decisions": [],
+           "risks": [],
+           "tasks": [
+            {
+             "id": "hours-T001",
+             "title": "The home page shows the opening hours",
+             "criteria": [
+              "The home page shows Open Tuesday to Saturday, 10:00 to 18:00. below the intro.",
+              "The line is in the page itself, so it is there with scripts off."
+             ],
+             "named_test": "src/screens/home/view.test.tsx",
+             "text": "Give the home screen the field hours in src/screens/home/screen.ts, its text in hook.ts, and draw it below the intro in view.tsx. Test it in view.test.tsx, and in the browser in e2e/smoke.spec.ts.",
+             "layer": "@LEAF@",
+             "size": "S",
+             "depends_on": []
+            }
+           ]
+          }
+  reuse-review:
+    - result:
+        status: ok
+        summary: nothing to remove
+        usage: {in: 500, out: 50, turns: 1}
+        output: |
+          {
+           "verdict": "Nothing to remove.",
+           "items": []
+          }
+  hours-t001-implement:
+    - actions:
+        - write:
+            path: src/screens/home/view.test.tsx
+            content: |
+              import { render, screen } from "@testing-library/react";
+              import { describe, expect, it } from "vitest";
+              import { HomeView } from "./view";
+
+              // A view's test builds the screen object by hand and renders the view.
+              describe("HomeView", () => {
+                it("shows the title, the intro and the hours", () => {
+                  render(<HomeView screen={{ title: "Gallery", intro: "Photos of the coast.", hours: "Open on Sunday." }} />);
+                  expect(screen.getByRole("heading", { name: "Gallery" })).toBeInTheDocument();
+                  expect(screen.getByText("Photos of the coast.")).toBeInTheDocument();
+                  expect(screen.getByText("Open on Sunday.")).toBeInTheDocument();
+                });
+              });
+        - write:
+            path: src/screens/home/screen.ts
+            content: |
+              /** The home screen: what it shows and can do, in UI terms. */
+              export type HomeScreen = { title: string; intro: string; hours: string };
+        - write:
+            path: src/screens/home/hook.ts
+            content: |
+              import type { HomeScreen } from "./screen";
+
+              /** The home screen's content. It is the site's own, so it is there when the page is written by the build. */
+              export function useHome(): HomeScreen {
+                return {
+                  title: "Gallery",
+                  intro: "What this site is about, in one sentence.",
+                  hours: "Open Tuesday to Saturday, 10:00 to 18:00.",
+                };
+              }
+        - write:
+            path: src/screens/home/view.tsx
+            content: |
+              import type { HomeScreen } from "./screen";
+
+              export function HomeView({ screen }: { screen: HomeScreen }) {
+                return (
+                  <main className="ds-page">
+                    <section className="ds-stack">
+                      <h1>{screen.title}</h1>
+                      <p>{screen.intro}</p>
+                      <p>{screen.hours}</p>
+                    </section>
+                  </main>
+                );
+              }
+        - write:
+            path: e2e/smoke.spec.ts
+            content: |
+              import { expect, test } from "@playwright/test";
+
+              test("the home page shows its title, intro and hours", async ({ page }) => {
+                await page.goto("/");
+                await expect(page.getByRole("heading", { name: "Gallery" })).toBeVisible();
+                await expect(page.getByText("What this site is about, in one sentence.")).toBeVisible();
+                await expect(page.getByText("Open Tuesday to Saturday, 10:00 to 18:00.")).toBeVisible();
+              });
+      result: {status: ok, summary: the home page shows the opening hours, usage: {in: 2000, out: 200, turns: 4}, output: '{"summary": "done"}'}
+  hours-t001-implement-spec-compliance:
+    - result: {status: ok, output: '{"findings": []}'}
+  hours-t001-implement-simplicity:
+    - result: {status: ok, output: '{"findings": []}'}
+  hours-t001-implement-quality:
+    - result: {status: ok, output: '{"findings": []}'}
+  retro:
+    - result:
+        status: ok
+        summary: looked back at the run
+        usage: {in: 1000, out: 100, turns: 2}
+        output: |
+          {
+           "went_well": [
+            {
+             "category": "automated-checks",
+             "severity": "low",
+             "text": "The one task passed the check ladder of its realm in its first attempt.",
+             "block": "implement",
+             "evidence": [
+              "task:hours-T001"
+             ]
+            }
+           ],
+           "went_wrong": [],
+           "suggestions": []
+          }

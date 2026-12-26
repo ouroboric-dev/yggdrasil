@@ -1,0 +1,14 @@
+# Example Studio with one website that consumes nothing, and no API.
+# ygg-smoke-change.sh --leaf standalone puts the website's path and the realms' versions in place of the marked words.
+root: true
+owner: example-studio
+visibility: private
+runtime: niflheim-local
+runtime_version: "@VERSION:niflheim-local@"
+children:
+  "@LEAF@":
+    kind: leaf
+    owner: example-studio
+    visibility: private
+    realm: midgard-react
+    realm_version: "@VERSION:midgard-react@"

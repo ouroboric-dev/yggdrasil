@@ -1,6 +1,6 @@
 ---
 title: "One request changes several repositories delta"
-status: draft
+status: accepted
 date: 2026-12-26
 related: ["proposal.md", "tasks.md", "../../../1-product/design/2026-12-21-multi-leaf-changes-design.md", "../2026-12-25-run-copy-and-single-repository/delta.md"]
 ---
