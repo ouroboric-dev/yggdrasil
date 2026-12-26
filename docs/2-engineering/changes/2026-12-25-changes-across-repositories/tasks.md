@@ -229,7 +229,7 @@ The end of a run delivers all that landed, as it did, and does not ask whether a
   - [ ] The line says which branch to push or to merge, and from which folder. No line comes twice. A repository that is not checked out any more and a branch that was deleted have a line before it, with the command.
   - [ ] `ygg view status` prints the name that `approve` takes. What cannot be read before a part fails the run.
   - [ ] A `go.mod` that requires the module of the first part gives the line on the pin.
-  - [ ] While it waits, the fake driver has no sandbox up, and a second process can take the lock of the run. `ygg run resume` changes nothing and exits with 3.
+  - [ ] While it waits, the fake driver has no sandbox up, and a second process can take the lock of the run. `ygg run resume` changes nothing and exits with 3. When the merge was fetched meanwhile, it says so, also before the first approval, and exits with 3.
   - [ ] No task is built twice and none is skipped: a table over plans of up to four parts, with a kill at each edge between two parts.
   - [ ] No run ends with a part that is held back. For each part of the four with its task given up, the run is taken to its end: where another part needs it, the run stops before that one, and neither is delivered until the retry. At the end no part is delivered that should be held.
   - [ ] Until T012 and T013 no run gets here: a plan of several parts still fails the tasks node, also after a resume.
@@ -374,7 +374,7 @@ Odin's git fetches the commit from the operator's git folder into the copy, by p
   - [ ] `ygg view status` and the data of the run view have the parts, for a run that builds, one that waits for a merge and one that waits for `live`. The lines of the gate stand there, whole.
   - [ ] The status shows the shortest form of a line first, what to merge and the command, and the rest after it. A person reads it who does not know the plan.
   - [ ] The state of a part and its lines come from one source, and a part always has a line. A part without one fails the check of the view, which hides the whole page.
-  - [ ] `ygg run push` on a waiting run pushes what is delivered, and a second call says `already pushed`. The line of `web`, built on the landed `api`, says to merge `api` first there. The lines of the gate name the command. Where it cannot push, it prints the git command, and the lines say so.
+  - [ ] `ygg run push` on a waiting run pushes what is delivered, and a second call says `already pushed`. The line of `web`, built on the landed `api`, says to merge `api` first there. The lines of the gate name the command. Where it cannot push, it says what to do, and the lines say so.
   - [ ] The status says of `web`, built on the landed `api`, to merge `api` first.
 - **Named test:** `internal/cli/parts_status_test.go`: `TestStatusOfParts`; `internal/runview/parts_test.go`: `TestTheViewHasTheParts`; `internal/delivery/push_test.go`: `TestPushOfARunThatWaits`
 - **Shown by:** `go test ./internal/cli ./internal/runview ./internal/delivery -run Part`
