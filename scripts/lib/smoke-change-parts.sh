@@ -104,10 +104,10 @@ parts_expect() { # parts_expect WANT DESCRIPTION LOG COMMAND...: PASS when the c
 
 parts_state() { parts_status "$1" | sed -n "s|^part:  *$2: \([a-z ]*\).*|\1|p"; } # parts_state RUN REPOSITORY
 
-# parts_made: the folders of runs, in the operator's folders and in the checkout. Exit 1 when one that is there can't be read.
-parts_made() {
+# parts_made: the folders of runs, in the operator's folders and in the project PROJECT (default: the checkout). Exit 1 when one that is there can't be read.
+parts_made() { # parts_made [PROJECT]
   local dir dirs=()
-  for dir in "$YGG_HOME" "$work/runs" "$company/.factory"; do
+  for dir in "$YGG_HOME" "$work/runs" "${1:-$company}/.factory/runs"; do
     [ ! -e "$dir" ] || dirs+=("$dir")
   done
   find "${dirs[@]}" -mindepth 1 -maxdepth 1 -name '2*'
@@ -115,7 +115,7 @@ parts_made() {
 
 # parts_start CASE SCRIPT BRIEF: starts a run and approves its plan. Sets run, its id; the run then waits before the report.
 parts_start() {
-  local log="$dir_case/$1" config="$dir_case/$1.yaml" approve made
+  local log="$dir_case/$1" config="$dir_case/$1.yaml" approve made inside
   sed "s|$kit/script.yaml|$2|g" "$cfg" >"$config"
   # A path that a printed command does not name: the run finds its config by its record.
   parts_expect 3 "$label: a plan of several parts stops at the plan gate, in the mode unattended" "$log-run.txt" \
@@ -125,6 +125,9 @@ parts_start() {
   # The case "nested" looks for such a folder, and wants none.
   if made="$(parts_made)" && grep -q -x -F "$work/runs/$run" <<<"$made"; then verdict 0 "$label: the run has a folder in the operator's folder of the runs"
   else verdict 1 "$label: the run has no folder in the operator's folder of the runs"; fi
+  inside="$work/runs/$run/company"
+  if made="$(parts_made "$inside")" && grep -q -x -F "$inside/.factory/runs/$run" <<<"$made"; then verdict 0 "$label: the run has a folder in the project that it works in, its copy"
+  else verdict 1 "$label: the run has no folder in the project that it works in"; fi
   parts_held "$run" "while it waits at the plan gate"
   # The approval is the operator's, as the output names it.
   approve="$(sed -n "s/^  \(ygg run approve $run plan-gate[^\[]*\) \[.*/\1/p" "$log-run.txt" | tail -n 1)"
@@ -165,20 +168,35 @@ parts_engine() { podman --url "$engine" "$@"; }
 #   run ID RUN        the container ID was read, and RUN is the run that its label names
 #   mount ID FOLDER   it mounts this folder of the host
 #   unread ID         it is there and could not be read; a later `run ID` takes that back
-#   unlisted          the engine did not list the containers
+#   gone ID           the engine says that a container that could not be read is gone
+#   unlisted N        the engine did not list the containers, N times in a row by now
+#   listed            it does again
 parts_watch() {
-  local id ids seen now=" "
+  local id ids seen now=" " left=" " failed=0
   while sleep 0.5; do
-    if ! ids="$(parts_engine ps --no-trunc --filter label=dev.ouroboric.ygg.run --format '{{.ID}}' 2>/dev/null)"; then echo unlisted >>"$1"; fi
+    if ! ids="$(parts_engine ps --no-trunc --filter label=dev.ouroboric.ygg.run --format '{{.ID}}' 2>/dev/null)"; then
+      failed=$((failed + 1)) ids=""
+      echo "unlisted $failed" >>"$1"
+    elif [ "$failed" -gt 0 ]; then
+      failed=0
+      echo listed >>"$1"
+    fi
+    for id in $left; do
+      if ! parts_there "$id"; then
+        echo "gone $id" >>"$1"
+        left="${left/ $id / }"
+      fi
+    done
     for id in $ids; do
       case "$now" in *" $id "*) continue ;; esac
       # shellcheck disable=SC2016 # a Go template
       if seen="$(parts_engine inspect --type container --format \
         '{{$id := .ID}}run {{$id}} {{index .Config.Labels "dev.ouroboric.ygg.run"}}{{"\n"}}{{range .Mounts}}mount {{$id}} {{.Source}}{{"\n"}}{{end}}' "$id" 2>/dev/null)"; then
         printf '%s\n' "$seen" >>"$1"
-        now="$now$id "
+        now="$now$id " left="${left/ $id / }"
       elif parts_there "$id"; then
         echo "unread $id" >>"$1"
+        case "$left" in *" $id "*) ;; *) left="$left$id " ;; esac
       fi
     done
   done
@@ -190,14 +208,23 @@ parts_there() { # parts_there ID: false only when the engine says that the conta
   [ "$rc" -ne 1 ]
 }
 
-# parts_mounts FILE RUN...: PASS when a container of each run was seen, each that was seen could be read, and none had the checkout, a
-# folder in it or one above it.
+parts_unread() { # parts_unread FILE: the containers that were there, and could not be read, a line each
+  awk '$1 == "unread" { left[$2] = 1 } $1 == "run" || $1 == "gone" { delete left[$2] } END { for (id in left) print id }' "$1"
+}
+
+# parts_mounts FILE RUN...: PASS when a container of each run was seen with a mount in the smoke's folder, each container that stayed
+# could be read, and none had the checkout, a folder in it or one above it. A run mounts its copy, which is in the smoke's folder: with no
+# such mount, the engine tells the mounts in a way that this does not know. The engine may miss a few looks, but not five in a row, nor the
+# last.
 parts_mounts() {
-  local file="$1" kind id rest at bad="" unread="" missing="" run count
+  local file="$1" kind id rest at bad="" unread="" missing="" blind="" run count base
   shift
-  at="$(cd "$company" && pwd -P)"
+  at="$(cd "$company" && pwd -P)" base="$(cd "$work" && pwd -P)"
   if [ ! -s "$file" ]; then verdict 1 "$label: no container was seen, so nothing says what they mount"; return 0; fi
-  if grep -q '^unlisted$' "$file"; then verdict 1 "$label: the engine did not list the containers, $(grep -c '^unlisted$' "$file") times"; return 0; fi
+  if awk '$1 == "unlisted" { last = 1; if ($2 >= 5) many = 1 } $1 == "listed" { last = 0 } END { exit !(last || many) }' "$file"; then
+    verdict 1 "$label: the engine did not list the containers, $(grep -c '^unlisted ' "$file") times"
+    return 0
+  fi
   while read -r kind id rest; do
     case "$kind" in
       mount)
@@ -207,15 +234,18 @@ parts_mounts() {
         case "$rest/" in "$at/"*) bad="$id $rest" ;; esac ;;
     esac
   done <"$file"
-  unread="$(awk '$1 == "unread" { left[$2] = 1 } $1 == "run" { delete left[$2] } END { for (id in left) { print id; exit } }' "$file")"
+  unread="$(parts_unread "$file")" unread="${unread%%$'\n'*}"
   [ $# -gt 0 ] || missing="that was to start"
   for run in "$@"; do
-    grep -q "^run [^ ]* $run\$" "$file" || missing="$run"
+    if ! grep -q "^run [^ ]* $run\$" "$file"; then missing="$run"
+    elif ! awk -v run="$run" -v base="$base/" '$1 == "run" && $3 == run { of[$2] = 1 }
+      $1 == "mount" && of[$2] && index(substr($0, length($1 $2) + 3), base) == 1 { found = 1 } END { exit !found }' "$file"; then blind="$run"; fi
   done
   count="$(awk '$1 == "run" && !seen[$2]++ { n++ } END { print n + 0 }' "$file")"
   if [ -n "$bad" ]; then verdict 1 "$label: a container mounted the checkout, a folder in it or one above it: $bad"
   elif [ -n "$unread" ]; then verdict 1 "$label: the engine did not say what a container mounts: $unread"
   elif [ -n "$missing" ]; then verdict 1 "$label: no container of the run $missing was seen, so nothing says what they mount"
+  elif [ -n "$blind" ]; then verdict 1 "$label: no mount of the run $blind was seen in the smoke's folder, so nothing says what its containers mount"
   else verdict 0 "$label: of $count containers seen, none mounted the checkout, a folder in it or one above it"; fi
 }
 
@@ -369,7 +399,7 @@ parts_cut() {
 }
 
 parts_smoke() { # parts_smoke CASE...
-  local before after
+  local before after id
   for label in "$@"; do
     echo; echo "smoke-change: the case $label"
     dir_case="$work/$label" run="" merged="" runs=() watcher=""
@@ -385,6 +415,11 @@ parts_smoke() { # parts_smoke CASE...
     if [ "$label" = two ]; then parts_two; else parts_case "$label"; fi
     if kill "$watcher" 2>/dev/null; then wait "$watcher" 2>/dev/null || true
     else verdict 1 "$label: the watch of the containers ended before the case did"; fi
+    if [ -e "$dir_case/mounts.txt" ]; then # the watch may have ended before its next look
+      for id in $(parts_unread "$dir_case/mounts.txt"); do
+        parts_there "$id" || echo "gone $id" >>"$dir_case/mounts.txt"
+      done
+    fi
     parts_mounts "$dir_case/mounts.txt" "${runs[@]}"
     # A fetch, which a person ran, moves only what `status` says of origin.
     # shellcheck disable=SC2001 # a line each

@@ -467,10 +467,11 @@ printf 'name: change\nnodes:\n  - id: ready\n    kind: tasks\n' >"$PU/voluspa/gr
 commit_all "$PU/voluspa" "a node of kind tasks"
 
 # The stub engine: each run has one container while it lives, with a folder of the smoke's. FAKE_HELD is what it says while a
-# run waits, from the time number FAKE_HELD_FROM on that it is asked (fails: it says nothing and fails). FAKE_PS=fails: one
-# list of the containers fails. FAKE_MOUNT is a folder (checkout, above, beside, empty), or none (no container can be
-# read), late (the second look can), gone (the first look finds it gone), nolabel (it has no run), or stop (the watch is
-# ended meanwhile). It logs what it was asked once it has answered.
+# run waits, from the time number FAKE_HELD_FROM on that it is asked (fails: it says nothing and fails). FAKE_PS is
+# once (one list of the containers fails) or fails (each one does). FAKE_MOUNT is a folder (checkout, above, beside,
+# empty), or none (no container can be read), late (the second look can), gone (the first look finds it gone), passing
+# (one more is there, can't be read, and is gone at the next look), nolabel (it has no run), nomounts, elsewhere (its
+# mounts have other paths, the checkout too), or stop (the watch is ended meanwhile). It logs what it was asked once it has answered.
 mkdir -p "$T/parts-bin"
 cat >"$T/parts-bin/podman" <<'EOF'
 #!/usr/bin/env bash
@@ -486,8 +487,11 @@ case "$*" in
       r="$(basename "$(dirname "$f")")"
       echo "c$(cat "$f")-$r" # another one at each start
     done
-    if [ "${FAKE_PS:-}" = fails ] && first ps; then rc=125; fi ;;
+    if [ "${FAKE_MOUNT:-}" = passing ] && first passing; then echo passing; fi
+    if [ "${FAKE_PS:-}" = fails ] || { [ "${FAKE_PS:-}" = once ] && first ps; }; then rc=125; fi ;;
+  *" container exists passing") first there || rc=1 ;;
   *" container exists "*) [ "${FAKE_MOUNT:-}" != gone ] || rc=1 ;;
+  *" inspect "*" passing") rc=125 ;;
   *" inspect "*)
     case "$*" in *"{{"*.Id*) echo "can't evaluate field Id" >&2; exit 125 ;; esac # podman's field is .ID
     work="$(find "$FAKE_PARTS_DIR/it" -mindepth 1 -maxdepth 1 -name 'smoke-change-*')"
@@ -498,7 +502,12 @@ case "$*" in
     esac
     run="${id#*-}"
     [ "${FAKE_MOUNT:-}" != nolabel ] || run=""
-    printf 'run %s %s\nmount %s %s\n' "$id" "$run" "$id" "$work/copies/x"
+    echo "run $id $run"
+    case "${FAKE_MOUNT:-}" in
+      nomounts) ;;
+      elsewhere) printf 'mount %s %s\n' "$id" /elsewhere/copies/x "$id" /elsewhere/company/repos/api ;;
+      *) echo "mount $id $work/copies/x" ;;
+    esac
     case "${FAKE_MOUNT:-}" in
       checkout) echo "mount $id $case_dir/company/repos/api" ;;
       above) echo "mount $id $case_dir" ;;
@@ -530,8 +539,8 @@ chmod +x "$T/parts-bin/git"
 # product of its own is not refused), no-branch (the API's branch is not in the checkout), no-plan-gate (the run does not stop there), order (the plan's order),
 # no-first (the push does not say what to merge first), no-status (ygg view status fails),
 # no-push-line (the status has no line for the push), b-todo (the second run of two does not wait at the report), no-merged (the
-# API is not merged in the status), no-results (the lines of the second run can't be written), made (a refused run left a
-# folder), no-folder (the run has no folder in the operator's).
+# API is not merged in the status), no-results (the lines of the second run can't be written), made and made-inside (a refused run
+# left a folder, in the operator's folder of the runs or in the project), no-inside (a run has none in its copy), no-folder (the run has no folder in the operator's).
 cat >"$T/parts-bin/fake-ygg" <<'EOF'
 #!/usr/bin/env bash
 set -eu
@@ -566,12 +575,12 @@ approve="ygg run approve $id part-done"
 case "$1 ${2:-}" in
   "run --project")
     project="$3"
-    if [ -e "$project/products/shop" ] && ! fault nested; then ! fault made || mkdir -p "$(sed -n 's/^folder: //p' "$YGG_HOME/config.yaml")/runs/20261213-000003-cccccc"; echo "products/shop is a project of its own: start the run in $project/products/shop" >&2; exit 2; fi
+    if [ -e "$project/products/shop" ] && ! fault nested; then ! fault made || mkdir -p "$(sed -n 's/^folder: //p' "$YGG_HOME/config.yaml")/runs/20261213-000003-cccccc"; ! fault made-inside || mkdir -p "$project/.factory/runs/20261213-000003-cccccc"; echo "products/shop is a project of its own: start the run in $project/products/shop" >&2; exit 2; fi
     case "$said" in *region.md*) id=20261213-000002-bbbbbb ;; *) id=20261213-000001-aaaaaa ;; esac
     R="$S/$id"; rm -rf "$R"; mkdir -p "$R" # the ids are the same in each case
     echo "$project" >"$R/project"; echo waiting >"$R/state"
     git -C "$project/$api" rev-parse HEAD >"$R/base"
-    fault no-folder || mkdir -p "$(sed -n 's/^folder: //p' "$YGG_HOME/config.yaml")/runs/$id"
+    fault no-folder || mkdir -p "$(sed -n 's/^folder: //p' "$YGG_HOME/config.yaml")/runs/$id/company/.factory/$(fault no-inside || echo "runs/$id")"
     ! fault no-results || [ "$id" != 20261213-000002-bbbbbb ] || mkdir "$(dirname "$project")/b.results"
     cat "$FAKE_PARTS_DIR/podman" 2>/dev/null | wc -l >"$R/asking"; mv "$R/asking" "$R/asked"
     script="$(sed -n 's/.*script: \([^ ]*\).*/\1/p' "$5" | head -n 1)"
@@ -731,9 +740,35 @@ check "parts, a mounted folder beside the checkout: exit 0" [ "$rc" -eq 0 ]
 new_case; FAKE_MOUNT=none parts_smoke --case squash; faulty "no container that can be read" "squash: the engine did not say what a container mounts"
 new_case; FAKE_MOUNT=nolabel parts_smoke --case squash; faulty "a run with no container seen" "squash: no container of the run 20261213-000001-aaaaaa was seen"
 new_case; FAKE_MOUNT=stop parts_smoke --case squash; faulty "a watch that ended" "squash: the watch of the containers ended before the case did"
-new_case; FAKE_PS=fails parts_smoke --case squash; faulty "a list of containers that fails" "squash: the engine did not list the containers"
+new_case; FAKE_PS=fails parts_smoke --case squash; faulty "lists of containers that fail" "squash: the engine did not list the containers"
+new_case; FAKE_MOUNT=nomounts parts_smoke --case squash; faulty "a run whose mounts are not told" "squash: no mount of the run 20261213-000001-aaaaaa was seen in the smoke's folder"
+new_case; FAKE_MOUNT=elsewhere parts_smoke --case squash; faulty "mounts under other paths" "squash: no mount of the run 20261213-000001-aaaaaa was seen in the smoke's folder"
+new_case; FAKE_PS=once parts_smoke --case squash
+check "parts, one list of containers that fails: exit 0" [ "$rc" -eq 0 ]
+# What the watch saw, judged on a file of its own.
+judged() { # judged LINE...: the verdict of parts_mounts on these lines
+  mkdir -p "$T/judged/work/company"
+  printf '%s\n' "$@" >"$T/judged/seen"
+  (
+    set -euo pipefail
+    # shellcheck source=/dev/null
+    . "$S/lib/smoke-change-parts.sh"
+    # shellcheck disable=SC2034 # parts_mounts reads them
+    work="$T/judged/work" company="$T/judged/work/company" label=x
+    verdict() { if [ "$1" -eq 0 ]; then echo "PASS $2"; else echo "FAIL $2"; fi; }
+    parts_mounts "$T/judged/seen" r
+  ) >"$T/out" 2>&1 || true
+}
+seen=("run c r" "mount c $T/judged/work/copies/x")
+judged "${seen[@]}"; check "parts, a watch with nothing wrong: PASS" has "PASS x: of 1 containers seen"
+judged "${seen[@]}" "unlisted 1" "unlisted 2" "listed"; check "parts, two lists that failed: PASS" has "PASS x"
+judged "${seen[@]}" "unlisted 4" "unlisted 5" "listed"; check "parts, five lists in a row that failed: FAIL" has "FAIL x: the engine did not list the containers"
+judged "${seen[@]}" "unlisted 1"; check "parts, a last list that failed: FAIL" has "FAIL x: the engine did not list the containers"
+judged "${seen[@]}" "unread d"; check "parts, a container left unread: FAIL" has "FAIL x: the engine did not say what a container mounts: d"
+judged "${seen[@]}" "unread d" "gone d"; check "parts, an unread container that is gone: PASS" has "PASS x"
+judged "run c r" "run d other" "mount d $T/judged/work/copies/x"; check "parts, a mount of another run only: FAIL" has "FAIL x: no mount of the run r"
 new_case; FAKE_HELD=fails parts_smoke --case squash; faulty "an engine that does not answer at a wait" "squash: while it waits before the report, the engine did not say"
-for m in late gone empty; do
+for m in late gone passing empty; do
   new_case; FAKE_MOUNT="$m" parts_smoke --case squash
   check "parts, a container that is $m: exit 0" [ "$rc" -eq 0 ]
 done
@@ -746,7 +781,10 @@ new_case; FAKE_PARTS=b-todo parts_smoke --case two; faulty "a second run that do
 new_case; FAKE_PARTS=no-merged parts_smoke --case live; faulty "a merge that the status lacks" "live: the status says delivered of repos/api, want merged"
 new_case; FAKE_PARTS=no-results parts_smoke --case two; faulty "lines of a run that are lost" "two: the lines of the run b are not there"
 new_case; FAKE_PARTS=no-folder parts_smoke --case squash; faulty "a run with no folder" "squash: the run has no folder in the operator's folder of the runs"
-new_case; FAKE_PARTS=made parts_smoke --nested; faulty "a refused run that left a folder" "nested: the run was not refused"
+for f in made made-inside; do
+  new_case; FAKE_PARTS="$f" parts_smoke --nested; faulty "a refused run that left a folder ($f)" "nested: the run was not refused"
+done
+new_case; FAKE_PARTS=no-inside parts_smoke --case squash; faulty "a run with no folder in its copy" "squash: the run has no folder in the project that it works in"
 new_case; FAKE_GIT=clone parts_smoke --case squash; check "parts, a case that ends in the middle: a verdict" bash -c '[ "$1" -ne 0 ] && grep -q "^smoke-change: FAIL (squash: the smoke ended in the middle" "$2"' _ "$rc" "$T/out"
 for args in "--guard" "--backlog" "--leaf api" "--nested --case two" "--case none"; do
   new_case
