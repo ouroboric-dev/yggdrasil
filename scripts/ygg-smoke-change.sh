@@ -51,13 +51,16 @@
 #   - its pointer to tools/hello is the leaf's merged main, not the commit of the run.
 # With --leaf (cross-repository changes T001) the same graph changes a leaf of a realm that builds a product, and every
 # check above reads that leaf. The brief, the script and the umbrella.yaml come from testdata/smoke-change beside this
-# script, and each leaf is the template of its realm (the umbrella's, as it is in the working tree), so the realm's own
+# script, and each leaf is the template of its realm (the umbrella's, as it is at its HEAD), so the realm's own
 # check ladder and the acceptance check of the pointer move judge real code:
 #   api         repos/api, of the realm helheim-go, in a project where the website repos/web consumes it;
 #   web         repos/web, of the realm midgard-react, in the same project;
 #   standalone  a website that consumes nothing, at repos/web or at the --at PATH, in a project with no API.
 #               At another path than repos/web the acceptance check fails until cross-repo-T024: it looks there.
-# It also prints PASS or FAIL for: the acceptance check of every realm of the project passed at the move.
+#               The script prints a line NOTE then.
+# It also prints PASS or FAIL for: the leaf's own checks tdd, contract and security ran on the task and passed, and for a
+# website tokens, e2e and a11y, and for a standalone one pages; the acceptance check of every realm of the project
+# passed at the move.
 # A website holds the design input midgard-react/testdata/design-input in design/. A run that changes a website gets that
 # folder with --design: the realm's check tokens refuses a website in a run that has no design input.
 # --guard, --backlog and --leaf cannot be used together.
@@ -161,13 +164,8 @@ kit="$odin/testdata/smoke-change"
 files=("$kit/factory.example.yaml" "$kit/brief.md" "$kit/script.yaml" "$kit/project/umbrella.yaml" "$kit/project/leaf/go.mod")
 if [ -n "$kind" ]; then
   answers="$HERE/testdata/smoke-change/$kind" tree="$HERE/testdata/smoke-change/product.yaml"
-  files=("$kit/factory.example.yaml" "$answers/brief.md" "$answers/script.yaml" "$niflheim/pack.yaml" "$midgard/testdata/design-input/tokens.css")
-  if [ "$kind" = standalone ]; then
-    tree="$HERE/testdata/smoke-change/website.yaml"
-    files+=("$midgard/templates/web-standalone/AGENTS.md")
-  else
-    files+=("$helheim/templates/api/AGENTS.md" "$midgard/templates/web/AGENTS.md")
-  fi
+  files=("$kit/factory.example.yaml" "$answers/brief.md" "$answers/script.yaml" "$niflheim/pack.yaml")
+  [ "$kind" != standalone ] || tree="$HERE/testdata/smoke-change/website.yaml"
   files+=("$tree")
 fi
 for f in "${files[@]}"; do
@@ -210,6 +208,13 @@ if [ -n "$kind" ]; then
   has_accept midgard-react "$midgard"
   # Odin refuses a run whose graph does not serve the realm of a leaf, after the images are built.
   graph="$(at_head "$voluspa" graphs/change/graph.yaml)"
+  if [ "$kind" = standalone ]; then
+    at_head "$midgard" templates/web-standalone/AGENTS.md >/dev/null || fail "$(where "$midgard" templates/web-standalone/AGENTS.md) is missing"
+  else
+    at_head "$helheim" templates/api/AGENTS.md >/dev/null || fail "$(where "$helheim" templates/api/AGENTS.md) is missing"
+    at_head "$midgard" templates/web/AGENTS.md >/dev/null || fail "$(where "$midgard" templates/web/AGENTS.md) is missing"
+  fi
+  at_head "$midgard" testdata/design-input/tokens.css >/dev/null || fail "$(where "$midgard" testdata/design-input/tokens.css) is missing"
   serves="$(awk '/^serves:/ {on = 1; print; next} on && /^[^[:space:]#-]/ {exit} on {print}' <<<"$graph" | sed 's/#.*//')"
   grep -q -w -F -- "$leaf_realm" <<<"$serves" ||
     fail "voluspa/change does not serve the realm $leaf_realm: serves in $(where "$voluspa" graphs/change/graph.yaml) lacks it (--library, or the umbrella's voluspa)"
@@ -218,6 +223,9 @@ fi
 work="$(mktemp -d "$dir/smoke-change-$(date +%Y%m%d-%H%M%S).XXXX")"
 chmod 755 "$work"
 echo "smoke-change: made $work"
+if [ "$kind" = standalone ] && [ "$leaf_path" != repos/web ]; then
+  echo "NOTE  a FAIL of the acceptance check is expected for $leaf_path until cross-repo-T024: the check looks for repos/web"
+fi
 mkdir -p "$work/state"
 export XDG_STATE_HOME="$work/state"
 cfg="$work/factory.yaml"
@@ -243,10 +251,17 @@ add_leaf() { # add_leaf PATH MESSAGE: the files of PATH become a git repo on mai
   git -C "$p" submodule add -q "./$1" "$1"
   git -C "$p" submodule absorbgitdirs -- "$1"
 }
-template() { # template FROM PATH: the realm's template FROM is the leaf PATH, without what a build left in it
-  mkdir -p "$p/$2"
-  tar -C "$1" --exclude=./node_modules --exclude=./dist -cf - . | tar -C "$p/$2" -xf -
-  [ "$2" = repos/api ] || cp -R -- "$midgard/testdata/design-input" "$p/$2/design"
+copy_head() { # copy_head FROM TO: the files of the folder FROM as at_head reads them, without what a build left there
+  mkdir -p "$2"
+  if git -C "$1" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+    git -C "$1" archive --format=tar HEAD | tar -C "$2" -xf - # in a folder below the top, git archives that folder
+  else
+    tar -C "$1" --exclude=./node_modules --exclude=./dist -cf - . | tar -C "$2" -xf -
+  fi
+}
+template() { # template FROM PATH: the realm's template FROM is the leaf PATH
+  copy_head "$1" "$p/$2"
+  [ "$2" = repos/api ] || copy_head "$midgard/testdata/design-input" "$p/$2/design"
   add_leaf "$2" "the template of $2"
 }
 version() { sed -n 's/^version:[[:space:]]*"\{0,1\}\([^"[:space:]]*\).*/\1/p' "$1/pack.yaml" | head -n 1; }
@@ -465,6 +480,25 @@ if [ -n "$main" ] && [ "$main" != "$leaf0" ] && [ "$pointer" = "$main" ]; then
   verdict 0 "the umbrella's pointer to $leaf_path moved to that main ($pointer)"
 else
   verdict 1 "the umbrella's pointer to $leaf_path is at ${pointer:-nothing}, not at its main ${main:-(none)} after the task"
+fi
+
+# With --leaf, the leaf's own checks: the ledger's check_result of one has no realm, and the last one counts. A list that
+# lost a check would pass everything else here.
+if [ -n "$kind" ]; then
+  checks="tdd contract security" bad=""
+  [ "$kind" = api ] || checks="$checks tokens e2e a11y"
+  [ "$kind" != standalone ] || checks="$checks pages"
+  for c in $checks; do
+    [ -z "$bad" ] || break
+    result="$(jq -r --arg check "$c: " 'select(.event == "check_result" and (."ygg.realm.name" // "") == ""
+      and ((."ygg.result" // "") | startswith($check))) | ."ygg.result"' "${R:-$work/no-run}/ledger.jsonl" 2>/dev/null | tail -n 1 || true)"
+    case "$result" in
+      "$c: exit 0") ;;
+      '') bad="the leaf's own check $c did not run on the task" ;;
+      *) bad="the leaf's own check $c did not pass ($result)" ;;
+    esac
+  done
+  if [ -z "$bad" ]; then verdict 0 "the leaf's own checks ran and passed ($checks)"; else verdict 1 "$bad"; fi
 fi
 
 # With --leaf, the acceptance checks: the move ran accept of each realm of the project, on the project as it is after the

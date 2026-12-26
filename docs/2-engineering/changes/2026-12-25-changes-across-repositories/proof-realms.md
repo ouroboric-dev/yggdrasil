@@ -56,12 +56,15 @@ midgard-react `857f8327eb38`, niflheim-local `abcedc3dccc4`.
 ## The design input
 
 The first check of a website, `tokens`, compares its folder `design/` with the design input of the run. A run that was
-started without `--design` has none, so the check fails in every attempt, and the loop gives the task up:
+started without `--design` has none, so the check failed in the first attempt (seen):
 
 ```text
 design:1: design-copy: the run gave no hash of a design input (YGG_DESIGN_SHA256), so design/ cannot be compared
 with it; a run with a leaf that has a user interface is started with --design
 ```
+
+It fails in every attempt, since the run has no hash to give (read). The scripted agent had no answer for a second and a
+third attempt, so in this run those failed for that reason, and the task was given up.
 
 The graph takes no design input, so nothing says so at the start. A person starts the run with
 `--design <the website's folder>/design`.
