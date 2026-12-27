@@ -242,8 +242,8 @@ A pointer move in an umbrella means "this child, at this SHA, passed this level'
 
 **A request for several repositories** (since 2026-12-26, change
 [changes-across-repositories](../changes/2026-12-25-changes-across-repositories/delta.md), which holds the rules). A graph
-MAY have `parts: true` at its nodes of the kind `tasks`. A plan of such a graph that changes more than one repository MUST
-name a part for each: why it is safe to merge alone, and what it needs of another part.
+MAY have `parts: true` at its nodes of the kind `tasks`; only `voluspa/change` has it. A plan of such a graph that changes
+more than one repository MUST name a part for each: why it is safe to merge alone, and what it needs of another part.
 
 - Odin MUST put the parts in one fixed order, and MUST build one part after the other. A part whose repository `consumes`
   the one it needs is built on the landed commit, unless the plan asks for what is live. Every other need waits for the merge.

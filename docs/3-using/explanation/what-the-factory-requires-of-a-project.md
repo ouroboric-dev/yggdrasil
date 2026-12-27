@@ -3,7 +3,7 @@ title: What the factory requires of a project
 status: draft
 date: 2026-12-23
 style: guide
-related: [../../5-research/2026-12-23-operator-journey-audit.md, ../../1-product/charter.md, ../how-to/create-a-realm.md, ../how-to/build-a-process-from-parts.md]
+related: [../../5-research/2026-12-23-operator-journey-audit.md, ../../1-product/charter.md, ../how-to/create-a-realm.md, ../how-to/build-a-process-from-parts.md, ../how-to/change-several-repositories.md]
 ---
 
 # What the factory requires of a project
@@ -65,6 +65,11 @@ visibility: private
 children:
   tools/hello: {kind: leaf, owner: example-studio, visibility: private, realm: nidavellir-go, realm_version: 0.1.0}
 ```
+
+A project may have several leaves, and one request can change more than one of them with the graph `voluspa/change`.
+`consumes` in a leaf's entry says that it is built on another leaf. A leaf that needs another one without `consumes` waits
+until you have merged the other. The request needs a sandbox, git 2.38 or later, and each repository checked out:
+see [Change several repositories with one request](../how-to/change-several-repositories.md).
 
 Check a project at any time. The line `tree` says whether the engine accepts it:
 

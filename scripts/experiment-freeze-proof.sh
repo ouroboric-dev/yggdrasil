@@ -42,6 +42,7 @@ while [ $# -gt 0 ]; do
     *) usage ;;
   esac
 done
+dir="$(ygg_folder "$dir")" || exit 2
 # The freeze and the thaw are the company's research scripts (experiment*.py): the company umbrella that holds this checkout,
 # or OUROBORIC_SCRIPTS.
 freeze_py="$(company_script "$HERE" experiment-freeze.py)" || freeze_py=""
@@ -51,7 +52,6 @@ if [ -z "$freeze_py" ] || [ -z "$thaw_py" ] || [ -z "$kpis_py" ]; then
   fail "it needs experiment-freeze.py, experiment_thaw.py and experiment_kpis.py of the company umbrella's scripts folder (OUROBORIC_SCRIPTS names it)"
 fi
 research_dir="$(dirname "$kpis_py")"
-dir="$(ygg_folder "$dir")" || exit 2
 export PATH="$dir/dc/node_modules/.bin:$PATH"
 if [ "${YGG_ENGINE_CHECK:-1}" = 1 ]; then
   engine_env="$("$HERE/ygg-engine.sh" env --folder "$dir")" || exit 2
