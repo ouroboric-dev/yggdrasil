@@ -719,6 +719,17 @@ list below holds success criteria that no line shows.
   gateway that ends every four minutes. There was a second run because the umbrella's pins moved after the first, among
   them Odin, where CI's race detector had found that cutting the placeholder changed the gateway's own lists.
 
+On 2026-12-27 the proof got a check in a repository of a project below, and the order of the rounds was this. In both,
+Gleipnir is `fb4e209`, Gungnir `3af2dd6`, Jormungandr `68433cc` and Voluspa `ff1938d`, and the script is that of
+yggdrasil `1d05214`.
+
+- With `--long`, on Odin `57532e3`: `smoke-gateway: PASS (24 of 24 checks)`, in 2 hours and 4 minutes.
+- With `--nested`, on Odin `e7826f6`: `smoke-gateway: PASS (1 of 1 checks)`. That commit makes the new check stricter
+  after its review, and changes tests alone. So the new check has passed as it is now, and the other 23 passed on the
+  commit before it.
+
+The umbrella pins Odin `a8f5d5b`, which has the files of `e7826f6`.
+
 What surprised: a run waits about 13 minutes at a provider that keeps answering 429 with no pause header. In the check
 of the long run for that case, which took 790 seconds, each try of the session lasted about 3 minutes of the program's
 own retries before the next try of `ygg`. The checks of a 429 with `allowed`, of a 529 that stays and of an unreachable
