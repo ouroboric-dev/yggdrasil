@@ -9,11 +9,11 @@ related: ["delta.md", "proposal.md", "../2026-12-25-run-copy-and-single-reposito
 
 **Spec:** [the proposal](proposal.md), [the delta](delta.md) (R1 to R21) and the [design](../../../1-product/design/2026-12-21-multi-leaf-changes-design.md).
 
-**How it is built:** outside the factory, one pull request for each task unless it says two, in the order of this file. Until T012 and T013 are merged, a plan with more than one part is refused at the tasks node. Until T006, the last task of step 2, is merged, a project that lists another project is refused.
+**How it is built:** outside the factory, one pull request for each task unless it says two, in the order of this file. On 2026-12-27 T001 to T004, T008 to T013, T024 and T025 are merged. So Odin builds a plan with more than one part, when the graph asks for parts, and no graph does before the second pull request of T017. Until T006, the last task of step 2, is merged, a project that lists another project is refused.
 
 ## What must be there first
 
-**RC** is the [run copy change](../2026-12-25-run-copy-and-single-repository/tasks.md). On 2026-12-26 its T001 to T008 are merged, and T009 is built and not merged. Nothing here makes a second copy, delivery or push.
+**RC** is the [run copy change](../2026-12-25-run-copy-and-single-repository/tasks.md). On 2026-12-27 its T001 to T014, T024 and T026 are merged, and so is the first pull request of T015, the push. Of T015, the created repositories, `--address` and `--record` are open, and nothing here needs them. Nothing here makes a second copy, delivery or push.
 
 | RC task | What it gives | Needed by |
 | --- | --- | --- |
@@ -205,27 +205,36 @@ The features are ordered once, in `readPlan`, so `plan.Expand` does not change, 
 - **Acceptance criteria:**
   - [ ] After the last task of a part, the operator's leaf has `ygg/<id>` at the landed commit while the run goes on. `delivery.json` has that entry alone, and `spec.md` has the bytes of the published delta.
   - [ ] A part with a given-up task that another part needs is not delivered. After `ygg run retry` lands the task, it is. One that nobody needs is delivered with what landed.
-  - [ ] A branch that a person made keeps the entry `pending` with its reason, and the run goes on.
+  - [ ] A branch that a person made keeps the entry `pending` with its reason, and the run goes on. The delivery is tried again after the next task.
+  - [ ] A delivery that Odin cannot write down fails the run at that point, and `ygg run resume` delivers.
   - [ ] A kill at each write in the delivery of a second part ends in the same refs.
   - [ ] A run of one part delivers as before, byte for byte.
-- **Named test:** `internal/delivery/part_test.go`: `TestDeliverAPart`, `TestAKillInTheSecondPart`; `internal/engine/parts_deliver_test.go`: `TestARunGoesOnAfterADelivery`, `TestAGivenUpTaskHoldsThePart`
+- **Named test:** `internal/delivery/part_test.go`: `TestDeliverAPart`, `TestAKillInTheSecondPart`; `internal/engine/parts_deliver_test.go`: `TestARunGoesOnAfterADelivery`, `TestAGivenUpTaskHoldsThePart`, `TestTheSpecOfAPart`
 - **Shown by:** `go test ./internal/delivery ./internal/engine -run 'Part|GoesOn'`
 - **Proves:** R6
 - **Layer:** engine/odin
 - **Size:** M
 - **Depends on:** T008, RC-T012, RC-T014, RC-T024, RC-T026
 
+### What the plan says
+
+The end of a run delivers all that landed, as it did, and does not ask whether a part is held. Until T010 stops the run before the part that needs it, only that keeps a held part back. No run gets here before T013, so the tests take the step past the tasks node themselves.
+
 ## cross-repo-T010: the run stops at `part-done`
 
 - **Acceptance criteria:**
   - [ ] With the order `api`, `web`, `lib`, `report`: three parts are built and delivered with no stop, then the run stops at `part-done`. The gate file has one line for `api`, with the whole command, and it works when it is pasted.
   - [ ] A task given up in `api`, in `unattended`: the run stops before `web`, and the line names the task and `ygg run retry`. The tasks of `web` are not marked blocked. The retry builds the task and then goes on.
-  - [ ] A path from `files` is quoted in the lines of the gate, as in T008.
+  - [ ] A path from `files`, the words of `live` and the reason of a delivery are quoted in the lines of the gate, as in T008.
+  - [ ] The line says which branch to push or to merge, and from which folder. No line comes twice. A repository that is not checked out any more and a branch that was deleted have a line before it, with the command.
+  - [ ] `ygg view status` prints the name that `approve` takes. What cannot be read before a part fails the run.
   - [ ] A `go.mod` that requires the module of the first part gives the line on the pin.
-  - [ ] While it waits, the fake driver has no sandbox up, and a second process can take the lock of the run. `ygg run resume` changes nothing and exits with 3.
+  - [ ] While it waits, the fake driver has no sandbox up, and a second process can take the lock of the run. `ygg run resume` changes nothing and exits with 3. When the merge was fetched meanwhile, it says so, also before the first approval, and exits with 3.
   - [ ] No task is built twice and none is skipped: a table over plans of up to four parts, with a kill at each edge between two parts.
-- **Named test:** `internal/engine/parts_walk_test.go`: `TestStopBeforeAPartThatWaits`, `TestAGivenUpTaskMeetsNoNeed`, `TestAKillBetweenParts`, `TestAWaitHoldsNothing`, `TestTheLinesOfTheGate`
-- **Shown by:** `go test ./internal/engine -run 'Parts|Waits|GivenUp|Wait|Lines'`
+  - [ ] No run ends with a part that is held back. For each part of the four with its task given up, the run is taken to its end: where another part needs it, the run stops before that one, and neither is delivered until the retry. At the end no part is delivered that should be held.
+  - [ ] Until T012 and T013 no run gets here: a plan of several parts still fails the tasks node, also after a resume. T013 lifts this, and takes out its test, `TestNoRealRunHasPartsYet`.
+- **Named test:** `internal/engine/parts_walk_test.go`: `TestStopBeforeAPartThatWaits`, `TestAGivenUpTaskMeetsNoNeed`, `TestAKillBetweenParts`, `TestAWaitHoldsNothing`, `TestTheLinesOfTheGate`, `TestOneLineForWhatTwoNeedsAskFor`, `TestNoRunEndsWithAHeldPart`, `TestWhatCannotBeReadStartsNoPart`; `internal/engine/parts_answer_test.go`: `TestAnApprovalLooksAgain`, `TestAnApprovalTriesAFailedDeliveryAgain`
+- **Shown by:** `go test ./internal/engine -run 'Part|Waits|GivenUp|Wait|Lines|Approval'`
 - **Proves:** R8, R11
 - **Layer:** engine/odin. **Guarded:** `internal/engine/gates.go`
 - **Size:** M
@@ -239,13 +248,16 @@ type PartRecord struct {
 	schema.Part
 	Start  string    `json:"start,omitempty"`   // the commit it started from; empty before it began
 	Merged string    `json:"merged,omitempty"`  // the merged commit, found or named
-	LiveAt time.Time `json:"live_at,omitzero"`  // when a person said it is live
+	Words  []LiveWord `json:"live_words,omitempty"` // T012: a person's word on each need that asks for something live, with its text
+	Tries  []PartTry  `json:"tries,omitempty"`      // T012: the approvals that left the run at the stop, with the person's note
 }
-// internal/engine/parts.go: what the part of the next task waits for; empty when it can start
+// internal/engine/parts_wait.go: what the part of the next task waits for; empty when it can start
 func waitsFor(ctx context.Context, r *run.Run, nodes []schema.Node) ([]Wait, error)
 ```
 
 `advance` asks it after `nextTodo` and before `skipBlocked`, which would else mark the tasks of the waiting part as blocked. `Pending` is the node at the position and `PendingGate` is `part-done`, as at an exhausted loop. The commands take the gate's name. `Retry` clears a pending `part-done`, and no other gate.
+
+The gate file is `gates/part-done-<n>.md`, with the place of the part in the order, so a second look writes the same file. In this task `ygg run approve` already looks again, tries a failed delivery again, and stays with exit code 3 and no `gate_approved` while something is missing. T012 adds the search for the merge, `--live` and `--merged`. The lines print `--live` from here on. A part in which nothing landed has nothing to merge.
 
 ## cross-repo-T011: find a merge in what the person fetched
 
@@ -296,61 +308,84 @@ The commands run in a new bare repository in a temporary folder, whose `objects/
 
 - **Acceptance criteria:**
   - [ ] After the merge and a `git fetch`, `ygg run approve <id> part-done` goes on. Before it, the command prints the missing merge and exits with 3. The ledger has no `gate_approved` then.
+  - [ ] A word on `live` is kept with the need, and with the text that was confirmed. Two parts that need different things live from one part, `lib` and `report` from `api`, each ask for their own: the word at the stop of `lib` does not answer `report`. Another text is asked again. `--live` takes the repositories of which the waiting part asks it, and a refusal names them.
+  - [ ] A note given with an approval that stays is kept with that attempt, and the output says so. A refused answer records nothing.
   - [ ] With `live`, the merge alone is not enough. `--live api` before the merge is refused. A merge that was found stays recorded while the word on `live` is missing.
   - [ ] The parts are read again through the check of the plan's hash, since a plan that changed after the stop does not block `approve` at the plan gate. A changed plan stops here.
   - [ ] The ledger has the login name. The gate file, the report, the record and the documents do not.
+  - [ ] Decisions and answers are refused, with the reason.
   - [ ] An altered squash stays at the gate and prints the command. `--merged api=<commit>` then goes on, once and with no second question. A commit that is not on the line, or not after the base, is refused.
   - [ ] After a rebase with a later commit on a file of the part, the first approval stays at the gate and lists it. `--merged api=<commit>` goes on, and it is not asked again.
   - [ ] When `web` was built on the landed `api`, the gate of an altered `api` names `web`.
   - [ ] The text of a merge that was not found always names `--merged <path>=<commit>`, also when it lists no commit: a new file that went into a renamed folder lists none. When the list is cut, it says how many commits are left out.
-  - [ ] A revert after a squash gives a warning in the first line of the output, and the run goes on.
-  - [ ] `reject` is refused, with what to do instead, and the folder of the work that was not delivered. The two options are refused at every other gate.
+  - [ ] A merge that was taken back counts as none, also when it was recorded before, and the word on `live` goes with it. When the work is there again, the run goes on. Once the waiting part has begun, a revert changes nothing for it.
+  - [ ] A squash, a merge commit and a fast-forward count. A merge into another branch, one in the local branch alone, and one that was not fetched do not, and the lines say "as last fetched". After the merge the branch of the run may be deleted.
+  - [ ] A later change of a file of the part gives a warning at each approval until the waiting part begins, and the run goes on. So it does for a merge that is recorded or named, and for a later part with the same need.
+  - [ ] `--merged` with a commit that has nothing of the work: one before the merge, the revert, one after it, and an unrelated one when nothing was merged are refused. When the merge was altered in review, an unrelated one is taken with a warning. One that has only some files of the part is taken with a warning that names the others.
+  - [ ] Another `--merged` replaces a wrong one until the waiting part begins, and what was live is asked again.
+  - [ ] A file that was renamed after the merge, and an older commit that was reverted, stop the run. `--merged` with the newest commit goes on.
+  - [ ] Each word that is taken is said back. The printed command with `--live` names the waiting part, and is refused at the stop of a later part.
+  - [ ] A refused answer after a delivery that went through writes the gate file again.
+  - [ ] A line says that a `replace` of the merged module is not checked.
+  - [ ] A `go.mod` that requires the merged module must name a commit with the work, in the default branch as last fetched. A tag that was not fetched, and a commit without the work, keep the run at the stop with the reason. The merge, a later tag and the landed commit itself go on.
+  - [ ] `reject` is refused: nothing can be rejected here, what the run waits for, how the run ends for good with what is delivered kept, and the folder of the work that was not delivered. The two options are refused at every other gate.
   - [ ] **A kill** after the line in the ledger and before the state is written, and after both: the same command ends in the same state. A `delivery.json` or a ledger that says something else about the merge changes nothing.
-- **Named test:** `internal/engine/parts_answer_test.go`: `TestAMergeMeetsTheNeed`, `TestLiveNeedsAPerson`, `TestAnAlteredMergeIsNamedOnce`, `TestAKillWhileAnswering`, `TestTheStateIsTheRecordOfMerges`; `internal/cli/approve_part_test.go`: `TestApprovePartDone`, `TestRejectPartDone`, `TestTheLoginNameStaysInTheLedger`
-- **Shown by:** `go test ./internal/engine ./internal/cli -run 'Merge|Live|Answering|PartDone|LoginName'`
+- **Named test:** `internal/engine/parts_answer_test.go`: `TestAMergeMeetsTheNeed`, `TestLiveNeedsAPerson`, `TestAnAlteredMergeIsNamedOnce`, `TestAKillWhileAnswering`, `TestTheStateIsTheRecordOfMerges`; `TestALaterChangeAfterTheMergeIsAWarning`, `TestARevertedMergeIsNone`, `TestWhereAMergeCounts`, `TestThePinOfAMergedModule`, `TestPartDoneTakesNoDecisions`, `TestALaterCommitAfterARebaseAsksOnce`, `TestALongListOfCommitsIsCut`, `TestANoteStaysWithTheAttempt`, `TestAChangedPlanTakesNoAnswer`, `TestAMergeThatCannotBeLookedFor`, `TestANamedCommitWithoutTheWork`, `TestALaterChangeIsAWarningEachTime`, `TestAWrongMergeIsCorrected`, `TestAMergeInAnotherForm`, `TestLiveIsForThePartThatWaits`, `TestARefusedAnswerWritesTheGateFileAgain`; `internal/engine/parts_reject_test.go`: `TestRejectPartDone`; `internal/delivery/merged_test.go`: `TestNamedMerge`; `internal/runclean/haswork_test.go`: `TestHasWork`, `TestHasWorkOnAnotherLine`, `TestHasWorkOfACommitWithoutIt`; `internal/cli/approve_part_test.go`: `TestApprovePartDone`, `TestRejectPartDone`
+- **Shown by:** `go test ./internal/engine ./internal/cli ./internal/delivery ./internal/runclean -run 'Merge|Live|Answer|PartDone|Named|Later|Rebase|LongList|Attempt|Plan|HasWork'`
 - **Proves:** R9, R11
 - **Layer:** engine/odin. **Guarded:** `internal/engine/gates.go`
 - **Size:** M
 - **Depends on:** T010, T011
 
+### What the plan says
+
+A merge is recorded with the needed part, for all that need it, and counts while the default branch has the work. The gate looks for it only after a person approved, since other commits on the same files before that say nothing. From then on it can have a second line for the same repository, with `--merged`. The ledger has no line for an approval that stays: `gate_pending` a second time would count as a second wait.
+
 ## cross-repo-T013: the next part starts from what was merged
 
 - **Acceptance criteria:**
   - [ ] Every part of a run of several starts from its default branch as last fetched, also the first one, whose pin is behind. Its branch is a child of that commit. A run of one part starts at the pin.
+  - [ ] What the part waits for is looked at once more in the step that writes `Start`, so that nothing comes between the look and the start. The pin of the `go.mod` that is checked, and `Start`, come from the same fetched commit.
+  - [ ] The start says which commit it takes, of which branch, and that this is "as last fetched": in the output, and in the ledger at the first task of the part.
+  - [ ] Two runs at once on the same repositories: the merged work of the one is not taken for that of the other, and a part that starts after the other's merge takes that merge along.
+  - [ ] A part whose own repository is not checked out, or whose default branch lacks the pin or was renamed, waits with the command. A repository with only a part of its history (a shallow one) gives a copy that git can read.
+  - [ ] A run in the project itself refuses a plan of several parts.
   - [ ] The implementer and each reviewer of `report` get the files of the need at the merged commit, also when `api` has moved on. After the session they are gone, and no commit has them.
-  - [ ] A file that is missing, is a link or a folder, or makes the input larger than 4 MiB stops at `part-done` with its path, before a session.
+  - [ ] A file that is missing, is a link or a folder, or makes the input larger than 4 MiB stops at `part-done` with its path, before a session. `--merged` with a later commit that has it goes on.
   - [ ] Two needs of a part on one repository may name the same file. Their lists are merged, and the file is written once: `writeFolder` refuses a file that is there.
   - [ ] The hash of a website's own `design/` (R21) is taken from the commit that its part starts from, and written with `Start`.
   - [ ] `merged_files` has its provider: until this task a graph that declares it passes the check of the graph and fails at the session.
   - [ ] A step that does not declare `merged_files` gets nothing. A part with no such need gets the word that there is none.
   - [ ] **A kill** at each step of the start (the commit is in the copy, `main` moved, the state is written) ends in the same start, and no work of the part is lost by the second try.
-- **Named test:** `internal/engine/parts_start_test.go`: `TestAPartStartsFromTheDefaultBranch`, `TestMergedFiles`, `TestAPartThatCannotStart`, `TestAKillWhileAPartStarts`
-- **Shown by:** `go test ./internal/engine -run 'StartsFrom|MergedFiles|CannotStart|PartStarts'`
+- **Named test:** `internal/engine/parts_start_test.go`: `TestAPartStartsFromTheDefaultBranch`, `TestAPartStartsFromTheDefaultBranchWithTheWorkOfAnotherRun`, `TestAPartStartsFromTheDefaultBranchWithItsDesign`, `TestAPartStartsFromAShallowRepository`, `TestOnePartStartsFromThePin`, `TestMergedFiles`, `TestAPartThatCannotStart`, `TestAStartWhoseDefaultBranchIsGone`, `TestAPartThatCannotStartOnceItsNeedIsGone`, `TestAKillWhileAPartStarts`, `TestAPartStartsFromTheCommitWhosePinWasChecked`, `TestAStartLosesNothing`, `TestTheFirstPartOfARealRunStarts`
+- **Shown by:** `go test ./internal/engine -run 'StartsFrom|MergedFiles|CannotStart|PartStarts|StartLoses|RealRunStarts'`
 - **Proves:** R12, R13
 - **Layer:** engine/odin
 - **Size:** M
-- **Depends on:** T012
+- **Depends on:** T010, T012. T010 lands first: without its stop the end of a run would deliver a part that is held back
 
 ### What the plan says
 
-Odin's git fetches the commit from the operator's git folder into the copy, by path. `Start` is written last, and a start is made again as long as it is empty. The files use `RecordedFile` and `writeFolder`, as `api_contract` does. The pointer in the copy follows at the first landing, as today. The pointer of the first part stays at its landed commit there.
+Odin's git fetches the commit from the operator's git folder into the copy, by path. `Start` is written last, and a start is made again as long as it is empty. `Reads` is written with it: the commit at which the part reads the files of each need. They are read there in the operator's repository for each session, and written with `writeFolder`, as `api_contract` is. The pointer in the copy follows at the first landing, as today. The pointer of the first part stays at its landed commit there.
 
 ## cross-repo-T016: a run that waits is shown and pushed
 
 - **Acceptance criteria:**
   - [ ] `ygg view status` and the data of the run view have the parts, for a run that builds, one that waits for a merge and one that waits for `live`. The lines of the gate stand there, whole.
+  - [ ] The status shows the shortest form of a line first, what to merge and the command, and the rest after it. A person reads it who does not know the plan.
   - [ ] The state of a part and its lines come from one source, and a part always has a line. A part without one fails the check of the view, which hides the whole page.
-  - [ ] `ygg run push` on a waiting run pushes what is delivered, and a second call says `already pushed`. The line of `web`, built on the landed `api`, says to merge `api` first, there and in the status.
-- **Named test:** `internal/cli/parts_status_test.go`: `TestStatusOfParts`; `internal/runview/parts_test.go`: `TestTheViewHasTheParts`; `internal/delivery/push_parts_test.go`: `TestPushWhileARunWaits`
+  - [ ] `ygg run push` on a waiting run pushes what is delivered, and a second call says `already pushed`. The line of `web`, built on the landed `api`, says to merge `api` first there. The lines of the gate name the command. Where it cannot push, it says what to do, and the lines say so.
+  - [ ] The status says of `web`, built on the landed `api`, to merge `api` first.
+- **Named test:** `internal/cli/parts_status_test.go`: `TestStatusOfParts`; `internal/runview/parts_test.go`: `TestTheViewHasTheParts`; `internal/delivery/push_test.go`: `TestPushOfARunThatWaits`
 - **Shown by:** `go test ./internal/cli ./internal/runview ./internal/delivery -run Part`
 - **Proves:** R14
 - **Layer:** engine/odin
 - **Size:** S
-- **Depends on:** T012, RC-T015
+- **Depends on:** T012; the push on RC-T015
 
 ## cross-repo-T017: the steps know parts, and the graph asks for them
 
-Two pull requests, the second when T013 is in the `ygg` that runs.
+Two pull requests. The second is the switch: from then on a run can have several parts. It waits for all that a person needs at a wait: T013, T016, the first pull request, the smoke (T020), the documents (T021), and T022. A run that waits days for a merge is what this change is for, so an update of `ygg` or of a library must not strand it.
 
 - **Acceptance criteria:**
   - [ ] Jormungandr: the prompts say what R15 asks. The example of a plan in the prompt passes `schema.CheckParts`. The implementer and its three reviewers declare `merged_files`.
@@ -360,13 +395,59 @@ Two pull requests, the second when T013 is in the `ygg` that runs.
 - **Proves:** R15, R3 (the graph)
 - **Layer:** engine/jormungandr, then libraries/voluspa. **Guarded:** `graphs/change/graph.yaml`
 - **Size:** M
-- **Depends on:** T002, T003; the second on T001, T013
+- **Depends on:** T002, T003; the second on the first, T001, T013, T016, T020, T021, T022
+
+## cross-repo-T022: a waiting run keeps what it started with
+
+Every run keeps, in `<run>/kept/`, the realms, the skills that its graph names and a graph that was given as a plain folder. A library graph is kept already, in `<run>/process/`. The copies are made at the start, and the run reads them from its first session on. It never reads the source again but to compare.
+
+- **Acceptance criteria:**
+  - [ ] A run that waits goes on after the graph's library, a realm or a skill changed, with what it started with. The person changes nothing for it.
+  - [ ] `approve`, `retry` and `resume` say which realm, skill or plain graph the run goes on with although it moved on, and that a new run takes the new one. So does `ygg view status` while the run waits.
+  - [ ] **What guards is compared with what a new run would take now.** That is the realm store, the graphs folder and the libraries that the config names now, and the pins of the project now. When the config names a realm or a plain graph no more, the folder that the run took it from is compared, and the run says so. So it does for a run of an older `ygg`, which did not record whether its graph was named.
+  - [ ] **What guards is never kept old.** What may differ from a new run is a closed list, the same for a realm, a plain graph and a library graph. Everything else stops the run, a field or a file that nobody thought of too, and the run says what changed. A source that cannot be read stops it as well. These may differ, and the run says that it goes on with its own:
+    - versions;
+    - words for an agent: prompts and skills, and nothing else;
+    - the limits of turns, tokens and time;
+    - fewer hosts than a new run would open;
+    - a stage or an approval point that a new run would no longer have.
+  - [ ] **So a run goes on with the prompts and skills that it began with, those of a reviewer too.** A reviewer's prompt that became stricter reaches only new runs. A person who wants it for the work that waits starts a new run.
+  - [ ] **A realm's own files that no run reads may differ, and the run says nothing**: those at the top of the realm, in `docs/` and in `.github/`. A test shows that all that a run takes from a realm is the same with them, with other bytes in them and without them. It is none of them, and stops the run: `pack.yaml`; `.gitattributes`, by which git writes the files that an image is made from; a file or folder that `pack.yaml` or the graph names, the name of a check too; one beside something that a run reads, whatever the folder of an image or a template is called; one that such a file leads to, as a `COPY`, an `include` or an `extends` does; and any other folder. A symlink stops the run too. A check that passed before the realm's `README.md` changed still counts when the task lands.
+  - [ ] These files stay in the realm's hash. A run that has no copy still stops at any changed byte. In the metrics such a run and a new one count as two setups.
+  - [ ] Guardrails, the hierarchy, the config with its caps and gates, and `ygg`'s own rules are read as they are today.
+  - [ ] The files that a stage writes from a realm are templates: those of a leaf, the runtime realm's `templates/starter/`, and the folder of `product.start`. Every file of them counts, prose too, since a check can look for it. `settings` and `services.*.local` of a realm count as a template does, since they reach the project's `compose.yaml`, and nothing else in a run reads them. They are not compared when it is sure that the run writes none any more: its graph has no `init` stage, it is past the first stage, and every leaf is there.
+  - [ ] **The project's pins are compared too**, for a run in a copy: `umbrella.yaml` as it was at the start, with that of the last commit of the run's branch now. Another realm for a leaf, another graph pack or another library stops the run. A run that was started with `--from <commit>` has no branch, so its pins cannot move. A version, one more repository, and a pin that the run has too do not stop it. A repository that came after the start is compared once the run and the branch both have it. What the run itself landed and a person merged never stops it, at whichever part. When the branch is gone, `HEAD` is read, and the refusal says so.
+  - [ ] A run that nobody updated never stops: changes in a library that are not committed, touched files, relative paths, a project below the top of its repository, `--from`.
+  - [ ] A realm with changes that are not committed gets one line: it has them, and a new run refuses it.
+  - [ ] `ygg view status` of a run that is done and gave up a task says when `ygg run retry` would be refused, and why.
+  - [ ] Between two parts, a run that a changed guard stops says so before what the next part waits for, whose commands would be refused. A refused `resume` there writes nothing to `run.json`.
+  - [ ] `ygg run report --redact` says that a run is stuck, without the reason, and cuts the folders of the config, the realms, the graphs and the libraries out of all that it prints.
+  - [ ] Else a run that is done, or that is opened only to be read, compares nothing. No refusal of it says "until the run is done".
+  - [ ] A library graph is made again as a new run would take it. A stage that is new, changed or in another place stops the run, and so does a library that a new run would not take, or that is not there.
+  - [ ] Each refusal gives the way out: a command that puts back the version that the run began with, and then the answer to the stop again; or a new run. For a realm that is a git repository, such as a submodule, the command is `git -C <realm> checkout --detach <commit>`. For a realm that is a folder in a repository it is `git -C <realm> restore --source <commit> -- .`, so the rest of the repository stays. With changes that are not committed there is no command, since it would take them away. For a plain folder, it sets the newer folder aside as `<realm>.after-<run>` and copies the one that the run kept. When the run is done, the person puts the newer version back: `git -C <realm> checkout -`, `git -C <realm> restore .`, or the folder that was set aside. For a library that the project pins, it is `ygg library pin`. A run that is done and is graded is not told to start a new one.
+  - [ ] When the pin in `umbrella.yaml` moved too, the run says which version it keeps, which one the project pins now, and the way out.
+  - [ ] What a run keeps is checked at each open, by the hashes that `run.json` has. A changed file, a link and an extra file are refused.
+  - [ ] No session can reach `kept/`. It has the mode of the run's folder.
+  - [ ] Nothing of `kept/` goes out: it is in no export, report, page, delivery or fixture. It can hold skills of the operator's private folder.
+  - [ ] `ygg run rm` removes it with the run, and does not call it work of a person.
+  - [ ] A copy that a kill cut off is made again when the source still matches the recorded hash, and is refused otherwise.
+  - [ ] A run from before this task: its first `approve`, `retry` or `resume` makes the copies, only when everything matches. Else it is refused as today, with what to put back.
+- **Named test:** `internal/run/kept_test.go`: `TestARunGoesOnWithWhatItKept`, `TestWhatGuardsIsNeverKeptOld`, `TestAChangedCopyIsRefused`, `TestARunFromBeforeKeepsWhenAllMatches`, `TestARealmThatJoinsIsKept`, `TestTheCopiesHaveTheModeOfTheRunsFolder`, `TestARealmIsPutBackWithThePrintedCommand`; `internal/run/newrun_test.go`: `TestTheStagesOfALibraryGraph`, `TestALibraryIsPutBackWithThePrintedCommand`, `TestALibraryThatIsNotTheOne`, `TestARealmIsComparedWhereTheConfigNamesItNow`, `TestAPinThatMovedToo`; `internal/run/keptguards_test.go`: `TestOnlyWhatIsListedMayDiffer`, `TestWhatIsNewOrGone`, `TestWhichFilesMayDiffer`, `TestTheTemplatesOfARunThatWritesNone`, `TestWhatTheProjectPinsNow`, `TestARunThatNobodyUpdatedGoesOn`, `TestNothingIsComparedForARunWithNoStageLeft`, `TestARealmInARepositoryIsPutBackAlone`, `TestAGraphWhoseNameIsNotRecorded`, `TestARepositoryThatCameAfterTheStart`, `TestAPinThatTheRunAloneMoved`, `TestWhyARetryIsRefused`; `internal/run/unread_test.go`: `TestARunSaysNothingOfWhatNoRunReads`, `TestWhatNoRunReadsBesideSomethingElse`, `TestWhatARunUsesOfAPack`, `TestWhereAFileLeads`, `TestTheAttributesOfARealmInGit`; `internal/engine/parts_start_test.go`: `TestARunGoesOnAfterItsOwnMerges`; `internal/engine/unread_test.go`: `TestARunTakesNothingFromARealmsOwnFiles`, `TestACheckCountsAfterTheRealmsOwnFilesChanged`; `internal/cli/kept_test.go`: `TestARunThatWaitsSaysWhatItKept`, `TestARunInACopyReadsThePinsWhereANewOneWouldStart`, `TestTheStatusSaysThatARetryIsRefused`, `TestTheEvidenceCutsTheFoldersOfTheRealms`, `TestRunRmTakesTheCopiesAlong`; `internal/cli/sandbox_test.go`: `TestSandboxBuildGivesTheEngineNothingOfTheRealmBesideItsBuildFolder`; `internal/engine/sandbox_test.go`: `TestNoSandboxReachesWhatTheRunKept`; `internal/fixture/capture_test.go`: `TestCaptureLeavesOutWhatTheRunKept`; `internal/realm/realm_test.go`: `TestCopyIsTheFilesThatTheHashReads`
+- **Shown by:** `go test ./internal/run ./internal/engine ./internal/cli ./internal/fixture ./internal/realm`
+- **Proves:** R8 (a run can wait for days)
+- **Layer:** engine/odin
+- **Size:** M
+- **Depends on:** T013, T016
+
+The order of what is left in this step: T013, T016, T022, T020 with T021, the second pull request of T017, T023.
 
 ## cross-repo-T020: the smoke
 
 - **Acceptance criteria:**
   - [ ] `ygg-smoke-change.sh --parts` makes a company with bare remotes and the direct leaves `repos/api`, `repos/web`, which `consumes` it, and `tools/report`, a Go tool that reads the API and needs its merge. It merges as a person would, and pastes the commands that the gate prints.
   - [ ] It runs once with a squash, once with a change made in review, and once with `live`. It prints PASS for each success criterion of step 1.
+  - [ ] Two runs at once on the same repositories, with scripted agents: the merge of the one does not end the wait of the other, and the part that starts last has the work of both.
+  - [ ] Until the switch, the smoke runs a library of its own whose graph has `parts: true`.
   - [ ] At each wait `podman ps` has no container of the run. No container mounted a folder of the checkout.
   - [ ] `--parts --nested` makes the company of the proposal's example. Until T006 it passes when the run is refused.
 - **Named test:** `scripts/tests/ygg-smoke-change.test.sh`: "parts" and "parts, nested"
@@ -374,12 +455,13 @@ Two pull requests, the second when T013 is in the `ygg` that runs.
 - **Proves:** R16
 - **Layer:** the yggdrasil umbrella
 - **Size:** M
-- **Depends on:** T016, T017, T024, T025, RC-T021
+- **Depends on:** T016, the first pull request of T017, T022, T024, T025, RC-T021
 
 ## cross-repo-T021: the documents
 
 - **Acceptance criteria:**
   - [ ] A how-to says how a company's folder is set up, with a whole `umbrella.yaml` to copy; what a person does at each wait; and each row of the proposal's table of what is done by hand.
+  - [ ] A person can read it who does not know this plan. It says the limit of T022: a run keeps its realms, skills and graph, but not `ygg` itself. A newer `ygg` goes on with its own code, and when it cannot read the run any more, the run is finished with the `ygg` from before the update, or a new one is started. It also says that a change of a realm's image, checks or templates, or a new approval point in the graph's library, stops a waiting run, and what the person does then. And it says that prompts and skills, those of a reviewer too, stay as they were when the run began, also when they carry a security rule.
   - [ ] "What the factory requires of a project" and the v0 spec's §3.1, §3.4, §4.1, §4.3 and §7 agree with the delta.
 - **Named test:** none
 - **Shown by:** `pre-commit run --all-files`
@@ -398,7 +480,7 @@ Two pull requests, the second when T013 is in the `ygg` that runs.
 - **Proves:** the last success criterion
 - **Layer:** the yggdrasil umbrella (the page)
 - **Size:** S
-- **Depends on:** T021, and the founder's word on q5
+- **Depends on:** T021, the switch (T017), and the founder's word on q5
 
 ## Step 2: products with repositories of their own
 
@@ -406,16 +488,23 @@ Two pull requests, the second when T013 is in the `ygg` that runs.
 
 - **Acceptance criteria:**
   - [ ] The copy of the example has the shop, its two leaves and the site, each at its pin, on `main` and clean. The operator's repositories are the same bytes, and no path of the operator stands in a git folder of the copy.
-  - [ ] `copy.json` lists every repository with its kind and its umbrella. `tree.Resolve` finds each, with `<umbrella>/.git/modules/<name>` for a leaf.
+  - [ ] `copy.json` lists every repository with its kind and its umbrella. A direct leaf has neither field, so a copy of one level has the note that it had. `tree.Resolve` finds each, with `<umbrella>/.git/modules/<name>` for a leaf.
   - [ ] A `.git` folder in place of a leaf's `.git` file is not taken for its git folder, in the copy or in the checkout.
-  - [ ] The hostile names of RC-T008, one level down, are refused before a folder is made.
+  - [ ] The hostile names of RC-T008, one level down, are refused before a folder is made. So is an umbrella that is not checked out, with the command.
+  - [ ] A file or a link in place of the `.git` of an umbrella in the copy, or of a folder on the way to it, is an error. Nothing that a copy lacks is fetched, a leaf neither.
+  - [ ] A folder is a copy only in `runs/<run>`, with the run and the name that its `copy.json` gives.
+  - [ ] What a person did in a repository below keeps the copy, and a copy of the example that a kill cut off at any git command may be deleted.
   - [ ] `ygg run` still refuses the example, now before it makes a copy. T006 lifts that.
-- **Named test:** `internal/runcopy/nested_test.go`: `TestMakeNested`, `TestMakeNestedRefusesAHostileName`; `internal/tree/copy_test.go`: `TestTheGitFolderOfANestedUmbrella`; `internal/cli/run_nested_test.go`: `TestANestedRunIsStillRefused`
+- **Named test:** `internal/runcopy/nested_test.go`: `TestMakeNested`, `TestMakeNestedRefusesAHostileName`, `TestNotesOfANestedProject`, `TestWorkInANestedCopy`; `internal/runcopy/killed_test.go`: `TestAKilledNestedCopyMayBeDeleted`; `internal/tree/copy_test.go`: `TestTheGitFolderOfANestedUmbrella`; `internal/cli/run_nested_test.go`: `TestANestedRunIsStillRefused`
 - **Shown by:** `go test ./internal/runcopy ./internal/tree ./internal/cli -run Nested`
 - **Proves:** R17
 - **Layer:** engine/odin
 - **Size:** M
 - **Depends on:** T001, RC-T008, RC-T014, RC-T024
+
+### What the plan says
+
+`runcopy.Spec.Nested` asks for such a copy, and only the tests set it. T006 has `ygg run` do so, and the field goes. The delivery, `ygg run rm` and the pin of a part still look for each repository in the project's own git folder: T006 has them ask `Copy.GitDirIn`.
 
 ## cross-repo-T005: a leaf is judged by its own umbrella
 
@@ -427,8 +516,9 @@ Two pull requests: `internal/run`, then `internal/engine`.
   - [ ] The shop's web repository gets the contract of the shop's API as landed. The site gets none, and is standalone.
   - [ ] One realm at two versions is refused before a session, with both umbrellas and both versions.
   - [ ] The test searches the code: outside one helper, and the code that makes a new project, nothing reads the project's `Children`.
-- **Named test:** `internal/run/umbrella_of_test.go`: `TestALeafHasItsOwnUmbrella`, `TestTwoVersionsOfARealm`, `TestNobodyReadsTheProjectsChildren`; `internal/engine/nested_test.go`: `TestLayersOfATree`, `TestTheContractOfASibling`
-- **Shown by:** `go test ./internal/run ./internal/engine -run 'Umbrella|Realm|Children|Layers|Sibling'`
+  - [ ] A part of the shop needs a part of the company, and in another plan a part of the company needs one of the shop. Each waits for the merge, or until it is live where the plan says so. Neither counts as `consumes`.
+- **Named test:** `internal/run/umbrella_of_test.go`: `TestALeafHasItsOwnUmbrella`, `TestTwoVersionsOfARealm`, `TestNobodyReadsTheProjectsChildren`; `internal/engine/nested_test.go`: `TestLayersOfATree`, `TestTheContractOfASibling`, `TestANeedAcrossUmbrellas`
+- **Shown by:** `go test ./internal/run ./internal/engine -run 'Umbrella|Realm|Children|Layers|Sibling|Across'`
 - **Proves:** R18
 - **Layer:** engine/odin
 - **Size:** L
@@ -444,24 +534,34 @@ func (s *Setup) UmbrellaOf(repo string) (u tree.Node, child string, c schema.Chi
 
 About fifteen places read `Setup.Project.Umbrella` today: in `internal/run` `run.go`, `prepare.go` and `realmrules.go`, and in `internal/engine` `stages.go`, `contractinput.go`, `binding.go`, `readyviews.go`, `realmrules.go`, `scenarios.go` and `init.go`. Those of `init.go` stay.
 
+Since then, the parts of a plan read it too. The second pull request changes:
+
+- `internal/engine/parts.go`, `parts_start.go`, `parts_wait.go`, `parts_deliver.go` and `parts_answer.go`: which need waits for a merge, and the order of the parts. `consumes` is asked of the umbrella that lists both repositories. The pins that `parts.go` and `parts_wait.go` read from the project's git folder are T006's.
+- `internal/engine/ownercheck.go`: which repositories a plan may name, and the list of them in the refusal.
+- `internal/engine/stages.go`, `contractinput.go`, `binding.go`, `readyviews.go`, `realmrules.go` and `scenarios.go`: the layers, the contract of a sibling and the rules of a leaf's shape.
+- `internal/routing/wiring.go`: the edges between the leaves of the whole tree. A service of a leaf comes from the runtime realm of its own umbrella.
+- `internal/cli/runitem.go`: a run from an item counts as private when any repository of the tree is private, and not only a direct one.
+
 ## cross-repo-T006: landing in a project below, on an engine
 
 - **Acceptance criteria:**
   - [ ] A task lands in `products/shop/repos/api`. The pointer moved in the shop, and not in the company. The run delivers the leaf's branch.
   - [ ] The snapshot of the acceptance has the shop with its leaves at its top, and nothing of the company. That of the site has the company's direct leaves alone.
   - [ ] A check that fails in the shop sends the work back. A guarded path of the shop stops there, and the message names the repository.
-  - [ ] The refusal of a project that lists another project is gone.
+  - [ ] The delivery, the check of the copy after it, `ygg run rm` and the pin of a part find a repository of the shop, by `Copy.GitDirIn` in the copy and by the shop's own git folder in the checkout.
+  - [ ] A nested `.git` is as protected from a sandbox as the project's own.
+  - [ ] The refusal of a project that lists another project is gone, and so is `runcopy.Spec.Nested`.
   - [ ] **On a real engine**, `ygg-smoke-change.sh --parts --nested` passes: the example of the proposal, with the site at `products/site`, from the plan to the last delivery.
 - **Named test:** `internal/engine/land_nested_test.go`: `TestLandInAProjectBelow`, `TestAcceptanceOfOneProduct`; `internal/run/snapshot_nested_test.go`: `TestSnapshotOfAnUmbrella`
 - **Shown by:** `go test ./internal/engine ./internal/run -run 'ProjectBelow|OneProduct|SnapshotOfAnUmbrella'`, then the smoke
 - **Proves:** R19, and the last part of R17
 - **Layer:** engine/odin. **Guarded:** `internal/engine/land.go`
 - **Size:** M
-- **Depends on:** T005, T020
+- **Depends on:** T005, T020, the switch (T017)
 
 ## Later
 
-These keep their numbers. The proposal's [table](proposal.md#later-and-what-a-person-does-meanwhile) says what a person does meanwhile. T022, the realms and skills that a waiting run keeps, comes back first. Then, in no order yet: T007 (what is said before a run from a company starts), T014 (pins), T015 (pointers), T018 and T019 (the company's scripts), dropping a part, and `--only`.
+These keep their numbers. The proposal's [table](proposal.md#later-and-what-a-person-does-meanwhile) says what a person does meanwhile. In no order yet: T007 (what is said before a run from a company starts), T014 (pins), T015 (pointers), T018 and T019 (the company's scripts), dropping a part, and `--only`.
 
 ## Size
 
@@ -469,6 +569,6 @@ An estimate from reading, with tests, and nothing measured.
 
 | Step | Tasks | Pull requests | Lines |
 | --- | --- | --- | --- |
-| 1 | T001, T024, T025, T002, T003, T008 to T013, T016, T017, T020, T021, T023 | 20 | 6,500 |
+| 1 | T001, T024, T025, T002, T003, T008 to T013, T016, T017, T022, T020, T021, T023 | 21 | 6,900 |
 | 2 | T004, T005, T006 | 4 | 2,400 |
-| **Together** | 19 | 24 | about 8,900, two thirds of it tests |
+| **Together** | 20 | 25 | about 9,300, two thirds of it tests |
