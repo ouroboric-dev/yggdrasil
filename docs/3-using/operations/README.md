@@ -243,6 +243,9 @@ What it refuses, with exit code 2 and no change to the run:
 A run with a `claude-code` role has a gateway: a container that holds your token outside the sandboxes. A session gets
 the gateway's address and a placeholder, never the token (change `credential-gateway-claude-code`).
 
+- **The placeholder.** It is cut out of what a session hands back and out of its error before `ygg` records them. The
+  transcript is what the agent wrote and is left as it is, so it can hold the placeholder, which no gateway takes after
+  the session. The gateway's address may be recorded: it is a fixed name inside the run's network.
 - **Build the image once**, and again after an update of `ygg`: `ygg sandbox build`. `ygg doctor` says whether it is
   there.
 - **Models.** A `claude-code` role names `sonnet`, `opus`, `claude-sonnet-5`, `claude-sonnet-5-5` or
