@@ -176,6 +176,10 @@ When `spec.Models` is set:
   that port and no other.
 - `Up` refuses the sandbox when `podman network inspect` does not say the network is internal.
 
+When `spec.Gateway` is set, the firewall joins the run's gateway network (`gateway`, external) in the same way, beside
+the model server's when the spec has both, and opens the gateway's name on its one port (change
+`credential-gateway-claude-code`).
+
 With or without `spec.Models`, the firewall MUST ask every name it resolves (the outside hosts, the services, the
 model server) of one resolver, `ns_out`: the nameserver of its `resolv.conf` inside a subnet connected to the
 interface that carries the lowest-metric default route. Its own lookups MUST go to `ns_out` alone: its `resolv.conf`

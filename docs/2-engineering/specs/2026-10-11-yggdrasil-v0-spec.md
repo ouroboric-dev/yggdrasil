@@ -947,7 +947,8 @@ privacy: standard   # strict → only providers with no training and no retentio
   (§3.3). It MUST NOT mount the home directory, `~/.ssh`, `~/.aws` or the Podman socket.
 - **Egress:** the default MUST be deny. An allowlist opens only the model APIs and package registries
   that the realm needs. The firewall's DNS MUST NOT depend on an internal network's resolver forwarding outside
-  names.
+  names. Claude Code's provider is no entry of the allowlist: a sandbox reaches it through the run's gateway alone
+  (§6.3), and a realm MUST NOT name `api.anthropic.com`.
 - **Repo-level agent config:** managed settings MUST block repo hooks. They MUST allow exactly one MCP server,
   `ygg-submit` (§5), by its command. Sessions keep `--strict-mcp-config`, and Odin passes its own config only, so a
   leaf can add no server. A security test MUST prove it for each adapter. (Open item: whether `claude -p --bare`
@@ -957,10 +958,13 @@ privacy: standard   # strict → only providers with no training and no retentio
 
 ### 6.3 Credentials
 
-- The sandbox needs a model credential, so that credential MUST be dedicated and revocable. It is a
-  `CLAUDE_CODE_OAUTH_TOKEN` from `claude setup-token`, passed as an environment variable, and a
-  separate OpenRouter key with a hard credit limit. The sandbox MUST NOT get the operator's main
-  login files.
+- A model credential MUST be dedicated and revocable: a token from `claude setup-token`, and a separate OpenRouter
+  key with a hard credit limit. The sandbox MUST NOT get the operator's main login files.
+- A sandbox MUST NOT get Claude Code's token. A container outside it, the gateway, holds the token. A session gets the
+  gateway's address and a placeholder that works for that session alone (change `credential-gateway-claude-code`;
+  Odin, `docs/architecture.md`, "Gateway").
+- A session of OpenCode or pi on OpenRouter still gets its key as an environment variable, which its agent can read.
+  `ygg doctor` names each such role.
 - A sandbox MUST NOT contain git or GitHub credentials. Odin MUST do all git operations from the
   host.
 
@@ -1934,12 +1938,17 @@ benchmarks/<task-id>/
 | Failure | Response |
 | --- | --- |
 | Transient (HTTP 429, network, CLI crash at start) | retry with backoff, up to 3 times; not a loop attempt |
-| Provider quota exhausted | pause the run, resumable, reason recorded |
+| The provider takes no more requests for now | pause the run, resumable, reason recorded |
 | Agent failure (non-zero exit, timeout, malformed output; a turn limit only when the repair reaches it too) | counts as a loop attempt |
 | Turn limit (a session at its turn cap with no valid output) | asked once more with the session's notes (§5); then an agent failure |
 | Check failure | output fed back into the loop |
 | Infra failure (sandbox won't start) | stop the run; no retry loop |
 | Policy violation | hard stop and quarantine: workspace kept for investigation, never auto-resumed |
+
+A session with a gateway is judged by what the gateway reported of it, never by the program's words. A 429 whose
+header `anthropic-ratelimit-unified-status` does not begin with `allowed` pauses the run with no try of `ygg`'s own,
+after the program's own tries, about three minutes. Any other 429 pauses the run when `ygg`'s tries are used up (Odin,
+`docs/architecture.md`, "Gateway").
 
 `run.json` MUST be written atomically (temp file, then rename). `ygg doctor` finds and stops orphaned
 containers and processes.

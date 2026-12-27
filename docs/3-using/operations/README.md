@@ -7,6 +7,10 @@ The paid proof runs, in order, with their commands and what to write down, are i
 
 The local model server, from its setup to troubleshooting, is in [Local models](local-models.md).
 
+The gateway that holds Claude Code's token outside the sandboxes is below, under
+[The gateway of Claude Code](#the-gateway-of-claude-code). The first run with a subscription through it is in
+[The first real run through the gateway](gateway-first-run.md).
+
 The checklist for a finished realm is in [realm-readiness.md](../../2-engineering/realm-readiness.md). How to
 make a new realm is in [Create a realm](../how-to/create-a-realm.md).
 
@@ -233,3 +237,47 @@ What it refuses, with exit code 2 and no change to the run:
   and the retry of that task takes this one with it.
 - The run cannot be resumed. A realm that changed since the run started is refused as on a resume, and a retry
   does not pass that refusal: the work needs a new run (B-260).
+
+## The gateway of Claude Code
+
+A run with a `claude-code` role has a gateway: a container that holds your token outside the sandboxes. A session gets
+the gateway's address and a placeholder, never the token (change `credential-gateway-claude-code`).
+
+- **The placeholder.** It is cut out of what a session hands back and out of its error before `ygg` records them. The
+  transcript is what the agent wrote and is left as it is, so it can hold the placeholder, which no gateway takes after
+  the session. The gateway's address may be recorded: it is a fixed name inside the run's network.
+- **Build the image once**, and again after an update of `ygg`: `ygg sandbox build`. `ygg doctor` says whether it is
+  there.
+- **Models.** A `claude-code` role names `sonnet`, `opus`, `claude-sonnet-5`, `claude-sonnet-5-5` or
+  `claude-opus-5-5`. `ygg` refuses another before the run starts.
+- **A realm may not name `api.anthropic.com`** in the hosts that its sandbox opens. A service or a model server may
+  not be named `ygg-gateway`.
+- **OpenCode and pi** on OpenRouter still hold their key in the session. `ygg doctor` names each such role.
+
+### What to do about a message
+
+A message of a fault of the factory spends no attempt. Where the leaf holds uncommitted work of the session, the
+message says so: leave it there until the resume.
+
+| The message says | What to do |
+| --- | --- |
+| `the provider rejected the token (401), twice` | Make a new token with `claude setup-token`, put it where the message says, and run the command that ends the message |
+| `the provider answers this session 401` or `403` | Read the error type in brackets. Check the account and the role's model. Then resume. Do not replace the token for this alone |
+| `the provider still answers 429 (anthropic-ratelimit-unified-status: ...)`, exit code 4 | Wait, then `ygg run resume`. A quota is used up only when the message says so |
+| `the gateway refused ...` with `This build will refuse it again` | Do not resume with this build. Update `ygg`, or file the line, and resume with the new build |
+| `the gateway refused ...` without it | Resume. If it comes again, file the line |
+| `the gateway ended N times in M minutes`, or `the run's gateway did not start` | Run `ygg doctor`, then the command that the message gives |
+| `the gateway ended while the session ran`, `the connection to the provider broke`, or `did not report the session's end in time` | `ygg` tries again by itself. When the tries are used up, check the network and the engine, then resume |
+| `a request with an unknown placeholder came while the session ran` | Resume. If it comes again, file it |
+| `the gateway refused ... and the session still succeeded or went on` (a warning) | Nothing now. If sessions need what was refused, update `ygg` or file the line |
+| `the gateway's image ... is not there` | `ygg sandbox build`, with the flags that the message gives |
+
+`gateway.jsonl`, in the run's folder, holds what the gateway refused and counted. It holds no text of a session and no
+token. A gateway that a killed `ygg` left is named by `ygg doctor` and removed by `ygg run clean`.
+
+### When the pin of Claude Code moves
+
+The gateway passes only what a recording of that version showed. Whoever moves the pin records again, with
+`scripts/ygg-gateway-record.sh`: first `--stand-in`, at no cost, then `--provider`, which uses the subscription and
+which only a person starts. Until the lists name the new version, the test `TestTheListsNameThePinnedVersion` of
+Gleipnir fails. The steps are in [the scripts' page](../../../scripts/README.md#when-the-pin-of-claude-code-moves).
