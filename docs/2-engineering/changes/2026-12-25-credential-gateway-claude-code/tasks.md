@@ -764,14 +764,14 @@ What no line of the script shows. The script prints the same list.
 ## credential-gateway-claude-code-T018: the real run, by a person
 
 - **Acceptance criteria:**
-  - [ ] A person runs one whole task with tools and reviewers through `ygg`, with the subscription, on the build of T017
+  - [x] A person runs one whole task with tools and reviewers through `ygg`, with the subscription, on the build of T017
         and before the company's pin of yggdrasil moves. It ends done, and
         `gateway.jsonl` shows no refusal but `HEAD /api/hello`.
-  - [ ] The person's own shell searches the run's folder for the token with a script that prints only a count. The
+  - [x] The person's own shell searches the run's folder for the token with a script that prints only a count. The
         count is 0.
-  - [ ] The share of tokens read from the cache, in the ledger, is written beside that of an earlier run of a like
+  - [x] The share of tokens read from the cache, in the ledger, is written beside that of an earlier run of a like
         task from before the switch. If it is lower by more than a fifth, the founder is told before the next run.
-  - [ ] A date and the figures that may be public are in the proposal's Notes. No limit's value is.
+  - [x] A date and the figures that may be public are in the proposal's Notes. No limit's value is.
 - **Requirement:** R1, and the last two success criteria that need the subscription
 - **Named test:** none; it is a run
 - **Shown by:** the run's id, its `gateway.jsonl` and the note
