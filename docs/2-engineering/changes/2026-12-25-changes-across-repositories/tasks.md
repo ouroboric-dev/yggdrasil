@@ -526,6 +526,7 @@ Two pull requests: `internal/run`, then `internal/engine`.
   - [ ] In a public project the gates say which documents of the run name a private repository. The status, the report and the ledger say it of a run that nobody watched. A name that the project's own files show already gets one short line. Nothing is refused, and a project with nothing private sees none of it.
   - [ ] The gate says what a rejection can still do. A document that is committed in the run's copy is in no public repository before the person pushes, but a rejection adds a commit, and the push takes the earlier one along.
   - [ ] `ygg project guardrails` warns of a pattern for a path inside a listed repository: it guards nothing there.
+  - [ ] A session in a leaf of the shop reaches its provider through the run's gateway, as one in a leaf of the company does. The check before the start asks the services of each umbrella by itself: none may have the gateway's name, and one name with two configurations in two umbrellas is no conflict.
 - **Named test:** `internal/run/umbrella_of_test.go`: `TestALeafHasItsOwnUmbrella`, `TestTwoVersionsOfARealm`, `TestNobodyReadsTheProjectsChildren`; `internal/engine/nested_test.go`: `TestLayersOfATree`, `TestTheContractOfASibling`, `TestANeedAcrossUmbrellas`
 - **Shown by:** `go test ./internal/run ./internal/engine -run 'Umbrella|Realm|Children|Layers|Sibling|Across'`
 - **Proves:** R18
@@ -561,8 +562,8 @@ Since then, the parts of a plan read it too. The second pull request changes:
   - [ ] The delivery, the check of the copy after it, `ygg run rm` and the pin of a part find a repository of the shop, by `Copy.GitDirIn` in the copy and by the shop's own git folder in the checkout.
   - [ ] The submodule `repos/api` of the company and the one of the shop have one name. Each is delivered, checked, pushed and removed as its own repository.
   - [ ] A leaf of the shop that is not checked out gets its address from the shop's `.gitmodules`, at the commit that the company pinned at the start. A relative one is resolved against the shop's origin.
-  - [ ] `ygg run rm` removes the copy when the shop's `main` holds only the run's own pointer moves besides what is elsewhere. It keeps the copy for a pin that a person moved, for a commit with a file in it, and when no record of the run names the commit.
-  - [ ] A plan with a task below stops before its first task when the graph has a `pointer-contract` gate or a `generated` list for it. The message has the reason.
+  - [ ] `ygg run rm` removes the copy when the shop's `main` holds only the run's own pointer moves besides what is elsewhere. It keeps the copy for a pin that a person moved, for a commit with a file in it, when no record of the run names the commit, for an annotated tag on such a move, and, when the ledger has no line of the move, for a commit message that is not the one that ygg writes.
+  - [ ] A plan with a task below stops before its first task when the graph has a `pointer-contract` gate or a `generated` list for it. The message has the reason. When the graph has one for every task, the start of the run says so in one line, before the first session.
   - [ ] A nested `.git` is as protected from a sandbox as the project's own.
   - [ ] The refusal of a project that lists another project is gone, and so are `runcopy.Spec.Nested` and `runcopy.InPlace`. If a run without a copy still cannot land there, it keeps a refusal of its own, with the reason.
   - [ ] **On a real engine**, `ygg-smoke-change.sh --parts --nested` passes: the example of the proposal, with the site at `products/site`, from the plan to the last delivery.
