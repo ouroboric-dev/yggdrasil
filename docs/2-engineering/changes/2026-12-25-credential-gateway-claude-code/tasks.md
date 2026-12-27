@@ -668,17 +668,17 @@ runs `ygg sandbox build` once after it. The pull request says both in its body, 
 ## credential-gateway-claude-code-T016: the umbrella takes the switch, and the documents say what is true
 
 - **Acceptance criteria:**
-  - [ ] The pointers of Gungnir, Jormungandr, Gleipnir and Odin move together to the commits that T017 proved, or
+  - [x] The pointers of Gungnir, Jormungandr, Gleipnir and Odin move together to the commits that T017 proved, or
         commits with the same trees, or later ones on which `ygg-smoke-gateway.sh` was run again and passed. The body
         names the commits and the line `smoke-gateway: PASS`.
-  - [ ] The body says that an operator runs `ygg sandbox build` once, and that the company's pin of yggdrasil waits for
+  - [x] The body says that an operator runs `ygg sandbox build` once, and that the company's pin of yggdrasil waits for
         T018.
-  - [ ] Each document of R29 says what the delta says, and none says that a Claude Code session gets a token.
-  - [ ] The operations page has, for each message of R19, what to do. It says how a move of the pin goes: who records,
+  - [x] Each document of R29 says what the delta says, and none says that a Claude Code session gets a token.
+  - [x] The operations page has, for each message of R19, what to do. It says how a move of the pin goes: who records,
         with which command, what it costs, and which test fails until then.
-  - [ ] The requirements page and the audit brief stay as they are, since the promise is whole only after step 3. The
+  - [x] The requirements page and the audit brief stay as they are, since the promise is whole only after step 3. The
         pages say that a session of OpenCode or pi on OpenRouter still holds its key.
-  - [ ] The table of scripts names `ygg-gateway-record.sh`.
+  - [x] The table of scripts names `ygg-gateway-record.sh`.
 - **Requirement:** R29, and the page of R17
 - **Named test:** none; the lint of the repository, and `git grep` for `CLAUDE_CODE_OAUTH_TOKEN` and
   `api.anthropic.com` in `docs/2-engineering/specs` and `docs/3-using`, each line read
@@ -690,7 +690,7 @@ runs `ygg sandbox build` once after it. The pull request says both in its body, 
 ## credential-gateway-claude-code-T017: the proof on a real engine, with a made-up token
 
 - **Acceptance criteria:**
-  - [ ] It runs on a `ygg` that `ygg-build.sh --out FILE --beside-path` made, a `ygg` whose sources equal the merged
+  - [x] It runs on a `ygg` that `ygg-build.sh --out FILE --beside-path` made, a `ygg` whose sources equal the merged
         ones, file for file. The installed `ygg` and the umbrella's pointers are as before.
   - [x] A scripted session prints its environment, searches the files that it can read and lists the processes. The
         made-up token is not in its output. The case joins `TestSandboxEscapes`.
@@ -708,9 +708,21 @@ runs `ygg sandbox build` once after it. The pull request says both in its body, 
   - [x] A stand-in that answers 429 for ever pauses the run with exit code 4, once with `rejected` and once with no
         header.
 
-Run on 2026-12-26 on the branches before their merge, so the first criterion and the fifth stay open. The script ran once
-with `--long`: 30 lines passed, and the check under load failed because the run's own end took more than its limits on a
-starved processor (no gateway ended). Run alone on the same build, that check passed.
+Run on 2026-12-27 on a `ygg` built beside the installed one. The second run was on what is merged now: Odin's main
+`65dbe5e` has the files of `1132e2c`, and the other commits are the mains themselves. The fifth criterion stays open: the
+list below holds success criteria that no line shows.
+
+- With `--long`, on yggdrasil `3102a7c`, Odin `47b8de3`, Gleipnir `fb4e209`, Gungnir `3af2dd6`, Jormungandr `11668bc`
+  and Voluspa `d13f22b`: `smoke-gateway: PASS (23 of 23 checks)`.
+- Without `--long`, on yggdrasil `aa500c9`, Odin `1132e2c`, Gleipnir `fb4e209`, Gungnir `3af2dd6`, Jormungandr
+  `68433cc` and Voluspa `ff1938d`: `smoke-gateway: PASS (22 of 23 checks, 1 skipped)`. The check skipped is that of a
+  gateway that ends every four minutes. There was a second run because the umbrella's pins moved after the first, among
+  them Odin, where CI's race detector had found that cutting the placeholder changed the gateway's own lists.
+
+What surprised: a run waits about 13 minutes at a provider that keeps answering 429 with no pause header. In the check
+of the long run for that case, which took 790 seconds, each try of the session lasted about 3 minutes of the program's
+own retries before the next try of `ygg`. The checks of a 429 with `allowed`, of a 529 that stays and of an unreachable
+provider took about as long. Their tries were not looked into.
 
 What no line of the script shows. The script prints the same list.
 
