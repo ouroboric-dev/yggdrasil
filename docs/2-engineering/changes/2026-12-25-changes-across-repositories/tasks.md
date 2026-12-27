@@ -9,7 +9,7 @@ related: ["delta.md", "proposal.md", "../2026-12-25-run-copy-and-single-reposito
 
 **Spec:** [the proposal](proposal.md), [the delta](delta.md) (R1 to R21) and the [design](../../../1-product/design/2026-12-21-multi-leaf-changes-design.md).
 
-**How it is built:** outside the factory, one pull request for each task unless it says two, in the order of this file. On 2026-12-27 T001 to T004, T008 to T013, T024 and T025 are merged. So Odin builds a plan with more than one part, when the graph asks for parts, and no graph does before the second pull request of T017. Until T006, the last task of step 2, is merged, a project that lists another project is refused.
+**How it is built:** outside the factory, one pull request for each task unless it says two, in the order of this file. On 2026-12-27 T001 to T004, T008 to T013, T024 and T025 are merged. So Odin builds a plan with more than one part, when the graph asks for parts, and no graph does before the second pull request of T017. T005 and T006, the last tasks of step 2, are merged in Odin too, so `ygg run` takes a project that lists another project.
 
 ## What must be there first
 
@@ -449,7 +449,7 @@ The order of what is left in this step: T013, T016, T022, T020 with T021, the se
   - [ ] Two runs at once on the same repositories, with scripted agents: the merge of the one does not end the wait of the other, and the part that starts last has the work of both.
   - [ ] Until the switch, the smoke runs a library of its own whose graph has `parts: true`.
   - [ ] At each wait `podman ps` has no container of the run. No container mounted a folder of the checkout.
-  - [ ] `--parts --nested` makes the company of the proposal's example. Until T006 it passes when the run is refused.
+  - [ ] `--parts --nested` makes the company of the proposal's example. Until T006 it passes when the run is refused; T006 has it expect the whole run.
 - **Named test:** `scripts/tests/ygg-smoke-change.test.sh`: "parts" and "parts, nested"
 - **Shown by:** `scripts/ygg-smoke-change.sh --parts`, ending in `smoke-change: PASS`
 - **Proves:** R16
@@ -517,6 +517,16 @@ Two pull requests: `internal/run`, then `internal/engine`.
   - [ ] One realm at two versions is refused before a session, with both umbrellas and both versions.
   - [ ] The test searches the code: outside one helper, and the code that makes a new project, nothing reads the project's `Children`.
   - [ ] A part of the shop needs a part of the company, and in another plan a part of the company needs one of the shop. Each waits for the merge, or until it is live where the plan says so. Neither counts as `consumes`.
+  - [ ] A run without a copy refuses a project that lists another project, as `ygg run` does: `--disposable-clone` and `ygg bridge`. T006 lifts that.
+  - [ ] A run is refused when a listed project is not checked out, with the command that checks it out, and when two entries of the tree are one repository, with both paths and no address.
+  - [ ] What a run began with is compared with what a new run would take below every listed project, also one that came after the start.
+  - [ ] The indexes of a public umbrella add no name of anything private. They say how many repositories they leave out. A contract that one of these may read goes to a person at the `pointer-contract` gate, unless the approved spec holds the change.
+  - [ ] A contract that the index lacks is found by its name in the leaf, whoever can read the leaf now or could then, also in a leaf that was listed later.
+  - [ ] The plan gate says which files of a private repository the session of a public one reads, its contract too.
+  - [ ] In a public project the gates say which documents of the run name a private repository. The status, the report and the ledger say it of a run that nobody watched. A name that the project's own files show already gets one short line. Nothing is refused, and a project with nothing private sees none of it.
+  - [ ] The gate says what a rejection can still do. A document that is committed in the run's copy is in no public repository before the person pushes, but a rejection adds a commit, and the push takes the earlier one along.
+  - [ ] `ygg project guardrails` warns of a pattern for a path inside a listed repository: it guards nothing there.
+  - [ ] A session in a leaf of the shop reaches its provider through the run's gateway, as one in a leaf of the company does. The check before the start asks the services of each umbrella by itself: none may have the gateway's name, and one name with two configurations in two umbrellas is no conflict.
 - **Named test:** `internal/run/umbrella_of_test.go`: `TestALeafHasItsOwnUmbrella`, `TestTwoVersionsOfARealm`, `TestNobodyReadsTheProjectsChildren`; `internal/engine/nested_test.go`: `TestLayersOfATree`, `TestTheContractOfASibling`, `TestANeedAcrossUmbrellas`
 - **Shown by:** `go test ./internal/run ./internal/engine -run 'Umbrella|Realm|Children|Layers|Sibling|Across'`
 - **Proves:** R18
@@ -547,17 +557,95 @@ Since then, the parts of a plan read it too. The second pull request changes:
 - **Acceptance criteria:**
   - [ ] A task lands in `products/shop/repos/api`. The pointer moved in the shop, and not in the company. The run delivers the leaf's branch.
   - [ ] The snapshot of the acceptance has the shop with its leaves at its top, and nothing of the company. That of the site has the company's direct leaves alone.
+  - [ ] The network of that acceptance has the services of the same umbrella and its direct leaves, and no other. A service of one name that the shop and the company configure differently is no conflict.
   - [ ] A check that fails in the shop sends the work back. A guarded path of the shop stops there, and the message names the repository.
   - [ ] The delivery, the check of the copy after it, `ygg run rm` and the pin of a part find a repository of the shop, by `Copy.GitDirIn` in the copy and by the shop's own git folder in the checkout.
+  - [ ] The submodule `repos/api` of the company and the one of the shop have one name. Each is delivered, checked, pushed and removed as its own repository.
+  - [ ] A leaf of the shop that is not checked out gets its address from the shop's `.gitmodules`, at the commit that the company pinned at the start. A relative one is resolved against the shop's origin.
+  - [ ] `ygg run rm` removes the copy when the shop's `main` holds only the run's own pointer moves besides what is elsewhere. It keeps the copy for a pin that a person moved, for a commit with a file in it, when no record of the run names the commit, for an annotated tag on such a move, and, when the ledger has no line of the move, for a commit message that is not the one that ygg writes.
+  - [ ] A plan with a task below stops before its first task when the graph has a `pointer-contract` gate or a `generated` list for it. The message has the reason. When the graph has one for every task, the start of the run says so in one line, before the first session.
   - [ ] A nested `.git` is as protected from a sandbox as the project's own.
-  - [ ] The refusal of a project that lists another project is gone, and so is `runcopy.Spec.Nested`.
+  - [ ] The refusal of a project that lists another project is gone, and so are `runcopy.Spec.Nested` and `runcopy.InPlace`. If a run without a copy still cannot land there, it keeps a refusal of its own, with the reason.
   - [ ] **On a real engine**, `ygg-smoke-change.sh --parts --nested` passes: the example of the proposal, with the site at `products/site`, from the plan to the last delivery.
-- **Named test:** `internal/engine/land_nested_test.go`: `TestLandInAProjectBelow`, `TestAcceptanceOfOneProduct`; `internal/run/snapshot_nested_test.go`: `TestSnapshotOfAnUmbrella`
-- **Shown by:** `go test ./internal/engine ./internal/run -run 'ProjectBelow|OneProduct|SnapshotOfAnUmbrella'`, then the smoke
+- **Named test:** `internal/engine/land_nested_test.go`: `TestLandInAProjectBelow`, `TestAcceptanceOfOneProduct`, `TestWhatNoTaskOfAProjectBelowCanHave`; `internal/run/snapshot_nested_test.go`: `TestSnapshotOfAnUmbrella`; `internal/delivery/nested_test.go`: `TestDeliverFromAProjectBelow`, `TestOneNameInTwoUmbrellas`; `internal/runcopy/nested_test.go`: `TestTheAddressOfALeafOfAProjectBelow`; `internal/runclean/nested_test.go`: `TestThePointerMovesOfARunInAProjectBelow`
+- **Shown by:** `go test ./internal/engine ./internal/run ./internal/runcopy ./internal/delivery ./internal/runclean -run 'ProjectBelow|OneProduct|SnapshotOfAnUmbrella|TwoUmbrellas'`, then the smoke
 - **Proves:** R19, and the last part of R17
 - **Layer:** engine/odin. **Guarded:** `internal/engine/land.go`
-- **Size:** M
+- **Size:** L, in two pull requests
 - **Depends on:** T005, T020, the switch (T017)
+
+### What the plan says
+
+**What the snapshot narrows.** `snapshotSources` makes one list for each use of a snapshot: the project, then every leaf of its tree. The list gets the umbrella as an argument. Only the first use here is narrowed:
+
+| Use | Holds |
+| --- | --- |
+| The acceptance check at a pointer move (`MoveRunner`) | the umbrella that lists the leaf, at the top, and its direct leaves. The moved leaf is at its landed commit, the others at the umbrella's pins. The umbrella itself is at its `HEAD` in the copy |
+| The scenarios check in a loop (`SnapshotRunner`) | the whole tree, as today, with those files too |
+| The input of a session that gets the project (`ExportProject`) | the whole tree (R18), with the files of each umbrella below, which today's list leaves out |
+| The grade and its release (`ExportApp`, and the build of the release) | the whole tree, in the same way |
+
+For the site at `products/site` that means the company's own files, the site and any other direct leaf. A project that the company lists is an empty folder there, as an unlisted submodule is today.
+
+What goes with the narrower snapshot:
+
+- **Paths.** In it a leaf stands at its path from its umbrella. So `YGG_WEB_DIR` is `repos/web` for `products/shop/repos/web`, and `YGG_API_DIR` follows. The gate, the ledger and the messages keep the path from the project.
+- **Which checks run.** `MoveRuns` takes the realms and the websites of that umbrella alone. An umbrella in which no realm has the check is a failure, as for the project today. The tasks node says so for each repository of the plan, before the first task (`CheckMove`). In a project that lists another project, a repository that a run makes is asked the same (`CheckNewLeaves`).
+- **The network.** The sandbox of a move takes the services and the registries of the same leaves. For the scenarios and the release it keeps those of the whole tree. So two umbrellas that configure one service differently never meet in an acceptance.
+- **What cannot run there.** The scenarios stand in the project's documents, which the snapshot of a shop does not have. A node that asks for them at a move below is refused, with the reason. `voluspa/change` asks for `accept` alone.
+
+**The pointer.** `runPointer` already moves it in the leaf's own umbrella, one level, under that umbrella's lock and its `guardrails.yaml`. What stops it today is the refusal in `runAcceptance` of an umbrella other than the project. The other thing is `generated`: `shipRouting` makes the indexes in the project alone, so a move below that lists them fails on a missing file, or commits an old one. `voluspa/change` lists none. The graphs of the `software` family do, and there a task below is refused before the first one starts, with the reason.
+
+**At the start.** The refusal comes after a paid plan. So a run says at its start, in one line, that its graph takes no task in a project below, and why (`NoTaskBelow`): for generated indexes, a `pointer-contract` gate, the scenarios at a move, or an acceptance check that no realm there has.
+
+**The contract gate.** `contractJudgement` reads the index of the leaf's own umbrella alone. When the shop has an index of its own, a consumer in the company that reads a contract of the shop is not seen, and the gate would let the move pass. So the same check before the first task refuses a `pointer-contract` gate for a task below, with the reason. `voluspa/change` has no such gate. A gate outside the tasks refuses such a leaf where it runs. The full rule is for later: judge the move by the index of each umbrella above the leaf, and take the strictest answer.
+
+**The delivery.** It puts the start pins back in the project's branch, so a moved pointer is not delivered, and the person moves it after the merge. The shop's pointer is the same: its commit stays in the copy, and the shop gets no entry in `delivery.json`. Today the delivery goes through every repository of the copy, so it would give the shop one. A person sees the shop's leaf alone, by its path from the project.
+
+**The address of a leaf that is not checked out.** `LeafAddress`, which a push uses, reads the `.gitmodules` of the project at its start commit, and resolves a relative address against the project's origin. For a leaf of the shop it reads the shop's `.gitmodules` at the commit that the company pinned at the start, in the operator's repository of the shop, and resolves against the origin of that one. `SubmoduleAddress`, which `delivery.json` uses, asks the shop's copy in the same way. So both give one address.
+
+**One name in two umbrellas.** A submodule's name is unique in its own umbrella only, and `repos/api` can stand in the company and in the shop. The delivery, the check of the copy, the push and `ygg run rm` go by the name in the company's git folder today, and would take one repository for the other. Each of them goes by the path from the project instead, through `Copy.GitDirIn`.
+
+**The push.** It refuses when a run in place had a session with no sandbox. It asks that of the project and of each project below, whose git folders it now trusts too.
+
+**`ygg run rm`.** It keeps a copy that holds a commit which is nowhere else, and the shop's moved pointer is such a commit. Without a rule for it no copy of such a run could be removed without `--discard-unpushed`. A commit in the shop's `main` is the run's own when all of this is so:
+
+1. It has one parent.
+2. Its raw diff to that parent has only changes from `160000` to `160000`, each at the path of a leaf that the run has in that umbrella.
+3. The run's records name it: a `pointer_moved` event has the commit, or it is one move to the commit that `run.json` has as landed for the leaf, with the message that `ygg` writes.
+
+Each commit is judged by itself, never the final tree: a file that one commit adds and the next one removes is work too. An annotated tag on a move keeps the copy. A commit that does not match counts as work, and the copy is kept. The same goes when a record cannot be read. The tests have a pin that a person moved, a pin with a file beside it, a file that came and went, a merge, and a lost line of the ledger, with the landed commit in `run.json` and without it.
+
+**What reads the project's direct children only, and stays so.**
+
+| Where | Why that is right |
+| --- | --- |
+| `internal/starter/starter.go`, `Product.Model` | the starter files are those of one product, for its own root. The shop's come from `ygg project init` in the shop |
+| `internal/engine/init.go`, the check of the leaves file and `initLeaf` | a run makes repositories in the project alone. A path inside a project that is listed is refused there already, since no child lies inside another |
+| `internal/cli/deps.go`, `depsProduct` | a bump names one product with `--canary` or `--rollout`, and a path in it. For a leaf of the shop a person names the shop |
+
+The files:
+
+| File | What changes |
+| --- | --- |
+| `internal/run/sandbox.go`, `project.go`, `grade.go`, `release.go` | the umbrella as an argument of the list, and the files of the umbrellas below for the whole tree |
+| `internal/run/prepare.go`, `umbrella.go` | `MoveRuns` and `CheckMove`, in place of `AcceptanceRuns` and `WebsiteRunner`; `CheckAcceptance` for one umbrella |
+| `internal/snapshot/snapshot.go` | `Umbrella` in `Source`: the repository is no leaf, so `project.go` and `release.go` can tell the leaves of a snapshot from its umbrellas |
+| `internal/engine/land.go` (**guarded**, a commit of its own) | `runAcceptance` with that umbrella; its refusal goes; the message of a guarded path names the repository |
+| `internal/engine/stages.go`, `routing.go` | the check before the first task; the refusal of `generated` and of a `pointer-contract` gate below |
+| `internal/engine/parts.go`, `parts_wait.go`, `parts_start.go` | the pin of a part, from its umbrella in the copy. Each printed `git submodule update` names the umbrella with `-C` |
+| `internal/runcopy/pin.go`, `make.go`, `source.go` | `PinOf` through the umbrella; `Spec.Nested`, `InPlace` and the refusal go |
+| `internal/runcopy/address.go`, `export.go` | `LeafAddress` and `SubmoduleAddress` through the umbrella |
+| `internal/delivery/delivery.go`, `part.go`, `push.go` | `Copy.GitDirIn` for a source, and no entry for a project below. `umbrella.go` has nothing to change: a run makes repositories in the project alone |
+| `internal/runclean/only.go` | each repository of the copy by `Copy.GitDirIn`, the folder `modules` of each umbrella, and the run's own pointer moves |
+| `internal/cli/cli.go`, `begin_copy.go`, `internal/cli/run_nested_test.go` | the run of the example starts. A run without a copy keeps a refusal, since it delivers nothing |
+| `docs/architecture.md`, `README.md` | the same words |
+
+`internal/pointer`, `internal/merge` and `init.go` do not change. A nested `.git` needs a test and no code: the mounts of a sandbox come from the leaf's own parent.
+
+In the yggdrasil umbrella `ygg-smoke-change.sh --parts --nested` passes until T006 when the run is refused. Then it is the case of a squash in that company, with a shop, a script and a brief of its own, and expects the whole run. It goes up when the umbrella pins the second pull request.
+
+The table was made from reading, on 2026-12-27, and put right after the build. The run on a real engine passed on 2026-12-27: `smoke-change: PASS; cases nested, 22 checks`, with Odin `57532e3`, which adds only tests to its main `14b588a`. About 40 files change, so it is no longer an M, and goes up as two pull requests. The first has the copy, the pins, the addresses, the delivery and `ygg run rm`, with the refusal still there. The second has the snapshot, the landing, the check before the first task and the smoke, and takes the refusal away.
 
 ## Later
 
@@ -570,5 +658,5 @@ An estimate from reading, with tests, and nothing measured.
 | Step | Tasks | Pull requests | Lines |
 | --- | --- | --- | --- |
 | 1 | T001, T024, T025, T002, T003, T008 to T013, T016, T017, T022, T020, T021, T023 | 21 | 6,900 |
-| 2 | T004, T005, T006 | 4 | 2,400 |
-| **Together** | 20 | 25 | about 9,300, two thirds of it tests |
+| 2 | T004, T005, T006 | 5 | 2,400 |
+| **Together** | 20 | 26 | about 9,300, two thirds of it tests |
