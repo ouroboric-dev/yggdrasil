@@ -1,11 +1,15 @@
 #!/usr/bin/env bash
 # The proof of the credential gateway on a real engine with a made-up token (change credential-gateway-claude-code,
 # T017). It costs no money: the provider is a stand-in that the check starts, and no real token is read or sent.
-#   ygg-smoke-gateway.sh [--folder DIR] [--yggdrasil DIR] [--long]
+#   ygg-smoke-gateway.sh [--folder DIR] [--yggdrasil DIR] [--long | --nested]
 # It builds a ygg from the umbrella's leaves beside the installed one (ygg-build.sh --beside-path), builds the sandbox
 # images, and runs Odin's TestGatewaySmoke against that ygg. It prints PASS, FAIL or SKIP with its name for each
 # check, then `smoke-gateway: PASS` or `smoke-gateway: FAIL (<first reason>)`. A check that was skipped is not a pass
 # of it. --long also runs the check of a gateway that ends every four minutes, which takes 40 minutes.
+# --nested runs one check alone, in minutes: in a company that lists a shop, a project with repositories of its own, a
+# session works in the shop's app, ygg is killed and the run is resumed, with two reviewers of the app. It shows that the
+# token is nowhere that the check looks, that each session gets its answers through the gateway, that the work comes to the
+# app's repository alone, and that no container and no network of the run is left. The run of every check has it too.
 # Needs: DIR/factory.yaml (it names the engine in sandbox.engine; never written), what ygg-engine.sh checks, go and
 # taskset. Everything goes to a new folder DIR/smoke-gateway-<time>.*, which is kept: the ygg, the output (go-test.txt).
 # Its programs get an environment of the script's own, with no variable of the person's but those that find tools and
@@ -37,17 +41,20 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 . "$HERE/lib/ygg-home.sh"
 # shellcheck source-path=SCRIPTDIR source=lib/ygg-leaf.sh
 . "$HERE/lib/ygg-leaf.sh"
-dir="" umbrella="$(ygg_default_umbrella "$HERE")" long=""
-usage() { echo "usage: ygg-smoke-gateway.sh [--folder DIR] [--yggdrasil DIR] [--long]" >&2; exit 2; }
+dir="" umbrella="$(ygg_default_umbrella "$HERE")" long="" only=""
+nested="a session in a repository of a project below, with reviewers, a kill and a resume"
+usage() { echo "usage: ygg-smoke-gateway.sh [--folder DIR] [--yggdrasil DIR] [--long | --nested]" >&2; exit 2; }
 fail() { echo "smoke-gateway: $*" >&2; exit 2; }
 while [ $# -gt 0 ]; do
   case "$1" in
     --folder) [ $# -ge 2 ] || usage; dir="$2"; shift 2 ;;
     --yggdrasil) [ $# -ge 2 ] || usage; umbrella="$2"; shift 2 ;;
     --long) long=1; shift ;;
+    --nested) only="$nested"; shift ;;
     *) usage ;;
   esac
 done
+[ -z "$long" ] || [ -z "$only" ] || usage
 call_limit="${YGG_SMOKE_CALL_LIMIT:-60}" end_limit="${YGG_SMOKE_END_LIMIT:-600}"
 for limit in "$call_limit" "$end_limit"; do
   case "$limit" in
@@ -68,6 +75,8 @@ for tool in go git taskset; do command -v "$tool" >/dev/null 2>&1 || fail "$tool
 umbrella="$(cd "$umbrella" 2>/dev/null && pwd)" || fail "no folder $umbrella (--yggdrasil)"
 odin="$(ygg_leaf "$umbrella" odin)"
 [ -f "$odin/internal/cli/gateway_smoke_e2e_test.go" ] || fail "$odin has no TestGatewaySmoke (--yggdrasil)"
+# An older odin does not know YGG_SMOKE_ONLY, and would run every check.
+[ -z "$only" ] || grep -q -F "{\"$only\"," "$odin/internal/cli/gateway_smoke_e2e_test.go" || fail "$odin has no check \"$only\" (--yggdrasil)"
 
 work="$(mktemp -d "$dir/smoke-gateway-$(date +%Y%m%d-%H%M%S).XXXX")"
 chmod 755 "$work"
@@ -198,11 +207,12 @@ PATH="$work/bin:$PATH" "$work/ygg" sandbox build --project "$work/project" --con
 # The check of a gateway that ends every four minutes takes 40 minutes more.
 timeout=115m
 [ -z "$long" ] || timeout=180m
+[ -z "$only" ] || timeout=25m
 stopped
 # The test runs in a process group of its own, so that a signal reaches the test binary and not cmd/go alone, and the
 # script hears one while it waits. Nothing is cleaned up before the group has ended.
 set -m
-(cd "$odin" && YGG_SANDBOX_ENGINE="$engine" YGG_SANDBOX_TREE="$work/tree" YGG_SMOKE_YGG="$work/ygg" YGG_SMOKE_LONG="$long" YGG_SMOKE_NAMES="$work/names" \
+(cd "$odin" && YGG_SANDBOX_ENGINE="$engine" YGG_SANDBOX_TREE="$work/tree" YGG_SMOKE_YGG="$work/ygg" YGG_SMOKE_LONG="$long" YGG_SMOKE_ONLY="$only" YGG_SMOKE_NAMES="$work/names" \
   exec go test -tags sandbox -run '^TestGatewaySmoke$' -count=1 -v -timeout "$timeout" ./internal/cli) </dev/null >"$work/go-test.txt" 2>&1 &
 tests=$!
 set +m
@@ -262,6 +272,8 @@ two sessions with a shell at once in one run (a fanout with parallel above 1)
 an answer of the provider that repeats the token, which the gateway would pass on unchanged
 a link that a session leaves where ygg reads on the host
 a service with the gateway's name
+in a repository of a project below: a sandbox with services of its realm beside the gateway
+one run with sessions in repositories of two projects
 a gateway network that is not internal, has IPv6 or holds another container
 a lock signal that cannot be read on btrfs
 a program that crashes before its first request
@@ -269,6 +281,7 @@ the file systems of the firewall's and the gateway's containers
 the engine's own processes and storage
 the token in hex, in the escapes of a URL or of JSON, in a compressed file or in two parts, which no search knows
 EOF
+[ -z "$only" ] || echo "not shown: with --nested, what the other checks show, such as that the gateway refuses what a role was not given"
 if [ -n "$first" ]; then
   echo "smoke-gateway: FAIL ($first)"
   exit 1
@@ -278,4 +291,5 @@ commits="$({ echo "umbrella: $(git -C "$umbrella" rev-parse --short=12 HEAD 2>/d
   grep -v -E '^(format|built|umbrella|sha256):' "$work/ygg.build.txt"; } | sed 's/: / /' | paste -s -d ',' | sed 's/,/, /g')"
 note=""
 [ "$skipped" = 0 ] || note=", $skipped skipped"
+[ -z "$only" ] || note="$note, with --nested, so that check alone"
 echo "smoke-gateway: PASS ($passed of $there checks$note; $commits)"

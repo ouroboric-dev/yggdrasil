@@ -3,7 +3,7 @@
 # SCRIPTED agents on a real container engine. No model, no credentials, no money.
 #   ygg-smoke-change.sh [--folder DIR] [--yggdrasil DIR] [--library DIR]
 #                       [--guard | --backlog | --leaf api|web|standalone [--at PATH] |
-#                        --parts [--case squash|review|live|two]... [--jormungandr DIR] | --parts --nested]
+#                        --parts [--nested | --case squash|review|live|two]... [--jormungandr DIR]]
 #                       [--no-build] [--any-ygg]
 # It builds the kit's fixture project (odin/testdata/smoke-change/project under --yggdrasil) in a new folder: an
 # umbrella that holds the kit's umbrella.yaml, and the leaf tools/hello (the kit's project/leaf, a Go module of the
@@ -81,8 +81,10 @@
 # wait, the wait before the report, no container of the run after each command that leaves it waiting, the pasted
 # commands, what to merge first, the report built with the file as it was merged, no container seen that mounted the
 # checkout, a folder in it or one above it, and the commit, the branch and the `git status` of each repository.
-# With --parts --nested it makes the company of the change's proposal, whose shop has repositories of its own, and passes
-# when the run is refused and nothing is made. It builds no image and starts no container.
+# With --parts --nested the case is squash in the company of the change's proposal: its shop, products/shop, is a project
+# with the API and the website, and the third repository is the website products/site, which needs the merge of the shop's
+# API. It also prints PASS or FAIL for: the shop has no branch of the run, and the company's has the six documents of the
+# change folder and other library pins in umbrella.yaml, and changes nothing else (company-branch.txt keeps what it changes).
 # --guard, --backlog, --leaf and --parts cannot be used together.
 # It ends with the folder and one line, which report.txt has too: `smoke-change: PASS` or `smoke-change: FAIL (<first
 # reason>)`, then what was run, the number of checks, the seconds, and the commits of Odin (as the ygg says it was built;
@@ -117,7 +119,7 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source-path=SCRIPTDIR source=lib/ygg-config.sh
 . "$HERE/lib/ygg-config.sh"
 dir="" umbrella="$(ygg_default_umbrella "$HERE")" build=1 any_ygg=0 library="" guard=0 backlog=0 kind="" at="" parts=0 nested=0 cases=() steps=""
-usage() { echo "usage: ygg-smoke-change.sh [--folder DIR] [--yggdrasil DIR] [--library DIR] [--guard | --backlog | --leaf api|web|standalone [--at PATH] | --parts [--case squash|review|live|two]... [--jormungandr DIR] | --parts --nested] [--no-build] [--any-ygg]" >&2; exit 2; }
+usage() { echo "usage: ygg-smoke-change.sh [--folder DIR] [--yggdrasil DIR] [--library DIR] [--guard | --backlog | --leaf api|web|standalone [--at PATH] | --parts [--nested | --case squash|review|live|two]... [--jormungandr DIR]] [--no-build] [--any-ygg]" >&2; exit 2; }
 fail() { echo "smoke-change: $*" >&2; exit 2; }
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -151,7 +153,7 @@ esac
 [ -z "$kind" ] || [ $((guard + backlog)) -eq 0 ] || fail "--leaf cannot be used with --guard or --backlog"
 [ "$parts" -eq 0 ] || [ "$kind$at$guard$backlog" = 00 ] || fail "--parts cannot be used with --guard, --backlog or --leaf"
 [ "$parts" -eq 1 ] || [ "$nested$steps${cases[*]:-}" = 0 ] || fail "--nested, --case and --jormungandr go with --parts"
-[ "$nested" -eq 0 ] || [ -z "$steps${cases[*]:-}" ] || fail "--nested takes no --case and no --jormungandr"
+[ "$nested" -eq 0 ] || [ -z "${cases[*]:-}" ] || fail "--nested takes no --case"
 if [ -n "$at" ]; then
   [ "$kind" = standalone ] || fail "--at goes with --leaf standalone"
   [[ "$at" =~ ^[a-z0-9][a-z0-9-]*(/[a-z0-9][a-z0-9-]*)*$ ]] ||
@@ -259,11 +261,9 @@ has_accept "$leaf_realm" "$realm"
 if [ "$parts" -eq 1 ]; then
   has_accept helheim-go "$helheim"
   has_accept midgard-react "$midgard"
-  if [ "$nested" -eq 0 ]; then
-    [[ "$(at_head "$jormungandr" loops/implement/loop.yaml || true)" == *merged_files* ]] ||
-      fail "the loop in $(where "$jormungandr" loops/implement/loop.yaml) does not declare merged_files, so no session would get what was merged (--jormungandr)"
-    command -v podman >/dev/null 2>&1 || fail "podman is not installed: --parts asks the engine which containers it has"
-  fi
+  [[ "$(at_head "$jormungandr" loops/implement/loop.yaml || true)" == *merged_files* ]] ||
+    fail "the loop in $(where "$jormungandr" loops/implement/loop.yaml) does not declare merged_files, so no session would get what was merged (--jormungandr)"
+  command -v podman >/dev/null 2>&1 || fail "podman is not installed: --parts asks the engine which containers it has"
 fi
 if [ -n "$kind" ]; then
   has_accept midgard-react "$midgard"
@@ -325,8 +325,7 @@ verdict() { # verdict RC DESCRIPTION: PASS when RC is 0
 }
 last_line() { # last_line VERDICT: the verdict and what it is a verdict of, printed and at the end of the report
   local what="the change" line
-  if [ "$nested" -eq 1 ]; then what="the form --parts --nested"
-  elif [ "$parts" -eq 1 ]; then what="cases ${cases[*]}"
+  if [ "$parts" -eq 1 ]; then what="cases ${cases[*]}"
   elif [ "$guard" -eq 1 ]; then what="the form --guard"
   elif [ "$backlog" -eq 1 ]; then what="the form --backlog"
   elif [ -n "$kind" ]; then what="the form --leaf $kind"; fi
@@ -379,13 +378,10 @@ version() { sed -n 's/^version:[[:space:]]*"\{0,1\}\([^"[:space:]]*\).*/\1/p' "$
 if [ "$parts" -eq 1 ]; then
   parts_library "$voluspa" "$work/voluspa" || exit 1
   sed -i "s|$voluspa|$work/voluspa|g" "$cfg"
-  if [ "$nested" -eq 1 ]; then
-    parts_nested
-  else
-    [ "${#cases[@]}" -gt 0 ] || cases=(squash review live two)
-    build_images
-    parts_smoke "${cases[@]}"
-  fi
+  [ "$nested" -eq 0 ] || cases=(nested)
+  [ "${#cases[@]}" -gt 0 ] || cases=(squash review live two)
+  build_images
+  parts_smoke "${cases[@]}"
   finish
 fi
 brief="$kit/brief.md" design=""
