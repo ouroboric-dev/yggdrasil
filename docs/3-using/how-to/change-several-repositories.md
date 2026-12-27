@@ -86,12 +86,19 @@ The company has one repository of its own, which lists the others. A listed repo
 4. Run `ygg doctor --project . --config <factory.yaml>`, and put right what it names. It checks the company's folder and
    the config. Run `ygg doctor --host --config <factory.yaml>` too: it checks your machine, with the version of git.
 
-A product that has an umbrella of its own cannot be listed here yet: a run is refused, and names the folder in which
-to start instead.
+### A product with repositories of its own
+
+A shop with its own `umbrella.yaml` can be listed too, as `products/shop` with `kind: umbrella`. It needs no realm there:
+its own `umbrella.yaml` says how its repositories are built.
+
+- Check out what it lists as well: `git submodule update --init --recursive`.
+- In a request, name a repository by its path from the company, such as `products/shop/repos/api`.
+- Before a repository of the shop is finished, the shop is tested alone, with its own repositories.
+- `consumes` holds inside one umbrella only. A repository outside the shop that relies on the shop's API waits for the merge.
 
 ## 2. Start the run
 
-1. In each repository, fetch: `git submodule foreach git fetch origin`. `ygg` itself fetches nothing, and starts from
+1. In each repository, fetch: `git submodule foreach --recursive git fetch origin`. `ygg` itself fetches nothing, and starts from
    what you fetched last.
 2. Write the request in a file, for example `brief.md`. Say what must be true at the end, and which repository relies on
    which. Say it too when something must be live, not only merged, before the next repository can be built.
@@ -218,7 +225,7 @@ Two things have limits:
 
 | What | How |
 | --- | --- |
-| The pointers of the company's repository | After the merges, open one pull request there that moves each submodule to its merged commit. |
+| The pointers of the company's repository | After the merges, open one pull request there that moves each submodule to its merged commit. A product with repositories of its own comes first: move its pointers and merge that, and then move the product in the company. |
 | A test of all parts together | Look at the product after the last merge. The CI of each repository checks its own part only. |
 | A version in `go.mod` | A pull request of its own in the second repository, merged before you approve the gate. |
 | Stopping halfway | Close the pull requests that you do not want, and leave the run. `ygg run rm <run-id>` shows what it would remove, and with `--apply` removes it. Make a new request for the rest. |

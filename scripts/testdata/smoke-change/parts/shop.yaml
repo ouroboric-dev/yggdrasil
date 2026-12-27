@@ -1,0 +1,21 @@
+# The shop of the company in nested.yaml: a project of its own, with an API and the website that consumes it.
+# ygg-smoke-change.sh --parts --nested puts the version of each realm's pack.yaml in place of "@VERSION:<realm>@".
+owner: example-studio
+visibility: private
+runtime: niflheim-local
+runtime_version: "@VERSION:niflheim-local@"
+children:
+  repos/api:
+    kind: leaf
+    owner: example-studio
+    visibility: private
+    realm: helheim-go
+    realm_version: "@VERSION:helheim-go@"
+  repos/web:
+    kind: leaf
+    owner: example-studio
+    visibility: private
+    realm: midgard-react
+    realm_version: "@VERSION:midgard-react@"
+    consumes:
+      - repos/api
