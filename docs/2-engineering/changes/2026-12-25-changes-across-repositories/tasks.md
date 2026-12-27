@@ -518,10 +518,12 @@ Two pull requests: `internal/run`, then `internal/engine`.
   - [ ] The test searches the code: outside one helper, and the code that makes a new project, nothing reads the project's `Children`.
   - [ ] A part of the shop needs a part of the company, and in another plan a part of the company needs one of the shop. Each waits for the merge, or until it is live where the plan says so. Neither counts as `consumes`.
   - [ ] A run without a copy refuses a project that lists another project, as `ygg run` does: `--disposable-clone` and `ygg bridge`. T006 lifts that.
-  - [ ] A run is refused when a listed project is not checked out, with the command that checks it out, and when two entries of the tree are one repository, with both paths.
+  - [ ] A run is refused when a listed project is not checked out, with the command that checks it out, and when two entries of the tree are one repository, with both paths and no address.
   - [ ] What a run began with is compared with what a new run would take below every listed project, also one that came after the start.
-  - [ ] The indexes of a public umbrella name nothing private. They say how many repositories they leave out. A contract that one of these may read goes to a person at the `pointer-contract` gate.
-  - [ ] The plan gate says which files of a private repository the session of a public one reads.
+  - [ ] The indexes of a public umbrella add no name of anything private. They say how many repositories they leave out. A contract that one of these may read goes to a person at the `pointer-contract` gate, unless the approved spec holds the change.
+  - [ ] A contract that the index lacks is found by its name in the leaf, whoever can read the leaf now or could then, also in a leaf that was listed later.
+  - [ ] The plan gate says which files of a private repository the session of a public one reads, its contract too.
+  - [ ] In a public project the gates say which documents of the run name a private repository. The status, the report and the ledger say it of a run that nobody watched. Nothing is refused, and a project with nothing private sees none of it.
   - [ ] `ygg project guardrails` warns of a pattern for a path inside a listed repository: it guards nothing there.
 - **Named test:** `internal/run/umbrella_of_test.go`: `TestALeafHasItsOwnUmbrella`, `TestTwoVersionsOfARealm`, `TestNobodyReadsTheProjectsChildren`; `internal/engine/nested_test.go`: `TestLayersOfATree`, `TestTheContractOfASibling`, `TestANeedAcrossUmbrellas`
 - **Shown by:** `go test ./internal/run ./internal/engine -run 'Umbrella|Realm|Children|Layers|Sibling|Across'`
