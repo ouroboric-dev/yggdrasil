@@ -117,6 +117,7 @@ parts_made() { # parts_made [PROJECT]
 parts_start() {
   local log="$dir_case/$1" config="$dir_case/$1.yaml" approve made inside
   sed "s|$kit/script.yaml|$2|g" "$cfg" >"$config"
+  # Not in place: a run in place refuses a plan of several parts, and the smoke looks at the copy.
   # A path that a printed command does not name: the run finds its config by its record.
   parts_expect 3 "$label: a plan of several parts stops at the plan gate, in the mode unattended" "$log-run.txt" \
     parts_ygg "$log-run.txt" run --project "$company" --config "$config" --graph voluspa/change --brief "$3"
@@ -477,6 +478,7 @@ parts_nested() {
   git -C "$src/company" add -A
   commit "$src/company" "Example Studio, with a shop and a site"
   git clone -q --recurse-submodules "$src/company" "$company"
+  # Not in place: a run that makes a copy is the one that must refuse here, before it makes one.
   parts_ygg "$dir_case/run.txt" run --project "$company" --config "$cfg" --graph voluspa/change --brief "$parts_data/brief.md" || rc=$?
   made="$(parts_made)" || made="a folder that can't be read" # parts_start shows that this finds a run
   if [ "$rc" -eq 2 ] && grep -q -F "products/shop" "$dir_case/run.txt" && grep -q -F "a project of its own" "$dir_case/run.txt" && [ -z "$made" ]; then

@@ -4,7 +4,9 @@ The maintainers' proofs of Yggdrasil, and the helpers they call. They moved here
 checkout of this repository alone runs them, with `scripts/NAME` from its root. Each has a test in `scripts/tests/`, and
 the kits and fixtures they read are in `scripts/testdata/`. Every `ygg run` that a script starts passes
 `--disposable-clone`, so the run works in the project the script made and its records are in `<project>/.factory`;
-`scripts/tests/run-in-place.test.sh` fails, with the file and the line, for a start without it.
+`scripts/tests/run-in-place.test.sh` fails, with the file and the line, for a start without it. The smoke of a change in
+several repositories is the exception, since a run in place refuses such a change: the test names its file, and wants the
+reason in a comment above each start (`# Not in place: REASON`).
 
 - **Helpers:** `ygg-engine.sh`, `ygg-build.sh` and `ygg-build-facts.sh` (the build of `ygg` and its guard against a stale
   one), `ygg-evidence.sh`, `ygg-cost.sh`, `ygg-repair-path.sh`, and `lib/` (`ygg-home.sh`, `ygg-config.sh`,
