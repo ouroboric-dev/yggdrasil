@@ -163,6 +163,9 @@ hosting per project. The factory only applies the consequences. A repo MUST NOT 
 hidden tests. If a public L0 lists private projects, the factory MUST warn the operator, because the
 project names leak through `.gitmodules`.
 
+A run changes direct leaves of its project only. Odin MUST refuse a run of a project that lists another umbrella, until
+step 2 of the change [changes-across-repositories](../changes/2026-12-25-changes-across-repositories/proposal.md).
+
 A submodule that no `umbrella.yaml` lists is not a node. The engine MUST NOT walk it, and no run mounts it. An
 L0 may carry one, such as the benchmark repo `mimir` under `standards/mimir`, to keep a repo near the rules it
 serves.
@@ -220,6 +223,8 @@ A pointer move in an umbrella means "this child, at this SHA, passed this level'
 - A move MUST NOT propagate automatically more than one level in a single step. The operator MAY
   raise that limit explicitly.
 - A sync job MUST NOT auto-merge pointers.
+- In a run that changes several repositories, the pointers move in the run's copy. After the merges a person moves
+  each pointer of the project to the merged commit, by a pull request.
 
 ## 4. Run execution
 
@@ -234,6 +239,19 @@ A pointer move in an umbrella means "this child, at this SHA, passed this level'
    leaf's implementer prompt) is hashed at its first read, as a task's loop expands, and a skill the run did not
    hash at start is hashed when it is first loaded.
 3. Bring up the sandboxes for each leaf (§6). Then start to walk the graph.
+
+**A request for several repositories** (since 2026-12-26, change
+[changes-across-repositories](../changes/2026-12-25-changes-across-repositories/delta.md), which holds the rules). A graph
+MAY have `parts: true` at its nodes of the kind `tasks`. A plan of such a graph that changes more than one repository MUST
+name a part for each: why it is safe to merge alone, and what it needs of another part.
+
+- Odin MUST put the parts in one fixed order, and MUST build one part after the other. A part whose repository `consumes`
+  the one it needs is built on the landed commit, unless the plan asks for what is live. Every other need waits for the merge.
+- A part is delivered to the operator's repository when its last task is over. Odin MUST NOT push, open or merge anything by
+  itself.
+- A part that waited starts from the default branch of its repository as last fetched. Its sessions get the merged files that
+  the plan names as the input `merged_files`.
+- Odin MUST refuse such a plan in a run with no sandbox, and in one that works in the project itself.
 
 **The design input.** A graph pack MAY declare that its runs need a design input; the `software` graph does. A
 design input is a folder in the shape of a company's identity: `tokens.json`, `tokens.css`, `fonts.css` and the
@@ -649,6 +667,14 @@ retrospective. It has no `ui-design`, no `generated:` and no
   vendors.
 - Odin MUST refuse to run on anything outside the instance tree, because a reset discards uncommitted
   work.
+- A run MUST keep the realms, the skills and the graph with which it began, and MUST go on with them. It MUST say so when
+  one of them changed, but for a realm's own files that no run reads.
+- When a run that waits goes on, Odin MUST compare what the run keeps, and the project's pins, with what a new run would
+  take now. What may differ is a closed list: versions; prompts and skills; the limits of turns, tokens and time; fewer hosts;
+  a stage or an approval point that a new run would no longer have; one more repository; a pin that the run has too; and a
+  realm's own files that no run reads. Any other difference MUST stop the run, before it writes anything, and also when
+  the run itself landed the change of a realm that it uses. The refusal MUST say how the older version is put back. A run
+  that is done, or that is only read, compares nothing, but for a retry of a task that it gave up.
 - A run started before the typed boundaries (§2.2) stays readable: `ygg status`, `report`, `metrics` and `doctor`
   MUST read its state, and `ygg doctor` warns that it cannot be resumed. `ygg resume` MUST refuse it with a message
   that names the change, before it changes anything. A command MUST NOT rewrite such a run's state in the new shape.
@@ -958,13 +984,22 @@ building within it is automatic.**
 | `pointer-contract` | pointer move that changes a contract | stop | auto if the change was in the approved spec; stop if not | as key-points, but the task is blocked and the rest continue |
 | **hard** (below) | — | stop | stop | **stop** |
 
-The hard approval points are `deploy-prod`, `store-submit`, `real-secrets-or-user-data`,
+A plan with more than one part (§4.1) MUST stop at `plan` in every mode, whatever the config says.
+
+The hard approval points are `part-done` (below), `deploy-prod`, `store-submit`, `real-secrets-or-user-data`,
 `budget-cap`, `external-input` (work not from a human-approved source), `policy-violation` (sandbox
 rule broken or config tampered with), `shrink-guard` (§8.3), and `guardrail-change`.
 `guardrail-change` covers any change to approval points, modes, sandbox hardening, policies, ledger
 integrity or the escape-attempt suite. It is active (change
 [guardrail-stop](../changes/2026-12-19-guardrail-stop/proposal.md), 2026-12-19): Odin MUST stop at it, in every mode,
 when a task's work would land a change to a path that the repo's `guardrails.yaml` guards.
+
+**`part-done`.** Before a part whose need is not met, the run MUST stop in every mode, and no config overrides that. While it
+waits, it MUST hold no session, no sandbox and no lock. The gate file MUST say what a person merges and MUST have the
+whole command that goes on. `ygg run approve <run> part-done` MUST look in the operator's repository, as last fetched, for the
+merge of the work as it was delivered. When it finds none, or finds it altered, the run MUST stay at the gate, until a
+person names the merge with `--merged`. What the plan wants live MUST be confirmed by a person with `--live`. Nothing
+can be rejected at this gate.
 
 **What the stop compares.** Before a task's work lands in a leaf (`merge.Land`), and before a pointer moves in its
 parent (`pointer.Move`), Odin MUST compare every path that the landing changes with the repo's list. Added, changed
