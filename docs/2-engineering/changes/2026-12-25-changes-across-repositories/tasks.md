@@ -595,7 +595,9 @@ What goes with the narrower snapshot:
 
 **The pointer.** `runPointer` already moves it in the leaf's own umbrella, one level, under that umbrella's lock and its `guardrails.yaml`. What stops it today is the refusal in `runAcceptance` of an umbrella other than the project. The other thing is `generated`: `shipRouting` makes the indexes in the project alone, so a move below that lists them fails on a missing file, or commits an old one. `voluspa/change` lists none. The graphs of the `software` family do, and there a task below is refused before the first one starts, with the reason.
 
-**The contract gate.** `contractJudgement` reads the index of the leaf's own umbrella alone. When the shop has an index of its own, a consumer in the company that reads a contract of the shop is not seen, and the gate would let the move pass. So the same check before the first task refuses a `pointer-contract` gate for a task below, with the reason. `voluspa/change` has no such gate. The full rule is for later: judge the move by the index of each umbrella above the leaf, and take the strictest answer.
+**At the start.** The refusal comes after a paid plan. So a run says at its start, in one line, that its graph takes no task in a project below, and why (`NoTaskBelow`): for generated indexes, a `pointer-contract` gate, the scenarios at a move, or an acceptance check that no realm there has.
+
+**The contract gate.** `contractJudgement` reads the index of the leaf's own umbrella alone. When the shop has an index of its own, a consumer in the company that reads a contract of the shop is not seen, and the gate would let the move pass. So the same check before the first task refuses a `pointer-contract` gate for a task below, with the reason. `voluspa/change` has no such gate. A gate outside the tasks refuses such a leaf where it runs. The full rule is for later: judge the move by the index of each umbrella above the leaf, and take the strictest answer.
 
 **The delivery.** It puts the start pins back in the project's branch, so a moved pointer is not delivered, and the person moves it after the merge. The shop's pointer is the same: its commit stays in the copy, and the shop gets no entry in `delivery.json`. Today the delivery goes through every repository of the copy, so it would give the shop one. A person sees the shop's leaf alone, by its path from the project.
 
@@ -603,13 +605,15 @@ What goes with the narrower snapshot:
 
 **One name in two umbrellas.** A submodule's name is unique in its own umbrella only, and `repos/api` can stand in the company and in the shop. The delivery, the check of the copy, the push and `ygg run rm` go by the name in the company's git folder today, and would take one repository for the other. Each of them goes by the path from the project instead, through `Copy.GitDirIn`.
 
+**The push.** It refuses when a run in place had a session with no sandbox. It asks that of the project and of each project below, whose git folders it now trusts too.
+
 **`ygg run rm`.** It keeps a copy that holds a commit which is nowhere else, and the shop's moved pointer is such a commit. Without a rule for it no copy of such a run could be removed without `--discard-unpushed`. A commit in the shop's `main` is the run's own when all of this is so:
 
 1. It has one parent.
 2. Its raw diff to that parent has only changes from `160000` to `160000`, each at the path of a leaf that the run has in that umbrella.
-3. The run's records name it: a `pointer_moved` event has the commit, or each new pin is the commit that `run.json` has as landed for the leaf.
+3. The run's records name it: a `pointer_moved` event has the commit, or it is one move to the commit that `run.json` has as landed for the leaf, with the message that `ygg` writes.
 
-Each commit is judged by itself, never the final tree: a file that one commit adds and the next one removes is work too. A commit that does not match counts as work, and the copy is kept. The same goes when a record cannot be read. The tests have a pin that a person moved, a pin with a file beside it, a file that came and went, a merge, and a lost line of the ledger, with the landed commit in `run.json` and without it.
+Each commit is judged by itself, never the final tree: a file that one commit adds and the next one removes is work too. An annotated tag on a move keeps the copy. A commit that does not match counts as work, and the copy is kept. The same goes when a record cannot be read. The tests have a pin that a person moved, a pin with a file beside it, a file that came and went, a merge, and a lost line of the ledger, with the landed commit in `run.json` and without it.
 
 **What reads the project's direct children only, and stays so.**
 
