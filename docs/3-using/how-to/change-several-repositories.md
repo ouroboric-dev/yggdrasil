@@ -14,11 +14,23 @@ You open the pull requests and merge them. When one repository needs the merge o
 
 You need:
 
+- a work folder, which `ygg init` makes. The runs keep their copies there, and without one `ygg run` refuses;
 - a `factory.yaml` with your roles, your caps, a `sandbox`, your realms and the libraries `voluspa` and `jormungandr`
   ([Build a process from parts](build-a-process-from-parts.md));
-- git 2.38 or later on your machine. `ygg doctor` says when yours is too old;
-- a `voluspa` whose graph `change` has `parts: true` at its node `ready`. With an older one, a plan for several
-  repositories is refused.
+- git 2.38 or later on your machine. `ygg doctor --host` says when yours is too old;
+- a `voluspa` whose graph `change` has `parts: true` at its node `ready`. Check it before you start:
+
+  ```zsh
+  git -C <voluspa> show HEAD:graphs/change/graph.yaml | grep 'parts: true'
+  ```
+
+  `<voluspa>` is its folder in your `factory.yaml`. When the `umbrella.yaml` of your company pins `voluspa`, put that
+  commit in place of `HEAD`.
+
+> **Caution:** with an older `voluspa`, nothing on this page about waiting holds, and `ygg` does not warn you. The run
+> builds all repositories in one go, in the order of the tasks in the plan. It waits for no merge, and it stops for the
+> plan only when your mode or your config says so. Each repository starts from the commit that the company's repository
+> records, and not from what you fetched last. Update `voluspa` first.
 
 ## 1. Set up the company's folder
 
@@ -71,7 +83,8 @@ The company has one repository of its own, which lists the others. A listed repo
    - `runtime` is the realm that starts the services, such as a database, that the checks of the API need.
 
 3. Commit the two files, `.gitmodules` and `umbrella.yaml`, with the submodules, and push the repository.
-4. Run `ygg doctor --project . --config <factory.yaml>`, and put right what it names.
+4. Run `ygg doctor --project . --config <factory.yaml>`, and put right what it names. It checks the company's folder and
+   the config. Run `ygg doctor --host --config <factory.yaml>` too: it checks your machine, with the version of git.
 
 A product that has an umbrella of its own cannot be listed here yet: a run is refused, and names the folder in which
 to start instead.
@@ -112,7 +125,8 @@ are the short form. The section `in full:` has the details. Paste the commands f
 2. **Open a pull request** for that branch in each repository. The text of the change is in `spec.md`, in the folder
    of the run.
 3. **Review and merge.** A merge commit, a squash and a rebase are all found.
-4. **Go on.** Paste the command of the line `to do:`. It fetches, and then approves the gate:
+4. **Go on.** Paste the command of the line `to do:`. It fetches, and then approves the gate. This is an example; the
+   command that `ygg` prints has the whole path of your folder and the id of your run:
 
    ```zsh
    git -C repos/api fetch origin && ygg run approve <run-id> part-done
@@ -187,6 +201,7 @@ what is merged. So ask in its brief only for the parts that are left.
 | A stage or an approval point that is new or different | stops |
 | In `umbrella.yaml`: another realm, graph or library, or a repository's `visibility`, `owner` or `consumes` | stops |
 | A version, a prompt, a skill, a limit of turns, tokens or time, fewer hosts, or a stage or approval point that is gone | goes on, and says so when it keeps an older one |
+| In `umbrella.yaml`: one more repository, or a change that the run made too, such as one of its own that you merged | goes on |
 | The realm's own `README.md`, `docs/` or CI, when nothing in the realm uses them | goes on |
 
 Anything that is not in this table stops the run too.
