@@ -523,7 +523,8 @@ Two pull requests: `internal/run`, then `internal/engine`.
   - [ ] The indexes of a public umbrella add no name of anything private. They say how many repositories they leave out. A contract that one of these may read goes to a person at the `pointer-contract` gate, unless the approved spec holds the change.
   - [ ] A contract that the index lacks is found by its name in the leaf, whoever can read the leaf now or could then, also in a leaf that was listed later.
   - [ ] The plan gate says which files of a private repository the session of a public one reads, its contract too.
-  - [ ] In a public project the gates say which documents of the run name a private repository. The status, the report and the ledger say it of a run that nobody watched. Nothing is refused, and a project with nothing private sees none of it.
+  - [ ] In a public project the gates say which documents of the run name a private repository. The status, the report and the ledger say it of a run that nobody watched. A name that the project's own files show already gets one short line. Nothing is refused, and a project with nothing private sees none of it.
+  - [ ] The gate says what a rejection can still do. A document that is committed in the run's copy is in no public repository before the person pushes, but a rejection adds a commit, and the push takes the earlier one along.
   - [ ] `ygg project guardrails` warns of a pattern for a path inside a listed repository: it guards nothing there.
 - **Named test:** `internal/run/umbrella_of_test.go`: `TestALeafHasItsOwnUmbrella`, `TestTwoVersionsOfARealm`, `TestNobodyReadsTheProjectsChildren`; `internal/engine/nested_test.go`: `TestLayersOfATree`, `TestTheContractOfASibling`, `TestANeedAcrossUmbrellas`
 - **Shown by:** `go test ./internal/run ./internal/engine -run 'Umbrella|Realm|Children|Layers|Sibling|Across'`
@@ -565,8 +566,55 @@ Since then, the parts of a plan read it too. The second pull request changes:
 - **Shown by:** `go test ./internal/engine ./internal/run -run 'ProjectBelow|OneProduct|SnapshotOfAnUmbrella'`, then the smoke
 - **Proves:** R19, and the last part of R17
 - **Layer:** engine/odin. **Guarded:** `internal/engine/land.go`
-- **Size:** M
+- **Size:** L, in two pull requests
 - **Depends on:** T005, T020, the switch (T017)
+
+### What the plan says
+
+**What the snapshot narrows.** `snapshotSources` makes one list for each use of a snapshot: the project, then every leaf of its tree. The list gets the umbrella as an argument. Only the first use here is narrowed:
+
+| Use | Holds |
+| --- | --- |
+| The acceptance check at a pointer move (`WebsiteRunner`) | the umbrella that lists the leaf, at the top, and its direct leaves. The moved leaf is at its landed commit, the others at the umbrella's pins |
+| The scenarios check in a loop (`SnapshotRunner`) | the whole tree, as today, with those files too |
+| The input of a session that gets the project (`ExportProject`) | the whole tree (R18), with the files of each umbrella below, which today's list leaves out |
+| The grade and its release (`ExportApp`, and the build of the release) | the whole tree, in the same way |
+
+For the site at `products/site` that means the company's own files, the site and any other direct leaf. A project that the company lists is an empty folder there, as an unlisted submodule is today.
+
+What goes with the narrower snapshot:
+
+- **Paths.** In it a leaf stands at its path from its umbrella. So `YGG_WEB_DIR` is `repos/web` for `products/shop/repos/web`, and `YGG_API_DIR` follows. The gate, the ledger and the messages keep the path from the project.
+- **Which checks run.** `AcceptanceRuns` takes the realms and the websites of that umbrella alone. An umbrella in which no realm has the check is a failure, as for the project today. The tasks node says so for each repository of the plan, before the first task.
+- **The network.** `SnapshotSandbox` takes the services and the registries of the same leaves. For the scenarios and the release it keeps those of the whole tree. So two umbrellas that configure one service differently never meet in an acceptance.
+- **What cannot run there.** The scenarios stand in the project's documents, which the snapshot of a shop does not have. A node that asks for them at a move below is refused, with the reason. `voluspa/change` asks for `accept` alone.
+
+**The pointer.** `runPointer` already moves it in the leaf's own umbrella, one level, under that umbrella's lock and its `guardrails.yaml`. What stops it today is the refusal in `runAcceptance` of an umbrella other than the project. The other thing is `generated`: `shipRouting` makes the indexes in the project alone, so a move below that lists them fails on a missing file, or commits an old one. `voluspa/change` lists none. The graphs of the `software` family do, and there a task below is refused before the first one starts, with the reason.
+
+**The delivery.** It puts the start pins back in the project's branch, so a moved pointer is not delivered, and the person moves it after the merge. The shop's pointer is the same: its commit stays in the copy, and the shop gets no entry in `delivery.json`. Today the delivery goes through every repository of the copy, so it would give the shop one. A person sees the shop's leaf alone, by its path from the project.
+
+**`ygg run rm`.** It keeps a copy that holds a commit which is nowhere else, and the shop's moved pointer is such a commit. It has to tell a commit that only moves pointers from work, or no copy of such a run could be removed without `--discard-unpushed`.
+
+The files:
+
+| File | What changes |
+| --- | --- |
+| `internal/run/sandbox.go`, `project.go`, `grade.go`, `release.go` | the umbrella as an argument of the list, and the files of the umbrellas below for the whole tree |
+| `internal/run/prepare.go`, `umbrella.go` | `AcceptanceRuns`, `AcceptanceRealms`, `CheckAcceptance` and `SnapshotSandbox` for one umbrella |
+| `internal/engine/land.go` (**guarded**, a commit of its own) | `runAcceptance` with that umbrella; its refusal goes; the message of a guarded path names the repository |
+| `internal/engine/stages.go`, `routing.go` | the check before the first task; the refusal of `generated` below |
+| `internal/engine/parts.go`, `parts_wait.go`, `parts_start.go` | the pin of a part, from its umbrella in the copy. Each printed `git submodule update` names the umbrella with `-C` |
+| `internal/runcopy/pin.go`, `make.go`, `source.go` | `PinOf` through the umbrella; `Spec.Nested`, `InPlace` and the refusal go |
+| `internal/delivery/delivery.go`, `part.go`, `push.go` | `Copy.GitDirIn` for a source, and no entry for a project below. `umbrella.go` has nothing to change: a run makes repositories in the project alone |
+| `internal/runclean/only.go` | each repository of the copy by `Copy.GitDirIn`, the folder `modules` of each umbrella, and the commits that only move pointers |
+| `internal/cli/cli.go`, `bridge.go`, `internal/cli/run_nested_test.go` | the run of the example starts. A run without a copy keeps a refusal, since it delivers nothing |
+| `docs/architecture.md`, `README.md` | the same words |
+
+`internal/pointer`, `internal/merge`, `internal/snapshot` and `init.go` do not change. A nested `.git` needs a test and no code: the mounts of a sandbox come from the leaf's own parent.
+
+In the yggdrasil umbrella `ygg-smoke-change.sh --parts --nested` passes today when the run is refused. It then expects the whole run.
+
+The table is from reading, on 2026-12-27, with T005 as it stands in review. Nothing of it was tried. About 20 files change, so it is no longer an M, and goes up as two pull requests. The first has the copy, the pins, the delivery and `ygg run rm`, with the refusal still there. The second has the snapshot, the landing and the smoke, and takes the refusal away.
 
 ## Later
 
@@ -579,5 +627,5 @@ An estimate from reading, with tests, and nothing measured.
 | Step | Tasks | Pull requests | Lines |
 | --- | --- | --- | --- |
 | 1 | T001, T024, T025, T002, T003, T008 to T013, T016, T017, T022, T020, T021, T023 | 21 | 6,900 |
-| 2 | T004, T005, T006 | 4 | 2,400 |
-| **Together** | 20 | 25 | about 9,300, two thirds of it tests |
+| 2 | T004, T005, T006 | 5 | 2,400 |
+| **Together** | 20 | 26 | about 9,300, two thirds of it tests |
