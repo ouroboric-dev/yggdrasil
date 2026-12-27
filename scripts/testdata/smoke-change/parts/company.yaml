@@ -1,0 +1,28 @@
+# Example Studio with an API, a website that consumes it, and a Go tool that reads the API and consumes nothing.
+# ygg-smoke-change.sh --parts puts the version of each realm's pack.yaml in place of "@VERSION:<realm>@".
+root: true
+owner: example-studio
+visibility: private
+runtime: niflheim-local
+runtime_version: "@VERSION:niflheim-local@"
+children:
+  repos/api:
+    kind: leaf
+    owner: example-studio
+    visibility: private
+    realm: helheim-go
+    realm_version: "@VERSION:helheim-go@"
+  repos/web:
+    kind: leaf
+    owner: example-studio
+    visibility: private
+    realm: midgard-react
+    realm_version: "@VERSION:midgard-react@"
+    consumes:
+      - repos/api
+  tools/report:
+    kind: leaf
+    owner: example-studio
+    visibility: private
+    realm: nidavellir-go
+    realm_version: "@VERSION:nidavellir-go@"

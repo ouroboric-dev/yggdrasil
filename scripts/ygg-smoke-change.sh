@@ -2,7 +2,9 @@
 # The change smoke (change graph CG-T15): the library graph voluspa/change on a made-up Example Studio project, with
 # SCRIPTED agents on a real container engine. No model, no credentials, no money.
 #   ygg-smoke-change.sh [--folder DIR] [--yggdrasil DIR] [--library DIR]
-#                       [--guard | --backlog | --leaf api|web|standalone [--at PATH]] [--no-build] [--any-ygg]
+#                       [--guard | --backlog | --leaf api|web|standalone [--at PATH] |
+#                        --parts [--case squash|review|live|two]... [--jormungandr DIR] | --parts --nested]
+#                       [--no-build] [--any-ygg]
 # It builds the kit's fixture project (odin/testdata/smoke-change/project under --yggdrasil) in a new folder: an
 # umbrella that holds the kit's umbrella.yaml, and the leaf tools/hello (the kit's project/leaf, a Go module of the
 # realm nidavellir-go) as a git repo of its own, on main, added as a submodule of the umbrella the way Odin adds a leaf.
@@ -63,8 +65,28 @@
 # PATH with none.
 # A website holds the design input midgard-react/testdata/design-input in design/. A run that changes a website gets that
 # folder with --design: the realm's check tokens refuses a website in a run that has no design input.
-# --guard, --backlog and --leaf cannot be used together.
-# It ends with `smoke-change: PASS` or `smoke-change: FAIL (<first reason>)` and the folder.
+# With --parts (cross-repository changes T020) one request changes three repositories of a company, with real runs in
+# copies of their own (no --disposable-clone): repos/api; repos/web, which consumes it; and the Go tool tools/report,
+# which needs the merge of the API. The remotes are bare repositories in the work folder. The smoke acts as the person:
+# it approves the plan, pushes and merges in a clone of the remote, and pastes the commands that `ygg view status`
+# prints. The runs use a copy of Voluspa whose graph change has `parts: true`, until Voluspa's own has it, and the
+# Jormungandr whose steps declare merged_files (--jormungandr, else the umbrella's). The cases (all of them, or --case):
+#   squash  the merge is a squash;
+#   review  the squash has one more line, as a reviewer adds it: the run stays, and goes on with the commit named;
+#   live    the plan asks for what is live: before the merge the word is refused (exit 2) and leaves the run as it was,
+#           and the merge alone is not enough;
+#   two     two runs at once: the merge of the one does not end the wait of the other, and the part that starts last has
+#           the work of both.
+# Each prints PASS or FAIL for: the stop at the plan gate, the order of the parts in the status, the website delivered at the first
+# wait, the wait before the report, no container of the run after each command that leaves it waiting, the pasted
+# commands, what to merge first, the report built with the file as it was merged, no container seen that mounted the
+# checkout, a folder in it or one above it, and the commit, the branch and the `git status` of each repository.
+# With --parts --nested it makes the company of the change's proposal, whose shop has repositories of its own, and passes
+# when the run is refused and nothing is made. It builds no image and starts no container.
+# --guard, --backlog, --leaf and --parts cannot be used together.
+# It ends with the folder and one line, which report.txt has too: `smoke-change: PASS` or `smoke-change: FAIL (<first
+# reason>)`, then what was run, the number of checks, the seconds, and the commits of Odin (as the ygg says it was built;
+# it needs go) and of this smoke, as in `; cases squash live, 40 checks, 2400 s, odin 0123456789ab, smoke 0123456789ab`.
 # Before anything is made it refuses: a Voluspa folder (--library, else the umbrella's) with no library.yaml or no
 # graphs/change/graph.yaml at its HEAD (the run reads a library at its commit); a realm nidavellir-go (the umbrella's)
 # with no pack.yaml at its HEAD, or whose pack has no accept check, which the graph's move runs (CG-T07); a kit that
@@ -94,8 +116,8 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 . "$HERE/lib/company-scripts.sh"
 # shellcheck source-path=SCRIPTDIR source=lib/ygg-config.sh
 . "$HERE/lib/ygg-config.sh"
-dir="" umbrella="$(ygg_default_umbrella "$HERE")" build=1 any_ygg=0 library="" guard=0 backlog=0 kind="" at=""
-usage() { echo "usage: ygg-smoke-change.sh [--folder DIR] [--yggdrasil DIR] [--library DIR] [--guard | --backlog | --leaf api|web|standalone [--at PATH]] [--no-build] [--any-ygg]" >&2; exit 2; }
+dir="" umbrella="$(ygg_default_umbrella "$HERE")" build=1 any_ygg=0 library="" guard=0 backlog=0 kind="" at="" parts=0 nested=0 cases=() steps=""
+usage() { echo "usage: ygg-smoke-change.sh [--folder DIR] [--yggdrasil DIR] [--library DIR] [--guard | --backlog | --leaf api|web|standalone [--at PATH] | --parts [--case squash|review|live|two]... [--jormungandr DIR] | --parts --nested] [--no-build] [--any-ygg]" >&2; exit 2; }
 fail() { echo "smoke-change: $*" >&2; exit 2; }
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -106,6 +128,10 @@ while [ $# -gt 0 ]; do
     --backlog) backlog=1; shift ;;
     --leaf) [ $# -ge 2 ] || usage; kind="$2"; [ -n "$kind" ] || usage; shift 2 ;;
     --at) [ $# -ge 2 ] || usage; at="$2"; [ -n "$at" ] || usage; shift 2 ;;
+    --parts) parts=1; shift ;;
+    --nested) nested=1; shift ;;
+    --case) [ $# -ge 2 ] || usage; case "$2" in squash | review | live | two) cases+=("$2") ;; *) usage ;; esac; shift 2 ;;
+    --jormungandr) [ $# -ge 2 ] || usage; steps="$2"; [ -n "$steps" ] || usage; shift 2 ;;
     --no-build) build=0; shift ;;
     --any-ygg) any_ygg=1; shift ;;
     *) usage ;;
@@ -123,6 +149,9 @@ case "$kind" in
   *) usage ;;
 esac
 [ -z "$kind" ] || [ $((guard + backlog)) -eq 0 ] || fail "--leaf cannot be used with --guard or --backlog"
+[ "$parts" -eq 0 ] || [ "$kind$at$guard$backlog" = 00 ] || fail "--parts cannot be used with --guard, --backlog or --leaf"
+[ "$parts" -eq 1 ] || [ "$nested$steps${cases[*]:-}" = 0 ] || fail "--nested, --case and --jormungandr go with --parts"
+[ "$nested" -eq 0 ] || [ -z "$steps${cases[*]:-}" ] || fail "--nested takes no --case and no --jormungandr"
 if [ -n "$at" ]; then
   [ "$kind" = standalone ] || fail "--at goes with --leaf standalone"
   [[ "$at" =~ ^[a-z0-9][a-z0-9-]*(/[a-z0-9][a-z0-9-]*)*$ ]] ||
@@ -163,6 +192,9 @@ if [ -n "$library" ]; then
   voluspa="$(cd "$library" 2>/dev/null && pwd)" || fail "no folder $library (--library)"
   [ -f "$voluspa/library.yaml" ] || fail "$voluspa/library.yaml is missing: --library is a Voluspa folder, which holds library.yaml"
 fi
+if [ -n "$steps" ]; then
+  jormungandr="$(cd "$steps" 2>/dev/null && pwd)" || fail "no folder $steps (--jormungandr)"
+fi
 kit="$odin/testdata/smoke-change"
 files=("$kit/factory.example.yaml" "$kit/brief.md" "$kit/script.yaml" "$kit/project/umbrella.yaml" "$kit/project/leaf/go.mod")
 if [ -n "$kind" ]; then
@@ -172,11 +204,27 @@ if [ -n "$kind" ]; then
   [ -z "$at" ] || tree="$HERE/testdata/smoke-change/websites.yaml"
   files+=("$tree")
 fi
+if [ "$parts" -eq 1 ]; then
+  parts_data="$HERE/testdata/smoke-change/parts"
+  files+=("$niflheim/pack.yaml" "$parts_data/company.yaml" "$parts_data/script.yaml" "$parts_data/brief.md" "$parts_data/region.yaml" "$parts_data/region.md")
+  # shellcheck source-path=SCRIPTDIR source=lib/smoke-change-parts.sh
+  . "$HERE/lib/smoke-change-parts.sh"
+fi
 for f in "${files[@]}"; do
   [ -f "$f" ] || fail "$f is missing (--yggdrasil)"
 done
 ygg_guard smoke-change "$odin" "$any_ygg" 0 "${YGG_CMD:-}" || exit 2
 ygg="${YGG_CMD:-ygg}"
+# Of which commits this is a proof. They are read now: a checkout may move while the runs go on.
+odin_at="not known" smoke_at="not known"
+if built="$(go version -m "$(readlink -f -- "$(command -v -- "$ygg")")" 2>/dev/null)" && [[ $built =~ vcs\.revision=([0-9a-f]{12}) ]]; then
+  odin_at="${BASH_REMATCH[1]}"
+  [[ $built != *vcs.modified=true* ]] || odin_at="$odin_at with changes"
+fi
+if at_now="$(git -C "$HERE" rev-parse --short=12 HEAD 2>/dev/null)"; then
+  smoke_at="$at_now"
+  [ -z "$(git -C "$HERE" status --porcelain -- . 2>/dev/null)" ] || smoke_at="$smoke_at with changes"
+fi
 # A ' & | or backslash in a path would break the sed that writes the config: refuse it before anything is made.
 case "$umbrella$dir$engine$voluspa" in *[\&\|\\\']*) fail "a folder or the engine holds one of ' & | \\" ;; esac
 
@@ -208,6 +256,15 @@ has_accept() { # has_accept NAME DIR
     fail "the realm $1 has no accept check in $(where "$2" pack.yaml): the move of voluspa/change runs it; use a checkout whose $1 has it (CG-T07)"
 }
 has_accept "$leaf_realm" "$realm"
+if [ "$parts" -eq 1 ]; then
+  has_accept helheim-go "$helheim"
+  has_accept midgard-react "$midgard"
+  if [ "$nested" -eq 0 ]; then
+    [[ "$(at_head "$jormungandr" loops/implement/loop.yaml || true)" == *merged_files* ]] ||
+      fail "the loop in $(where "$jormungandr" loops/implement/loop.yaml) does not declare merged_files, so no session would get what was merged (--jormungandr)"
+    command -v podman >/dev/null 2>&1 || fail "podman is not installed: --parts asks the engine which containers it has"
+  fi
+fi
 if [ -n "$kind" ]; then
   has_accept midgard-react "$midgard"
   [ -z "$at" ] || has_accept helheim-go "$helheim"
@@ -241,11 +298,62 @@ sed -e "s|/home/OPERATOR/yggdrasil/engine/odin|$odin|g" -e "s|/home/OPERATOR/ygg
   -e "s|^\([[:space:]]*engine:\)[[:space:]]*unix://[^[:space:]#,}]*|\1 $engine|" "$kit/factory.example.yaml" >"$cfg"
 ygg_strip_mounts "$cfg" # the engine sees the host's own paths: a kit's example config may still carry mounts
 
+if [ "$parts" -eq 1 ]; then
+  # The runs work in copies: in this work folder, with an operator's folder of their own.
+  export YGG_HOME="$work/home"
+  mkdir -p "$YGG_HOME" "$work/bin"
+  printf 'folder: %s\n' "$work" >"$YGG_HOME/config.yaml"
+  # What a printed command calls ygg is the ygg of this smoke.
+  [ "$ygg" != ygg ] || ygg="$(command -v ygg)"
+  printf '#!/usr/bin/env bash\nexec %s "$@"\n' "$ygg" >"$work/bin/ygg"
+  chmod +x "$work/bin/ygg"
+  export PATH="$work/bin:$PATH"
+  export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=protocol.file.allow GIT_CONFIG_VALUE_0=always # the remotes are folders
+fi
+
 # The project: Example Studio's umbrella, and its leaf at the path the kit's umbrella.yaml lists, a git repo on main
 # added as a submodule and absorbed into the umbrella's .git, as Odin adds a leaf (internal/remote/local.go).
 mark="smoke-change: the proposal planner wrote this in its copy of the project" # the kit's script.yaml writes it
 p="$work/project"
 leaf="$p/$leaf_path"
+results=() reasons=()
+verdict() { # verdict RC DESCRIPTION: PASS when RC is 0
+  local line="PASS  $2"
+  [ "$1" -eq 0 ] || { line="FAIL  $2"; reasons+=("$2"); }
+  echo "$line"
+  results+=("$line")
+}
+last_line() { # last_line VERDICT: the verdict and what it is a verdict of, printed and at the end of the report
+  local what="the change" line
+  if [ "$nested" -eq 1 ]; then what="the form --parts --nested"
+  elif [ "$parts" -eq 1 ]; then what="cases ${cases[*]}"
+  elif [ "$guard" -eq 1 ]; then what="the form --guard"
+  elif [ "$backlog" -eq 1 ]; then what="the form --backlog"
+  elif [ -n "$kind" ]; then what="the form --leaf $kind"; fi
+  line="smoke-change: $1; $what, ${#results[@]} checks, $SECONDS s, odin $odin_at, smoke $smoke_at"
+  echo "$line" >>"$work/report.txt"
+  echo "$line"
+}
+build_images() {
+  [ "$build" -eq 1 ] || return 0
+  echo "smoke-change: building the sandbox images (a built stack is skipped)"
+  build_rc=0
+  eval "$ygg sandbox build --config '$cfg' --all" || build_rc=$?
+  if [ "$build_rc" -ne 0 ]; then
+    echo "smoke-change: the folder is $work"
+    last_line "FAIL (the sandbox build failed)"
+    exit 1
+  fi
+}
+finish() { # prints the report and the verdict, and exits
+  echo
+  echo "smoke-change: the folder is $work"
+  printf '%s\n' "${results[@]}" >"$work/report.txt"
+  echo "smoke-change: the report is $work/report.txt"
+  if [ "${#reasons[@]}" -ne 0 ]; then last_line "FAIL (${reasons[0]})"; exit 1; fi
+  last_line PASS
+  exit 0
+}
 commit() { git -C "$1" -c user.name=ygg -c user.email=ygg@example.invalid commit -q -m "$2"; }
 add_leaf() { # add_leaf PATH MESSAGE: the files of PATH become a git repo on main, a submodule of the umbrella
   git -C "$p/$1" init -q -b main
@@ -268,6 +376,18 @@ template() { # template FROM PATH: the realm's template FROM is the leaf PATH
   add_leaf "$2" "the template of $2"
 }
 version() { sed -n 's/^version:[[:space:]]*"\{0,1\}\([^"[:space:]]*\).*/\1/p' "$1/pack.yaml" | head -n 1; }
+if [ "$parts" -eq 1 ]; then
+  parts_library "$voluspa" "$work/voluspa" || exit 1
+  sed -i "s|$voluspa|$work/voluspa|g" "$cfg"
+  if [ "$nested" -eq 1 ]; then
+    parts_nested
+  else
+    [ "${#cases[@]}" -gt 0 ] || cases=(squash review live two)
+    build_images
+    parts_smoke "${cases[@]}"
+  fi
+  finish
+fi
 brief="$kit/brief.md" design=""
 mkdir -p "$p"
 git -C "$p" init -q -b main
@@ -297,24 +417,7 @@ git -C "$p" add umbrella.yaml .gitmodules
 commit "$p" "the project of Example Studio, with its leaf $leaf_path"
 leaf0="$(git -C "$leaf" rev-parse HEAD)"
 
-results=() reasons=()
-verdict() { # verdict RC DESCRIPTION: PASS when RC is 0
-  local line="PASS  $2"
-  [ "$1" -eq 0 ] || { line="FAIL  $2"; reasons+=("$2"); }
-  echo "$line"
-  results+=("$line")
-}
-
-if [ "$build" -eq 1 ]; then
-  echo "smoke-change: building the sandbox images (a built stack is skipped)"
-  build_rc=0
-  eval "$ygg sandbox build --config '$cfg' --all" || build_rc=$?
-  if [ "$build_rc" -ne 0 ]; then
-    echo "smoke-change: the folder is $work"
-    echo "smoke-change: FAIL (the sandbox build failed)"
-    exit 1
-  fi
-fi
+build_images
 
 if [ "$backlog" -eq 1 ]; then
   # The sources of the backlog flow, all local: a bare remote for the leaf and for the umbrella, a backlog in the
@@ -612,9 +715,4 @@ if [ "$backlog" -eq 1 ]; then
   fi
 fi
 
-echo
-echo "smoke-change: the folder is $work"
-printf '%s\n' "${results[@]}" >"$work/report.txt"
-echo "smoke-change: the report is $work/report.txt"
-if [ "${#reasons[@]}" -ne 0 ]; then echo "smoke-change: FAIL (${reasons[0]})"; exit 1; fi
-echo "smoke-change: PASS"
+finish

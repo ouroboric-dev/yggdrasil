@@ -1,0 +1,238 @@
+# The scripted agents' answers for the second of the two runs at once of ygg-smoke-change.sh --parts: it changes
+# the same API and the same Go tool as script.yaml, in files of its own. No model is called.
+# yamllint disable rule:line-length
+steps:
+  proposal:
+    - result:
+        status: ok
+        summary: wrote the proposal
+        usage: {in: 1000, out: 100, turns: 2}
+        output: |
+          {
+           "title": "The API and the report know the region",
+           "slug": "region-parts",
+           "why": "Two regions are planned.",
+           "changes": [
+            "The API has a package with the name of its region, and the report has a copy of it."
+           ],
+           "unchanged": [
+            "Everything else stays as it is."
+           ],
+           "leaves": [
+            "repos/api",
+            "tools/report"
+           ],
+           "success": [
+            "The report's copy of the file is the merged one.",
+            "No path of the API changes."
+           ],
+           "risks": [],
+           "decisions": [],
+           "open_questions": []
+          }
+  spec:
+    - result:
+        status: ok
+        summary: wrote the delta and named the repositories
+        usage: {in: 1000, out: 100, turns: 2}
+        output: |
+          {
+           "title": "The API and the report know the region",
+           "requirements": [
+            {
+             "id": "R1",
+             "kind": "added",
+             "where": "repos/api internal/region",
+             "text": "The package region has the name of the region, eu-north."
+            },
+            {
+             "id": "R2",
+             "kind": "added",
+             "where": "tools/report internal/region",
+             "text": "The report has that file as it was merged. It relies on R1."
+            }
+           ],
+           "leaves": [
+            "repos/api",
+            "tools/report"
+           ]
+          }
+  conformance:
+    - result:
+        status: ok
+        summary: the delta stays inside the proposal
+        usage: {in: 500, out: 50, turns: 1}
+        output: |
+          {
+           "deviation": false
+          }
+  plan:
+    - result:
+        status: ok
+        summary: wrote the plan
+        usage: {in: 1000, out: 100, turns: 2}
+        output: |
+          {
+           "title": "The API and the report know the region",
+           "slug": "region-parts",
+           "goal": "The API and the report know the region.",
+           "decisions": [],
+           "risks": [],
+           "tasks": [
+            {
+             "id": "region-T001",
+             "title": "The API knows its region",
+             "criteria": [
+              "The package region has the name of the region, eu-north.",
+              "No path of the API changes."
+             ],
+             "named_test": "internal/region/region_test.go TestTheNameOfTheRegion",
+             "text": "Add the package internal/region with the constant Name, eu-north.",
+             "layer": "repos/api",
+             "size": "S",
+             "depends_on": []
+            },
+            {
+             "id": "region-T002",
+             "title": "The report knows the region",
+             "criteria": [
+              "internal/region/region.txt is the API's file as it was merged.",
+              "The package region says whether the file has a text."
+             ],
+             "named_test": "internal/region/region_test.go TestTheFileHasTheRegion",
+             "text": "Copy the API's internal/region/region.go from the input merged_files to internal/region/region.txt, whole. Add the package internal/region, whose function Has says whether the file has a text.",
+             "layer": "tools/report",
+             "size": "S",
+             "depends_on": [
+              "region-T001"
+             ]
+            }
+           ],
+           "parts": [
+            {
+             "repository": "repos/api",
+             "alone": "A package that nothing uses yet.",
+             "needs": []
+            },
+            {
+             "repository": "tools/report",
+             "alone": "Nothing reads the report's new package yet.",
+             "needs": [
+              {
+               "repository": "repos/api",
+               "reason": "The report has a copy of the API's file.",
+               "files": [
+                "internal/region/region.go"
+               ]
+              }
+             ]
+            }
+           ]
+          }
+  reuse-review:
+    - result:
+        status: ok
+        summary: nothing to remove
+        usage: {in: 500, out: 50, turns: 1}
+        output: |
+          {
+           "verdict": "Nothing to remove.",
+           "items": []
+          }
+  region-t001-implement:
+    - actions:
+        - write:
+            path: internal/region/region_test.go
+            content: |
+              package region
+
+              import "testing"
+
+              func TestTheNameOfTheRegion(t *testing.T) {
+              	if Name != "eu-north" {
+              		t.Errorf("Name = %q, want eu-north", Name)
+              	}
+              }
+        - write:
+            path: internal/region/region.go
+            content: |
+              // Package region has the name of the region in which the API runs.
+              package region
+
+              // Name is the name of the region.
+              const Name = "eu-north"
+      result: {status: ok, summary: the API knows its region, usage: {in: 2000, out: 200, turns: 4}, output: '{"summary": "done"}'}
+  region-t001-implement-spec-compliance:
+    - result: {status: ok, output: '{"findings": []}'}
+  region-t001-implement-simplicity:
+    - result: {status: ok, output: '{"findings": []}'}
+  region-t001-implement-quality:
+    - result: {status: ok, output: '{"findings": []}'}
+  region-t002-implement:
+    - actions:
+        - run:
+            argv:
+              - sh
+              - -c
+              - |
+                mkdir -p internal/region
+                cp .ygg-inputs/merged_files/repos/api/internal/region/region.go internal/region/region.txt
+        - write:
+            path: internal/region/region_test.go
+            content: |
+              package region
+
+              import "testing"
+
+              func TestTheFileHasTheRegion(t *testing.T) {
+              	if !Has("eu-north") {
+              		t.Error("what was merged does not have eu-north")
+              	}
+              	if Has("no such text") {
+              		t.Error("Has() finds a text that is not there")
+              	}
+              }
+        - write:
+            path: internal/region/region.go
+            content: |
+              // Package region has the API's file on its region, as it was merged.
+              package region
+
+              import (
+              	_ "embed"
+              	"strings"
+              )
+
+              //go:embed region.txt
+              var merged string
+
+              // Has says whether what was merged has text.
+              func Has(text string) bool { return strings.Contains(merged, text) }
+      result: {status: ok, summary: the report has what was merged, usage: {in: 2000, out: 200, turns: 4}, output: '{"summary": "done"}'}
+  region-t002-implement-spec-compliance:
+    - result: {status: ok, output: '{"findings": []}'}
+  region-t002-implement-simplicity:
+    - result: {status: ok, output: '{"findings": []}'}
+  region-t002-implement-quality:
+    - result: {status: ok, output: '{"findings": []}'}
+  retro:
+    - result:
+        status: ok
+        summary: looked back at the run
+        usage: {in: 1000, out: 100, turns: 2}
+        output: |
+          {
+           "went_well": [
+            {
+             "category": "automated-checks",
+             "severity": "low",
+             "text": "Each task passed the check ladder of its realm in its first attempt.",
+             "block": "implement",
+             "evidence": [
+              "task:region-T001"
+             ]
+            }
+           ],
+           "went_wrong": [],
+           "suggestions": []
+          }
