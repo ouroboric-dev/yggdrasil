@@ -517,6 +517,12 @@ Two pull requests: `internal/run`, then `internal/engine`.
   - [ ] One realm at two versions is refused before a session, with both umbrellas and both versions.
   - [ ] The test searches the code: outside one helper, and the code that makes a new project, nothing reads the project's `Children`.
   - [ ] A part of the shop needs a part of the company, and in another plan a part of the company needs one of the shop. Each waits for the merge, or until it is live where the plan says so. Neither counts as `consumes`.
+  - [ ] A run without a copy refuses a project that lists another project, as `ygg run` does: `--disposable-clone` and `ygg bridge`. T006 lifts that.
+  - [ ] A run is refused when a listed project is not checked out, with the command that checks it out, and when two entries of the tree are one repository, with both paths.
+  - [ ] What a run began with is compared with what a new run would take below every listed project, also one that came after the start.
+  - [ ] The indexes of a public umbrella name nothing private. They say how many repositories they leave out. A contract that one of these may read goes to a person at the `pointer-contract` gate.
+  - [ ] The plan gate says which files of a private repository the session of a public one reads.
+  - [ ] `ygg project guardrails` warns of a pattern for a path inside a listed repository: it guards nothing there.
 - **Named test:** `internal/run/umbrella_of_test.go`: `TestALeafHasItsOwnUmbrella`, `TestTwoVersionsOfARealm`, `TestNobodyReadsTheProjectsChildren`; `internal/engine/nested_test.go`: `TestLayersOfATree`, `TestTheContractOfASibling`, `TestANeedAcrossUmbrellas`
 - **Shown by:** `go test ./internal/run ./internal/engine -run 'Umbrella|Realm|Children|Layers|Sibling|Across'`
 - **Proves:** R18
@@ -547,10 +553,11 @@ Since then, the parts of a plan read it too. The second pull request changes:
 - **Acceptance criteria:**
   - [ ] A task lands in `products/shop/repos/api`. The pointer moved in the shop, and not in the company. The run delivers the leaf's branch.
   - [ ] The snapshot of the acceptance has the shop with its leaves at its top, and nothing of the company. That of the site has the company's direct leaves alone.
+  - [ ] The network of that acceptance has the services of the same umbrella and its direct leaves, and no other. A service of one name that the shop and the company configure differently is no conflict.
   - [ ] A check that fails in the shop sends the work back. A guarded path of the shop stops there, and the message names the repository.
   - [ ] The delivery, the check of the copy after it, `ygg run rm` and the pin of a part find a repository of the shop, by `Copy.GitDirIn` in the copy and by the shop's own git folder in the checkout.
   - [ ] A nested `.git` is as protected from a sandbox as the project's own.
-  - [ ] The refusal of a project that lists another project is gone, and so is `runcopy.Spec.Nested`.
+  - [ ] The refusal of a project that lists another project is gone, and so are `runcopy.Spec.Nested` and `runcopy.InPlace`. If a run without a copy still cannot land there, it keeps a refusal of its own, with the reason.
   - [ ] **On a real engine**, `ygg-smoke-change.sh --parts --nested` passes: the example of the proposal, with the site at `products/site`, from the plan to the last delivery.
 - **Named test:** `internal/engine/land_nested_test.go`: `TestLandInAProjectBelow`, `TestAcceptanceOfOneProduct`; `internal/run/snapshot_nested_test.go`: `TestSnapshotOfAnUmbrella`
 - **Shown by:** `go test ./internal/engine ./internal/run -run 'ProjectBelow|OneProduct|SnapshotOfAnUmbrella'`, then the smoke
