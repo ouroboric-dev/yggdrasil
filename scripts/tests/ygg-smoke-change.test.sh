@@ -555,7 +555,9 @@ chmod +x "$T/parts-bin/git"
 # goes-on (no wait for the merge), takes-any (a merge that review altered is taken), no-live (what is live is not asked
 # for), other (the merge of another run is taken), old-file (the report gets the file as it was built, not as it was
 # merged), web-waits (the website is not delivered at the wait), touches (the checkout is changed), shop-branch (the shop
-# below a company has a branch of the run), company-pointer (the company's branch moves the shop's pointer), no-documents (the
+# below a company has a branch of the run), company-pointer (the company's branch moves the shop's pointer), company-file (it has a stray file),
+# company-document (it lacks one of the six documents), company-pins (it leaves umbrella.yaml as it was), company-child (it
+# changes the entry of a child in umbrella.yaml), no-documents (the
 # company has no branch), no-branch (the API's branch is not in the checkout), no-plan-gate (the run does not stop there), order (the plan's order),
 # no-first (the push does not say what to merge first), no-status (ygg view status fails),
 # no-push-line (the status has no line for the push), b-todo (the second run of two does not wait at the report), no-merged (the
@@ -651,8 +653,13 @@ case "$1 ${2:-}" in
     # What the run changed in the company itself comes as a branch there: its documents and pins.
     if [ "$last" = products/site ] && ! fault no-documents; then
       (export GIT_INDEX_FILE="$R/index" && cd "$project" && git read-tree HEAD &&
-        git update-index --add --cacheinfo "100644,$(echo plan | git hash-object -w --stdin),docs/changes/tasks.md" &&
-        git update-index --cacheinfo "100644,$( (cat umbrella.yaml; echo "libraries: {}") | git hash-object -w --stdin),umbrella.yaml" &&
+        for f in proposal.md proposal.json delta.md delta.json tasks.md plan.json; do
+          { [ "$f" = plan.json ] && fault company-document; } ||
+            git update-index --add --cacheinfo "100644,$(echo "$f" | git hash-object -w --stdin),docs/2-engineering/changes/2026-12-13-version/$f" || exit 1
+        done &&
+        { ! fault company-file || git update-index --add --cacheinfo "100644,$(echo x | git hash-object -w --stdin),stray.txt"; } &&
+        { fault company-pins || git update-index --cacheinfo "100644,$( (if fault company-child; then sed 's/visibility: private/visibility: public/' umbrella.yaml; else cat umbrella.yaml; fi
+          printf 'libraries:\n  voluspa: 0123\n') | git hash-object -w --stdin),umbrella.yaml"; } &&
         { ! fault company-pointer || git update-index --cacheinfo "160000,$merged,products/shop"; } &&
         git branch "ygg/$id" "$(git -c user.name=ygg -c user.email=ygg@example.invalid commit-tree -p HEAD -m "Documents and pins" "$(git write-tree)")")
     fi
@@ -845,6 +852,10 @@ new_case; FAKE_PARTS=no-results parts_smoke --case two; faulty "lines of a run t
 new_case; FAKE_PARTS=no-folder parts_smoke --case squash; faulty "a run with no folder" "squash: the run has no folder in the operator's folder of the runs"
 new_case; FAKE_PARTS=shop-branch parts_smoke --nested; faulty "a branch of the run in the shop" "nested: products/shop has a branch of the run"
 new_case; FAKE_PARTS=company-pointer parts_smoke --nested; faulty "a pointer that the run moved in the company" "nested: the company's branch of the run changes products/shop"
+new_case; FAKE_PARTS=company-file parts_smoke --nested; faulty "a stray file in the company" "nested: the company's branch of the run changes stray.txt"
+new_case; FAKE_PARTS=company-document parts_smoke --nested; faulty "a document that the company's branch lacks" "nested: the company's branch of the run lacks plan.json"
+new_case; FAKE_PARTS=company-pins parts_smoke --nested; faulty "a company with no pins of the run" "nested: the company's branch of the run lacks umbrella.yaml"
+new_case; FAKE_PARTS=company-child parts_smoke --nested; faulty "an entry of a child that the run changed" "nested: the company's branch of the run changes more of umbrella.yaml than the pins of the libraries"
 new_case; FAKE_PARTS=no-documents parts_smoke --nested; faulty "a company with no documents of the run" "nested: the company has no documents of the run on a branch"
 new_case; FAKE_PARTS=no-inside parts_smoke --case squash; faulty "a run with no folder in its copy" "squash: the run has no folder in the project that it works in"
 new_case; FAKE_GIT=clone parts_smoke --case squash; check "parts, a case that ends in the middle: a verdict" bash -c '[ "$1" -ne 0 ] && tail -n 1 "$2" | grep -q "^smoke-change: FAIL (squash: the smoke ended in the middle.*); cases squash, .* checks, .* s, odin 0123456789ab, smoke "' _ "$rc" "$T/out"

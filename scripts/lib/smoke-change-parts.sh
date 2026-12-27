@@ -356,7 +356,7 @@ parts_record() {
 }
 
 parts_case() { # parts_case squash|review|live|nested
-  local want="$1" script="$dir_case/script.yaml" brief="$parts_data/brief.md" command order state branch changed other live="The page of the API is up."
+  local want="$1" script="$dir_case/script.yaml" brief="$parts_data/brief.md" command order state branch live="The page of the API is up."
   if [ "$want" = live ]; then sed "s|@LIVE@|$live|" "$parts_data/script.yaml" >"$script"; else sed '/"live": "@LIVE@"/d' "$parts_data/script.yaml" >"$script"; fi
   if [ "$want" = nested ]; then parts_nested_script "$script"; brief="$parts_data/nested.md"; fi
   parts_start a "$script" "$brief" || return 0
@@ -409,13 +409,39 @@ parts_case() { # parts_case squash|review|live|nested
     if branch="$(git -C "$company/$shop" for-each-ref "refs/heads/ygg/$run")" && [ -z "$branch" ]; then
       verdict 0 "$label: $shop has no branch of the run"
     else verdict 1 "$label: $shop has a branch of the run"; fi
-    if ! changed="$(git -C "$company" diff --name-only --no-renames --ignore-submodules=none HEAD "refs/heads/ygg/$run" -- 2>/dev/null)" ||
-      ! grep -q '^docs/' <<<"$changed"; then
-      verdict 1 "$label: the company has no documents of the run on a branch"
-    elif other="$(grep -v -x -e 'docs/.*' -e 'umbrella\.yaml' <<<"$changed")"; then
-      verdict 1 "$label: the company's branch of the run changes ${other//$'\n'/, }, want its documents and pins alone"
-    else verdict 0 "$label: the company's branch of the run has its documents and pins, and moves no pointer"; fi
+    parts_company_branch "refs/heads/ygg/$run"
   fi
+}
+
+# parts_company_branch REF: REF of the company holds the six documents of one change folder, new, and other library pins in
+# umbrella.yaml, and it changes nothing else. What it changes is kept in $dir_case/company-branch.txt.
+parts_company_branch() {
+  local changed folder other lacks="" f
+  if ! changed="$(git -C "$company" diff --name-only --no-renames --ignore-submodules=none HEAD "$1" -- 2>/dev/null)" ||
+    ! folder="$(grep -m 1 -o '^docs/2-engineering/changes/[^/]*/' <<<"$changed")"; then
+    verdict 1 "$label: the company has no documents of the run on a branch"
+    return
+  fi
+  git -C "$company" diff --raw -p --no-renames --ignore-submodules=none HEAD "$1" -- >"$dir_case/company-branch.txt"
+  other="$changed"
+  for f in proposal.md proposal.json delta.md delta.json tasks.md plan.json; do
+    git -C "$company" cat-file -e "$1:$folder$f" 2>/dev/null && ! git -C "$company" cat-file -e "HEAD:$folder$f" 2>/dev/null || lacks="$lacks, $f"
+    other="$(grep -v -x -F -e "$folder$f" <<<"$other" || true)"
+  done
+  grep -q -x -F umbrella.yaml <<<"$changed" || lacks="$lacks, umbrella.yaml"
+  other="$(grep -v -x -F -e umbrella.yaml <<<"$other" || true)"
+  if [ -n "$other" ]; then
+    verdict 1 "$label: the company's branch of the run changes ${other//$'\n'/, }, want its documents and pins alone"
+  elif [ -n "$lacks" ]; then
+    verdict 1 "$label: the company's branch of the run lacks ${lacks#, }"
+  elif ! diff <(parts_no_pins HEAD) <(parts_no_pins "$1") >/dev/null; then
+    verdict 1 "$label: the company's branch of the run changes more of umbrella.yaml than the pins of the libraries"
+  else verdict 0 "$label: the company's branch of the run has its documents and pins, and moves no pointer"; fi
+}
+
+# parts_no_pins REF: umbrella.yaml of the company at REF without its block "libraries".
+parts_no_pins() {
+  git -C "$company" show "$1:umbrella.yaml" | awk '/^[^ ]/ { pins = /^libraries:/ } !pins'
 }
 
 # parts_nested_script FILE: writes into FILE the script of the case nested: nested-script.yaml, with the two tasks of the shop from the one

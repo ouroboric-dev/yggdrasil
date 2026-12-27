@@ -83,8 +83,8 @@
 # checkout, a folder in it or one above it, and the commit, the branch and the `git status` of each repository.
 # With --parts --nested the case is squash in the company of the change's proposal: its shop, products/shop, is a project
 # with the API and the website, and the third repository is the website products/site, which needs the merge of the shop's
-# API. It also prints PASS or FAIL for: the shop has no branch of the run, and the company's has the run's documents and pins
-# and moves no pointer.
+# API. It also prints PASS or FAIL for: the shop has no branch of the run, and the company's has the six documents of the
+# change folder and other library pins in umbrella.yaml, and changes nothing else (company-branch.txt keeps what it changes).
 # --guard, --backlog, --leaf and --parts cannot be used together.
 # It ends with the folder and one line, which report.txt has too: `smoke-change: PASS` or `smoke-change: FAIL (<first
 # reason>)`, then what was run, the number of checks, the seconds, and the commits of Odin (as the ygg says it was built;
