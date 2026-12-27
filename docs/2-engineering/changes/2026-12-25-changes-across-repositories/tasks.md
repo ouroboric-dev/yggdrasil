@@ -9,11 +9,11 @@ related: ["delta.md", "proposal.md", "../2026-12-25-run-copy-and-single-reposito
 
 **Spec:** [the proposal](proposal.md), [the delta](delta.md) (R1 to R21) and the [design](../../../1-product/design/2026-12-21-multi-leaf-changes-design.md).
 
-**How it is built:** outside the factory, one pull request for each task unless it says two, in the order of this file. Until T012 and T013 are merged, a plan with more than one part is refused at the tasks node. Until T006, the last task of step 2, is merged, a project that lists another project is refused.
+**How it is built:** outside the factory, one pull request for each task unless it says two, in the order of this file. On 2026-12-27 T001 to T004, T008 to T013, T024 and T025 are merged. So Odin builds a plan with more than one part, when the graph asks for parts, and no graph does before the second pull request of T017. Until T006, the last task of step 2, is merged, a project that lists another project is refused.
 
 ## What must be there first
 
-**RC** is the [run copy change](../2026-12-25-run-copy-and-single-repository/tasks.md). On 2026-12-26 its T001 to T008 are merged, and T009 is built and not merged. Nothing here makes a second copy, delivery or push.
+**RC** is the [run copy change](../2026-12-25-run-copy-and-single-repository/tasks.md). On 2026-12-27 its T001 to T014, T024 and T026 are merged, and so is the first pull request of T015, the push. Of T015, the created repositories, `--address` and `--record` are open, and nothing here needs them. Nothing here makes a second copy, delivery or push.
 
 | RC task | What it gives | Needed by |
 | --- | --- | --- |
@@ -232,8 +232,8 @@ The end of a run delivers all that landed, as it did, and does not ask whether a
   - [ ] While it waits, the fake driver has no sandbox up, and a second process can take the lock of the run. `ygg run resume` changes nothing and exits with 3. When the merge was fetched meanwhile, it says so, also before the first approval, and exits with 3.
   - [ ] No task is built twice and none is skipped: a table over plans of up to four parts, with a kill at each edge between two parts.
   - [ ] No run ends with a part that is held back. For each part of the four with its task given up, the run is taken to its end: where another part needs it, the run stops before that one, and neither is delivered until the retry. At the end no part is delivered that should be held.
-  - [ ] Until T012 and T013 no run gets here: a plan of several parts still fails the tasks node, also after a resume.
-- **Named test:** `internal/engine/parts_walk_test.go`: `TestStopBeforeAPartThatWaits`, `TestAGivenUpTaskMeetsNoNeed`, `TestAKillBetweenParts`, `TestAWaitHoldsNothing`, `TestTheLinesOfTheGate`, `TestOneLineForWhatTwoNeedsAskFor`, `TestNoRunEndsWithAHeldPart`, `TestNoRealRunHasPartsYet`, `TestWhatCannotBeReadStartsNoPart`; `internal/engine/parts_answer_test.go`: `TestAnApprovalLooksAgain`, `TestAnApprovalTriesAFailedDeliveryAgain`
+  - [ ] Until T012 and T013 no run gets here: a plan of several parts still fails the tasks node, also after a resume. T013 lifts this, and takes out its test, `TestNoRealRunHasPartsYet`.
+- **Named test:** `internal/engine/parts_walk_test.go`: `TestStopBeforeAPartThatWaits`, `TestAGivenUpTaskMeetsNoNeed`, `TestAKillBetweenParts`, `TestAWaitHoldsNothing`, `TestTheLinesOfTheGate`, `TestOneLineForWhatTwoNeedsAskFor`, `TestNoRunEndsWithAHeldPart`, `TestWhatCannotBeReadStartsNoPart`; `internal/engine/parts_answer_test.go`: `TestAnApprovalLooksAgain`, `TestAnApprovalTriesAFailedDeliveryAgain`
 - **Shown by:** `go test ./internal/engine -run 'Part|Waits|GivenUp|Wait|Lines|Approval'`
 - **Proves:** R8, R11
 - **Layer:** engine/odin. **Guarded:** `internal/engine/gates.go`
