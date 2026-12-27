@@ -95,6 +95,11 @@ its own `umbrella.yaml` says how its repositories are built.
 - In a request, name a repository by its path from the company, such as `products/shop/repos/api`.
 - Before a repository of the shop is finished, the shop is tested alone, with its own repositories.
 - `consumes` holds inside one umbrella only. A repository outside the shop that relies on the shop's API waits for the merge.
+- Use a graph that can work in the shop. `voluspa/change` can. A graph that commits generated indexes with a move, such as
+  `REPOS.md`, that has a `pointer-contract` gate, or that runs scenarios at a move, takes no task there. `ygg run` says so in
+  one line when it starts: `This graph takes no task in products/shop`. For such a graph, start the run in the shop's folder.
+  A `pointer-contract` gate does not see, there either, who uses the shop's API outside the shop: look for that yourself.
+- Leave out `--disposable-clone`: `ygg run` refuses it in a company with such a product, since that run delivers nothing.
 
 ## 2. Start the run
 
