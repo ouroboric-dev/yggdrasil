@@ -9,7 +9,7 @@ related: ["delta.md", "proposal.md", "../2026-12-25-run-copy-and-single-reposito
 
 **Spec:** [the proposal](proposal.md), [the delta](delta.md) (R1 to R21) and the [design](../../../1-product/design/2026-12-21-multi-leaf-changes-design.md).
 
-**How it is built:** outside the factory, one pull request for each task unless it says two, in the order of this file. On 2026-12-27 T001 to T004, T008 to T013, T024 and T025 are merged. So Odin builds a plan with more than one part, when the graph asks for parts, and no graph does before the second pull request of T017. Until T006, the last task of step 2, is merged, a project that lists another project is refused.
+**How it is built:** outside the factory, one pull request for each task unless it says two, in the order of this file. On 2026-12-27 T001 to T004, T008 to T013, T024 and T025 are merged. So Odin builds a plan with more than one part, when the graph asks for parts, and no graph does before the second pull request of T017. T005 and T006, the last tasks of step 2, are merged in Odin too, so `ygg run` takes a project that lists another project.
 
 ## What must be there first
 
@@ -645,7 +645,7 @@ The files:
 
 In the yggdrasil umbrella `ygg-smoke-change.sh --parts --nested` passes until T006 when the run is refused. Then it is the case of a squash in that company, with a shop, a script and a brief of its own, and expects the whole run. It goes up when the umbrella pins the second pull request.
 
-The table was made from reading, on 2026-12-27, and put right after the build. The run on a real engine is still to come. About 40 files change, so it is no longer an M, and goes up as two pull requests. The first has the copy, the pins, the addresses, the delivery and `ygg run rm`, with the refusal still there. The second has the snapshot, the landing, the check before the first task and the smoke, and takes the refusal away.
+The table was made from reading, on 2026-12-27, and put right after the build. The run on a real engine passed on 2026-12-27: `smoke-change: PASS; cases nested, 22 checks`, with Odin `57532e3`, which adds only tests to its main `14b588a`. About 40 files change, so it is no longer an M, and goes up as two pull requests. The first has the copy, the pins, the addresses, the delivery and `ygg run rm`, with the refusal still there. The second has the snapshot, the landing, the check before the first task and the smoke, and takes the refusal away.
 
 ## Later
 
