@@ -2,7 +2,7 @@
 title: Roadmap
 status: accepted
 date: 2026-10-12
-related: [design/2026-10-11-yggdrasil-v0-design.md, design/2026-12-23-layers-design.md, design/2026-12-23-project-shapes-design.md, design/2026-12-23-standards-labels-judges-design.md, design/2026-12-23-environment-and-process-design.md, design/2026-12-24-credential-gateway-design.md, design/2026-12-21-multi-leaf-changes-design.md, ../5-research/2026-12-23-operator-journey-audit.md]
+related: [design/2026-10-11-yggdrasil-v0-design.md, design/2026-12-23-layers-design.md, design/2026-12-23-project-shapes-design.md, design/2026-12-23-standards-labels-judges-design.md, design/2026-12-23-environment-and-process-design.md, design/2026-12-24-credential-gateway-design.md, design/2026-12-28-who-decides-at-a-gate-design.md, design/2026-12-21-multi-leaf-changes-design.md, ../5-research/2026-12-23-operator-journey-audit.md]
 style: direction
 ---
 
@@ -49,12 +49,13 @@ Decided 2026-12-24, from the [operator journey audit](../5-research/2026-12-23-o
 comes before steps 5 to 8 above, and it changes them: steps 5 and 6 name realms, which this initiative retires,
 and they are to be stated again when it ends.
 
-Five designs carry it, and each lists its own steps. This is their one order. A step is named by its design and
+Six designs carry it, and each lists its own steps. This is their one order. A step is named by its design and
 its number there: **G** the [credential gateway](design/2026-12-24-credential-gateway-design.md), **L** the
 [layers](design/2026-12-23-layers-design.md), **P** the
 [project shapes](design/2026-12-23-project-shapes-design.md), **J** the
 [standards, labels and judges](design/2026-12-23-standards-labels-judges-design.md), **E** the
-[environment, process and the end of realms](design/2026-12-23-environment-and-process-design.md).
+[environment, process and the end of realms](design/2026-12-23-environment-and-process-design.md), **I** the
+[design of who decides at an approval point](design/2026-12-28-who-decides-at-a-gate-design.md).
 
 | Order | Steps | Needs | After it |
 | --- | --- | --- | --- |
@@ -83,4 +84,7 @@ L6 and L7 (Asgard's template, the move of `guardrails.yaml`) fit anywhere after 
 - **P3 and P4 come in two steps, decided 2026-12-26:** first a company whose repositories are direct leaves, and straight
   after it products with repositories of their own. The pin move, the pointers up the tree and dropping a part come later
   ([the change](../2-engineering/changes/2026-12-25-changes-across-repositories/proposal.md)).
+- **I1 to I4 were added on 2026-12-28,** after the first real run through the gateway. I1, a run that waits at its
+  approval points and asks for its credentials once, is built at once, beside order 3. I2 to I4, the operator's proof, the
+  connection of an agent and delegation, follow after order 3.
 - **Orders 1 and 2 stand alone.** They may run beside orders 3 to 6.
