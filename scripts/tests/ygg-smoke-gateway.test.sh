@@ -46,7 +46,7 @@ EOF2
 cat >"$T/bin/go" <<EOF2
 #!/usr/bin/env bash
 env >>"$T/envs"
-echo "go long=\${YGG_SMOKE_LONG:-} ygg=\${YGG_SMOKE_YGG##*/} \$*" >>"$T/calls"
+echo "go only=\${YGG_SMOKE_ONLY:-} long=\${YGG_SMOKE_LONG:-} ygg=\${YGG_SMOKE_YGG##*/} \$*" >>"$T/calls"
 # The names that the test would write, and then an end by a signal or a failure.
 [ ! -e "$T/names" ] || cat "$T/names" >>"\$YGG_SMOKE_NAMES"
 [ ! -e "$T/go-leaves" ] || { sleep 20 >/dev/null 2>&1 & }
@@ -110,10 +110,29 @@ check "an image build of the sandbox gets one CPU and 1 GB" inlog "podman build 
 check "another engine call passes as it is" inlog "podman image exists made-up"
 check "the test's own limit is under two hours without --long" inlog "-timeout 115m"
 smoke --long
-check "--long reaches the test" inlog "go long=1"
+check "--long reaches the test" inlog "long=1 ygg="
 check "and the test gets the 40 minutes of that check more" inlog "-timeout 180m"
 check "with --long a check that was skipped fails the run" has "smoke-gateway: FAIL (1 of 2 checks were skipped"
 check "and exit 1" test "$rc" = 1
+: >"$T/calls"
+smoke --nested
+check "--nested with an odin that has no such check is refused" test "$rc" = 2
+check "and it says why" has "has no check \"a session in a repository of a project below"
+check "and builds nothing" sh -c "! grep -q . '$T/calls'"
+echo '	{"a session in a repository of a project below, with reviewers, a kill and a resume", aProjectBelow},' >"$T/yggdrasil/odin/internal/cli/gateway_smoke_e2e_test.go"
+told go-output 'smoke-gateway-checks: 1\n    --- PASS: TestGatewaySmoke/a_session_in_a_repository_of_a_project_below,_with_reviewers,_a_kill_and_a_resume (1s)\n'
+smoke --nested
+check "--nested names its check to the test" inlog "go only=a session in a repository of a project below, with reviewers, a kill and a resume long= "
+check "with a limit of its own" inlog "-timeout 25m"
+check "it passes with that check alone" has "smoke-gateway: PASS (1 of 1 checks, "
+check "the last line says that it is that check alone" has "with --nested, so that check alone"
+check "and so do the lines of what is not shown" has "not shown: with --nested, what the other checks show"
+smoke --nested --long
+check "--nested and --long are refused together" test "$rc" = 2
+: >"$T/calls"
+smoke
+check "without --nested the test runs every check" inlog "go only= long= "
+check "and the last line names no --nested" hasnt "--nested"
 told go-output 'smoke-gateway-checks: 3\n    --- PASS: TestGatewaySmoke/one (1s)\n    --- PASS: TestGatewaySmoke/two (1s)\n'
 smoke
 check "a check that did not run at all fails the run" has "smoke-gateway: FAIL (2 of 3 checks ran"

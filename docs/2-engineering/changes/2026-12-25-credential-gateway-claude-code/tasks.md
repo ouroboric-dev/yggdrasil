@@ -731,6 +731,8 @@ What no line of the script shows. The script prints the same list.
 - An answer of the provider that repeats the token, which the gateway would pass on unchanged.
 - A link that a session leaves where `ygg` reads on the host. The check that there was could not fail, and is gone.
 - A service with the gateway's name.
+- In a repository of a project below (a check that came later, with cross-repository changes T006): a sandbox with
+  services of its realm beside the gateway, and one run with sessions in repositories of two projects.
 - A gateway network that is not internal, has IPv6 or holds another container.
 - A lock signal that cannot be read on btrfs. The unit tests hide the lock file instead: `ygg doctor`, `ygg run clean`
   and `ygg run rm` then say that they cannot tell, or remove nothing, and leave the gateway.
