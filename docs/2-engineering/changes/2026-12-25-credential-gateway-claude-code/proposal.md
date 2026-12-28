@@ -398,3 +398,18 @@ Where `cache_control` was seen, in every session of the free part:
 It was not seen on `thinking`, `redacted_thinking`, `tool_result`, `image` or `document`, on a content inside a tool's result, or on a tool. Each of these was in a request. The second compaction came straight after a read of a text and a picture together, and the mark was on the `tool_use` there too.
 
 Not tried, because the program could not be made to send it: the pages of a PDF as pictures, for which one page was asked with the field `pages`. A `document` that the program puts in a message outside a tool's result was not seen, and nothing was tried for it.
+
+**The first real run,** on 2026-12-27, by a person with a Claude subscription (T018), on a build of the umbrella `918a0ab`: Odin `65dbe5e` and Gleipnir `fb4e209`. It repeated the run of backlog item B-557 of 2026-12-23, from the same commits of the project and with the same brief and the same names of the graph and the models. The graph, its steps and the realm were those of the build, so they are newer than in the earlier run. It ended done, with one leaf changed and three reviewers.
+
+| | Before the gateway | Through the gateway |
+| --- | --- | --- |
+| Share of the input read from the cache | 85.0 % | 85.2 % |
+| Turns | 74 | 93 |
+| Sessions | 11 | 13 |
+| Time in work | about 10.5 minutes | about 10 minutes |
+
+- `gateway.jsonl` has no refusal.
+- The person's shell searched the run's folder and the output of the start for the token: 0 files, with a control that found it. What the later commands of the run printed was not saved, so it was not searched.
+- The new run made its proposal three times and the earlier one twice, since the person's answer was sent twice. A fourth session of it, which the stop below ended, is among the 13. That is part of the difference in turns.
+- The person stopped `ygg` by accident during a session. `ygg run resume` took the run up again, through a new gateway.
+- Not shown: how the gateway does with a used-up quota or a token that has expired, as the table "What none of them showed" says.
