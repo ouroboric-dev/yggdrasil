@@ -1058,8 +1058,9 @@ The target takes the command from `PRE_COMMIT`, by default `pre-commit`. The wor
 spaces in a `run:`. The workflow uses only actions that `lint.yml` uses, at the same commits, since the organisation
 allows only listed ones.
 
-GitHub tells one person of a failed scheduled run: whoever added the workflow or last changed its schedule. So the
-founder merges this pull request, with no auto-merge by the bot, and turns on the messages for failed workflows.
+GitHub tells one person of a failed scheduled run: whoever added the workflow, last changed its schedule or last turned
+it on again. So the founder merges this pull request, with no auto-merge by the bot, turns the workflow off and on once,
+and turns on the messages for failed workflows.
 
 ## layers-resolve-show-check-T023: the scripts that write the hook
 
