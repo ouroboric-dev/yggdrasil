@@ -117,8 +117,16 @@ case "${1:-} ${2:-}" in
 esac
 set -eu
 echo "$*" >>"$FAKE_ARGS_LOG"
+flag() { [ -n "${FAKE_OLD:-}" ] || printf ' --seen %s' "$1"; } # the code, as a printed command has it
+took() { # took CODE ARGS: refuses an answer that does not carry CODE
+  local got want="$1"
+  got="$(sed -n 's/.* --seen \([^ ]*\).*/\1/p' <<<" $2 ")"
+  [ -z "${FAKE_OLD:-}" ] || want=""
+  [ "$got" = "$want" ] || { echo "ygg: --seen '$got' is not the code of the stop" >&2; exit 2; }
+}
 ev() { jq -cn --arg e "$1" --arg n "$2" '{event: $e, "ygg.node.id": $n, "ygg.attempt": 1, "ygg.result": "x"}'; }
 if [ "$1" = approve ]; then # approve ID GATE --project P --note TEXT: the run goes on to its end
+  took c0de0001 "$*"
   id="$2" gate="$3" proj=''
   while [ $# -gt 0 ]; do case "$1" in --project) proj="$2" ;; esac; shift; done
   { ev gate_approved "$gate"; ev run_finished ""; } >>"$proj/.factory/runs/$id/ledger.jsonl"
@@ -209,7 +217,7 @@ mkdir -p "$R"
 } >"$R/ledger.jsonl"
 if [ -n "${FAKE_STOP_GATE:-}" ]; then # FAKE_STOP_GATE: both runs stop at this approval point
   echo "Run $id stopped at approval point $FAKE_STOP_GATE. Read $R/gates, then run one of:"
-  echo "  ygg run approve $id $FAKE_STOP_GATE [--note \"...\" | --decisions <file>]"
+  echo "  ygg run approve $id $FAKE_STOP_GATE$(flag c0de0001) [--note \"...\" | --decisions <file>]"
   exit 3
 fi
 echo "Run $id ended."
@@ -317,6 +325,10 @@ check "a contract gate: the approval is named" has "NOTE  approved version-t001-
 check "a contract gate: both runs end done" passes "the voluspa/software run ended done"
 check "a contract gate: the ledgers are the same" passes "the two ledgers are the same"
 check "a contract gate: exit 0" [ "$rc" -eq 0 ]
+
+check "a contract gate: each approval has the code that its stop printed" [ "$(grep -c '^approve .* version-t001-contract-gate --seen c0de0001 ' "$FAKE_ARGS_LOG")" -eq 2 ]
+new_case; FAKE_OLD=1 FAKE_STOP_GATE=version-t001-contract-gate smoke
+check "a contract gate of an older ygg: approved with no code, exit 0" bash -c '[ "$1" -eq 0 ] && ! grep -q -- "--seen" "$2"' _ "$rc" "$FAKE_ARGS_LOG"
 
 # --- both runs stop at another approval point: no approval, the smoke fails ---
 new_case; FAKE_STOP_GATE=plan-gate smoke

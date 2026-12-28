@@ -102,7 +102,7 @@ run on the real realms.
 ```zsh
 cd yggdrasil/engine/odin
 ../../../ouroboric/scripts/ygg-engine.sh run --folder $WORK/content -- \
-  go run ./cmd/ygg run approve <run-id> <gate> --project <project> --note "..."
+  go run ./cmd/ygg run approve <run-id> <gate> --seen <code> --project <project> --note "..."
 ../../../ouroboric/scripts/ygg-engine.sh run --folder $WORK/content -- \
   go run ./cmd/ygg run resume <run-id> --project <project>
 ```
@@ -160,9 +160,10 @@ disputed blocker that no check settled. This is not `attempts-exhausted`.
 
 - Read the gate file or `ygg view status`: it shows both sides, the reviewer's claim and location and the implementer's
   evidence.
-- You rule for the implementer with `ygg run approve <run-id> <gate> --note "..."`, then `ygg run resume`. The finding stays
+- You rule for the implementer with `ygg run approve <run-id> <gate> --seen <code> --note "..."`, then `ygg run resume`. The finding stays
   open in the ledger until B-113 is built.
 - You rule for the reviewer by sending the work back with guidance (`ygg run reject`).
+- Both commands need the code of the stop, `--seen <code>`: see [Answer an approval point](../how-to/answer-an-approval-point.md).
 - A dispute that a check settled does not stop the run. The finding is `overruled`, and `ygg view status` lists it with
   both sides and the check run, so you can audit it afterwards.
 

@@ -53,6 +53,13 @@ cat >"$T/bin/ygg" <<'STUB'
 #!/usr/bin/env bash
 set -euo pipefail
 echo "$*" >>"$FAKE_DIR/args"
+flag() { [ -n "${FAKE_OLD:-}" ] || printf ' --seen %s' "$1"; } # the code, as a printed command has it
+took() { # took CODE ARGS: refuses an answer that does not carry CODE
+  local got want="$1"
+  got="$(sed -n 's/.* --seen \([^ ]*\).*/\1/p' <<<" $2 ")"
+  [ -z "${FAKE_OLD:-}" ] || want=""
+  [ "$got" = "$want" ] || { echo "ygg: --seen '$got' is not the code of the stop" >&2; exit 2; }
+}
 [ "$1 $2" != "sandbox build" ] || exit 0
 p="" graph="" design="" prev=""
 for a in "$@"; do
@@ -62,7 +69,11 @@ done
 save() { git -C "$1" add -A; git -C "$1" commit -q --allow-empty -m "$2"; }
 gates=(proposal-gate spec-gate redesign-contract-gate ui-gate plan-gate)
 [ "$FAULT" != no-spec-stop ] || gates=(proposal-gate ui-gate plan-gate)
-stop() { echo "Run r2 stopped at approval point $1."; exit 3; }
+stop() {
+  echo "Run r2 stopped at approval point $1. Read r, then run one of:"
+  echo "  ygg run approve r2 $1$(flag "c0de000$n") --project $p [--note \"...\" | --decisions <file>]"
+  exit 3
+}
 finish() {
   local web="$p/repos/web" r="$p/.factory/runs/r2"
   local change="$p/docs/2-engineering/changes/2026-12-23-redesign"
@@ -99,8 +110,8 @@ product() {
 }
 case "$1 $2" in
   "run approve")
-    [ "$3" != r1 ] || product
-    n="$(cat "$FAKE_DIR/stop")"; n=$((n + 1)); echo "$n" >"$FAKE_DIR/stop"
+    if [ "$3" = r1 ]; then took c0de0100 "$*"; product; fi
+    n="$(cat "$FAKE_DIR/stop")"; took "c0de000$n" "$*"; n=$((n + 1)); echo "$n" >"$FAKE_DIR/stop"
     [ "$n" -lt "${#gates[@]}" ] && stop "${gates[$n]}"
     design="$(cat "$FAKE_DIR/design")"
     finish ;;
@@ -114,11 +125,12 @@ if [ "$graph" = voluspa/redesign ]; then
   fi
   mkdir -p "$p/.factory/runs/r2"
   echo 0 >"$FAKE_DIR/stop"; printf '%s\n' "$design" >"$FAKE_DIR/design"
-  stop "${gates[0]}"
+  n=0; stop "${gates[0]}"
 fi
 [ "$FAULT" != no-product ] || exit 1
 mkdir -p "$p/.factory/runs/r1"
-echo "Run r1 stopped at approval point version-t001-contract-gate."
+echo "Run r1 stopped at approval point version-t001-contract-gate. Read r, then run one of:"
+echo "  ygg run approve r1 version-t001-contract-gate$(flag c0de0100) --project $p [--note \"...\" | --decisions <file>]"
 exit 3
 STUB
 chmod +x "$T/bin/ygg"
@@ -131,6 +143,10 @@ check "it approves the product's contract gate" grep -q "run approve r1 version-
 check "the redesign's config sets no gate to auto" bash -c '! grep -q "auto" "$1"/smoke-redesign-*/factory-redesign.yaml && grep -q "^privacy: strict" "$1"/smoke-redesign-*/factory-redesign.yaml' _ "$C/it"
 check "it approves with no note: a note is a decision every later spec must cite" bash -c '! grep -q -- "--note" "$1"' _ "$C/args"
 check "it approves the contract gate with the rest" grep -q "run approve r2 redesign-contract-gate" "$C/args"
+
+check "each approval has the code that its stop printed" bash -c 'grep -q "run approve r1 version-t001-contract-gate --seen c0de0100 " "$1" && grep -q "run approve r2 proposal-gate --seen c0de0000 " "$1" && grep -q "run approve r2 plan-gate --seen c0de0004 " "$1"' _ "$C/args"
+new_case; FAKE_OLD=1 smoke
+check "an older ygg: approved with no code, exit 0" bash -c '[ "$1" -eq 0 ] && ! grep -q -- "--seen" "$2"' _ "$rc" "$C/args"
 
 for case_ in "no-product:the product run ended done" "no-design-accepted:without --design is refused" \
   "no-spec-stop:stopped, in order" "refused-otherwise:without --design is refused" "new-leaf:created no leaf" "old-design:holds the run's design input" \

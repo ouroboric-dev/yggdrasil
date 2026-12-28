@@ -42,6 +42,8 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 . "$HERE/ygg-build-facts.sh"
 # shellcheck source-path=SCRIPTDIR source=lib/ygg-leaf.sh
 . "$HERE/lib/ygg-leaf.sh"
+# shellcheck source-path=SCRIPTDIR source=lib/smoke-seen.sh
+. "$HERE/lib/smoke-seen.sh"
 dir="" umbrella="$(ygg_default_umbrella "$HERE")" design="" build=0 any_ygg=0
 usage() { echo "usage: ygg-smoke-review-loop.sh [--build] [--folder DIR] [--yggdrasil DIR] [--design DIR] [--any-ygg]" >&2; exit 2; }
 fail() { echo "smoke-review-loop: $*" >&2; exit 2; }
@@ -277,8 +279,9 @@ else
   if [ "$run_rc" -ne 3 ] || ! unavailable >/dev/null 2>&1; then
     note "the approval and the rejection: not started, since the run did not stop at check-unavailable in the loop of $t3"
   else
+    seen="$(seen_flag "${R##*/}" "$n3" "$work/run.txt")" # of the stop that the run printed: a refusal leaves it
     set +e
-    eval "$ygg run approve '${R##*/}' '$n3' --project '$project'" 2>&1 | tee "$work/approve.txt"
+    eval "$ygg run approve '${R##*/}' '$n3' $seen --project '$project'" 2>&1 | tee "$work/approve.txt"
     approve_rc="${PIPESTATUS[0]}"
     set -e
     rc=0
@@ -289,7 +292,7 @@ else
     else
       set +e
       began=$SECONDS
-      eval "$ygg run reject '${R##*/}' '$n3' --reason '$reason' --project '$project'" 2>&1 | tee "$work/reject.txt"
+      eval "$ygg run reject '${R##*/}' '$n3' $seen --reason '$reason' --project '$project'" 2>&1 | tee "$work/reject.txt"
       reject_rc="${PIPESTATUS[0]}"
       took=$((SECONDS - began))
       set -e

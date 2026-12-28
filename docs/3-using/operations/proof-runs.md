@@ -149,7 +149,7 @@ Approve `design-gate` with the file. `RUN` is the run id the script printed; run
 the path of your `yggdrasil` clone in place of `../yggdrasil`:
 
 ```zsh
-scripts/ygg-proof-run.sh --continue RUN --approve design-gate \
+scripts/ygg-proof-run.sh --continue RUN --approve design-gate --seen CODE \
   --decisions ../yggdrasil/docs/3-using/operations/proof-decisions/design-gate.json
 ```
 
@@ -157,7 +157,10 @@ The script passes the file to `ygg run approve` as an absolute path, made from t
 decisions into the command line: use the file.
 
 To reject a gate, give a reason with `--reason TEXT`, or a decisions file whose `reason` field says why:
-`scripts/ygg-proof-run.sh --continue RUN --reject GATE --reason "..."`.
+`scripts/ygg-proof-run.sh --continue RUN --reject GATE --seen CODE --reason "..."`.
+
+`CODE` is the code of the stop: the commands that the script and `ygg` print at a stop hold it
+([Answer an approval point](../how-to/answer-an-approval-point.md)).
 
 ## The rehearsal
 
@@ -219,8 +222,8 @@ when the run has stopped, and use `ygg view status --watch` meanwhile.
   loop that gave up: see the last item.
 - In `key-points`, the plan, feature, merge and pointer gates pass by themselves, except the contract case below.
 - In `key-points`, a contract change stops the run at a `pointer-contract` gate. Read it, then approve with
-  `--continue RUN --approve GATE --note "..."`. A note makes it an intervention, which is the point of the mode. To
-  reject, use `--continue RUN --reject GATE --reason "..."` (see "Continue a stopped run").
+  `--continue RUN --approve GATE --seen CODE --note "..."`. A note makes it an intervention, which is the point of the mode. To
+  reject, use `--continue RUN --reject GATE --seen CODE --reason "..."` (see "Continue a stopped run").
 - In `unattended`, a gate that would stop for a deviation blocks the task and the run goes on. A disputed finding
   blocks the task too, and so does a loop that gave up. The run then ends with exit 5.
 - An unattended run that was set up with `--escalation-stop` stops at a loop that gave up, as the other modes do.
@@ -231,8 +234,8 @@ when the run has stopped, and use `ygg view status --watch` meanwhile.
 
 | Stop | How it shows | What to do |
 | --- | --- | --- |
-| A cap (`budget-cap`) | exit 3 | a gate: read how far it got with `ygg view metrics` and decide. To continue, raise the cap while the run is stopped (see "Caps"), then `--continue RUN --approve GATE` |
-| A gate | exit 3 | read the gate file; `scripts/ygg-proof-run.sh --continue RUN --approve GATE`, with `--note "..."` or `--decisions FILE` if you give one. To reject, `--continue RUN --reject GATE --reason "..."` |
+| A cap (`budget-cap`) | exit 3 | a gate: read how far it got with `ygg view metrics` and decide. To continue, raise the cap while the run is stopped (see "Caps"), then `--continue RUN --approve GATE --seen CODE` |
+| A gate | exit 3 | read the gate file; `scripts/ygg-proof-run.sh --continue RUN --approve GATE --seen CODE`, with `--note "..."` or `--decisions FILE` if you give one. To reject, `--continue RUN --reject GATE --seen CODE --reason "..."` |
 | The provider's quota | exit 4 (paused) | wait for the quota, then `--continue RUN --resume` |
 | The wall clock (`--wall`) | exit 124 (the script's `timeout` interrupted the run) | see "After a wall clock stop" below; the script ran `ygg doctor` |
 | Ctrl-C, TERM, a closed terminal | exit 130, 143, 129 | the script stopped the run, ran `ygg doctor` and kept the report (`hangup.txt` for 129). Continue with `--continue RUN --resume` only if the run is unfinished |
@@ -260,8 +263,8 @@ After a pause, the last lines are the same, with `proof-run: the run paused (the
 continue it:` and the `--resume` command. The forms are:
 
 ```zsh
-scripts/ygg-proof-run.sh --continue RUN --approve GATE [--note "..." | --decisions FILE]
-scripts/ygg-proof-run.sh --continue RUN --reject GATE (--reason "..." | --decisions FILE)
+scripts/ygg-proof-run.sh --continue RUN --approve GATE --seen CODE [--note "..." | --decisions FILE]
+scripts/ygg-proof-run.sh --continue RUN --reject GATE --seen CODE (--reason "..." | --decisions FILE)
 scripts/ygg-proof-run.sh --continue RUN --resume
 scripts/ygg-proof-run.sh --continue RUN --retry TASK [--reason "..."]
 ```
@@ -289,7 +292,7 @@ not `--note`), then read the run, or continue it with
 `scripts/ygg-proof-run.sh --continue RUN --resume` if the rejection left it paused:
 
 ```zsh
-scripts/ygg-engine.sh run --folder $WORK -- ygg run reject RUN GATE --reason "..." --project PROJECT
+scripts/ygg-engine.sh run --folder $WORK -- ygg run reject RUN GATE --seen CODE --reason "..." --project PROJECT
 ```
 
 Never pass `--mode` to a raw `ygg run approve`, `ygg run reject`, `ygg run resume` or `ygg run retry` on a scored run: the run keeps
@@ -345,7 +348,7 @@ subscription. The OpenRouter key's $25 a month is the backstop.
 
 A stop at `budget-cap` (exit 3) is a gate. Read `ygg view metrics` and decide. To continue, raise the cap in that run's own
 `factory.yaml` (the one in `DIR/proof-NAME-TIME`, never your `$WORK/factory.yaml`) while the run is stopped. Then run
-the printed `ygg-proof-run.sh --continue RUN --approve GATE` command.
+the printed `ygg-proof-run.sh --continue RUN --approve GATE --seen CODE` command.
 
 Run 1's final size (turns, tokens and billed dollars) is written in the journal and sets the caps of `r1b`, `r2`, `r3` and
 `r1u` from their start. The caps may change after run 1. `ygg view metrics --compare` then lists the config as a difference of

@@ -1061,8 +1061,10 @@ rejecting and the decisions file do not change.
 
 - **Stop:** Odin writes `gates/<name>.md` (what happened, diff, check results, cost so far). Then it
   logs `gate_pending`, saves state and exits. Approvals can wait for days.
-- **Decide:** `ygg approve <run> <gate> [--decisions FILE | --note TEXT]` continues the run. `ygg reject <run>
-  <gate> (--decisions FILE | --reason TEXT)` sends the reason back into the previous node as its `rejection` input.
+- **Decide:** `ygg approve <run> <gate> --seen <code> [--decisions FILE | --note TEXT]` continues the run. `ygg reject
+  <run> <gate> --seen <code> (--decisions FILE | --reason TEXT)` sends the reason back into the previous node as its
+  `rejection` input. An answer counts only for the stop whose code it carries, and only while what that stop showed is
+  unchanged.
   A rejection at a gate inside a task, and a rejection or an approval's note at a loop that gave up, MUST reach the
   loop's reviewers as their `rejection` input, as well as the implementer, under the heading "The operator's
   ruling".

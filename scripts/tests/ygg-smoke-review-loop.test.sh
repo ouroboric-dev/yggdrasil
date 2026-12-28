@@ -103,6 +103,14 @@ case "${1:-} ${2:-}" in
 esac
 set -eu
 echo "$*" >>"$FAKE_ARGS_LOG"
+flag() { [ -n "${FAKE_OLD:-}" ] || printf ' --seen %s' "$1"; } # the code, as a printed command has it
+took() { # took CODE ARGS: refuses an answer that does not carry CODE
+  local got want="$1"
+  got="$(sed -n 's/.* --seen \([^ ]*\).*/\1/p' <<<" $2 ")"
+  [ -z "${FAKE_OLD:-}" ] || want=""
+  [ "$got" = "$want" ] || { echo "ygg: --seen '$got' is not the code of the stop" >&2; exit 2; }
+}
+said="$*"
 cmd="$1"
 case "$cmd" in run | approve | reject) ;; *) echo "built"; exit 0 ;; esac
 proj='' pos=() reason=''
@@ -273,11 +281,13 @@ if [ "$cmd" = run ]; then
   printf '# Escalation at loop %s (escalation)\n\n- Run: %s\n- Mode: unattended\n- Reason: check-unavailable\n\n## What happened\n\ncheck integration could not run, twice in attempt 1: %s\n\n## Findings still open\n\nNone.\n\n## Decide\n\nThe check integration could not run, twice in this attempt: a service that the sandbox gives it did not answer (%s). Nothing judged the work: no finding was raised, and no attempt was used.\n\nApproving is not offered: a check that did not run has passed nothing.\n' "$n3" "$id" "$did" "$did" >"$R/gates/$n3-1.md"
   ev gate_pending "$n3" 1 "" "escalation: check-unavailable"
   features "done" "done" todo todo
-  echo "Run $id stopped at approval point $n3, which takes no approval."
+  echo "Run $id stopped at approval point $n3, which takes no approval. Read $R/gates, then run:"
+  echo "  ygg run reject $id $n3$(flag c0de0003) --project $proj --reason \"...\" | --decisions <file>"
   exit 3
 fi
 [ "${pos[0]}" = "$id" ] || { echo "ygg: no run ${pos[0]}" >&2; exit 2; }
 [ "${pos[1]}" = "$n3" ] || { echo "ygg: run $id is waiting at $n3, not ${pos[1]}" >&2; exit 2; }
+took c0de0003 "$said"
 if [ "$cmd" = approve ]; then
   if [ -n "${FAKE_APPROVE_OK:-}" ]; then echo "Run $id is done."; exit 0; fi
   echo "ygg: loop $n3 stopped because its check integration could not run, and a check that did not run has passed nothing; when the service answers again, reject the stop to run the checks again" >&2
@@ -341,8 +351,9 @@ check "no other check met a service that did not answer" has "NOTE  0 other chec
 P="$(find "$C/it" -mindepth 2 -maxdepth 2 -type d -name project)"
 W="$(dirname "$P")"
 check "the run is of the software graph, with the brief and the design input" grep -q -F -- "run --project $P --config $W/factory.yaml --graph software --brief $F/brief.md --design $U/midgard-react/testdata/design-input" "$C/args"
-check "the approval names the run and the loop" grep -q -E -- "^approve 20261208-000001-aaaaaa studio-t003-implement --project $P\$" "$C/args"
-check "the rejection names the run, the loop and a reason" grep -q -E -- "^reject 20261208-000001-aaaaaa studio-t003-implement --reason .+ --project $P\$" "$C/args"
+check "the approval names the run and the loop" grep -q -E -- "^approve 20261208-000001-aaaaaa studio-t003-implement --seen c0de0003 --project $P\$" "$C/args"
+check "the rejection names the run, the loop and a reason" grep -q -E -- "^reject 20261208-000001-aaaaaa studio-t003-implement --seen c0de0003 --reason .+ --project $P\$" "$C/args"
+check "both answers have the code that the stop printed, so neither is refused for it" bash -c '! grep -q "not the code" "$1/approve.txt" "$1/reject.txt"' _ "$W"
 check "the engine was asked for the sandbox of the container that the ledger names" engine "abcdef012345"
 check "the engine was asked for that sandbox's database" engine "ps -q --filter label=com.docker.compose.project=ygg20261208000001aaaaaareposapi0a1b2c3d --filter label=com.docker.compose.service=postgres"
 check "the one container stopped is that database" bash -c '[ "$(grep -c "^stop " "$1")" -eq 1 ] && grep -q "^stop .*dbdbdbdbdbdb$" "$1"' _ "$C/engine/calls"
