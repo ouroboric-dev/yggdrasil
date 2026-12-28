@@ -854,10 +854,12 @@ the tag is there, T015 apart.
   - [ ] `check` and `show`, stopped with an interrupt while a fetch hangs, leave no git running and no temporary folder.
   - [ ] Both work with no `factory.yaml` and no `YGG_HOME`, and leave `git status` as it was.
   - [ ] `ygg layers`, `ygg layers nope` and `ygg layers --help` answer as the other groups do. `command-schema.txt`
-        has `layers show` and `layers check`, so 56 lines.
+        has `layers show` and `layers check`, so 57 lines.
+  - [ ] Added after the review: `show` leaves out an exception for a rule that its own layer does not hold, and one that
+        does not say what it is, why, or who approved it.
 - **Requirement:** R14, R17, R18
 - **Named test:** `internal/cli/layers_test.go`: `TestLayersCheck`, `TestLayersShow`, `TestLayersShowRefuses`,
-  `TestLayersShowEscapes`, `TestLayersReadNoConfig`, `TestLayersInterrupted`; new cases in `groups_test.go`, and the count in `TestCommandSchemaMatchesHelp`
+  `TestLayersShowNoFaultyException`, `TestLayersShowEscapes`, `TestLayersReadNoConfig`, `TestLayersInterrupted`; new cases in `groups_test.go`, and the count in `TestCommandSchemaMatchesHelp`
 - **Shown by:** `go test ./internal/cli -run 'Layers|Group|CommandSchema'`. T018 shows it on the real tree.
 - **Layer:** engine/odin
 - **Size:** M
@@ -938,6 +940,8 @@ the first hierarchy file.
   - [ ] Before the merge, the `ygg` that the operator runs is built from an Odin with T015. The pull request names its
         commit. From here on, no hierarchy file lies in a repository unguarded.
   - [ ] The file has no `parent:` and lists `.github`, `mimir` and `ouroboric-packages`.
+  - [ ] A copy of `mimir` whose file names `ouroboric` passes `ygg layers check --parent ouroboric-dev/ouroboric`; before
+        the merge the check says that `ouroboric` does not list it.
   - [ ] `layers check` in the company umbrella ends with `chain: ouroboric`.
   - [ ] The script's check passes as before.
 - **Requirement:** R20
@@ -1049,10 +1053,14 @@ the first hierarchy file.
 
 ### What the plan says
 
-The target takes the command from `PRE_COMMIT`, by default `pre-commit`. The workflow calls
-`make check-layers PRE_COMMIT="pipx run pre-commit==4.6.2"`, the version of `lint.yml`, when the runner has `pipx`; this
-task looks first. The workflow uses only actions that `lint.yml` uses, at the same commits, since the organisation
+The target takes the command from `PRE_COMMIT`, by default `pre-commit`. The workflow sets it to
+`pipx run pre-commit==4.6.2`, the version of `lint.yml`, in the `env:` of the step, because OU-WI-03 allows no value with
+spaces in a `run:`. The workflow uses only actions that `lint.yml` uses, at the same commits, since the organisation
 allows only listed ones.
+
+GitHub tells one person of a failed scheduled run: whoever added the workflow, last changed its schedule or last turned
+it on again. So the founder merges this pull request, with no auto-merge by the bot, turns the workflow off and on once,
+and turns on the messages for failed workflows.
 
 ## layers-resolve-show-check-T023: the scripts that write the hook
 
@@ -1126,7 +1134,8 @@ allows only listed ones.
         `docs/1-company/repos.md` no longer hold the words `check_standards` and `check-standards`. The line of
         `qwen-loop-drive.sh` and that of `repos.md` name `check-layers` in their place.
   - [ ] The company's documents of R25, `standards/one-way-in.md` among them, say what it asks for, and
-        the row of `AGENTS.md` names `check-layers`.
+        the row of `AGENTS.md` names `check-layers`. `standards/docs.md` shows `new-repo.sh` with `--parent`, and says what
+        it does.
   - [ ] A trial pull request in `odin` that takes out only `parent:` fails `lint`. It is closed and not merged.
   - [ ] B-402 to B-405 are closed in the tracker, or in the frozen backlog if they are still there.
 - **Requirement:** R23, R24, R25
