@@ -53,10 +53,10 @@ A4, and works with the old pin.
 ### a-run-that-waits-T001: Gungnir names what was seen
 
 - **Acceptance criteria:**
-  - [ ] A `gate_approved` and a `gate_rejected` may hold `seen`: a code of 8 hex digits, a list of kind, name and hash,
+  - [x] A `gate_approved` and a `gate_rejected` may hold `seen`: a code of 8 hex digits, a list of kind, name and hash,
         and the hash of what was given. So may a `part_merged` and a `part_live`, which an answer at `part-done` writes. No
         other event may.
-  - [ ] The run view's `waiting` may hold `seen`. Old ledgers and views read as before.
+  - [x] The run view's `waiting` may hold `seen`. Old ledgers and views read as before.
 - **Requirement:** R3, R4
 - **Named test:** the schema's tests of events and of the run view, new cases
 - **Files:** `event.go` (at the root), `schema/run_view.go`, `schema/ledger-event.schema.json`, `schema/run-view.schema.json`
@@ -69,22 +69,22 @@ A4, and works with the old pin.
 ### a-run-that-waits-T002: a stop records what it showed, and an answer needs its code
 
 - **Acceptance criteria:**
-  - [ ] The five places that make a stop (two in `gates.go`, `escalation.go`, `contractdispute.go`, `parts_wait.go`)
+  - [x] The five places that make a stop (two in `gates.go`, `escalation.go`, `contractdispute.go`, `parts_wait.go`)
         call one helper before they write their file. A test fails for a function that sets a run to stopped without it.
   - [ ] A table test has each kind of stop. Each records the hashes and commits of R1, and every command that is
         printed for it has the code: the terminal, the gate file, the part file, `ygg run review` and its page.
-  - [ ] `approve` and `reject` with no code, a wrong code and the code of an earlier stop are refused, and `run.json`
+  - [x] `approve` and `reject` with no code, a wrong code and the code of an earlier stop are refused, and `run.json`
         and the ledger are byte for byte as before. No source runs and nothing is sent, also with a tracker update kept.
         The message names `ygg view status` and not the current code.
-  - [ ] The same answer twice is refused the second time, also when the run stops again at the same node. At
+  - [x] The same answer twice is refused the second time, also when the run stops again at the same node. At
         `part-done`, the same note twice: the second is refused and there is one `PartTry`.
-  - [ ] A changed gate file, output, published file and leaf commit each refuse the answer, and the message names it.
-  - [ ] A part file that `ygg` rewrote is taken.
+  - [x] A changed gate file, output, published file and leaf commit each refuse the answer, and the message names it.
+  - [x] A part file that `ygg` rewrote is taken.
   - [ ] A publish node records path and SHA-256 of each file it writes.
   - [ ] `resume` keeps the code. After a change it names the change and there is a new code; for a changed typed output,
         a moved leaf or a gate file that is gone it refuses and says to put it back. A stop of an older `ygg` takes no
         answer until a `resume` recorded it.
-  - [ ] Each line that an answer writes holds `seen`, with no name of a person, an account or a machine: `gate_approved`,
+  - [x] Each line that an answer writes holds `seen`, with no name of a person, an account or a machine: `gate_approved`,
         `gate_rejected`, and at `part-done` each `part_merged` and `part_live`, also when the run stays there.
 - **Requirement:** R1, R2, R3
 - **Named test:** `internal/engine/seen_test.go`: `TestAStopRecordsWhatItShowed`, `TestEveryStopHasARecord`;
@@ -112,8 +112,8 @@ today get the code from the output, as a person does.
 
 - **Acceptance criteria:**
   - [ ] The view gives `waiting.seen`. The page's approve and reject send it, and the server passes it on.
-  - [ ] A page that was loaded at an earlier stop is refused with 409 and `earlier_stop`, as today.
-  - [ ] `ygg view status` prints the code with the stop.
+  - [x] A page that was loaded at an earlier stop is refused with 409 and `earlier_stop`, as today.
+  - [x] `ygg view status` prints the code with the stop.
   - [ ] `--expect-stop` is gone from the command and from the architecture page.
 - **Requirement:** R2, R4
 - **Named test:** `internal/graphserve/write_test.go` and `internal/runview`, the cases of `--expect-stop` rewritten;
@@ -130,9 +130,9 @@ today get the code from the output, as a person does.
 - **Acceptance criteria:**
   - [ ] `ygg-gate-pack.py` prints the code of the stop it read. `ygg-gate-send.sh` passes that one, and not one that it
         reads when it sends. The skill `ygg-gates` says so.
-  - [ ] `ygg-proof-run.sh --approve` and `--reject` take `--seen` and pass it.
-  - [ ] `experiment-frozen-task.sh` takes the code from the source run's stop for its approval of the spec gate.
-  - [ ] Each passes `--seen` when the stop printed one, so it works with the old pin.
+  - [x] `ygg-proof-run.sh --approve` and `--reject` take `--seen` and pass it.
+  - [x] `experiment-frozen-task.sh` takes the code from the source run's stop for its approval of the spec gate.
+  - [x] Each passes `--seen` when the stop printed one, so it works with the old pin.
 - **Requirement:** R2
 - **Named test:** `scripts/tests/ygg-gate-send.test.sh`, `ygg-gate-pack.test.sh`, `ygg-proof-run.test.sh`,
   `experiment-frozen-task.test.sh`
@@ -144,7 +144,7 @@ today get the code from the output, as a person does.
 ### a-run-that-waits-T005: the umbrella takes A
 
 - **Acceptance criteria:**
-  - [ ] The smoke scripts that answer, and `scripts/lib/smoke-change-parts.sh` (its two `part-done` approvals), take
+  - [x] The smoke scripts that answer, and `scripts/lib/smoke-change-parts.sh` (its two `part-done` approvals), take
         the code from the printed command, and their tests with a fake engine pass.
   - [ ] The v0 spec §7.2 reads as R13, and the how-to says what `--seen` is.
   - [ ] The pointers of Gungnir and Odin move, and the lint of the repository passes.
