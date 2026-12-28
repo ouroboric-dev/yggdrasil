@@ -203,13 +203,16 @@ today get the code from the output, as a person does.
   - [ ] A sender that is given the run back, `resume` and `retry` use one handover: credentials with no mailbox lock
         held, then the lock and the check, then the end of the process. A `resume` whose source fails leaves the process
         waiting. A second waiting process does not start.
+  - [ ] A handover while an answer is pending, and one while the process is about to take an answer: no deadlock, and the
+        answer has a result or its sender is told that it was not taken.
   - [ ] It ends: at the time by a clock that jumps, when the stop or the folder is gone, when the run is done, failed or
         paused.
   - [ ] While it waits, `ygg run push`, `rm`, `clean`, the save of `ygg run review` and a second run find no lock held.
   - [ ] No file of the run's folder holds the made-up token.
 - **Requirement:** R5, R8, R9, R10, R11
-- **Named test:** `internal/waiter/waiter_test.go`: `TestOneSourceRun`, `TestTheMailbox`, `TestAnAnswerAndTheEnd`,
-  `TestItEnds`, `TestItGivesTheRunBack`; `internal/cli/waiter_test.go`: `TestWhatWorksWhileARunWaits`
+- **Named test:** `internal/waiter/waiter_test.go`: `TestTheMailbox`, `TestAnAnswerAndTheEnd`, `TestItEnds`;
+  `internal/cli/waiter_test.go`, which has a real run: `TestOneSourceRun`, `TestItGivesTheRunBack`,
+  `TestWhatWorksWhileARunWaits`
 - **Files:** `internal/waiter` (new), `internal/cli/cli.go`, `holder.go`, `runitem.go` (the waiting process sends the
   kept update of a tracker, so an answer asks for no token)
 - **Shown by:** `go test ./internal/waiter ./internal/cli`

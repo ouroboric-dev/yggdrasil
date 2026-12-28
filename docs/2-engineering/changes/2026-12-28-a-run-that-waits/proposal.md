@@ -79,7 +79,8 @@ Words used below. The **waiting process** is the `ygg` that stays for a run. The
   - Will read: an answer takes effect at most once. After a kill the ledger can hold its event twice, since `Approve` logs before it saves.
 - **R9** (added)
   - Will read: the waiting process asks one question of an answer: can it give everything that this config needs, with no command run, and is the sender the same build? If not, it gives the run back to the sender, which takes over.
-  - Will read: there is one handover for every command that takes over: a sender that was given the run back, `resume` and `retry`. It gets the credentials with no mailbox lock held. Then it takes the lock and checks the code again, or that the run stands where it did. Only then it ends the waiting process and takes its place. A command that cannot get them says so, and the process goes on waiting.
+  - Will read: there is one handover for every command that takes over: a sender that was given the run back, `resume` and `retry`. It gets the credentials with no mailbox lock held. Then it takes the lock and checks the code again, or that the run stands where it did. Only then it ends the waiting process and takes its place. A command that cannot get them says so, and the process goes on waiting. It asks for the end in a file of its own, which the waiting process sees without the mailbox lock. An answer that is still pending is then not taken, and its sender withdraws it.
+  - Will read: a command that takes over starts its second process once it knows that it takes over, and before any source runs.
 - **R10** (added)
   - Will read: the wait is measured by the wall clock and begins at each stop. It is 12 hours, or `wait:` of the config that the run used last. `wait: 0` leaves no process.
   - Will read: within a few seconds the process ends when the stop is gone for another reason than its own work, when the run's folder is gone, or when the run is done, failed or paused.
