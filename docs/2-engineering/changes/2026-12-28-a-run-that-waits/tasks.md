@@ -83,7 +83,8 @@ A4, and works with the old pin.
   - [ ] A publish node records path and SHA-256 of each file it writes.
   - [ ] `resume` keeps the code. After a change it names the change and there is a new code. A stop of an older `ygg`
         takes no answer until a `resume` recorded it.
-  - [ ] The event holds `seen`, with no name of a person, an account or a machine.
+  - [ ] Each line that an answer writes holds `seen`, with no name of a person, an account or a machine: `gate_approved`,
+        `gate_rejected`, and at `part-done` each `part_merged` and `part_live`, also when the run stays there.
 - **Requirement:** R1, R2, R3
 - **Named test:** `internal/engine/seen_test.go`: `TestAStopRecordsWhatItShowed`, `TestEveryStopHasARecord`;
   `internal/cli/seen_test.go`: `TestAnAnswerNeedsTheStopsCode`, `TestAnAnswerSentTwice`, `TestAChangedDocument`,
