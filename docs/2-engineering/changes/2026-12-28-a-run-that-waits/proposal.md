@@ -47,7 +47,7 @@ Words used below. The **waiting process** is the `ygg` that stays for a run. The
 - **R2** (added)
   - Will read: `approve` and `reject` need `--seen <code>`. The command checks the code and the recorded files as soon as it found the run, before it asks a source or sends anything, and again under the run's lock. It refuses, and changes nothing, on another code or a changed file or commit. The message names what changed and `ygg view status <run>`. It does not print the current code.
   - Will read: each answer that is taken raises the revision, so the stop has a new code, also when the run stays at it. The raised revision is saved in the same `Save` as the answer's effect. When `ygg` rewrites the part file of `part-done`, it records the file's hash anew; lines that `ygg` itself rewrote do not make the code invalid, since the approval looks again.
-  - Will read: `ygg run resume` at a stop whose files changed says which, records them anew and raises the revision. A stop that an older `ygg` made takes no answer until a `resume` recorded it.
+  - Will read: `ygg run resume` at a stop whose files changed says which, records them anew and raises the revision. It refuses, and says to put it back, when a typed output or a leaf's commit changed, or the gate file is gone: a later node refuses such an output, so a new record would promise an answer that the run cannot use. A stop that an older `ygg` made takes no answer until a `resume` recorded it.
   - Will read: `ygg view status` prints the code with the stop.
   - Reads now: an answer of the terminal is taken at whatever stop the run waits at.
 - **R3** (added), in Gungnir, the ledger event

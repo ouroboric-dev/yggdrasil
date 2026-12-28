@@ -81,8 +81,9 @@ A4, and works with the old pin.
   - [ ] A changed gate file, output, published file and leaf commit each refuse the answer, and the message names it.
   - [ ] A part file that `ygg` rewrote is taken.
   - [ ] A publish node records path and SHA-256 of each file it writes.
-  - [ ] `resume` keeps the code. After a change it names the change and there is a new code. A stop of an older `ygg`
-        takes no answer until a `resume` recorded it.
+  - [ ] `resume` keeps the code. After a change it names the change and there is a new code; for a changed typed output,
+        a moved leaf or a gate file that is gone it refuses and says to put it back. A stop of an older `ygg` takes no
+        answer until a `resume` recorded it.
   - [ ] Each line that an answer writes holds `seen`, with no name of a person, an account or a machine: `gate_approved`,
         `gate_rejected`, and at `part-done` each `part_merged` and `part_live`, also when the run stays there.
 - **Requirement:** R1, R2, R3

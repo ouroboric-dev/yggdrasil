@@ -97,7 +97,7 @@ The order is the table's order, with these gates between runs:
 | `--mode MODE` | `key-points` (the default), `unattended` or `step-by-step` | rehearsal, `r1u` |
 | `--implementer AGENT:MODEL` | the implementer; `AGENT` is `claude-code`, `opencode` or `pi`, and an `opencode` or `pi` `MODEL` is `openrouter/<model>`, or `local/<name>` of the model list given with `--models FILE` | `r2` |
 | `--baseline RUN_ID` | also prints `ygg view metrics --compare RUN_ID <this run>`; the baseline may be in any earlier proof folder under `--folder` (exactly one must hold it, or the script refuses before it starts anything) | `r1b`, `r2`, `r3` |
-| `--continue RUN_ID` with `--approve GATE` (and `--note TEXT` or `--decisions FILE`), `--reject GATE` (with `--reason TEXT` or `--decisions FILE`) or `--resume` | continues a stopped or paused run (see "Continue a stopped run") | after any stop |
+| `--continue RUN_ID` with `--approve GATE --seen CODE` (and `--note TEXT` or `--decisions FILE`), `--reject GATE --seen CODE` (with `--reason TEXT` or `--decisions FILE`) or `--resume` | continues a stopped or paused run (see "Continue a stopped run") | after any stop |
 | `--continue RUN_ID` with `--retry TASK` (and `--reason TEXT`) | takes up again a task that the run gave up (see "Take up a given-up task") | after exit 5 |
 | `--escalation-stop` | writes `gates: { escalation: stop }` into the config: the run stops at a loop that gave up and gives no task up there. `--continue` refuses it | none; for an unattended run that you watch |
 | `--reviewer-reasoning LEVEL` | the reasoning effort of the reviewer role: `low`, `medium` (the default), `high` or `off`; a `claude-code` reviewer ignores it. `--continue` refuses it | none; the default holds |
