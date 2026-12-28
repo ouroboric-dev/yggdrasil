@@ -114,7 +114,7 @@ today get the code from the output, as a person does.
   - [ ] The view gives `waiting.seen`. The page's approve and reject send it, and the server passes it on.
   - [x] A page that was loaded at an earlier stop is refused with 409 and `earlier_stop`, as today.
   - [x] `ygg view status` prints the code with the stop.
-  - [ ] `--expect-stop` is gone from the command and from the architecture page.
+  - [x] `--expect-stop` is gone from the command and from the architecture page.
 - **Requirement:** R2, R4
 - **Named test:** `internal/graphserve/write_test.go` and `internal/runview`, the cases of `--expect-stop` rewritten;
   `internal/cli/seen_test.go`: `TestStatusGivesTheCode`
@@ -128,7 +128,7 @@ today get the code from the output, as a person does.
 ### a-run-that-waits-T004: the company's scripts pass the code
 
 - **Acceptance criteria:**
-  - [ ] `ygg-gate-pack.py` prints the code of the stop it read. `ygg-gate-send.sh` passes that one, and not one that it
+  - [x] `ygg-gate-pack.py` prints the code of the stop it read. `ygg-gate-send.sh` passes that one, and not one that it
         reads when it sends. The skill `ygg-gates` says so.
   - [x] `ygg-proof-run.sh --approve` and `--reject` take `--seen` and pass it.
   - [x] `experiment-frozen-task.sh` takes the code from the source run's stop for its approval of the spec gate.
@@ -146,8 +146,8 @@ today get the code from the output, as a person does.
 - **Acceptance criteria:**
   - [x] The smoke scripts that answer, and `scripts/lib/smoke-change-parts.sh` (its two `part-done` approvals), take
         the code from the printed command, and their tests with a fake engine pass.
-  - [ ] The v0 spec §7.2 reads as R13, and the how-to says what `--seen` is.
-  - [ ] The pointers of Gungnir and Odin move, and the lint of the repository passes.
+  - [x] The v0 spec §7.2 reads as R13, and the how-to says what `--seen` is.
+  - [x] The pointers of Gungnir and Odin move, and the lint of the repository passes.
   - [ ] After the merge, an agent opens the pull request that moves ouroboric's pin. The founder merges it.
 - **Requirement:** R13
 - **Named test:** the smoke scripts' tests
@@ -242,10 +242,10 @@ a folder that is being removed; nothing else in it changes. The sender makes pat
         and returns 1. After it logged `gate_approved` and before it saved, and later in the run: the sender says that
         it may have been taken, to look first, and returns 1. It never sends again by itself. With the same command
         given again, the effects are counted: at most once, though the ledger can hold the event twice.
-  - [ ] Both processes have a core limit of 0 and are not dumpable: the first before it makes the pipe, the second before
-        the values are passed. The second start's environment holds no variable of `credentials.Variables()` and none
-        that a config names for a token, with the made-up token planted in a fixed one and in a named one. It is in no
-        argument and no file.
+  - [ ] Both processes have a soft core limit of 0 and are not dumpable: the first before it makes the pipe, the second before
+        the values are passed. The second start's environment holds one variable, which marks it, and nothing else: the
+        whole environment goes over the pipe. A made-up token is planted in a fixed variable and in one that a config
+        names. It is in no argument and no file.
   - [ ] The second process closes the pipe before any source runs, and a source's command does not inherit it.
   - [ ] Either side ended before the values are passed: the other ends with a plain error, no value and no hang.
   - [ ] On a system where a process cannot be marked, no run waits, and `ygg` says so.
