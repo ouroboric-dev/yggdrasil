@@ -11,6 +11,10 @@ style: spec
 Yggdrasil adds to the [company's guardrails](https://github.com/ouroboric-dev/ouroboric/blob/main/standards/hvergelmir/README.md).
 [`baseline.yaml`](baseline.yaml) holds every entry of Ouroboric's baseline, and adds the paths below.
 
+Two entries keep the link to the layer above: `.ygg/guardrails/**`, where a repository names its parent, and
+`.pre-commit-config.yaml`, which holds the hook `check-layers`. `ygg` itself stops a run at a change to the first, and to
+the second in a repository that holds a `hierarchy.yaml`.
+
 ## YG-HV-01 (MUST) Every realm guards devcontainer/checks/**
 
 Tightens: OU-HV-02
