@@ -1053,10 +1053,13 @@ the first hierarchy file.
 
 ### What the plan says
 
-The target takes the command from `PRE_COMMIT`, by default `pre-commit`. The workflow calls
-`make check-layers PRE_COMMIT="pipx run pre-commit==4.6.2"`, the version of `lint.yml`, when the runner has `pipx`; this
-task looks first. The workflow uses only actions that `lint.yml` uses, at the same commits, since the organisation
+The target takes the command from `PRE_COMMIT`, by default `pre-commit`. The workflow sets it to
+`pipx run pre-commit==4.6.2`, the version of `lint.yml`, in the `env:` of the step, because OU-WI-03 allows no value with
+spaces in a `run:`. The workflow uses only actions that `lint.yml` uses, at the same commits, since the organisation
 allows only listed ones.
+
+GitHub tells one person of a failed scheduled run: whoever added the workflow or last changed its schedule. So the
+founder merges this pull request, with no auto-merge by the bot, and turns on the messages for failed workflows.
 
 ## layers-resolve-show-check-T023: the scripts that write the hook
 
@@ -1130,7 +1133,8 @@ allows only listed ones.
         `docs/1-company/repos.md` no longer hold the words `check_standards` and `check-standards`. The line of
         `qwen-loop-drive.sh` and that of `repos.md` name `check-layers` in their place.
   - [ ] The company's documents of R25, `standards/one-way-in.md` among them, say what it asks for, and
-        the row of `AGENTS.md` names `check-layers`.
+        the row of `AGENTS.md` names `check-layers`. `standards/docs.md` shows `new-repo.sh` with `--parent`, and says what
+        it does.
   - [ ] A trial pull request in `odin` that takes out only `parent:` fails `lint`. It is closed and not merged.
   - [ ] B-402 to B-405 are closed in the tracker, or in the frozen backlog if they are still there.
 - **Requirement:** R23, R24, R25
