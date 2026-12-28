@@ -70,8 +70,9 @@ task with code writes its named test first and sees it fail on the parent commit
 
 There is no T019. It was the mark on `ygg`, which is now a change of its own, filed in the company's task tracker.
 
-**Merged by 2026-12-25:** T001, T002, T003, T004, T007, T008, T009, T010, T020, T022 and T023. Their criteria are ticked
-below. T005 is built and in review.
+**Merged by 2026-12-27:** T001 to T017 and T020 to T023, and T018, the run by a person, is done. A criterion is ticked
+below where a merged test or the proof of T017 shows it. One criterion of T017 stays open, so the change is not yet
+`implemented`.
 
 T001, T022, T008, T009 and T010 are useful without the rest: the first two are what a move of the pin needs, and the
 others mend what a reader says of a live run today.
@@ -271,40 +272,40 @@ reads the body in place and makes no second copy of it. The way that the recorde
 **Guarded:** `gateway/**`.
 
 - **Acceptance criteria:**
-  - [ ] A good request reaches the stand-in with the token, the same bytes as its body, the headers of the list and no
+  - [x] A good request reaches the stand-in with the token, the same bytes as its body, the headers of the list and no
         other, and the `oauth-` value also when the session left it out. The placeholder is in nothing that the
         stand-in got. `host` is `api.anthropic.com`, also when the session sent another one. `content-type` is
         `application/json`, whatever the session sent in it.
-  - [ ] A streamed answer arrives piece by piece, one that is not streamed arrives whole, and a compressed one arrives
+  - [x] A streamed answer arrives piece by piece, one that is not streamed arrives whole, and a compressed one arrives
         as it was sent. The provider's status and headers are unchanged. A redirect is passed and not followed.
-  - [ ] Every other method, path and query is refused, with an escaped slash, a doubled slash and a dot segment among
+  - [x] Every other method, path and query is refused, with an escaped slash, a doubled slash and a dot segment among
         them. `HEAD /api/hello` gets 401 and no `refused` line.
-  - [ ] Each status of R8 is shown by one case. A name of 200 characters with a line break and an escape sequence is
+  - [x] Each status of R8 is shown by one case. A name of 200 characters with a line break and an escape sequence is
         cut and made visible in the answer and in the report. A path and a field's name that hold a placeholder show
         `[placeholder]` in its place, also when the cut would fall inside it.
-  - [ ] The certificate of another name, and one that no known authority signed, end the request. The stand-in got no
+  - [x] The certificate of another name, and one that no known authority signed, end the request. The stand-in got no
         byte of it.
-  - [ ] The provider's 429 is reported with `rejected`, `allowed`, `allowed_warning` and `absent`. A value with a space
+  - [x] The provider's 429 is reported with `rejected`, `allowed`, `allowed_warning` and `absent`. A value with a space
         or of 33 characters is reported as `allowed` when it begins so, and else as `other`.
-  - [ ] **The 401:** the stand-in answers 401 to one session, twice, and 200 to the gateway's own request: no
+  - [x] **The 401:** the stand-in answers 401 to one session, twice, and 200 to the gateway's own request: no
         `rejected`. Two sessions get a 401 each and the own request gets 200: no `rejected`. The own request gets 403,
         429, 500 or no answer: no `rejected`. It gets 401: `rejected`, after that one request. Ten 401s in a minute
         cause one own request.
-  - [ ] A request past a limit is refused before its body is read as JSON: with a body that is no JSON, it gets the
+  - [x] A request past a limit is refused before its body is read as JSON: with a body that is no JSON, it gets the
         status of the limit and not 400.
-  - [ ] A check that takes longer than 30 seconds is ended and the request gets 413, since a second try would be as
+  - [x] A check that takes longer than 30 seconds is ended and the request gets 413, since a second try would be as
         slow. Another session goes on. A test build shortens the time. An ordinary body of 32 MiB takes far less.
-  - [ ] The fifth request of a session at once, and a body past 32 MiB in all, get 503. A body of 33 MiB gets 413.
+  - [x] The fifth request of a session at once, and a body past 32 MiB in all, get 503. A body of 33 MiB gets 413.
         Another session goes on. With each session at its limits, the program's memory stays below the limit that
         `ygg` sets.
-  - [ ] A broken connection to the stand-in is reported as `cut`, also after a 200, and no status is made up for it.
-  - [ ] Added while building: one address has at most 64 connections open, and all have 1,024. One past that is closed
+  - [x] A broken connection to the stand-in is reported as `cut`, also after a 200, and no status is made up for it.
+  - [x] Added while building: one address has at most 64 connections open, and all have 1,024. One past that is closed
         with no answer, and another address still gets in. A head that is too large, or not there after 5 seconds, ends
         the connection.
-  - [ ] Added while building: the stand-in gets no request of a session after its `ended`. For an unknown name, `ended`
+  - [x] Added while building: the stand-in gets no request of a session after its `ended`. For an unknown name, `ended`
         says `unknown` and holds no counts and no last answer.
-  - [ ] Added while building: a proxy or an authority that the environment names is not used.
-  - [ ] After a 429 on `/v1/messages` and then a refused `count_tokens`, `ended` holds the 429. After a 429 and then a
+  - [x] Added while building: a proxy or an authority that the environment names is not used.
+  - [x] After a 429 on `/v1/messages` and then a refused `count_tokens`, `ended` holds the 429. After a 429 and then a
         refused request on an unknown path, it holds the refusal.
 - **Requirement:** R6, R7, R8, the dialling of R10, R11, R12, and the reports of R9
 - **Named test:** `gateway/program/pass_test.go`: `TestAGoodRequest`, `TestStreams`, `TestPathsAndMethods`,
@@ -323,38 +324,41 @@ reads the body in place and makes no second copy of it. The way that the recorde
 **Guarded:** `gateway/**`.
 
 - **Acceptance criteria:**
-  - [ ] The tag changes with each input: the program, the lists, the Containerfile and the base. A base with no digest
+  - [x] The tag changes with each input: the program, the lists, the Containerfile and the base. A base with no digest
         is refused before a pull.
-  - [ ] The code that starts the gateway shows a reason that the program defines, shows `unknown reason` for any other
+  - [x] The code that starts the gateway shows a reason that the program defines, shows `unknown reason` for any other
         text on its standard error, and keeps 4 KiB of 1 MB.
-  - [ ] The whole argument list of the start equals the one in the test, with `--ulimit core=0` in it, and the token,
+  - [x] The whole argument list of the start equals the one in the test, with `--ulimit core=0` in it, and the token,
         the placeholder and the addresses in none of it. It gives the program the run's internal network, the port and
         the lists. Its memory limit is 128 MiB, and 128 MiB more for each session that the caller names (R11).
-  - [ ] Added while T005 was built: the container's environment equals the one in the test. With proxy variables,
+  - [x] Added while T005 was built: the container's environment equals the one in the test. With proxy variables,
         `SSL_CERT_FILE` and `GODEBUG` set where `podman` is called, none of them is in it.
-  - [ ] Lists that do not load, one with a way out among them, fail the build of the image.
-  - [ ] Added while T003 was built: `check_test.go` gains the small case of the nesting. A body nested 128 deep in free
+  - [x] Lists that do not load, one with a way out among them, fail the build of the image.
+  - [x] Added while T003 was built: `check_test.go` gains the small case of the nesting. A body nested 128 deep in free
         data passes, and one nested 129 deep is refused with 400.
-  - [ ] On a real engine: the image holds the program, the lists and the certificates, and no shell. The token that
+  - [x] On a real engine: the image holds the program, the lists and the certificates, and no shell. The token that
         the test made is not in `podman inspect`, `podman logs`, the container's environment or a host command line,
         and is not in what `podman image save` gives.
-  - [ ] On a real engine, against the stand-in: a session of the pinned program with a task of three tools completes
+  - [x] On a real engine, against the stand-in: a session of the pinned program with a task of three tools completes
         through the gateway. So do a read-only one with `ygg-submit`, one with `thinking`, and one that compacts its
         context. No request but `HEAD /api/hello` was refused.
-  - [ ] On a real engine: two sessions, whose first requests the stand-in holds open until both are there, both
+  - [x] On a real engine: two sessions, whose first requests the stand-in holds open until both are there, both
         complete, each with its own placeholder.
-  - [ ] From a container on the default network, the gateway's port is closed at both of its addresses.
-  - [ ] Added while T005 was built: on a real engine, two sandboxes reach the gateway from two addresses, one each.
-  - [ ] A start on an address that was used before gives the gateway that address again.
+  - [x] From a container on the default network, the gateway's port is closed at both of its addresses.
+  - [x] Added while T005 was built: on a real engine, two sandboxes reach the gateway from two addresses, one each.
+  - [x] A start on an address that was used before gives the gateway that address again.
 - **Requirement:** R14, the standard error of R9, and R1 for the container
 - **Named test:** `gateway/start_test.go`: `TestTheArgumentsOfTheStart`, `TestTheTag`, `TestTheReasonOfAnEnd`;
   `gateway/integration_test.go`, with the build tag `sandbox`: `TestBadListsFailTheBuild`,
   `TestGatewayHoldsTheTokenAlone`, `TestThePinnedProgramWorksThroughIt`, `TestTwoSessionsAtOnce`;
-  `gateway/program/check_test.go`: `TestABodyIsRefused`, the new case
+  `gateway/program/check_test.go`: `TestFreeData`, the new case
 - **Shown by:** `go test ./gateway/...`, and `go test -tags sandbox ./gateway` on a real engine
 - **Layer:** engine/gleipnir
 - **Size:** L
 - **Depends on:** credential-gateway-claude-code-T005
+
+Run on 2026-12-28 on Gleipnir `fb4e209`, the commit that the umbrella pins: `go test -tags sandbox ./gateway` passes on a
+real engine, with no test of the engine skipped. CI does not run these tests.
 
 ### What the plan says
 
@@ -486,23 +490,23 @@ one function that writes the entry. `takeLock` calls that function, and keeps it
 ## credential-gateway-claude-code-T011: Odin starts, feeds and stops a gateway
 
 - **Acceptance criteria:**
-  - [ ] A fake gateway gets, in this order: the token, the addresses, then beats, and a `begin` and an `end` around
+  - [x] A fake gateway gets, in this order: the token, the addresses, then beats, and a `begin` and an `end` around
         each session. A session starts only after its `begun`, and not before when `begun` comes late.
-  - [ ] A graph with no role that needs one starts none, and looks up no address.
-  - [ ] A host for which the look-up gives an IPv6 address first gives the gateway its IPv4 addresses alone. A later
+  - [x] A graph with no role that needs one starts none, and looks up no address.
+  - [x] A host for which the look-up gives an IPv6 address first gives the gateway its IPv4 addresses alone. A later
         look-up that fails, or gives no IPv4 address, keeps those of before. A first one that does stops the run before
         a session, with a message that names `api.anthropic.com`.
-  - [ ] Before the first sandbox joins the run's gateway network, `ygg` asks the engine about it. A network that is not
+  - [x] Before the first sandbox joins the run's gateway network, `ygg` asks the engine about it. A network that is not
         internal, one with IPv6, and one that holds a container beside the gateway each stop the run. No sandbox was
         started and no session, and the message names the network and what is wrong with it.
-  - [ ] Over 1,000 tries, no placeholder and no name comes twice in a `begin`. A placeholder is 128 random bits in
+  - [x] Over 1,000 tries, no placeholder and no name comes twice in a `begin`. A placeholder is 128 random bits in
         base64url.
-  - [ ] `ended` that comes late is waited for. One that never comes is waited for 20 seconds after an `answered` with
+  - [x] `ended` that comes late is waited for. One that never comes is waited for 20 seconds after an `answered` with
         401 to that session, and 10 seconds else.
-  - [ ] When the run ends, is interrupted or panics, the gateway and its network are removed. A resume first removes
+  - [x] When the run ends, is interrupted or panics, the gateway and its network are removed. A resume first removes
         what a killed `ygg` left.
-  - [ ] The core limit of `ygg` is 0 before the credential's command runs, and so is that of the gateway's client.
-  - [ ] No output, no file and no command line of the test holds the token or a placeholder.
+  - [x] The core limit of `ygg` is 0 before the credential's command runs, and so is that of the gateway's client.
+  - [x] No output, no file and no command line of the test holds the token or a placeholder.
 - **Requirement:** R18 without the refusals before the token, the address look-up of R10, the waiting of R9, and R1 for
   what Odin writes
 - **Named test:** `internal/gateway/gateway_test.go`: `TestTheOrderOfTheLines`, `TestNoGatewayWithoutANeed`,
@@ -521,34 +525,34 @@ session uses it before T015: the adapters of this moment name no `GatewayNeed`.
 ## credential-gateway-claude-code-T012: Odin judges a failed session by the gateway's report
 
 - **Acceptance criteria:**
-  - [ ] A table test has a case for each row of R19, in its order, with the kind, the exit code and whether a loop
+  - [x] A table test has a case for each row of R19, in its order, with the kind, the exit code and whether a loop
         attempt was spent. The ledger's next `loop_attempt` has the same number after each row that spends none.
-  - [ ] Two rows that both fit: the first decides. One such case is a cap on tokens with a refusal as the last answer.
-  - [ ] A 429 with `rejected`, with `other` and with a value that nobody has seen, such as `exceeded`, pauses at the
+  - [x] Two rows that both fit: the first decides. One such case is a cap on tokens with a refusal as the last answer.
+  - [x] A 429 with `rejected`, with `other` and with a value that nobody has seen, such as `exceeded`, pauses at the
         first try with exit code 4, also with the words `Server is temporarily limiting requests (not your usage
         limit)`.
-  - [ ] A 429 with `allowed`, with `allowed_warning` and with `absent` is tried three more times, also with the words
+  - [x] A 429 with `allowed`, with `allowed_warning` and with `absent` is tried three more times, also with the words
         `You've hit your session limit`. A good answer in between goes on. When the tries are used up, the run pauses
         with exit code 4. When the last try ends on a broken connection, it stops with exit code 1.
-  - [ ] A session whose last answer is a 200, and whose connection was then cut, is tried again: the `cut` line says so,
+  - [x] A session whose last answer is a 200, and whose connection was then cut, is tried again: the `cut` line says so,
         and the last answer does not.
-  - [ ] Added while T005 was built: a session with a `cut`, then a good answer, then a failure of its own is judged by
+  - [x] Added while T005 was built: a session with a `cut`, then a good answer, then a failure of its own is judged by
         the last row, and is not transient.
-  - [ ] The message at a pause gives the value, and only that for `rejected` says that a quota is used up. After a
+  - [x] The message at a pause gives the value, and only that for `rejected` says that a quota is used up. After a
         resume, the next `loop_attempt` has the same number.
-  - [ ] A refused path that holds `quota` does not pause the run.
-  - [ ] A refused or failed `count_tokens` after the last answer on `/v1/messages` decides nothing and gives a warning.
+  - [x] A refused path that holds `quota` does not pause the run.
+  - [x] A refused or failed `count_tokens` after the last answer on `/v1/messages` decides nothing and gives a warning.
         A session whose messages all went to another path, which was refused, is a fault of the factory.
-  - [ ] After a refusal of a path, query, field, type, value or model, the message ends with the sentence of R19, and no
+  - [x] After a refusal of a path, query, field, type, value or model, the message ends with the sentence of R19, and no
         line tells the operator to resume without an update. After a 503 for a limit, it does not.
-  - [ ] A session that was refused something at its start and fails later for its own reason spends an attempt. One
+  - [x] A session that was refused something at its start and fails later for its own reason spends an attempt. One
         that succeeds gives a warning.
-  - [ ] `rejected` ends the sessions beside the one that met it. A 403 does not, and the run stops when they are done:
+  - [x] `rejected` ends the sessions beside the one that met it. A 403 does not, and the run stops when they are done:
         with reviewers side by side, and in a fanout with `parallel: 2`.
-  - [ ] A session with no request and a request with an unknown placeholder while it ran: a fault of the factory.
+  - [x] A session with no request and a request with an unknown placeholder while it ran: a fault of the factory.
         Without the second: as today.
-  - [ ] A session without a gateway is judged by the adapter alone, and the cases of `failure_test.go` pass unchanged.
-  - [ ] No message holds `Failed to authenticate`.
+  - [x] A session without a gateway is judged by the adapter alone, and the cases of `failure_test.go` pass unchanged.
+  - [x] No message holds `Failed to authenticate`.
 - **Requirement:** R19, R20
 - **Named test:** `internal/engine/gateway_verdict_test.go`: `TestHowAFailedSessionIsJudged`, `TestA429`,
   `TestARejectedTokenEndsEverySession`, `TestA403LetsTheOthersFinish`, `TestARefusalAndASuccess`
@@ -571,12 +575,12 @@ builds what gives a gateway up.
 ## credential-gateway-claude-code-T013: the commands of an operator know the gateway
 
 - **Acceptance criteria:**
-  - [ ] `ygg sandbox build` builds the gateway's image once, also with several realms, and prints its tag.
-  - [ ] `ygg doctor` says that the image is there, or that it is missing with the command that builds it. It names
+  - [x] `ygg sandbox build` builds the gateway's image once, also with several realms, and prints its tag.
+  - [x] `ygg doctor` says that the image is there, or that it is missing with the command that builds it. It names
         each role whose session still gets a credential, such as `opencode` on OpenRouter.
-  - [ ] It names a gateway container and a network that a killed `ygg` left, and `ygg run clean` removes both. It
+  - [x] It names a gateway container and a network that a killed `ygg` left, and `ygg run clean` removes both. It
         leaves those of a live run, and those for which it cannot tell.
-  - [ ] A gateway of another project is reported and left.
+  - [x] A gateway of another project is reported and left.
 - **Requirement:** R23, and the build of R14
 - **Named test:** `internal/cli/gateway_test.go`: `TestSandboxBuildBuildsTheGateway`, `TestDoctorAndTheGateway`,
   `TestCleanRemovesAGateway`
@@ -595,12 +599,12 @@ the run is a run id, and the names are `ygg-gateway-<run>-…` and `ygg-gw-<run>
 ## credential-gateway-claude-code-T014: the Claude Code adapter takes a placeholder and no token
 
 - **Acceptance criteria:**
-  - [ ] The session's command has `ANTHROPIC_BASE_URL` with the address and `CLAUDE_CODE_OAUTH_TOKEN` with the
+  - [x] The session's command has `ANTHROPIC_BASE_URL` with the address and `CLAUDE_CODE_OAUTH_TOKEN` with the
         placeholder. With a token in the environment that the adapter can read, the token is nowhere in the command.
-  - [ ] A task without a gateway is refused with the message of R16, and no process started.
-  - [ ] A task whose list of allowed variables names a variable that begins with `ANTHROPIC_` or `CLAUDE_`,
+  - [x] A task without a gateway is refused with the message of R16, and no process started.
+  - [x] A task whose list of allowed variables names a variable that begins with `ANTHROPIC_` or `CLAUDE_`,
         `OPENROUTER_API_KEY` or a proxy variable, in either case, is refused.
-  - [ ] `Hosts` gives none. `Gateway` gives `anthropic` and one full name for `sonnet`, for `opus` and for each full
+  - [x] `Hosts` gives none. `Gateway` gives `anthropic` and one full name for `sonnet`, for `opus` and for each full
         name on the lists, and an error that names them for `haiku`.
 - **Requirement:** R16, and `Spec.Gateway` of R3
 - **Named test:** `claudecode/gateway_test.go`: `TestASessionGetsAPlaceholder`, `TestNoGatewayNoSession`,
@@ -700,7 +704,8 @@ runs `ygg sandbox build` once after it. The pull request says both in its body, 
   - [x] The pinned program does a whole task with tools, reviewers side by side and `ygg-submit` through `ygg` against
         the stand-in.
   - [ ] Each other success criterion of the proposal that needs an engine and no subscription is shown by one line of
-        the output, `PASS` or `FAIL` with its name.
+        the output, `PASS` or `FAIL` with its name. It stays open for what the list "What no line of the script shows",
+        below, still names, and for the four parts named after it.
   - [x] Two runs at once both complete, and neither's placeholder is accepted by the other's gateway.
   - [x] With four busy processes for each processor of the host, a run of five minutes shows no gateway that ended for
         silence. If one does, the eight seconds of R13 are raised, and the criterion of ten seconds after a stopped
@@ -753,6 +758,16 @@ What no line of the script shows. The script prints the same list.
 - The engine's own processes and storage.
 - The token in hex, in the escapes of a URL or of JSON, in a compressed file or in two parts, which no search knows.
 
+Four checks of the script leave out a part that the proposal names. A unit test in Odin shows each part:
+
+- That a 401 and a resume leave the attempt's number as it was: `TestHowAFailedSessionIsJudged`.
+- That the terminal has one line for the restart of a killed gateway, and the attempt's number stays: `TestARestart` and
+  `TestHowAFailedSessionIsJudged`.
+- That the message of a 429 with no header says that the header was absent, and that one with `rejected` is not tried
+  again: `TestA429`.
+- That `ygg doctor` names the gateway's container which a killed `ygg` left, and `ygg run clean` removes it:
+  `TestDoctorAndTheGateway` and `TestCleanRemovesAGateway`.
+
 - **Requirement:** R1, R11, R13, R18 to R22
 - **Named test:** `internal/cli/sandbox_e2e_test.go`: `TestSandboxEscapes`, a new case;
   `scripts/ygg-smoke-gateway.sh`, with `scripts/tests/ygg-smoke-gateway.test.sh`
@@ -801,20 +816,21 @@ The type keeps its name, so Odin builds with it unchanged. Its `go.mod` takes th
 ## credential-gateway-claude-code-T021: Odin restarts a gateway, gives up in time, and keeps its log
 
 - **Acceptance criteria:**
-  - [ ] A gateway that ends is started again at the same address, with the live placeholders and with no second run of
+  - [x] A gateway that ends is started again at the same address, with the live placeholders and with no second run of
         the credential's command. No beat comes before the `begin` of each live session is written. The restart is one
         line in the terminal and in `gateway.jsonl`.
-  - [ ] The fourth end in ten minutes, the tenth end, and three failed first starts each stop the run with the
+  - [x] The fourth end in ten minutes, the tenth end, and three failed first starts each stop the run with the
         proposal's message, and end the live sessions. The clock is a variable that the test sets.
-  - [ ] The gateway's container gets 128 MiB, and 128 MiB more for each session that the graph may run at once. `ygg`
+  - [x] The gateway's container gets 128 MiB, and 128 MiB more for each session that the graph may run at once. `ygg`
         starts no more than that number.
-  - [ ] Added while T005 was built: 1,000 refusals with no live placeholder give 100 lines, and then lines that count
+  - [x] Added while T005 was built: 1,000 refusals with no live placeholder give 100 lines, and then lines that count
         the rest, at most one a minute and one when the gateway ends. The founder decided the 100.
-  - [ ] A session with 1,000 refusals gives 200 lines and one that counts the rest. No line of the file holds the
+  - [x] A session with 1,000 refusals gives 200 lines and one that counts the rest. No line of the file holds the
         token, a placeholder or a header's value but the one of R20.
 - **Requirement:** R21, R22, and the memory of R11
 - **Named test:** `internal/gateway/restart_test.go`: `TestARestart`, `TestItGivesUp`, `TestTheMemory`;
-  `internal/gateway/log_test.go`: `TestTheLog`
+  `internal/gateway/log_test.go`: `TestTheLog`; `internal/run/gateway_test.go`:
+  `TestTheGatewayIsOpenedForTheSessionsAtOnce`
 - **Shown by:** `go test ./internal/gateway`
 - **Layer:** engine/odin
 - **Size:** M
