@@ -103,7 +103,7 @@ its own `umbrella.yaml` says how its repositories are built.
 
 ## 2. Start the run
 
-1. In each repository, fetch: `git submodule foreach --recursive git fetch origin`. `ygg` itself fetches nothing, and starts from
+1. In each repository, fetch: `git submodule foreach --recursive git fetch origin`. `ygg run` itself fetches nothing, and starts from
    what you fetched last.
 2. Write the request in a file, for example `brief.md`. Say what must be true at the end, and which repository relies on
    which. Say it too when something must be live, not only merged, before the next repository can be built.
