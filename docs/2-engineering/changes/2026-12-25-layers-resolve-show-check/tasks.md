@@ -854,10 +854,12 @@ the tag is there, T015 apart.
   - [ ] `check` and `show`, stopped with an interrupt while a fetch hangs, leave no git running and no temporary folder.
   - [ ] Both work with no `factory.yaml` and no `YGG_HOME`, and leave `git status` as it was.
   - [ ] `ygg layers`, `ygg layers nope` and `ygg layers --help` answer as the other groups do. `command-schema.txt`
-        has `layers show` and `layers check`, so 56 lines.
+        has `layers show` and `layers check`, so 57 lines.
+  - [ ] Added after the review: `show` leaves out an exception for a rule that its own layer does not hold, and one that
+        does not say what it is, why, or who approved it.
 - **Requirement:** R14, R17, R18
 - **Named test:** `internal/cli/layers_test.go`: `TestLayersCheck`, `TestLayersShow`, `TestLayersShowRefuses`,
-  `TestLayersShowEscapes`, `TestLayersReadNoConfig`, `TestLayersInterrupted`; new cases in `groups_test.go`, and the count in `TestCommandSchemaMatchesHelp`
+  `TestLayersShowNoFaultyException`, `TestLayersShowEscapes`, `TestLayersReadNoConfig`, `TestLayersInterrupted`; new cases in `groups_test.go`, and the count in `TestCommandSchemaMatchesHelp`
 - **Shown by:** `go test ./internal/cli -run 'Layers|Group|CommandSchema'`. T018 shows it on the real tree.
 - **Layer:** engine/odin
 - **Size:** M
@@ -938,6 +940,8 @@ the first hierarchy file.
   - [ ] Before the merge, the `ygg` that the operator runs is built from an Odin with T015. The pull request names its
         commit. From here on, no hierarchy file lies in a repository unguarded.
   - [ ] The file has no `parent:` and lists `.github`, `mimir` and `ouroboric-packages`.
+  - [ ] A copy of `mimir` whose file names `ouroboric` passes `ygg layers check --parent ouroboric-dev/ouroboric`; before
+        the merge the check says that `ouroboric` does not list it.
   - [ ] `layers check` in the company umbrella ends with `chain: ouroboric`.
   - [ ] The script's check passes as before.
 - **Requirement:** R20
