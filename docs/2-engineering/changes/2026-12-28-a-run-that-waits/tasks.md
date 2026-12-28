@@ -39,7 +39,7 @@ with `GOWORK=off`; a script's test is the file named in its task.
 | T005 | the umbrella takes A | T003, T004 | no | A4, yggdrasil; then the pin |
 | T006 | Gungnir: `wait` | T001 | yes | B1, Gungnir |
 | T007 | the holder can be sealed and asked | nothing | no | B2, Odin |
-| T008 | the mailbox and the wait, in one process | T003, T006, T007 | no | B2, Odin |
+| T008 | the mailbox and the wait, in one process | T003, T006, T007 | yes | B2, Odin |
 | T009 | the second process, the follower and the signals | T008 | no | B2, Odin |
 | T010 | who waits, `run stop`, and the status | T009 | no | B2, Odin |
 | T011 | the check on a real terminal and tool call | T010 | no | **a person** |
@@ -190,6 +190,7 @@ today get the code from the output, as a person does.
 
 ### a-run-that-waits-T008: the mailbox and the wait
 
+- **Guarded:** `internal/lock/**`, one function added
 - **Acceptance criteria:**
   - [ ] Three approval points, answered with no terminal: one source run in all.
   - [ ] Each rule of R8 has a case: a link, a folder, one too large, a second answer, a
@@ -224,7 +225,8 @@ today get the code from the output, as a person does.
 
 The waiting process keeps the holder and drops the rest of the command: each answer is run by a new `command` with that
 holder and no config learned, so every config is read anew. It uses `internal/lock` for `waiter.lock` and the mailbox
-lock and changes nothing in it. The sender makes paths absolute.
+lock. That package gains one function, which takes a lock file only when it is there, so that a sender makes nothing in
+a folder that is being removed; nothing else in it changes. The sender makes paths absolute.
 
 ### a-run-that-waits-T009: the second process, the follower and the signals
 
