@@ -54,7 +54,8 @@ A4, and works with the old pin.
 
 - **Acceptance criteria:**
   - [ ] A `gate_approved` and a `gate_rejected` may hold `seen`: a code of 8 hex digits, a list of kind, name and hash,
-        and the hash of what was given. No other event may.
+        and the hash of what was given. So may a `part_merged` and a `part_live`, which an answer at `part-done` writes. No
+        other event may.
   - [ ] The run view's `waiting` may hold `seen`. Old ledgers and views read as before.
 - **Requirement:** R3, R4
 - **Named test:** the schema's tests of events and of the run view, new cases

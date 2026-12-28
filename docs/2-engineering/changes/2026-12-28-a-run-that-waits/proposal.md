@@ -52,6 +52,7 @@ Words used below. The **waiting process** is the `ygg` that stays for a run. The
   - Reads now: an answer of the terminal is taken at whatever stop the run waits at.
 - **R3** (added), in Gungnir, the ledger event
   - Will read: `gate_approved` and `gate_rejected` hold `seen`: the code, the recorded hashes and the SHA-256 of what the person gave. No name of a person, an account or a machine.
+  - Will read: `part_merged` and `part_live` hold it too when an answer at `part-done` wrote them, since that answer can leave the run at its stop. A note alone writes no line, as today. The founder decided this on 2026-12-28, while T001 was built.
 - **R4** (modified), the run page
   - Will read: the view gives the code with the stop, and the page sends it. `--expect-stop` is removed.
 
