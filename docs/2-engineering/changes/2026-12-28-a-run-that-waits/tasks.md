@@ -40,7 +40,7 @@ with `GOWORK=off`; a script's test is the file named in its task.
 | T006 | Gungnir: `wait` | T001 | yes | B1, Gungnir |
 | T007 | the holder can be sealed and asked | nothing | no | B2, Odin |
 | T008 | the mailbox and the wait, in one process | T003, T006, T007 | yes | B2, Odin |
-| T009 | the second process, the follower and the signals | T008 | no | B2, Odin |
+| T009 | the second process, the follower and the signals | T008 | yes | B2, Odin |
 | T010 | who waits, `run stop`, and the status | T009 | no | B2, Odin |
 | T011 | the check on a real terminal and tool call | T010 | no | **a person** |
 | T012 | the umbrella and the company take B | T011 | no | B3 yggdrasil, B4 ouroboric |
@@ -230,6 +230,7 @@ a folder that is being removed; nothing else in it changes. The sender makes pat
 
 ### a-run-that-waits-T009: the second process, the follower and the signals
 
+- **Guarded:** `internal/lock/**`, what a process that is not dumpable does when it lets a lock go
 - **Acceptance criteria:**
   - [ ] With `--wait`, the command returns 3 after the run is closed: an `approve` straight after finds no lock held.
         The process lives in a session of its own, and a caller that reads the output to its end returns.
@@ -243,8 +244,8 @@ a folder that is being removed; nothing else in it changes. The sender makes pat
         it may have been taken, to look first, and returns 1. It never sends again by itself. With the same command
         given again, the effects are counted: at most once, though the ledger can hold the event twice.
   - [ ] Both processes have a soft core limit of 0 and are not dumpable: the first before it makes the pipe, the second before
-        the values are passed. The second start's environment holds one variable, which marks it, and nothing else: the
-        whole environment goes over the pipe. A made-up token is planted in a fixed variable and in one that a config
+        the values are passed. The second start's environment holds one variable, which marks it, and `TZ` when it is
+        set: the whole environment goes over the pipe. A made-up token is planted in a fixed variable and in one that a config
         names. It is in no argument and no file.
   - [ ] The second process closes the pipe before any source runs, and a source's command does not inherit it.
   - [ ] Either side ended before the values are passed: the other ends with a plain error, no value and no hang.
@@ -264,6 +265,10 @@ a folder that is being removed; nothing else in it changes. The sender makes pat
 Go cannot fork, so a second start is the one way to run the sources on the terminal and to leave it afterwards with the
 answers still in memory. Only `cmd/ygg` turns it on, as with `Unsetenv`, so `ygg bridge` and the tests of one process
 start nothing.
+
+No other program can see which files a process that is not dumpable holds open. So such a process empties its entry in a
+lock file before it lets the lock go. Else a reader could not tell whether it still holds the lock. For every other
+process `internal/lock` does what it did.
 
 ### a-run-that-waits-T010: who waits, `run stop`, and the status
 
