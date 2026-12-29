@@ -48,6 +48,8 @@ This repo obeys these standards, merged from the top down. A lower one may add o
 ## Map
 
 - Product direction: `docs/1-product/` (charter, design docs, roadmap).
+- Tasks: work starts with a tracker item. The lifecycle is in the umbrella's `docs/2-engineering/task-tracker.md`;
+  file and claim items with the `write-task` skill, through `scripts/beads.sh`.
 - Engineering: `docs/2-engineering/` (specs, plans, change proposals, living spec).
 - Standards: `standards/` here, and [ouroboric's `standards/`](https://github.com/ouroboric-dev/ouroboric/blob/main/standards/README.md) (see Standards above).
 - Folders: `engine/` (`gungnir`, `odin`, `gleipnir`, `jormungandr`), `libraries/` (`voluspa`, `havamal`),
