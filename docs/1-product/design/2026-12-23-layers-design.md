@@ -324,9 +324,10 @@ stores no token for it. A layer the operator cannot read is a refusal with the r
 ### 5.9 What changes for Ouroboric
 
 - Ouroboric's tree does not change. Each repository below the company umbrella gains a
-  `.ygg/guardrails/hierarchy.yaml` that names its parent, in a pull request of its own. The `--root` argument of
-  each repository's lint goes with the script.
-- `check_standards.py` stays until `ygg layers check` passes the script's own tests on Ouroboric's tree. Then the
+  `.ygg/guardrails/hierarchy.yaml` that names its parent, in a pull request of its own. In each repository's lint,
+  `--parent` takes the place of `--root` (changed 2026-12-29).
+- `check_standards.py` stays until `ygg layers check` passes the script's own tests on Ouroboric's tree, and until the
+  company's daily check runs too (changed 2026-12-29). Then the
   base CI's `standards` piece calls `ygg`, and the script is removed.
 - The baseline gains `.ygg/guardrails/**`.
 - **`guardrails.yaml` moves** from the root of each repository to `.ygg/guardrails/guardrails.yaml`. `ygg` reads the
