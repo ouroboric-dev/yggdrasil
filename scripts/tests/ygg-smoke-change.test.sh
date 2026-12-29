@@ -245,6 +245,21 @@ W="$(work)"
 check "done: exit 0" [ "$rc" -eq 0 ]
 check "done: verdict" has "smoke-change: PASS"
 check "done: the last line is the evidence, and the report has it" evidence PASS "the change" 0123456789ab
+# Which odin: what go says of a binary built in a checkout whose .git is a file, a submodule's, is the commit of the
+# repository around it. The build facts of ygg-build.sh name odin's, when they are of this very binary.
+facts_ygg() { cp "$T/bin/fake-ygg" "$C/fake-ygg"; printf 'odin: fedcba987654\nsha256: %s\n' "$1" >"$C/fake-ygg.build.txt"; }
+new_case; facts_ygg "$(sha256sum "$T/bin/fake-ygg" | cut -d' ' -f1)"; YGG_CMD="$C/fake-ygg" smoke --any-ygg
+check "odin: the build facts of the binary name it, not go" evidence PASS "the change" fedcba987654
+new_case; facts_ygg 0000; YGG_CMD="$C/fake-ygg" smoke --any-ygg
+check "odin: facts of another binary are not used" evidence PASS "the change" 0123456789ab
+printf 'gitdir: ../.git/modules/odin\n' >"$U/odin/.git"
+new_case; smoke
+check "odin: no facts, and odin's .git is a file: go's commit is another repository's" evidence PASS "the change" "not known"
+new_case; facts_ygg "$(sha256sum "$T/bin/fake-ygg" | cut -d' ' -f1)"; YGG_CMD="$C/fake-ygg" smoke --any-ygg
+check "odin: with facts, a .git file does not matter" evidence PASS "the change" fedcba987654
+rm "$U/odin/.git"
+new_case; smoke
+W="$(work)"
 check "done: no FAIL line" hasnt "FAIL  "
 check "done: the run ended done" passes "the voluspa/change run ended done"
 check "done: the change folder holds the six files" passes "the change folder docs/2-engineering/changes/2026-12-13-hello-name holds proposal.md, proposal.json, delta.md, delta.json, tasks.md and plan.json, committed"

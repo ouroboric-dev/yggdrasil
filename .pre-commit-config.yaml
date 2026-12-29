@@ -37,4 +37,4 @@ repos:
     rev: v0.1.0
     hooks:
       - id: check-layers
-        args: [--parent, ouroboric-dev/ouroboric]
+        args: [--parent, ouroboric-dev/ouroboric, --children]
