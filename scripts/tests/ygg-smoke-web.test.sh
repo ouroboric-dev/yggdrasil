@@ -46,11 +46,18 @@ cat >"$T/bin/ygg" <<'STUB'
 #!/usr/bin/env bash
 set -euo pipefail
 echo "$*" >>"$FAKE_DIR/args"
+flag() { [ -n "${FAKE_OLD:-}" ] || printf ' --seen %s' "$1"; } # the code, as a printed command has it
+took() { # took CODE ARGS: refuses an answer that does not carry CODE
+  local got want="$1"
+  got="$(sed -n 's/.* --seen \([^ ]*\).*/\1/p' <<<" $2 ")"
+  [ -z "${FAKE_OLD:-}" ] || want=""
+  [ "$got" = "$want" ] || { echo "ygg: --seen '$got' is not the code of the stop" >&2; exit 2; }
+}
 [ "$1 $2" != "sandbox build" ] || exit 0
 # The redesign stops at its approval points one by one: run, then an approve for each.
 if [ "$1 $2" = "run approve" ] || [[ "$*" == *"--graph voluspa/redesign"* ]]; then
   gates=(proposal-gate spec-gate ui-gate plan-gate)
-  if [ "$2" = approve ]; then n=$(($(cat "$FAKE_DIR/stop") + 1)); else
+  if [ "$2" = approve ]; then n=$(cat "$FAKE_DIR/stop"); took "c0de000$n" "$*"; n=$((n + 1)); else
     n=0; p="" prev=""
     for a in "$@"; do [ "$prev" != --project ] || p="$a"; prev="$a"; done
     mkdir -p "$p/.factory/runs/r2"
@@ -58,7 +65,8 @@ if [ "$1 $2" = "run approve" ] || [[ "$*" == *"--graph voluspa/redesign"* ]]; th
   fi
   [ "$FAULT" != redesign-blocked ] || [ "$n" -lt 1 ] || { echo "Run r2 failed."; exit 1; }
   echo "$n" >"$FAKE_DIR/stop"
-  echo "Run r2 stopped at approval point ${gates[$n]}."
+  echo "Run r2 stopped at approval point ${gates[$n]}. Read r, then run one of:"
+  echo "  ygg run approve r2 ${gates[$n]}$(flag "c0de000$n") [--note \"...\" | --decisions <file>]"
   exit 3
 fi
 p="" prev=""
@@ -104,6 +112,10 @@ check "it leaves the redesign at its plan approval point" bash -c 'grep -q "run 
 check "the redesign's config sets no gate to auto" bash -c '! grep -q "auto" "$1"/smoke-web-*/factory-redesign.yaml && grep -q "^mode: step-by-step" "$1"/smoke-web-*/factory-redesign.yaml' _ "$C/it"
 check "it starts the product and stops it" bash -c 'grep -q " up " "$1" && grep -q " down" "$1"' _ "$C/make"
 check "it starts the product under a name of its own" grep -q "name=ygg-smoke-web-" "$C/make"
+
+check "each approval has the code that its stop printed" bash -c 'grep -q "run approve r2 proposal-gate --seen c0de0000 " "$1" && grep -q "run approve r2 ui-gate --seen c0de0002 " "$1"' _ "$C/args"
+new_case; FAKE_OLD=1 smoke
+check "an older ygg: approved with no code, exit 0" bash -c '[ "$1" -eq 0 ] && ! grep -q -- "--seen" "$2"' _ "$rc" "$C/args"
 
 for case_ in "not-done:the run ended done" "api-leaf:one leaf" "no-contract:holds the outside contract" \
   "sandbox-database:no sandbox" "product-store:one service" "no-up:make up" "no-about:/about" "empty-page:/about" \

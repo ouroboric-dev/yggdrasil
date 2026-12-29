@@ -46,6 +46,13 @@ cat >"$T/bin/ygg" <<'STUB'
 #!/usr/bin/env bash
 set -euo pipefail
 echo "$*" >>"$FAKE_DIR/args"
+flag() { [ -n "${FAKE_OLD:-}" ] || printf ' --seen %s' "$1"; } # the code, as a printed command has it
+took() { # took CODE ARGS: refuses an answer that does not carry CODE
+  local got want="$1"
+  got="$(sed -n 's/.* --seen \([^ ]*\).*/\1/p' <<<" $2 ")"
+  [ -z "${FAKE_OLD:-}" ] || want=""
+  [ "$got" = "$want" ] || { echo "ygg: --seen '$got' is not the code of the stop" >&2; exit 2; }
+}
 [ "$1 $2" != "sandbox build" ] || exit 0
 p="" cfg="" graph="" prev=""
 for a in "$@"; do
@@ -68,8 +75,10 @@ fi
 if [ "$2" != approve ]; then
   mkdir -p "$p/.factory/runs/r-$(basename "$cfg" .yaml)"; : >"$p/.factory/runs/r-$(basename "$cfg" .yaml)/ledger.jsonl"
   echo "$cfg" >"$FAKE_DIR/cfg"; echo "$p" >"$FAKE_DIR/project"
-  echo "Run r stopped at approval point plan-gate."; exit 3
+  echo "Run r stopped at approval point plan-gate. Read r, then run one of:"
+  echo "  ygg run approve r-$(basename "$cfg" .yaml) plan-gate$(flag c0de0001) --project $p [--note \"...\" | --decisions <file>]"; exit 3
 fi
+took c0de0001 "$*"
 p="$(cat "$FAKE_DIR/project")" cfg="$(cat "$FAKE_DIR/cfg")"
 api="$p/repos/api" web="$p/repos/web"
 if [[ "$cfg" == *remove-first* ]]; then
@@ -98,6 +107,10 @@ check "a redesign that adds, moves and removes passes (exit $rc)" test "$rc" -eq
 check "it says PASS at the end" has "smoke-redesign-api: PASS"
 check "it builds the product once and redesigns it twice" bash -c '[ "$(grep -c -- "--graph voluspa/software" "$1")" -eq 1 ] && [ "$(grep -c -- "--graph voluspa/redesign" "$1")" -eq 2 ]' _ "$C/args"
 check "the case that removes first runs on a copy of the product" bash -c 'grep -- "--graph voluspa/redesign" "$1" | grep -q "/project-remove-first "' _ "$C/args"
+
+check "each approval has the code that its stop printed" bash -c '[ "$(grep -c "^run approve r-[a-z0-9-]* plan-gate --seen c0de0001 " "$1")" -eq 2 ]' _ "$C/args"
+new_case; FAKE_OLD=1 smoke
+check "an older ygg: approved with no code, exit 0" bash -c '[ "$1" -eq 0 ] && ! grep -q -- "--seen" "$2"' _ "$rc" "$C/args"
 
 for case_ in "not-done:the redesign run ended done" "no-migration:new migration" "migration-edited:no migration that was there" \
   "old-operation-stays:no longer serves" "old-copy-stays:copy of the contract" "removal-accepted:removes first" \

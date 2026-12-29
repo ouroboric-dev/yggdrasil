@@ -141,7 +141,7 @@ are the short form. The section `in full:` has the details. Paste the commands f
    command that `ygg` prints has the whole path of your folder and the id of your run:
 
    ```zsh
-   git -C repos/api fetch origin && ygg run approve <run-id> part-done
+   git -C repos/api fetch origin && ygg run approve <run-id> part-done --seen <code>
    ```
 
 The next repository then starts from its own default branch, and its agents read the merged files. When something is
@@ -189,7 +189,8 @@ What you merged is not touched, whichever way you take. To finish the run as it 
    For a plain folder, it sets the newer one aside as `<folder>.after-<run-id>` and puts the copy of the run in its place.
    When there is no command, the message says what to put back. If the folder has changes that are not committed, commit
    or undo them first.
-2. Give your answer to the stop again, for example `ygg run approve <run-id> part-done`.
+2. Give your answer to the stop again, for example
+   `ygg run approve <run-id> part-done --seen <code>` ([Answer an approval point](answer-an-approval-point.md)).
 3. When the run is done, put the newer version back:
 
    | The command was | Now run |

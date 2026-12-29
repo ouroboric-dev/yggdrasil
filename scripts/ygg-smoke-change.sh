@@ -114,6 +114,8 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 . "$HERE/ygg-build-facts.sh"
 # shellcheck source-path=SCRIPTDIR source=lib/ygg-leaf.sh
 . "$HERE/lib/ygg-leaf.sh"
+# shellcheck source-path=SCRIPTDIR source=lib/smoke-seen.sh
+. "$HERE/lib/smoke-seen.sh"
 # shellcheck source-path=SCRIPTDIR source=lib/company-scripts.sh
 . "$HERE/lib/company-scripts.sh"
 # shellcheck source-path=SCRIPTDIR source=lib/ygg-config.sh
@@ -499,7 +501,7 @@ if [ "$guard" -eq 1 ]; then
     fi
     echo "NOTE  approved $stop_node, as its operator would (the task changes the guarded main.go)"
     set +e
-    eval "$ygg run approve '${R##*/}' '$stop_node' --project '$p' --note 'The change smoke approves the guarded path.'" 2>&1 | tee -a "$work/run.txt"
+    eval "$ygg run approve '${R##*/}' '$stop_node' $(seen_flag "${R##*/}" "$stop_node" "$work/run.txt") --project '$p' --note 'The change smoke approves the guarded path.'" 2>&1 | tee -a "$work/run.txt"
     run_rc="${PIPESTATUS[0]}"
     set -e
     stops="$(grep -l -s -F "(guardrail-change)" "$R"/gates/*.md 2>/dev/null | wc -l | tr -d ' ')"

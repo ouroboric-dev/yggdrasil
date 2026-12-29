@@ -28,6 +28,8 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 . "$HERE/ygg-build-facts.sh"
 # shellcheck source-path=SCRIPTDIR source=lib/ygg-leaf.sh
 . "$HERE/lib/ygg-leaf.sh"
+# shellcheck source-path=SCRIPTDIR source=lib/smoke-seen.sh
+. "$HERE/lib/smoke-seen.sh"
 # shellcheck source-path=SCRIPTDIR source=lib/ygg-config.sh
 . "$HERE/lib/ygg-config.sh"
 dir="" umbrella="$(ygg_default_umbrella "$HERE")" library="" build=1 any_ygg=0
@@ -136,7 +138,7 @@ approve_stops() {
     [[ -n "$gate" && "$gate" =~ $2 ]] || break
     echo "smoke-web: approving $gate"
     set +e
-    eval "$ygg run approve '${R##*/}' '$gate' --project '$p'" 2>&1 | tee -a "$work/$1"
+    eval "$ygg run approve '${R##*/}' '$gate' $(seen_flag "${R##*/}" "$gate" "$work/$1") --project '$p'" 2>&1 | tee -a "$work/$1"
     rc="${PIPESTATUS[0]}"
     set -e
     n=$((n + 1))

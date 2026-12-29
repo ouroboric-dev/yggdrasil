@@ -5,7 +5,8 @@
 # repositories of its own. They use what ygg-smoke-change.sh has set (work, cfg, ygg, engine, the realms) and its
 # functions verdict, commit, copy_head and version.
 # A case acts as a person does: it pushes a branch, merges it in a clone of the bare remote, and pastes the command that
-# the status prints. It never writes a command of its own at a wait, but for the commit that --merged asks for.
+# the status prints. It never writes a command of its own at a wait, but for the commit that --merged asks for, and for
+# the two approvals of the case live, whose code is the one that ygg printed for the stop before (lib/smoke-seen.sh).
 
 # The libraries of the runs: Voluspa as it is at HEAD, with `parts: true` at the node of kind tasks of its graph change.
 # The switch goes with the flag: once the graph has it, the copy is the graph.
@@ -388,12 +389,16 @@ parts_case() { # parts_case squash|review|live|nested
       command="${command//<commit>/$merged}" # what the line asks a person for
       ;;
     live)
+      # shellcheck disable=SC2046 # seen_flag gives two words, or none with an older ygg
       parts_expect 3 "$label: the merge alone is not enough where the plan asks for what is live" "$dir_case/merged.txt" \
-        parts_ygg "$dir_case/merged.txt" run approve "$run" part-done --project "$company"
+        parts_ygg "$dir_case/merged.txt" run approve "$run" part-done \
+        $(seen_flag "$run" part-done "$dir_case/a-build.txt" "$dir_case/before.txt") --project "$company"
       parts_held "$run" "after the merge alone"
       git -C "$company/$api" fetch -q origin
+      # shellcheck disable=SC2046 # as above
       parts_expect 3 "$label: the merge that was fetched is not enough either" "$dir_case/fetched.txt" \
-        parts_ygg "$dir_case/fetched.txt" run approve "$run" part-done --project "$company"
+        parts_ygg "$dir_case/fetched.txt" run approve "$run" part-done \
+        $(seen_flag "$run" part-done "$dir_case/merged.txt") --project "$company"
       parts_held "$run" "after the fetch"
       state="$(parts_state "$run" "$api")"
       if [ "$state" = merged ]; then verdict 0 "$label: the status says that $api is merged"

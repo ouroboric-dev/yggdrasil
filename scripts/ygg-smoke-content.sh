@@ -76,6 +76,8 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 . "$HERE/ygg-build-facts.sh"
 # shellcheck source-path=SCRIPTDIR source=lib/ygg-leaf.sh
 . "$HERE/lib/ygg-leaf.sh"
+# shellcheck source-path=SCRIPTDIR source=lib/smoke-seen.sh
+. "$HERE/lib/smoke-seen.sh"
 # shellcheck source-path=SCRIPTDIR source=lib/ygg-config.sh
 . "$HERE/lib/ygg-config.sh"
 dir="" umbrella="$(ygg_default_umbrella "$HERE")" design="" build=1 any_ygg=0 library="" graph="" variant="" kit_name=smoke-content
@@ -292,7 +294,7 @@ ygg_run() { # ygg_run NAME GRAPH LABEL: runs it in project-NAME; sets R to the n
     case "$gate" in *-contract-gate) ;; *) break ;; esac
     note "approved $gate in the $3 run, as its operator would (the task changed its API contract)"
     set +e
-    eval "$ygg run approve '${R##*/}' '$gate' --project '$p' --note 'The content smoke approves the contract.'" 2>&1 | tee -a "$work/$1-run.txt"
+    eval "$ygg run approve '${R##*/}' '$gate' $(seen_flag "${R##*/}" "$gate" "$work/$1-run.txt") --project '$p' --note 'The content smoke approves the contract.'" 2>&1 | tee -a "$work/$1-run.txt"
     run_rc="${PIPESTATUS[0]}"
     set -e
     n=$((n + 1))

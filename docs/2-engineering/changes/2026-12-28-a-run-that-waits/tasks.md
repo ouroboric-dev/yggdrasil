@@ -39,8 +39,8 @@ with `GOWORK=off`; a script's test is the file named in its task.
 | T005 | the umbrella takes A | T003, T004 | no | A4, yggdrasil; then the pin |
 | T006 | Gungnir: `wait` | T001 | yes | B1, Gungnir |
 | T007 | the holder can be sealed and asked | nothing | no | B2, Odin |
-| T008 | the mailbox and the wait, in one process | T003, T006, T007 | no | B2, Odin |
-| T009 | the second process, the follower and the signals | T008 | no | B2, Odin |
+| T008 | the mailbox and the wait, in one process | T003, T006, T007 | yes | B2, Odin |
+| T009 | the second process, the follower and the signals | T008 | yes | B2, Odin |
 | T010 | who waits, `run stop`, and the status | T009 | no | B2, Odin |
 | T011 | the check on a real terminal and tool call | T010 | no | **a person** |
 | T012 | the umbrella and the company take B | T011 | no | B3 yggdrasil, B4 ouroboric |
@@ -53,9 +53,10 @@ A4, and works with the old pin.
 ### a-run-that-waits-T001: Gungnir names what was seen
 
 - **Acceptance criteria:**
-  - [ ] A `gate_approved` and a `gate_rejected` may hold `seen`: a code of 8 hex digits, a list of kind, name and hash,
-        and the hash of what was given. No other event may.
-  - [ ] The run view's `waiting` may hold `seen`. Old ledgers and views read as before.
+  - [x] A `gate_approved` and a `gate_rejected` may hold `seen`: a code of 8 hex digits, a list of kind, name and hash,
+        and the hash of what was given. So may a `part_merged` and a `part_live`, which an answer at `part-done` writes. No
+        other event may.
+  - [x] The run view's `waiting` may hold `seen`. Old ledgers and views read as before.
 - **Requirement:** R3, R4
 - **Named test:** the schema's tests of events and of the run view, new cases
 - **Files:** `event.go` (at the root), `schema/run_view.go`, `schema/ledger-event.schema.json`, `schema/run-view.schema.json`
@@ -68,21 +69,23 @@ A4, and works with the old pin.
 ### a-run-that-waits-T002: a stop records what it showed, and an answer needs its code
 
 - **Acceptance criteria:**
-  - [ ] The five places that make a stop (two in `gates.go`, `escalation.go`, `contractdispute.go`, `parts_wait.go`)
+  - [x] The five places that make a stop (two in `gates.go`, `escalation.go`, `contractdispute.go`, `parts_wait.go`)
         call one helper before they write their file. A test fails for a function that sets a run to stopped without it.
   - [ ] A table test has each kind of stop. Each records the hashes and commits of R1, and every command that is
         printed for it has the code: the terminal, the gate file, the part file, `ygg run review` and its page.
-  - [ ] `approve` and `reject` with no code, a wrong code and the code of an earlier stop are refused, and `run.json`
+  - [x] `approve` and `reject` with no code, a wrong code and the code of an earlier stop are refused, and `run.json`
         and the ledger are byte for byte as before. No source runs and nothing is sent, also with a tracker update kept.
         The message names `ygg view status` and not the current code.
-  - [ ] The same answer twice is refused the second time, also when the run stops again at the same node. At
+  - [x] The same answer twice is refused the second time, also when the run stops again at the same node. At
         `part-done`, the same note twice: the second is refused and there is one `PartTry`.
-  - [ ] A changed gate file, output, published file and leaf commit each refuse the answer, and the message names it.
-  - [ ] A part file that `ygg` rewrote is taken.
+  - [x] A changed gate file, output, published file and leaf commit each refuse the answer, and the message names it.
+  - [x] A part file that `ygg` rewrote is taken.
   - [ ] A publish node records path and SHA-256 of each file it writes.
-  - [ ] `resume` keeps the code. After a change it names the change and there is a new code. A stop of an older `ygg`
-        takes no answer until a `resume` recorded it.
-  - [ ] The event holds `seen`, with no name of a person, an account or a machine.
+  - [ ] `resume` keeps the code. After a change it names the change and there is a new code; for a changed typed output,
+        a moved leaf or a gate file that is gone it refuses and says to put it back. A stop of an older `ygg` takes no
+        answer until a `resume` recorded it.
+  - [x] Each line that an answer writes holds `seen`, with no name of a person, an account or a machine: `gate_approved`,
+        `gate_rejected`, and at `part-done` each `part_merged` and `part_live`, also when the run stays there.
 - **Requirement:** R1, R2, R3
 - **Named test:** `internal/engine/seen_test.go`: `TestAStopRecordsWhatItShowed`, `TestEveryStopHasARecord`;
   `internal/cli/seen_test.go`: `TestAnAnswerNeedsTheStopsCode`, `TestAnAnswerSentTwice`, `TestAChangedDocument`,
@@ -109,9 +112,9 @@ today get the code from the output, as a person does.
 
 - **Acceptance criteria:**
   - [ ] The view gives `waiting.seen`. The page's approve and reject send it, and the server passes it on.
-  - [ ] A page that was loaded at an earlier stop is refused with 409 and `earlier_stop`, as today.
-  - [ ] `ygg view status` prints the code with the stop.
-  - [ ] `--expect-stop` is gone from the command and from the architecture page.
+  - [x] A page that was loaded at an earlier stop is refused with 409 and `earlier_stop`, as today.
+  - [x] `ygg view status` prints the code with the stop.
+  - [x] `--expect-stop` is gone from the command and from the architecture page.
 - **Requirement:** R2, R4
 - **Named test:** `internal/graphserve/write_test.go` and `internal/runview`, the cases of `--expect-stop` rewritten;
   `internal/cli/seen_test.go`: `TestStatusGivesTheCode`
@@ -125,11 +128,11 @@ today get the code from the output, as a person does.
 ### a-run-that-waits-T004: the company's scripts pass the code
 
 - **Acceptance criteria:**
-  - [ ] `ygg-gate-pack.py` prints the code of the stop it read. `ygg-gate-send.sh` passes that one, and not one that it
+  - [x] `ygg-gate-pack.py` prints the code of the stop it read. `ygg-gate-send.sh` passes that one, and not one that it
         reads when it sends. The skill `ygg-gates` says so.
-  - [ ] `ygg-proof-run.sh --approve` and `--reject` take `--seen` and pass it.
-  - [ ] `experiment-frozen-task.sh` takes the code from the source run's stop for its approval of the spec gate.
-  - [ ] Each passes `--seen` when the stop printed one, so it works with the old pin.
+  - [x] `ygg-proof-run.sh --approve` and `--reject` take `--seen` and pass it.
+  - [x] `experiment-frozen-task.sh` takes the code from the source run's stop for its approval of the spec gate.
+  - [x] Each passes `--seen` when the stop printed one, so it works with the old pin.
 - **Requirement:** R2
 - **Named test:** `scripts/tests/ygg-gate-send.test.sh`, `ygg-gate-pack.test.sh`, `ygg-proof-run.test.sh`,
   `experiment-frozen-task.test.sh`
@@ -141,10 +144,10 @@ today get the code from the output, as a person does.
 ### a-run-that-waits-T005: the umbrella takes A
 
 - **Acceptance criteria:**
-  - [ ] The smoke scripts that answer, and `scripts/lib/smoke-change-parts.sh` (its two `part-done` approvals), take
+  - [x] The smoke scripts that answer, and `scripts/lib/smoke-change-parts.sh` (its two `part-done` approvals), take
         the code from the printed command, and their tests with a fake engine pass.
-  - [ ] The v0 spec §7.2 reads as R13, and the how-to says what `--seen` is.
-  - [ ] The pointers of Gungnir and Odin move, and the lint of the repository passes.
+  - [x] The v0 spec §7.2 reads as R13, and the how-to says what `--seen` is.
+  - [x] The pointers of Gungnir and Odin move, and the lint of the repository passes.
   - [ ] After the merge, an agent opens the pull request that moves ouroboric's pin. The founder merges it.
 - **Requirement:** R13
 - **Named test:** the smoke scripts' tests
@@ -187,6 +190,7 @@ today get the code from the output, as a person does.
 
 ### a-run-that-waits-T008: the mailbox and the wait
 
+- **Guarded:** `internal/lock/**`, one function added
 - **Acceptance criteria:**
   - [ ] Three approval points, answered with no terminal: one source run in all.
   - [ ] Each rule of R8 has a case: a link, a folder, one too large, a second answer, a
@@ -200,13 +204,16 @@ today get the code from the output, as a person does.
   - [ ] A sender that is given the run back, `resume` and `retry` use one handover: credentials with no mailbox lock
         held, then the lock and the check, then the end of the process. A `resume` whose source fails leaves the process
         waiting. A second waiting process does not start.
+  - [ ] A handover while an answer is pending, and one while the process is about to take an answer: no deadlock, and the
+        answer has a result or its sender is told that it was not taken.
   - [ ] It ends: at the time by a clock that jumps, when the stop or the folder is gone, when the run is done, failed or
         paused.
   - [ ] While it waits, `ygg run push`, `rm`, `clean`, the save of `ygg run review` and a second run find no lock held.
   - [ ] No file of the run's folder holds the made-up token.
 - **Requirement:** R5, R8, R9, R10, R11
-- **Named test:** `internal/waiter/waiter_test.go`: `TestOneSourceRun`, `TestTheMailbox`, `TestAnAnswerAndTheEnd`,
-  `TestItEnds`, `TestItGivesTheRunBack`; `internal/cli/waiter_test.go`: `TestWhatWorksWhileARunWaits`
+- **Named test:** `internal/waiter/waiter_test.go`: `TestTheMailbox`, `TestAnAnswerAndTheEnd`, `TestItEnds`;
+  `internal/cli/waiter_test.go`, which has a real run: `TestOneSourceRun`, `TestItGivesTheRunBack`,
+  `TestWhatWorksWhileARunWaits`
 - **Files:** `internal/waiter` (new), `internal/cli/cli.go`, `holder.go`, `runitem.go` (the waiting process sends the
   kept update of a tracker, so an answer asks for no token)
 - **Shown by:** `go test ./internal/waiter ./internal/cli`
@@ -218,10 +225,12 @@ today get the code from the output, as a person does.
 
 The waiting process keeps the holder and drops the rest of the command: each answer is run by a new `command` with that
 holder and no config learned, so every config is read anew. It uses `internal/lock` for `waiter.lock` and the mailbox
-lock and changes nothing in it. The sender makes paths absolute.
+lock. That package gains one function, which takes a lock file only when it is there, so that a sender makes nothing in
+a folder that is being removed; nothing else in it changes. The sender makes paths absolute.
 
 ### a-run-that-waits-T009: the second process, the follower and the signals
 
+- **Guarded:** `internal/lock/**`, what a process that is not dumpable does when it lets a lock go
 - **Acceptance criteria:**
   - [ ] With `--wait`, the command returns 3 after the run is closed: an `approve` straight after finds no lock held.
         The process lives in a session of its own, and a caller that reads the output to its end returns.
@@ -234,10 +243,10 @@ lock and changes nothing in it. The sender makes paths absolute.
         and returns 1. After it logged `gate_approved` and before it saved, and later in the run: the sender says that
         it may have been taken, to look first, and returns 1. It never sends again by itself. With the same command
         given again, the effects are counted: at most once, though the ledger can hold the event twice.
-  - [ ] Both processes have a core limit of 0 and are not dumpable: the first before it makes the pipe, the second before
-        the values are passed. The second start's environment holds no variable of `credentials.Variables()` and none
-        that a config names for a token, with the made-up token planted in a fixed one and in a named one. It is in no
-        argument and no file.
+  - [ ] Both processes have a soft core limit of 0 and are not dumpable: the first before it makes the pipe, the second before
+        the values are passed. The second start's environment holds one variable, which marks it, and `TZ` when it is
+        set: the whole environment goes over the pipe. A made-up token is planted in a fixed variable and in one that a config
+        names. It is in no argument and no file.
   - [ ] The second process closes the pipe before any source runs, and a source's command does not inherit it.
   - [ ] Either side ended before the values are passed: the other ends with a plain error, no value and no hang.
   - [ ] On a system where a process cannot be marked, no run waits, and `ygg` says so.
@@ -256,6 +265,10 @@ lock and changes nothing in it. The sender makes paths absolute.
 Go cannot fork, so a second start is the one way to run the sources on the terminal and to leave it afterwards with the
 answers still in memory. Only `cmd/ygg` turns it on, as with `Unsetenv`, so `ygg bridge` and the tests of one process
 start nothing.
+
+No other program can see which files a process that is not dumpable holds open. So such a process empties its entry in a
+lock file before it lets the lock go. Else a reader could not tell whether it still holds the lock. For every other
+process `internal/lock` does what it did.
 
 ### a-run-that-waits-T010: who waits, `run stop`, and the status
 

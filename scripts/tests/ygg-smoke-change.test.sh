@@ -119,6 +119,14 @@ case "${1:-} ${2:-}" in
 esac
 set -eu
 echo "$*" >>"$FAKE_ARGS_LOG"
+flag() { [ -n "${FAKE_OLD:-}" ] || printf ' --seen %s' "$1"; } # the code, as a printed command has it
+took() { # took CODE ARGS: refuses an answer that does not carry CODE
+  local got want="$1"
+  got="$(sed -n 's/.* --seen \([^ ]*\).*/\1/p' <<<" $2 ")"
+  [ -z "${FAKE_OLD:-}" ] || want=""
+  [ "$got" = "$want" ] || { echo "ygg: --seen '$got' is not the code of the stop" >&2; exit 2; }
+}
+said="$*"
 copies="$(dirname "$FAKE_ARGS_LOG")/copies"
 if [ "$1" = status ]; then
   [ -n "${FAKE_NO_FOLDER:-}" ] || printf 'project: %s\nfolder:  %s\n' "$4" "$copies/$2/checkout/.factory/runs/$2"
@@ -151,11 +159,15 @@ stop() { # stop NODE: a hard stop at guardrail-change, as Odin writes it
   printf '# Hard stop at node %s (guardrail-change)\n\n## Why\n\nthe change touches guarded paths:\n  main.go (the program the task changes)\n' "$1" >"$R/gates/$1-1.md"
   ev gate_pending "$1" guardrail-change >>"$R/ledger.jsonl"
   echo "Run $id stopped at the hard approval point guardrail-change. Read $R/gates, then run:"
-  echo "  ygg run approve $id $1 [--note \"...\" | --decisions <file>]"
+  local code=c0de0001
+  [ ! -f "$R/code" ] || code=c0de0002
+  echo "$code" >"$R/code"
+  echo "  ygg run approve $id $1$(flag "$code") --project $proj [--note \"...\" | --decisions <file>]"
   echo "A hard stop takes no rejection: to drop the work, start a new run."
   exit 3
 }
 if [ "$cmd" = approve ]; then
+  took "$(cat "$R/code")" "$said"
   [ -z "${FAKE_GUARD_TWICE:-}" ] || [ -f "$R/second" ] || { : >"$R/second"; land; stop hello-t001-move; }
   [ -n "${FAKE_GUARD_TWICE:-}" ] && [ -f "$R/second" ] || land
   [ -n "${FAKE_NO_MOVE:-}" ] || move
@@ -317,7 +329,7 @@ check "guard: no FAIL line" hasnt "FAIL  "
 check "guard: the run stopped at guardrail-change before the task landed" passes "the run stopped at guardrail-change before the task landed \(exit 3, node hello-t001-land\)"
 check "guard: the gate file names the path and its why" passes "the gate file names the guarded path main.go with its reason"
 check "guard: main had not moved at the stop" passes "tools/hello's main had not moved at the stop"
-check "guard: the smoke approved as the operator would, and says so" bash -c 'grep -q -F "approved hello-t001-land" "$1" && grep -q -E "^approve 20261213-000001-aaaaaa hello-t001-land --project $2/project " "$3"' _ "$T/out" "$W4" "$C/args"
+check "guard: the smoke approved as the operator would, and says so" bash -c 'grep -q -F "approved hello-t001-land" "$1" && grep -q -E "^approve 20261213-000001-aaaaaa hello-t001-land --seen c0de0001 --project $2/project " "$3"' _ "$T/out" "$W4" "$C/args"
 check "guard: only one guardrail stop: the run's own pins stopped nothing" passes "the run stopped at guardrail-change once"
 check "guard: the run ended done after the approval" passes "the voluspa/change run ended done"
 check "guard: the task landed" passes "the task landed on tools/hello's main"
@@ -325,6 +337,8 @@ check "guard: the pointer moved" passes "the umbrella's pointer to tools/hello m
 check "guard: the leaf's first commit holds the list that guards main.go" bash -c 'first="$(git -C "$1/tools/hello" rev-list --max-parents=0 HEAD)" && git -C "$1/tools/hello" show "$first:guardrails.yaml" | grep -q -F "path: main.go"' _ "$W4/project"
 check "guard: the report has every line" bash -c '[ "$(grep -c "^PASS  " "$1/report.txt")" -eq 11 ] && ! grep -q "^FAIL" "$1/report.txt"' _ "$W4"
 
+new_case; FAKE_OLD=1 FAKE_GUARD=1 smoke --guard
+check "guard, an older ygg: approved with no code, exit 0" bash -c '[ "$1" -eq 0 ] && ! grep -q -- "--seen" "$2"' _ "$rc" "$C/args"
 new_case; smoke --guard
 check "guard, the run does not stop: exit 1" [ "$rc" -eq 1 ]
 check "guard, the run does not stop: FAIL" fails "the run did not stop at guardrail-change"
@@ -572,6 +586,23 @@ fault() { [ "${FAKE_PARTS:-}" = "$1" ]; }
 c() { git -C "$1" add -A; git -C "$1" -c user.name=ygg -c user.email=ygg@example.invalid commit -q -m "$2"; }
 S="$FAKE_PARTS_DIR/state"
 said="$*" id="" project=""
+flag() { [ -n "${FAKE_OLD:-}" ] || printf ' --seen %s' "$1"; } # the code, as a printed command has it
+took() { # took CODE ARGS: refuses an answer that does not carry CODE
+  local got want="$1"
+  got="$(sed -n 's/.* --seen \([^ ]*\).*/\1/p' <<<" $2 ")"
+  [ -z "${FAKE_OLD:-}" ] || want=""
+  [ "$got" = "$want" ] || { echo "ygg: --seen '$got' is not the code of the stop" >&2; exit 2; }
+}
+code() { printf 'c0de%04d' "$(cat "$R/rev")"; } # of the stop that the run waits at
+# stays: the run waits at a stop again, under a new code, and says what to do.
+stays() {
+  local n
+  n="$(cat "$R/rev")"
+  echo "$((n + 1))" >"$R/rev"
+  printf 'Run %s waits before the part "%s", at the approval point part-done. Nothing runs meanwhile. What to do:\n' "$id" "$last"
+  printf -- '- "%s": merge its branch ygg/%s. Then run: ygg run approve %s part-done%s --project %s\n' "$api" "$id" "$id" "$(flag "$(code)")" "$project"
+  exit 3
+}
 case "$1 ${2:-}" in
   "sandbox "*) exit 0 ;;
   "run approve" | "run push" | "view status") id="$3"; R="$S/$id"; [ -d "$R" ] || { echo "no run $id"; exit 2; }; project="$(cat "$R/project")" ;;
@@ -596,14 +627,14 @@ found() { # the merge of this run on the default branch, as last fetched
     if fault takes-any || fault other || [ "$(patch "$commit")" = "$(patch "ygg/$id")" ]; then echo "$commit"; return; fi
   done
 }
-approve="ygg run approve $id part-done"
+[ -z "$id" ] || [ ! -f "$R/rev" ] || approve="ygg run approve $id part-done$(flag "$(code)")"
 case "$1 ${2:-}" in
   "run --project")
     project="$3"
     paths
     case "$said" in *region.md*) id=20261213-000002-bbbbbb ;; *) id=20261213-000001-aaaaaa ;; esac
     R="$S/$id"; rm -rf "$R"; mkdir -p "$R" # the ids are the same in each case
-    echo "$project" >"$R/project"; echo waiting >"$R/state"
+    echo "$project" >"$R/project"; echo waiting >"$R/state"; echo 1 >"$R/rev"
     git -C "$project/$api" rev-parse HEAD >"$R/base"
     record="$(sed -n 's/^folder: //p' "$YGG_HOME/config.yaml")/runs/$id/company/.factory/runs/$id"
     fault no-folder || mkdir -p "$(fault no-inside && dirname "$(dirname "$record")" || echo "$record")"
@@ -614,9 +645,10 @@ case "$1 ${2:-}" in
     script="$(sed -n 's/.*script: \([^ ]*\).*/\1/p' "$5" | head -n 1)"
     sed -n 's/^ *"live": "\(.*\)".*/\1/p' "$script" >"$R/live"
     fault no-plan-gate && exit 0
-    printf 'Run %s stopped at approval point plan-gate. Read %s, then run one of:\n  ygg run approve %s plan-gate [--note "..." | --decisions <file>]\n  ygg run reject %s plan-gate --reason "..." | --decisions <file>\n' "$id" "$R" "$id" "$id"
+    printf 'Run %s stopped at approval point plan-gate. Read %s, then run one of:\n  ygg run approve %s plan-gate%s [--note "..." | --decisions <file>]\n  ygg run reject %s plan-gate%s --reason "..." | --decisions <file>\n' "$id" "$R" "$id" "$(flag "$(code)")" "$id" "$(flag "$(code)")"
     exit 3 ;;
   "run approve")
+    took "$(code)" "$said"
     if [ "$4" = plan-gate ]; then
       # The smoke looks at the engine now and then: the run lasts until it did.
       for ((i = 0; i < 600; i++)); do ! tail -n "+$(($(cat "$R/asked") + 1))" "$FAKE_PARTS_DIR/podman" 2>/dev/null | grep -c "inspect.*$id" >/dev/null || break; sleep 0.1; done
@@ -625,7 +657,7 @@ case "$1 ${2:-}" in
       ! fault shop-branch || git -C "$project/products/shop" branch -q "ygg/$id"
       ! fault no-branch || git -C "$project/$api" branch -q -D "ygg/$id"
       fault touches && echo x >"$project/$api/more"
-      exit 3
+      stays
     fi
     merged="" live=0
     while [ $# -gt 0 ]; do case "$1" in --merged) merged="${2#*=}" ;; --live) live=1 ;; esac; shift; done
@@ -638,9 +670,9 @@ case "$1 ${2:-}" in
       exit 2
     fi
     echo looked >"$R/looked"
-    [ -n "$merged" ] || exit 3
+    [ -n "$merged" ] || stays
     echo merged >"$R/state"
-    if [ -s "$R/live" ] && [ "$live" -eq 0 ] && ! fault no-live; then exit 3; fi
+    if [ -s "$R/live" ] && [ "$live" -eq 0 ] && ! fault no-live; then stays; fi
     ! fault old-file || merged="ygg/$id"
     from=openapi.yaml to=internal/api/openapi.yaml
     [ "$last" != products/site ] || to=docs/shop-api.yaml
@@ -732,6 +764,7 @@ check "parts, live: the refusal says why" passes "live: the refusal says that it
 check "parts, live: the run waits as before" passes "live: the run waits as before: its status and its record are the same"
 check "parts: the last line is the evidence, and the report has it" evidence PASS "cases squash review live two" 0123456789ab
 check "parts, live: neither the merge nor the fetch is enough" bash -c 'grep -q "^PASS  live: the merge alone is not enough" "$1" && grep -q "^PASS  live: the merge that was fetched is not enough either" "$1"' _ "$T/out"
+check "parts, live: each approval has the code of the stop that was printed before it" bash -c '! grep -q "not the code" "$1"/live/*.txt && grep -q -E "^run approve 20261213-000001-aaaaaa part-done --seen c0de0002 --project " "$2" && grep -q -E "^run approve 20261213-000001-aaaaaa part-done --seen c0de0003 --project " "$2"' _ "$WP" "$C/args"
 check "parts, live: the script asks for what is live, the others do not" bash -c 'grep -q "\"live\": \"The page" "$1/live/script.yaml" && ! grep -q "\"live\"" "$1/squash/script.yaml"' _ "$WP"
 check "parts, two: the merge of the one does not end the wait of the other" passes "two: the merge of the first run does not end the wait of the second"
 for k in first second; do
@@ -751,6 +784,8 @@ check "parts: the runs are not disposable, and the images are built once" bash -
 check "parts: the operator's folder of the runs is the smoke's own" grep -q -x -F "folder: $WP" "$WP/home/config.yaml"
 new_case; parts_smoke --case live --no-build
 check "parts, --case: that case alone, with no build" bash -c '[ "$1" -eq 0 ] && [ -d "$2/live" ] && [ ! -e "$2/squash" ] && ! grep -q "^sandbox" "$3"' _ "$rc" "$(work)" "$C/args"
+new_case; FAKE_OLD=1 parts_smoke --case live
+check "parts, an older ygg: every answer is sent with no code, exit 0" bash -c '[ "$1" -eq 0 ] && ! grep -q -- "--seen" "$2"' _ "$rc" "$C/args"
 printf 'name: change\nnodes:\n  - id: ready\n    kind: tasks\n    parts: true\n' >"$PU/voluspa/graphs/change/graph.yaml"
 commit_all "$PU/voluspa" "the switch"
 new_case; parts_smoke --case squash
