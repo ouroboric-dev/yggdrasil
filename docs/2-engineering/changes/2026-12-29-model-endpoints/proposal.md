@@ -15,7 +15,7 @@ What is there today is §4 of the design. In short: Claude Code goes through the
 
 ## What the proofs showed
 
-The three proofs of step M1 ran on 2026-12-29, with the pinned OpenCode (1.18.32) and pi (1.10.0). They answer the open questions of the design's §10. No part of the design comes back. Some details change, and [Where this departs from the design](#where-this-departs-from-the-design) lists them.
+The three proofs of step M1 ran on 2026-12-29, with the pinned OpenCode (1.18.32) and pi (1.10.0). They answer the open questions of the design's §10, except whether a request loads a model. No part of the design comes back. Some details change, and [Where this departs from the design](#where-this-departs-from-the-design) lists them.
 
 ### The socket holds
 
@@ -54,7 +54,8 @@ Both programs ran against stand-ins first, 46 sessions, and then against OpenRou
 | reasoning sent back | the text, in `reasoning_content`; the structured `reasoning_details` are lost | whole |
 
 - **OpenCode's loss did no visible harm** with these models, whose reasoning is plain text. For DeepSeek the general provider had no reasoning to send back in that session, so the paid run says nothing about it there.
-- **Signed or encrypted reasoning through OpenRouter is untested.** Models such as Claude, Gemini and GPT return it, and it has to come back unchanged. Against the stand-in, OpenCode's general provider lost it, and pi kept it. Nobody has tried either against the provider. The same is true of `cache_control`, which Claude needs for its cache.
+- **Reasoning that is signed or encrypted has to come back unchanged,** as models such as Claude, Gemini and GPT ask. Against the stand-in, OpenCode's general provider lost it, and pi kept it. So OpenCode is stopped with such a model. pi with one is untested against the provider, and so is `cache_control`, which Claude needs for its cache.
+- **The three models return none of it.** Every entry of `reasoning_details` in the paid run was `reasoning.text`, with a format, an index and a text, and no signature.
 - **Two efforts that differ are refused.** All three models answered 400 when `reasoning_effort` and `reasoning.effort` held different words, and 200 when they held the same one. OpenCode adds the first beside ours by itself: on the request for a title, and for one model name on every request.
 - **A made-up field was accepted by all three.** So an accepted request proves nothing about a setting in it.
 - **The programs count money wrongly.** Their figures were between 0 and a little over three times the provider's `usage.cost`: a general provider multiplies tokens by a stated price, and the provider that served the request may charge another. OpenCode also leaves its title request out of its count. The provider gave a cost with every answer.
@@ -64,15 +65,16 @@ Both programs ran against stand-ins first, 46 sessions, and then against OpenRou
 One token of answer with one tool, against a `llama-server` that had the model loaded: 200 after 0.31 s, and after 0.05 s the second time.
 
 - **The list of models gives more than one context.** It said 1,048,576 as `context_length`, the most that the weights allow, and 262,144 as `meta.n_ctx`, which the server ran with.
-- **`low` changed the answer. `high` and `none` gave the same answer as no effort.** So `none` did not turn the thinking off.
+- **`low` changed the answer.** `high` and `none` each gave 179 characters of thinking in 48 tokens and no text, as a request with no effort did. So `none` seemed not to turn the thinking off.
 - **A made-up effort got 500,** where OpenRouter answers 400.
-- **Loading a model by a request is untested:** the model was loaded already.
+- **Loading a model by a request is untested:** the model was loaded already. LM Studio and Ollama were not tried.
+- **OpenRouter has not seen this request.** The small requests there asked for up to 16 tokens and offered no tool.
 
 ## What changes
 
 [The delta](delta.md) holds the requirements. In short:
 
-- **The config** (Gungnir, Odin). `endpoints` takes the place of `credentials` and `models`. A graph may hold `roles`. `replace` and `serve` are the operator's. `ygg run --serve` takes the place of a run, and `ygg run --dry-run` shows the table of steps and starts nothing.
+- **The config** (Gungnir, Odin). `endpoints` takes the place of `credentials` and `models`. A graph may hold `roles`. `replace` and `serve` are the operator's. `ygg run --serve` names the place of each step, and `ygg run --dry-run` shows the table of steps and starts nothing.
 - **The adapters** (Gleipnir). OpenCode and pi have one path each: the general OpenAI provider, at the gateway's address, with a placeholder. One effort goes into a request, in the spelling of the endpoint.
 - **The gateway** (Gleipnir). The same program serves one endpoint of any kind. It speaks `openai` with recorded lists, works without a credential, reaches a server on this machine through a socket, makes the small request and reports the provider's cost.
 - **The run** (Odin). One gateway for each endpoint that its steps use, agent, model and place kept for each step, and money counted by `paid`.
@@ -80,17 +82,19 @@ One token of answer with one tool, against a `llama-server` that had the model l
 
 ```text
 $ ygg run --graph voluspa/change --brief b.md --serve home,claude --dry-run
-step               agent        model            place   context  output  paid
-propose            claude-code  opus             claude        -       -  no
-implement          opencode     glimmer-1.5-30b  home     262144   32768  no
-implement-quality  opencode     glimmer-1.5-30b  home     262144   32768  no
+step               agent        model            place   context  output  effort  paid
+proposal           claude-code  opus             claude        -       -  -       no
+implement          opencode     glimmer-1.5-30b  home     262144   32768  high    no
+implement-quality  opencode     glimmer-1.5-30b  home     262144   32768  high    no
 Nothing was started.
 ```
+
+The example is shortened: a real table has every step of the graph.
 
 ## What does not change
 
 - The checks, approval points, caps and modes of a run.
-- What Claude Code may send, and how its failures are judged.
+- What Claude Code may send, and how its failures are judged. Its answers change in one way: they are no longer compressed, and one that holds the credential is cut.
 - Where a credential comes from: the change [credential source](../2026-12-24-credential-source/proposal.md) stays as built and moves into the endpoint.
 - The model gate, its network and `ygg models` stay in the code until M6. After the switch no run uses them.
 
@@ -126,15 +130,16 @@ Guarded paths: `schema/**` and `sandbox*.go` in Gungnir, `gateway/**` and `sandb
 - A step whose model nobody serves is refused before a folder, a container or a question for a credential, and every such step is named at once.
 - An endpoint's credential is in its own gateway and in no other, and in no session.
 - A run whose server is down stops before its first session and names the endpoint.
+- A session of OpenCode whose model returns signed reasoning stops at that answer, and the run goes on after a resume with pi or another model.
 - No request of OpenCode or pi holds two efforts, and none asks for a title.
-- The dollars in the ledger for OpenRouter equal the sum of the provider's own `usage.cost`.
+- The dollars in the ledger for a session on OpenRouter equal the sum of the provider's own `usage.cost`.
 - After `kill -9` of `ygg` in the middle of an answer, no session takes the cut answer for a whole one, and the next `ygg run resume` works.
 - The switch changes no line of a graph that runs today.
 
 ## Risks
 
 - **The lists are too short.** A field that no recording showed is refused, and stops a run until there is a new `ygg`. The recordings force every field that each program knows, and the refusal names the field.
-- **Models with signed reasoning may work badly in OpenCode through OpenRouter.** See the open question.
+- **OpenCode with a model that signs its reasoning stops late.** The small request may show none of it, so the stop can come in the first session, and that session's work is done again.
 - **A local server has no gate of its own any more.** What guards it is the gateway's one path and one model. The gate's tests move to the gateway first.
 - **A broken gateway can use all that its server offers.** That is so for the gate today.
 - **`ygg` carries the bytes to a local server.** When `ygg` ends, so do the sessions on it. They do today.
@@ -147,19 +152,25 @@ The design is accepted and is not edited. These points take the place of its tex
 
 | The design | This change | Why |
 | --- | --- | --- |
-| §5.7, §5.2: the caps count the price of the entry | they count the cost that the provider reports, and the price only where it reports none | the programs' figures were wrong by a little over three times at worst, and the provider's was there every time |
+| §5.7, §5.2: the caps count the price of the entry | on `openrouter` they count the cost that it reports, and the price only where it reports none; an own endpoint still counts by its price | the programs' figures were wrong by a little over three times at worst, and the provider's was there every time |
 | §5.7: a paid session with tokens and no cost is refused | it is counted at the entry's price and marked as an estimate | every paid model has a price, so nothing is missing |
 | §5.2: `off` stays allowed | `off` is allowed only when the model lists it, or lists no efforts | a server accepted `none` and went on thinking |
-| §5.6: a small request for each model at each endpoint, with a fixed body | one for each model, endpoint and effort that the run uses, fixed but for that effort | a wrong effort then stops the run before its first session, with 400 or with 500 |
-| §12: perhaps hand over an open file | a mount | Podman ignores the open file without a word |
+| v0 spec, "Reasoning": `off` sends no effort | it sends the word `none` | without an effort the server's default holds, which may be to think |
+| §5.6: a small request for each model at each endpoint, with a fixed body | one for each model, endpoint and effort that the run uses, fixed but for that effort; the answer may be longer than one token where a provider asks for more | a wrong effort then stops the run before its first session, with 400 or with 500 |
+| §12: perhaps hand over an open file | a mount | Podman ignores the open file without a word when it is called through `CONTAINER_HOST`, as `ygg` calls it |
 | §5.5: a recording against llama-server as part of M1 | it is made in M3, before the lists are written | the proof ran on stand-ins and on OpenRouter only |
 
 ## Decisions
 
 Decided by the founder, in the design: one kind of endpoint; every model through the gateway; the graph chooses the model and the operator the place; a replacement only when it is written down; rules live outside `ygg`; each graph's choice holds for its own steps.
 
+Decided by the founder on 2026-12-29, on this proposal:
+
+- **OpenCode is stopped when a model's reasoning is signed or encrypted,** and not only warned about. The run stops at the first such answer and says how to go on: with pi, or with another model. The cost is accepted: models that might have worked well are shut out in OpenCode, and the work of that session is done again.
+
 Settled by the author from the proofs, each open to the founder:
 
+- **That stop is a failed run, exit code 1, and no pause.** A pause means that the provider takes no more requests for now, and that a resume alone is enough. Here a person has to change the config first.
 - **One provider package for every endpoint in OpenCode.** Its OpenRouter package keeps the structured reasoning, and drops the reasoning of servers that send plain text. Two packages would bring back a path for each place.
 - **No title request.** Nobody reads the title of a session, and it costs money that the program does not count.
 - **OpenCode's `variants` are off,** so that it adds no effort of its own.
@@ -168,6 +179,4 @@ Settled by the author from the proofs, each open to the founder:
 
 ## Open questions
 
-One, for the founder:
-
-- **What does `ygg` do with a model whose reasoning is signed or encrypted, in OpenCode through OpenRouter?** Recommended: let it run and warn. The gateway sees such reasoning in the answer, and the run ends with one line that says it was not sent back and that this is untested. The cost: a run may answer worse than it could, or be refused by the provider, before anyone has tried it. The other way is to refuse such a session at its first answer, which wastes the work and shuts out models that may work well. pi keeps the reasoning, so the line names pi as the way round.
+None.
