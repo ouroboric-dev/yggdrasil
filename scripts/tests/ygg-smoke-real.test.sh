@@ -13,6 +13,8 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source-path=SCRIPTDIR source=hermetic.sh
 . "$HERE/hermetic.sh"
 HERMETIC_TOOLS="git python3 jq" HERMETIC_PASS="YGG_REAL_ODIN YGG_REAL_MIMIR" hermetic_enter "$@"
+# shellcheck source-path=SCRIPTDIR source=stdin-tty.sh
+. "$HERE/stdin-tty.sh"
 S="$HERE/.."
 trap 'rm -rf -- "$T"' EXIT
 fail=0
@@ -28,7 +30,7 @@ check() {
 # The script names its folder by the second, so each run waits for the next second.
 run() {
   hermetic_path_ok "$PATH" || { echo "FAIL the test's PATH leaves its folder: $PATH"; exit 3; }
-  sleep 1; "$@" >"$T/out" 2>&1; rc=$?
+  sleep 1; with_tty "$@" >"$T/out" 2>&1; rc=$?
 }
 has() { grep -q -F -- "$1" "$T/out"; }
 hasnt() { ! grep -q -F -- "$1" "$T/out"; }
@@ -587,6 +589,7 @@ run_real() {
 FY="$T/fakeygg/ygg"; mkdir -p "$T/fakeygg"
 cat >"$FY" <<'EOF2'
 #!/usr/bin/env bash
+case "${1:-} ${2:-}" in "run --"* | "run approve" | "run reject" | "run resume" | "run retry") [ -z "${STDIN_LOG:-}" ] || { t=none; [ ! -t 0 ] || t=tty; echo "$2 $t" >>"$STDIN_LOG"; } ;; esac
 # What the real ygg prints for the two commands the evidence and the repair path use (B-522): the report of a run
 # (`ygg run report ID --redact`) and the ledger's figures (`ygg view metrics --ledger L`).
 case "$1 ${2:-}" in
@@ -705,6 +708,8 @@ fi
 fi
 
 if [ -n "${SHARD:-}" ] && [ "$SHARD_MATCHED" -eq 0 ]; then echo "FAIL SHARD=$SHARD matches no section of this test"; fail=1; fi
+check "no run is started or answered with a terminal on standard input" stdin_none
+[ -n "${SHARD:-}" ] || check "and the runs this test is about were made: --project" stdin_none --project
 hermetic_done
 [ "$fail" -eq 0 ] && echo "all ygg-smoke-real tests passed"
 exit "$fail"

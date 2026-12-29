@@ -250,7 +250,7 @@ fault >"$work/fault.txt" &
 watcher=$!
 set +e
 began=$SECONDS
-eval "$ygg run --project '$project' --config '$work/factory.yaml' --graph software --brief '$data/brief.md' --design '$design' --disposable-clone" 2>&1 | tee "$work/run.txt"
+eval "$ygg run --project '$project' --config '$work/factory.yaml' --graph software --brief '$data/brief.md' --design '$design' --disposable-clone" </dev/null 2>&1 | tee "$work/run.txt"
 run_rc="${PIPESTATUS[0]}"
 took=$((SECONDS - began))
 : >"$work/run.ended"
@@ -281,7 +281,7 @@ else
   else
     seen="$(seen_flag "${R##*/}" "$n3" "$work/run.txt")" # of the stop that the run printed: a refusal leaves it
     set +e
-    eval "$ygg run approve '${R##*/}' '$n3' $seen --project '$project'" 2>&1 | tee "$work/approve.txt"
+    eval "$ygg run approve '${R##*/}' '$n3' $seen --project '$project'" </dev/null 2>&1 | tee "$work/approve.txt"
     approve_rc="${PIPESTATUS[0]}"
     set -e
     rc=0
@@ -292,7 +292,7 @@ else
     else
       set +e
       began=$SECONDS
-      eval "$ygg run reject '${R##*/}' '$n3' $seen --reason '$reason' --project '$project'" 2>&1 | tee "$work/reject.txt"
+      eval "$ygg run reject '${R##*/}' '$n3' $seen --reason '$reason' --project '$project'" </dev/null 2>&1 | tee "$work/reject.txt"
       reject_rc="${PIPESTATUS[0]}"
       took=$((SECONDS - began))
       set -e

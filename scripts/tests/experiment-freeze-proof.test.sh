@@ -7,6 +7,8 @@ set -uo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 S="$(cd "$HERE/.." && pwd)"
 T="$(mktemp -d)"
+# shellcheck source-path=SCRIPTDIR source=stdin-tty.sh
+. "$HERE/stdin-tty.sh"
 trap 'rm -rf -- "$T"' EXIT
 fail=0
 check() { local d="$1"; shift; if "$@"; then echo "ok   $d"; else echo "FAIL $d"; fail=1; fi; }
@@ -35,6 +37,7 @@ printf '{"title": "S"}\n' > "$T/src/spec.json"
 # FAKE_REDO (a resume runs the spec node again).
 cat > "$T/ygg" <<'EOF2'
 #!/usr/bin/env bash
+case "${1:-} ${2:-}" in "run --"* | "run approve" | "run reject" | "run resume" | "run retry") [ -z "${STDIN_LOG:-}" ] || { t=none; [ ! -t 0 ] || t=tty; echo "$2 $t" >>"$STDIN_LOG"; } ;; esac
 case "${1:-} ${2:-}" in
   "run resume"|"run approve"|"run reject"|"run retry"|"run review"|"run grade"|"run score"|"run record"|"run report"|"view status"|"view metrics"|"view board") v="$2"; shift 2; set -- "$v" "$@" ;;
   "project init") shift 2; set -- starter "$@" ;;
@@ -63,7 +66,7 @@ case "$cmd" in
 esac
 EOF2
 chmod +x "$T/ygg"
-proof() { YGG_CMD="$T/ygg" "$S/experiment-freeze-proof.sh" --folder "$T/it" --yggdrasil "$U" --any-ygg --source-outputs "$T/src" > "$T/out" 2>&1; rc=$?; }
+proof() { YGG_CMD="$T/ygg" with_tty "$S/experiment-freeze-proof.sh" --folder "$T/it" --yggdrasil "$U" --any-ygg --source-outputs "$T/src" > "$T/out" 2>&1; rc=$?; }
 has() { grep -q -E -- "$1" "$T/out"; }
 proof
 check "a run that goes right: every check passes (exit 0)" bash -c "[ $rc -eq 0 ] && grep -q 'every check passed' '$T/out' && ! grep -q '^FAIL' '$T/out'"
@@ -78,7 +81,9 @@ FAKE_FREE_RC=0 proof
 check "a free phase that does not pause fails and stops there (exit 1)" bash -c "[ $rc -eq 1 ] && grep -q '^FAIL  the free phase: ygg run paused' '$T/out' && ! grep -q 'the thaw' '$T/out'"
 FAKE_RESUME_RC=1 proof
 check "a resume that fails is a FAIL (exit 1)" bash -c "[ $rc -eq 1 ] && grep -q '^FAIL  the thaw (first-attempt): ygg run resume' '$T/out'"
-proof_missing() { YGG_CMD="$T/ygg" "$S/experiment-freeze-proof.sh" --folder "$T/none" --yggdrasil "$U" --any-ygg > "$T/out" 2>&1; rc=$?; }
+proof_missing() { YGG_CMD="$T/ygg" with_tty "$S/experiment-freeze-proof.sh" --folder "$T/none" --yggdrasil "$U" --any-ygg > "$T/out" 2>&1; rc=$?; }
 proof_missing
 check "a missing folder is refused before any run (exit 2)" bash -c "[ $rc -eq 2 ]"
+check "no run is started or answered with a terminal on standard input" stdin_none
+[ -n "${SHARD:-}" ] || check "and the runs this test is about were made: --project resume" stdin_none --project resume
 exit "$fail"

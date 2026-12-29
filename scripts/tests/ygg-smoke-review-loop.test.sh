@@ -14,6 +14,8 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source-path=SCRIPTDIR source=hermetic.sh
 . "$HERE/hermetic.sh"
 HERMETIC_TOOLS="git jq python3" hermetic_enter "$@"
+# shellcheck source-path=SCRIPTDIR source=stdin-tty.sh
+. "$HERE/stdin-tty.sh"
 S="$(cd "$HERE/.." && pwd)"
 F="$S/testdata/smoke-review-loop"
 fail=0
@@ -34,7 +36,7 @@ new_case() {
 }
 run() {
   hermetic_path_ok "$PATH" || { echo "FAIL the test's PATH leaves its folder: $PATH"; exit 3; }
-  "$@" >"$T/out" 2>&1; rc=$?
+  with_tty "$@" >"$T/out" 2>&1; rc=$?
 }
 smoke() { run "$S/ygg-smoke-review-loop.sh" --folder "$C/it" --yggdrasil "$T/umbrella" --any-ygg "$@"; }
 has() { grep -q -F -- "$1" "$T/out"; }
@@ -96,6 +98,7 @@ export PATH="$T/stubs:$PATH"
 # service that does not answer, once.
 cat >"$T/bin/fake-ygg" <<'EOF'
 #!/usr/bin/env bash
+case "${1:-} ${2:-}" in "run --"* | "run approve" | "run reject" | "run resume" | "run retry") [ -z "${STDIN_LOG:-}" ] || { t=none; [ ! -t 0 ] || t=tty; echo "$2 $t" >>"$STDIN_LOG"; } ;; esac
 case "${1:-} ${2:-}" in
   "run resume"|"run approve"|"run reject"|"run retry"|"run review"|"run grade"|"run score"|"run record"|"run report"|"view status"|"view metrics"|"view board") v="$2"; shift 2; set -- "$v" "$@" ;;
   "project init") shift 2; set -- starter "$@" ;;
@@ -500,6 +503,8 @@ check "every scripted session is there" bash -c 'for k in design spec conformanc
 fi
 
 if [ -n "${SHARD:-}" ] && [ "$SHARD_MATCHED" -eq 0 ]; then echo "FAIL SHARD=$SHARD matches no section of this test"; fail=1; fi
+check "no run is started or answered with a terminal on standard input" stdin_none
+[ -n "${SHARD:-}" ] || check "and the runs this test is about were made: --project approve reject" stdin_none --project approve reject
 hermetic_done
 if [ "$fail" -ne 0 ]; then echo "ygg-smoke-review-loop.test: FAILED (the folder $T is left)"; exit 1; fi
 echo "ygg-smoke-review-loop.test: ok"

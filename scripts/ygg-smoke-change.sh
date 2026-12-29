@@ -392,7 +392,7 @@ build_images
 
 before="$(find "$p/.factory/runs" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | sort || true)"
 set +e
-eval "$ygg run --project '$p' --config '$cfg' --graph voluspa/change --brief '$brief'${design:+ --design '$design'} --disposable-clone" 2>&1 | tee "$work/run.txt"
+eval "$ygg run --project '$p' --config '$cfg' --graph voluspa/change --brief '$brief'${design:+ --design '$design'} --disposable-clone" </dev/null 2>&1 | tee "$work/run.txt"
 run_rc="${PIPESTATUS[0]}"
 set -e
 after="$(find "$p/.factory/runs" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | sort || true)"
@@ -419,7 +419,7 @@ if [ "$guard" -eq 1 ]; then
     fi
     echo "NOTE  approved $stop_node, as its operator would (the task changes the guarded main.go)"
     set +e
-    eval "$ygg run approve '${R##*/}' '$stop_node' $(seen_flag "${R##*/}" "$stop_node" "$work/run.txt") --project '$p' --note 'The change smoke approves the guarded path.'" 2>&1 | tee -a "$work/run.txt"
+    eval "$ygg run approve '${R##*/}' '$stop_node' $(seen_flag "${R##*/}" "$stop_node" "$work/run.txt") --project '$p' --note 'The change smoke approves the guarded path.'" </dev/null 2>&1 | tee -a "$work/run.txt"
     run_rc="${PIPESTATUS[0]}"
     set -e
     stops="$(grep -l -s -F "(guardrail-change)" "$R"/gates/*.md 2>/dev/null | wc -l | tr -d ' ')"

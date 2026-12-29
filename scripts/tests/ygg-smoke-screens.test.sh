@@ -10,6 +10,8 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source-path=SCRIPTDIR source=hermetic.sh
 . "$HERE/hermetic.sh"
 HERMETIC_TOOLS="git jq python3" hermetic_enter "$@"
+# shellcheck source-path=SCRIPTDIR source=stdin-tty.sh
+. "$HERE/stdin-tty.sh"
 S="$HERE/.."
 F="$S/testdata/smoke-screens"
 fail=0
@@ -21,7 +23,7 @@ check() {
 new_case() { C="$(mktemp -d "$T/case.XXXXXX")"; mkdir -p "$C/it"; printf 'sandbox:\n  engine: unix://%s/engine.sock\n' "$C" >"$C/it/factory.yaml"; export FAKE_ARGS_LOG="$C/args"; : >"$C/args"; }
 run() {
   hermetic_path_ok "$PATH" || { echo "FAIL the test's PATH leaves its folder: $PATH"; exit 3; }
-  "$@" >"$T/out" 2>&1; rc=$?
+  with_tty "$@" >"$T/out" 2>&1; rc=$?
 }
 smoke() { run "$S/ygg-smoke-screens.sh" --folder "$C/it" --yggdrasil "$T/umbrella" --any-ygg "$@"; }
 has() { grep -q -F -- "$1" "$T/out"; }
@@ -45,6 +47,7 @@ printf '{"$comment": "Example Studio design tokens."}\n' >"$U/midgard-react/test
 # FAKE_NO_SCREEN, FAKE_NO_COMPONENT: the second design is not shown them. FAKE_RUN1_RC, FAKE_RUN2_RC: a run's exit.
 cat >"$T/bin/fake-ygg" <<'EOF'
 #!/usr/bin/env bash
+case "${1:-} ${2:-}" in "run --"* | "run approve" | "run reject" | "run resume" | "run retry") [ -z "${STDIN_LOG:-}" ] || { t=none; [ ! -t 0 ] || t=tty; echo "$2 $t" >>"$STDIN_LOG"; } ;; esac
 set -eu
 echo "$*" >>"$FAKE_ARGS_LOG"
 [ "$1" = run ] || { echo "built"; exit 0; }
@@ -253,6 +256,8 @@ check "the view of the first attempt calls fetch on line 7" [ "$line_of_fetch" =
 check "the scripted answers hold no real company's name" bash -c 'grep -q "Example Studio" "$1/first.yaml" && grep -q "Example Studio" "$1/second.yaml"' _ "$F"
 check "every scripted session of both runs is there" bash -c 'for k in design spec conformance ui-outline plan reuse-review retro; do grep -q "^  $k:$" "$1/first.yaml" && grep -q "^  $k:$" "$1/second.yaml" || exit 1; done' _ "$F"
 
+check "no run is started or answered with a terminal on standard input" stdin_none
+[ -n "${SHARD:-}" ] || check "and the runs this test is about were made: --project" stdin_none --project
 hermetic_done
 if [ "$fail" -ne 0 ]; then echo "ygg-smoke-screens.test: FAILED (the folder $T is left)"; exit 1; fi
 echo "ygg-smoke-screens.test: ok"

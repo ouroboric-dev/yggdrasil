@@ -9,6 +9,8 @@ set -uo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 S="$HERE/.."
 T="$(mktemp -d)"
+# shellcheck source-path=SCRIPTDIR source=stdin-tty.sh
+. "$HERE/stdin-tty.sh"
 trap 'rm -rf -- "$T"' EXIT
 fail=0
 SHARD_MATCHED=0
@@ -20,7 +22,7 @@ check() {
   local d="$1"; shift
   if "$@"; then echo "ok   $d"; else echo "FAIL $d"; fail=1; [ -z "${VERBOSE:-}" ] || sed 's/^/     | /' "$T/out"; fi
 }
-run() { "$@" >"$T/out" 2>&1; rc=$?; }
+run() { with_tty "$@" >"$T/out" 2>&1; rc=$?; }
 has() { grep -q -F -- "$1" "$T/out"; }
 lacks() { ! grep -q -F -- "$1" "$T/out"; }
 hasnt() { ! grep -q -F -- "$1" "$T/out"; }
@@ -65,6 +67,7 @@ EOF
 mkdir -p "$T/bin" "$T/it"
 cat >"$T/bin/ygg" <<'EOF'
 #!/usr/bin/env bash
+case "${1:-} ${2:-}" in "run --"* | "run approve" | "run reject" | "run resume" | "run retry") [ -z "${STDIN_LOG:-}" ] || { t=none; [ ! -t 0 ] || t=tty; echo "$2 $t" >>"$STDIN_LOG"; } ;; esac
 echo "$*" >>"${FAKE_ARGS_LOG:-/dev/null}"
 all="$*"
 proj='' cfg=''
@@ -453,4 +456,6 @@ check "the credentials file is not read by cat, head, tail, sed or awk" test -z 
 fi
 
 if [ -n "${SHARD:-}" ] && [ "$SHARD_MATCHED" -eq 0 ]; then echo "FAIL SHARD=$SHARD matches no section of this test"; fail=1; fi
+check "no run is started or answered with a terminal on standard input" stdin_none
+[ -n "${SHARD:-}" ] || check "and the runs this test is about were made: --project" stdin_none --project
 exit "$fail"
