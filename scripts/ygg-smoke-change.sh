@@ -221,7 +221,13 @@ ygg_guard smoke-change "$odin" "$any_ygg" 0 "${YGG_CMD:-}" || exit 2
 ygg="${YGG_CMD:-ygg}"
 # Of which commits this is a proof. They are read now: a checkout may move while the runs go on.
 odin_at="not known" smoke_at="not known"
-if built="$(go version -m "$(readlink -f -- "$(command -v -- "$ygg")")" 2>/dev/null)" && [[ $built =~ vcs\.revision=([0-9a-f]{12}) ]]; then
+# odin's: the build facts that ygg-build.sh wrote beside the binary, when they are of this very file. Without them, what
+# go says of it, unless the .git of odin is a file, as in a submodule: go passes over such a checkout, and its commit is
+# then the one of the repository around it.
+bin="$(readlink -f -- "$(command -v -- "$ygg")" 2>/dev/null)" || bin=""
+if [ -n "$bin" ] && facts="$(ygg_facts_get "$bin" odin)" && [ "$(ygg_facts_get "$bin" sha256)" = "$(sha256sum "$bin" | cut -d' ' -f1)" ]; then
+  odin_at="$facts"
+elif [ ! -f "$odin/.git" ] && built="$(go version -m "$bin" 2>/dev/null)" && [[ $built =~ vcs\.revision=([0-9a-f]{12}) ]]; then
   odin_at="${BASH_REMATCH[1]}"
   [[ $built != *vcs.modified=true* ]] || odin_at="$odin_at with changes"
 fi
