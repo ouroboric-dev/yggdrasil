@@ -4,7 +4,7 @@
 # voluspa/change does (the change folder, the task landed in the leaf, the pointer moved, the proposal planner's
 # copy, the ledger), with the faults a case asks for. No model, no engine, no network, no money.
 # SHARD=<name>[,<name>…] runs only that section; unset runs all. A selection matching nothing fails at the end.
-# Sections: success failures guard leaf parts parts-faults backlog library grouped build refusals.
+# Sections: success failures guard leaf parts parts-faults library grouped build refusals.
 # shellcheck disable=SC2329,SC2016 # check calls the helpers by name; the $ in bash -c text is literal
 set -uo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -471,7 +471,7 @@ check "leaf standalone, the check of its pages never ran: FAIL names it" fails "
 new_case; FAKE_LEAF=repos/api FAKE_FILE=api.txt FAKE_CHECKS="tdd contract security security=1" leaf_smoke --leaf api
 check "leaf api, a check of the leaf failed last: FAIL names it" fails "the leaf's own check security did not pass \\(security: exit 1\\)"
 
-for args in "--leaf tool" "--leaf" "--at sites/shop" "--leaf api --at sites/shop" "--leaf web --guard" "--leaf web --backlog" \
+for args in "--leaf tool" "--leaf" "--at sites/shop" "--leaf api --at sites/shop" "--leaf web --guard" \
   "--leaf standalone --at ../out" "--leaf standalone --at /abs" "--leaf standalone --at a//b" "--leaf standalone --at .factory" \
   "--leaf standalone --at docs/x" "--leaf standalone --at repos" "--leaf standalone --at repos/web" "--leaf standalone --at repos/api/x"; do
   new_case
@@ -909,7 +909,7 @@ new_case; FAKE_PARTS=company-child parts_smoke --nested; faulty "an entry of a c
 new_case; FAKE_PARTS=no-documents parts_smoke --nested; faulty "a company with no documents of the run" "nested: the company has no documents of the run on a branch"
 new_case; FAKE_PARTS=no-inside parts_smoke --case squash; faulty "a run with no folder in its copy" "squash: the run has no folder in the project that it works in"
 new_case; FAKE_GIT=clone parts_smoke --case squash; check "parts, a case that ends in the middle: a verdict" bash -c '[ "$1" -ne 0 ] && tail -n 1 "$2" | grep -q "^smoke-change: FAIL (squash: the smoke ended in the middle.*); cases squash, .* checks, .* s, odin 0123456789ab, smoke "' _ "$rc" "$T/out"
-for args in "--guard" "--backlog" "--leaf api" "--nested --case two" "--case none"; do
+for args in "--guard" "--leaf api" "--nested --case two" "--case none"; do
   new_case
   # shellcheck disable=SC2086 # the words are the arguments
   parts_smoke $args
@@ -930,98 +930,6 @@ new_case; parts_smoke --case squash --jormungandr "$T/steps"
 check "parts, --jormungandr: the config names it" bash -c '[ "$1" -eq 0 ] && grep -q -F "jormungandr: { dir: $2 }" "$3/factory.yaml"' _ "$rc" "$T/steps" "$(work)"
 fi
 
-if shard backlog; then
-# shellcheck source-path=SCRIPTDIR source=../lib/company-scripts.sh
-. "$S/lib/company-scripts.sh"
-# The backlog flow is the company's: with no company scripts folder the case is refused, before anything is made.
-new_case; OUROBORIC_SCRIPTS="$T/none" smoke --backlog
-check "backlog: without the company's flow scripts it is refused (exit 2)" [ "$rc" -eq 2 ]
-check "backlog: and it says which scripts it needs" has "--backlog needs ygg-backlog-run.sh and ygg-run-prs.sh"
-
-# The backlog mode reads both forms of the company's ygg-backlog-run.sh, with a fake of each: the form that clones
-# (--source, --ref) and the form whose usage text has --from, which starts on a checkout and leaves run-id.txt. The
-# fake ygg-run-prs.sh only logs, so the checks of the two pull requests are not asserted here.
-for form in old new; do
-  mkdir -p "$T/company-$form"
-  printf '#!/usr/bin/env bash\necho "prs $*" >>"$FAKE_ARGS_LOG"\nexit 1\n' >"$T/company-$form/ygg-run-prs.sh"
-done
-cat >"$T/company-old/ygg-backlog-run.sh" <<'EOF'
-#!/usr/bin/env bash
-usage() { echo "usage: ygg-backlog-run.sh [--folder DIR] [--config FILE] [--source REPO] [--ref REF] [--any-ygg] B-nnn" >&2; exit 2; }
-case " $* " in *" --help "*) usage ;; esac
-echo "flow $*" >>"$FAKE_ARGS_LOG"
-folder='' config='' source=''
-while [ $# -gt 1 ]; do case "$1" in --folder) folder="$2" ;; --config) config="$2" ;; --source) source="$2" ;; esac; shift; done
-w="$(mktemp -d "$folder/backlog-B-001-XXXXXX")"
-git clone -q --recurse-submodules "$(dirname "$source")/ygg.git" "$w/project"
-git -C "$w/project/tools/hello" checkout -q -B main
-echo "backlog item B-001" >"$w/brief.md"
-"$YGG_CMD" run --project "$w/project" --config "$config" --graph voluspa/change --brief "$w/brief.md" --disposable-clone | tee "$w/run.txt"
-EOF
-cat >"$T/company-new/ygg-backlog-run.sh" <<'EOF'
-#!/usr/bin/env bash
-usage() { echo "usage: ygg-backlog-run.sh [--folder DIR] [--config FILE] [--from COMMIT] [--yggdrasil DIR] [--any-ygg] B-nnn" >&2; exit 2; }
-case " $* " in *" --help "*) usage ;; esac
-echo "flow $*" >>"$FAKE_ARGS_LOG"
-folder='' config='' from='' ygg=''
-while [ $# -gt 1 ]; do case "$1" in --folder) folder="$2" ;; --config) config="$2" ;; --from) from="$2" ;; --yggdrasil) ygg="$2" ;; esac; shift; done
-w="$(mktemp -d "$folder/backlog-B-001-XXXXXX")"
-echo "backlog item B-001" >"$w/brief.md"
-"$YGG_CMD" run --project "$ygg" --from "$from" --config "$config" --graph voluspa/change --brief "$w/brief.md" | tee "$w/run.txt"
-echo 20261213-000001-aaaaaa >"$w/run-id.txt"
-EOF
-chmod +x "$T/company-old"/*.sh "$T/company-new"/*.sh
-
-# both_checks FORM: what holds for either form, read on the project the run worked in
-both_checks() {
-  check "backlog, $1 form: the run is taken as started from the item" passes "the run was started .*from backlog item B-001"
-  check "backlog, $1 form: the run ended done" passes "the voluspa/change run ended done \(exit 0, run 20261213-000001-aaaaaa;"
-  check "backlog, $1 form: the change folder is read" passes "the change folder docs/2-engineering/changes/2026-12-13-hello-name holds"
-  check "backlog, $1 form: the planner's copy is read" passes "the proposal planner wrote WRITTEN"
-  check "backlog, $1 form: the task landed" passes "the task landed on tools/hello's main"
-  check "backlog, $1 form: the pointer moved" passes "the umbrella's pointer to tools/hello moved to that main"
-  check "backlog, $1 form: ygg-run-prs.sh is given the work folder" grep -q -x -F "prs $(find "$(work)" -mindepth 1 -maxdepth 1 -name 'backlog-B-001-*')" "$C/args"
-}
-new_case; OUROBORIC_SCRIPTS="$T/company-old" smoke --backlog
-WO="$(work)"
-check "backlog, old form: ygg-backlog-run.sh gets --source and --ref, no --from" bash -c 'grep "^flow " "$1" | grep -F -- "--source $2/src/ouro.git --ref main " | grep -q -v -e --yggdrasil -e --from' _ "$C/args" "$WO"
-check "backlog, old form: view status is not asked" bash -c '! grep -q "^status " "$1"' _ "$C/args"
-both_checks old
-new_case; OUROBORIC_SCRIPTS="$T/company-new" smoke --backlog
-WN="$(work)"
-check "backlog, new form: ygg-backlog-run.sh gets the checkout and its commit, no --source and no --ref" bash -c 'grep "^flow " "$1" | grep -F -- "--yggdrasil $2/src/checkout --from $(git -C "$2/src/checkout" rev-parse HEAD) " | grep -q -v -e --source -e "--ref "' _ "$C/args" "$WN"
-check "backlog, new form: the run is found by run-id.txt and ygg view status" grep -q -x -F "status 20261213-000001-aaaaaa --project $WN/src/checkout" "$C/args"
-both_checks new
-new_case; OUROBORIC_SCRIPTS="$T/company-new" FAKE_NO_FOLDER=1 smoke --backlog
-check "backlog, new form, no line folder: the run is not taken as done" fails "the voluspa/change run did not end done"
-if company_script "$S" ygg-backlog-run.sh >/dev/null && company_script "$S" ygg-run-prs.sh >/dev/null; then
-# --- --backlog: the same run, started by ygg-backlog-run.sh in a clone, then both phases of ygg-run-prs.sh ---
-new_case; smoke --backlog
-WB="$(work)"
-check "backlog: exit 0" [ "$rc" -eq 0 ]
-check "backlog: verdict" has "smoke-change: PASS"
-check "backlog: no FAIL line" hasnt "FAIL  "
-check "backlog: the checks of the plain smoke still pass, on the clone's project" passes "the umbrella's pointer to tools/hello moved to that main"
-check "backlog: the run was started by ygg-backlog-run.sh, in a fresh clone of a source, not in the made project" passes "the run was started in a clone made by ygg-backlog-run.sh from backlog item B-001"
-check "backlog: ygg ran in the project the script made" bash -c 'grep "^run " "$1" | grep -q -E -- "--project $2/backlog-B-001-[A-Za-z0-9]+/project " && ! grep -q -- "--project $2/project " "$1"' _ "$C/args" "$WB"
-check "backlog: phase 1 opened the leaf's pull request, its branch at the landed commit" passes "phase 1 opened the leaf's pull request, and its branch is at the commit the task landed"
-check "backlog: the body names the item and the checks recorded at the landed commit" passes "the body of the leaf's pull request names the item and the checks recorded at the landed commit"
-check "backlog: phase 2 opened the umbrella's pull request after the merge" passes "phase 2 opened the umbrella's pull request after the leaf's was merged"
-check "backlog: the umbrella's branch is one commit on its main and holds the change folder" passes "the umbrella's branch is one commit on its main and holds the change folder's documents"
-check "backlog: its pointer is the leaf's merged main, not the run's commit" passes "its pointer to tools/hello is the leaf's merged main, not the commit of the run"
-check "backlog: the report has every line" bash -c '[ "$(grep -c "^PASS  " "$1/report.txt")" -eq 13 ] && ! grep -q "^FAIL" "$1/report.txt"' _ "$WB"
-check "backlog: the made project is untouched: the run's commits are in the clone only" bash -c '[ "$(git -C "$1/project" rev-list --count HEAD)" -le 3 ]' _ "$WB"
-
-new_case; FAKE_NO_LAND=1 smoke --backlog
-check "backlog, nothing lands: exit 1" [ "$rc" -eq 1 ]
-check "backlog, nothing lands: phase 1 FAILs" fails "phase 1 did not open the leaf's pull request"
-new_case; smoke --backlog --guard
-check "--backlog with --guard: refused, nothing made" bash -c '[ "$1" -eq 2 ] && grep -q "cannot be used together" "$2"' _ "$rc" "$T/out"
-else
-  echo "SKIP the --backlog run: ygg-backlog-run.sh and ygg-run-prs.sh are not in a company scripts folder (OUROBORIC_SCRIPTS)"
-fi
-
-fi
 
 if shard library; then
 # --- --library: the Voluspa the run reads ---
@@ -1122,10 +1030,14 @@ done
 voluspa_lib "$T/lib'quote"
 new_case; smoke --library "$T/lib'quote"
 check "a --library with a quote is refused: exit 2" [ "$rc" -eq 2 ]
+new_case; smoke --backlog
+check "--backlog is removed: exit 2" [ "$rc" -eq 2 ]
+check "--backlog is removed: the usage" has "usage: ygg-smoke-change.sh [--folder DIR] [--yggdrasil DIR] [--library DIR] [--guard | --leaf api|web|standalone [--at PATH] | --parts [--nested | --case squash|review|live|two]... [--jormungandr DIR]] [--no-build] [--any-ygg]"
+check "--backlog is removed: nothing made" nothing_made
 for opt in --graph --design --nonsense; do
   new_case; smoke "$opt" x
   check "an option the smoke does not take ($opt): exit 2" [ "$rc" -eq 2 ]
-  check "an option the smoke does not take ($opt): the usage" has "usage: ygg-smoke-change.sh [--folder DIR] [--yggdrasil DIR] [--library DIR] [--guard | --backlog | --leaf api|web|standalone [--at PATH] | --parts [--nested | --case squash|review|live|two]... [--jormungandr DIR]] [--no-build] [--any-ygg]"
+  check "an option the smoke does not take ($opt): the usage" has "usage: ygg-smoke-change.sh [--folder DIR] [--yggdrasil DIR] [--library DIR] [--guard | --leaf api|web|standalone [--at PATH] | --parts [--nested | --case squash|review|live|two]... [--jormungandr DIR]] [--no-build] [--any-ygg]"
 done
 
 fi
