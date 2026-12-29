@@ -11,7 +11,7 @@ related: ["proposal.md", "delta.md", "../../../1-product/design/2026-12-29-model
 
 **Spec:** [the proposal](proposal.md) and [the delta](delta.md), R1 to R40.
 
-**How it is built:** outside the factory, one pull request for each task. A task with code writes its named test first and sees it fail on the parent commit. The commands of a leaf are `go test ./...` and `go vet ./...`, also with `GOWORK=off`. A script's test is the file named in its task. Test names in this plan are new, unless the task says that the test exists.
+**How it is built:** outside the factory. Each task is one commit or a few, with an independent review of its own. The tasks are bundled into 16 pull requests, each one part that can be judged as a whole. A task with code writes its named test first and sees it fail on the parent commit. The commands of a leaf are `go test ./...` and `go vet ./...`, also with `GOWORK=off`. A script's test is the file named in its task. Test names in this plan are new, unless the task says that the test exists.
 
 ## What has to be true first
 
@@ -31,67 +31,67 @@ The open criterion of G2 is about what its proof shows. It holds up no task here
 - No test but those marked "an engine" uses an engine or a network. A stand-in listens on `127.0.0.1` or on an internal network.
 - No task touches the operator's running model server. A test that needs a `llama-server` starts one of its own, with its own name.
 - No flag, variable or line of the pipe serves a test. A test build sets a value at link time.
-- A task that says **guarded** touches a path that a `guardrails.yaml` guards. Its pull request says so in its first line. No task takes an entry off such a list.
-- New code that chooses an address or opens the socket is on the list before its first line (T027, T030).
+- A task that says **guarded** touches a path that a `guardrails.yaml` guards. The first line of its pull request names the guarded paths. No task takes an entry off such a list.
+- New code that chooses an address or opens the socket is on the list, in a commit of its own, before its first line (T027, T030).
 - No task touches `internal/engine/gates.go` or `land.go` in Odin. If one turns out to need it, it stops and says so.
 - Every top-level test in Odin's `internal/cli`, `internal/run` and `internal/engine` starts with `t.Parallel()` or carries `// serial: <why>`.
-- A behaviour change carries its lines of the leaf's architecture page in the same pull request.
+- A behaviour change carries its lines of the leaf's architecture page in the same task.
 - Tests on a real engine go through `scripts/ygg-engine.sh`, and remove what they made by name.
-- A size of L is a warning: its pull request may be split along its boxes.
+- A size of L is a warning: the task is more than one commit, split along its boxes. Each commit builds and passes its tests.
 
 ## The tasks at a glance
 
-| Task | What it gives | Leaf | Depends on | Guarded | Needs |
-| --- | --- | --- | --- | --- | --- |
-| **M2** | | | | | |
-| T001 | endpoints and the facts of a model | Gungnir | nothing | yes | |
-| T002 | `serve`, `replace` and the run file | Gungnir | T001 | yes | |
-| T003 | the graph's `roles`, kept in the run's copy | Gungnir | T001 | yes | |
-| T004 | what an adapter is given and says | Gungnir | T001 | yes | |
-| T005 | the two tables of facts | Gleipnir | nothing | no | |
-| T006 | one path in OpenCode | Gleipnir | T004, T005 | no | |
-| T007 | one path in pi | Gleipnir | T004, T005 | no | |
-| T008 | both pinned programs send what we say | Gleipnir | T006, T007 | no | an engine |
-| T009 | Odin reads endpoints and their credentials | Odin | T001 to T007 | no | |
-| T010 | the agent, model and effort of each step | Odin | T009 | no | |
-| T011 | the place of each step | Odin | T010 | no | |
-| T012 | the table and `--dry-run` | Odin | T011 | no | |
-| T013 | a run keeps and uses the choice of each step | Odin | T011 | no | |
-| T014 | a resume and a waiting run keep the places | Odin | T013 | no | |
-| T015 | `ygg endpoint models` | Odin | T009 | no | |
-| T016 | `ygg doctor` checks endpoints | Odin | T015 | no | |
-| **M3** | | | | | |
-| T017 | the recording script knows both programs | yggdrasil | T008 | no | an engine |
-| T018 | the free recordings | yggdrasil | T017 | no | an engine, a small model file |
-| T019 | the short paid recording | yggdrasil | T018 | no | **a person, money** |
-| T020 | the gateway serves one endpoint of any kind | Gleipnir | T008 | yes | |
-| T021 | the path of `openai` and its check | Gleipnir | T020 | yes | |
-| T022 | the lists of `openai` | Gleipnir | T019, T021 | yes | |
-| T023 | the answer: whole, plain and without the credential | Gleipnir | T021 | yes | |
-| T024 | the reports: tokens, cost and signed reasoning | Gleipnir | T023 | yes | |
-| T025 | the small request | Gleipnir | T024 | yes | |
-| T026 | a sandbox names a list of gateways | Gungnir | T004 | yes | |
-| T027 | Odin looks up an endpoint's address | Odin | T014, T025 | gains a guard | |
-| **M4** | | | | | |
-| T028 | the container: a mount or two networks | Gleipnir | T025 | yes | an engine |
-| T029 | the firewall reaches several gateways | Gleipnir | T026, T028 | yes | an engine |
-| T030 | the socket | Odin | T027 | gains a guard | |
-| T031 | one gateway for each endpoint | Odin | T022, T028, T029, T030 | yes | |
-| T032 | the sandboxes, several models and silence | Odin | T031 | no | |
-| T033 | the small requests before the first session | Odin | T031 | yes | |
-| T034 | the table of failures for `openai` | Odin | T031 | no | |
-| T035 | signed reasoning ends one session | Odin | T033, T034 | yes | |
-| T036 | the ledger's fields | Gungnir | T026 | yes | |
-| T037 | money by endpoint | Odin | T031, T036 | no | |
-| T038 | the ledger's lines and the views | Odin | T037 | no | |
-| T039 | `ygg doctor` at the switch | Odin | T032 | no | |
-| T040 | the smoke tests, one with no graphics card | yggdrasil | T033, T035, T038, T039 | no | an engine, a small model file |
-| T041 | this umbrella's scripts that write a config | yggdrasil | T012 | no | |
-| T042 | the company's scripts that write a config | ouroboric | T012, T038 | no | |
-| T043 | the specs | yggdrasil | T039 | no | |
-| T044 | the designs, the pages and the notes | yggdrasil, ouroboric | T039 | no | |
-| T045 | the runs by a person | yggdrasil | T040 | no | **a person, money** |
-| T046 | **the switch** | all | T041 to T045 | the merges | **a person** |
+| Task | What it gives | Leaf | Depends on | Guarded | Needs | Pull request |
+| --- | --- | --- | --- | --- | --- | --- |
+| **M2** | | | | | | |
+| T001 | endpoints and the facts of a model | Gungnir | nothing | yes | | PR2 |
+| T002 | `serve`, `replace` and the run file | Gungnir | T001 | yes | | PR2 |
+| T003 | the graph's `roles`, kept in the run's copy | Gungnir | T001 | yes | | PR2 |
+| T004 | what an adapter is given and says | Gungnir | T001 | yes | | PR3 |
+| T005 | the two tables of facts | Gleipnir | nothing | no | | PR4 |
+| T006 | one path in OpenCode | Gleipnir | T004, T005 | no | | PR4 |
+| T007 | one path in pi | Gleipnir | T004, T005 | no | | PR4 |
+| T008 | both pinned programs send what we say | Gleipnir | T006, T007 | no | an engine | PR4 |
+| T009 | Odin reads endpoints and their credentials | Odin | T001 to T007 | no | | PR8 |
+| T010 | the agent, model and effort of each step | Odin | T009 | no | | PR8 |
+| T011 | the place of each step | Odin | T010 | no | | PR8 |
+| T012 | the table and `--dry-run` | Odin | T011 | no | | PR8 |
+| T013 | a run keeps and uses the choice of each step | Odin | T011 | no | | PR9 |
+| T014 | a resume and a waiting run keep the places | Odin | T013 | no | | PR9 |
+| T015 | `ygg endpoint models` | Odin | T009 | no | | PR9 |
+| T016 | `ygg doctor` checks endpoints | Odin | T015 | no | | PR9 |
+| **M3** | | | | | | |
+| T017 | the recording script knows both programs | yggdrasil | T008 | no | an engine | PR1 |
+| T018 | the free recordings | yggdrasil | T017 | no | an engine, a small model file | PR1 |
+| T019 | the short paid recording | yggdrasil | T018 | no | **a person, money** | PR1 |
+| T020 | the gateway serves one endpoint of any kind | Gleipnir | T008 | yes | | PR5 |
+| T021 | the path of `openai` and its check | Gleipnir | T020 | yes | | PR5 |
+| T022 | the lists of `openai` | Gleipnir | T019, T021 | yes | | PR5 |
+| T023 | the answer: whole, plain and without the credential | Gleipnir | T021 | yes | | PR6 |
+| T024 | the reports: tokens, cost and signed reasoning | Gleipnir | T023 | yes | | PR6 |
+| T025 | the small request | Gleipnir | T024 | yes | | PR6 |
+| T026 | a sandbox names a list of gateways | Gungnir | T004 | yes | | PR3 |
+| T027 | Odin looks up an endpoint's address | Odin | T014, T025 | gains a guard | | PR10 |
+| **M4** | | | | | | |
+| T028 | the container: a mount or two networks | Gleipnir | T025 | yes | an engine | PR7 |
+| T029 | the firewall reaches several gateways | Gleipnir | T026, T028 | yes | an engine | PR7 |
+| T030 | the socket | Odin | T027 | gains a guard | | PR10 |
+| T031 | one gateway for each endpoint | Odin | T022, T028, T029, T030 | yes | | PR10 |
+| T032 | the sandboxes, several models and silence | Odin | T031 | no | | PR10 |
+| T033 | the small requests before the first session | Odin | T031 | yes | | PR11 |
+| T034 | the table of failures for `openai` | Odin | T031 | no | | PR11 |
+| T035 | signed reasoning ends one session | Odin | T033, T034 | yes | | PR11 |
+| T036 | the ledger's fields | Gungnir | T026 | yes | | PR3 |
+| T037 | money by endpoint | Odin | T031, T036 | no | | PR12 |
+| T038 | the ledger's lines and the views | Odin | T037 | no | | PR12 |
+| T039 | `ygg doctor` at the switch | Odin | T032 | no | | PR12 |
+| T040 | the smoke tests, one with no graphics card | yggdrasil | T033, T035, T038, T039 | no | an engine, a small model file | PR13, one commit in PR12 |
+| T041 | this umbrella's scripts that write a config | yggdrasil | T012 | no | | PR13 |
+| T042 | the company's scripts that write a config | ouroboric | T012, T038 | no | | PR14 |
+| T043 | the specs | yggdrasil | T039 | no | | PR13 |
+| T044 | the designs, the pages and the notes | yggdrasil, ouroboric | T039 | no | | PR13, PR14 |
+| T045 | the runs by a person | yggdrasil | T040 | no | **a person, money** | its note in PR15 |
+| T046 | **the switch** | all | T041 to T045 | the merges | **a person** | PR15, PR16 |
 
 ## What can go side by side
 
@@ -102,31 +102,76 @@ The open criterion of G2 is about what its proof shows. It holds up no task here
 - **In M4:** T028 beside T030, and T036 beside everything. After T031, T032 to T034 and T037 touch different files.
 - **At the end:** T041, T042, T043 and T044.
 
-Side by side is about the work. In one repository the pull requests still stand in one line, in the order below.
+Side by side is about the work. In one repository the commits still stand in one line, in the order below.
+
+## The pull requests
+
+| Pull request | Repository | What a reader judges | Tasks, in the order of the commits | Guarded paths |
+| --- | --- | --- | --- | --- |
+| PR1 | yggdrasil | the recording script and its records | T017, T018, T019 | none |
+| PR2 | Gungnir | the config, the run file and the graph's roles | T001, T002, T003 | `schema/**` |
+| PR3 | Gungnir | what an adapter, a sandbox and the ledger may say | T004, T026, T036 | `schema/**`, `sandbox*.go` |
+| PR4 | Gleipnir | what OpenCode and pi send | T005, T006, T007, T008 | none |
+| PR5 | Gleipnir | the gateway: where it goes, and what may pass | T020, T021, T022 | `gateway/**` |
+| PR6 | Gleipnir | the gateway: the answer, the reports and the small request | T023, T024, T025 | `gateway/**` |
+| PR7 | Gleipnir | the gateway's container and the firewall | T028, T029 | `gateway/**`, `sandbox/**` |
+| PR8 | Odin | the config, the choice, the place and the table | T009, T010, T011, T012 | none |
+| PR9 | Odin | the choice kept for each step, and the two commands | T013, T014, T015, T016 | none |
+| PR10 | Odin | the address, the socket and the gateways of a run | T027, T030, T031, T032 | `guardrails.yaml` gains three entries: `internal/gateway/**`, `internal/endpoint/**`, `internal/relay/**` |
+| PR11 | Odin | the small requests, and how a session fails | T033, T034, T035 | `internal/gateway/**`, by then |
+| PR12 | Odin | money, ledger and `ygg doctor` | T037, T038, T039, and the cases of `TestGatewaySmoke` of T040 | none |
+| PR13 | yggdrasil | what an operator runs and reads | T041, T043, T040, T044 | none |
+| PR14 | ouroboric | the company's scripts and pages | T042, its part of T044 | none |
+| PR15 | yggdrasil | the three pointers, and the note of T045 | T046 | none |
+| PR16 | ouroboric | the pin of yggdrasil | T046 | none |
+
+**Those that may be too large to read,** and where each is cut if its reader asks for it:
+
+- **PR2:** before T003. The graph's roles then stand alone.
+- **PR8:** after T009, which turns the old config into the new one in many files.
+- **PR9:** before T015. The two commands then stand alone.
+- **PR10:** after T030. The address and the socket come first, then the gateways of a run. This is the one to cut first, since a guarded part should be read without haste.
+- **PR13:** before T043. The specs and pages then stand alone.
+
+**Where a guarded path meets other work.** PR10 also has code in `internal/run` and `internal/engine` that is not guarded. It cannot be read apart: it decides which credential goes to which gateway. PR11 changes one guarded file for T033 and T035, and says so.
 
 ## The stacks and the order of the merges
 
 | Repository | Its stack, bottom to top |
 | --- | --- |
-| Gungnir | T001, T002, T003, T004, T026, T036 |
-| Gleipnir | T005, T006, T007, T008, T020, T021, T023, T024, T025, T022, T028, T029, then its pin of Gungnir |
-| Odin | T009 to T016, T027, T030 to T035, T037, T038, T039, then its pins of Gungnir and Gleipnir |
-| yggdrasil | T017 to T019 on their own; then T040, T041, T043, T044, then the pointers (T046) |
-| ouroboric | T042, its part of T044, then the pin of yggdrasil |
+| Gungnir | PR2, PR3 |
+| Gleipnir | PR4, PR5, PR6, PR7 |
+| Odin | PR8, PR9, PR10, PR11, PR12 |
+| yggdrasil | PR1 alone and early; PR13; PR15 once the leaves have merged |
+| ouroboric | PR14; PR16 once PR15 has merged |
 
-**How `main` stays usable.** Odin takes Gungnir and Gleipnir by commit in its `go.mod`, and Gleipnir takes Gungnir so. Nothing of the stacks merges before the switch, with one exception. The recording script and its records (T017 to T019) merge when they are ready, since no `ygg` reads them. The umbrella's pointers move as they do today, to commits of `main`. So a repair of today's `ygg` lands on `main` and is released as ever.
+**How `main` stays usable.** Odin takes Gungnir and Gleipnir by commit in its `go.mod`, and Gleipnir takes Gungnir so. Nothing of the stacks merges before the switch, with one exception. PR1 merges when it is ready, since no `ygg` reads the script or its records. The umbrella's pointers move as they do today, to commits of `main`. So a repair of today's `ygg` lands on `main` and is released as ever, until the approvals begin.
 
-**Between the repositories.** A stack that needs another one pins a pushed commit of that branch in its `go.mod`. T006 checks first that CI can fetch such a commit. Within Odin's stack an OpenCode or pi session cannot run from T009 until T031, because the adapter refuses a task without a gateway. Odin's tests of such sessions use the stand-in of `internal/gatewayfake`. No build from between is given to an operator.
+**Between the repositories.** A stack that needs another one pins a pushed commit of that branch in its `go.mod`. In T009 to T030 an OpenCode or pi session cannot run through Odin, because the adapter refuses a task without a gateway. Odin's tests of such sessions use the stand-in of `internal/gatewayfake`. No build from between is given to an operator.
 
-**How the stacks are kept up to date.**
+**While the stacks are built** they are drafts for reading.
 
 - Auto-merge is off on every pull request of a stack. The bot rewrites only its own open branches, with a lease, by the rules of the company's skill for stacks.
 - After a merge to a leaf's `main` that touches a file of its stack, the stack is rebased within the day. Without one, it is rebased once a week.
 - The order of a move is Gungnir, Gleipnir, Odin, and then a branch of the umbrella whose pointers name the tops of the stacks. There `make test` and the smoke tests with stand-ins run. This is the build of the whole.
 - When the pin of OpenCode or pi moves on `main`, T008 runs again and the lists are recorded again (T018, T019) before the switch.
-- A person reads each pull request when it is ready, the guarded ones first. The approvals are given at the end, once the stacks stand still, since a rewritten branch may lose its approval.
+- T022 waits for the paid recording. PR6 and PR7 are built meanwhile, and are rebased when its commit joins PR5.
+- A person can read and comment on each one as soon as its tasks are done, the guarded ones first. Nobody approves yet.
 
-**The order at the switch** (T046): Gungnir's stack; Gleipnir's, whose top pins the merged Gungnir; Odin's, whose top pins both; the umbrella's, whose top moves the three pointers; and the company's pin last. The two pins at the top are written when the commits below them exist, so they are approved then. If a stack cannot merge, those already merged stay: Odin's `main` still pins the old commits, and no pointer has moved.
+**How an approval stays valid.**
+
+1. All stacks are rebased on their `main` for the last time. The pins in each `go.mod` name the top commits of the stacks below.
+2. One build is made of these tops. T040 passes on it, and T045 is run on it. This settles the four conditions of the switch.
+3. The drafts are marked ready, and the approvals begin. From here nothing is pushed to PR2 to PR14, and no other pull request merges in the five repositories.
+4. When a reader finds a fault, the approvals stop. The fix is made, and it begins again at step 1. T040 runs again as a whole. T045 is run again where the fix touches what it showed; the pull request says which part and why.
+
+**The order at the switch** (T046): Gungnir's stack, Gleipnir's, Odin's, PR13, PR14, then PR15 and PR16. Each stack is merged once, at its top, after all of it is approved.
+
+**What can only be made during the switch** is PR15 and PR16, because they name commits that the merges create. Each only moves pointers or a pin, and PR15 also adds the note of T045. For each leaf, PR15 shows that the merged files equal those of the checked build.
+
+**The pins in `go.mod` do not wait for the merges.** Gleipnir and Odin merge with pins to the checked commits of the branches, whose content is that of the merged `main`. `ygg-build.sh` builds with `go.work` and does not use these pins. The next ordinary change in each leaf moves them to `main`. This needs CI to fetch a commit whose branch is gone, since a branch is deleted when it merges. T006 tries that first. If it fails, Gleipnir and Odin each need one more small pull request during the switch, four in all.
+
+If a stack cannot merge, those already merged stay. No pointer has moved, so an operator's `ygg` is as before.
 
 ## The steps of a person
 
@@ -138,8 +183,10 @@ Side by side is about the work. In one repository the pull requests still stand 
 | Run one graph with Claude Code, a model on OpenRouter and a local server | T045 | the subscription, some cents to a few dollars under a cap for the run, and the local server with its graphics card |
 | Start a run while the local model is **not** loaded | T045 | the local server, stopped or with its model unloaded by the person; minutes of waiting |
 | End or finish every waiting or paused run | T046 | the operator's decision for each run |
-| Approve the pull requests, and read the guarded ones | T046 | about 45 pull requests in five repositories, 19 of them with a guarded path or a change to a guard list |
-| Merge the stacks in their order | T046 | one sitting, since the pins at the top follow the merges |
+| Approve and merge PR1 | T019 | after the paid recording, long before the switch |
+| Read the pull requests as drafts | from the first one on | 13 in five repositories; PR2, PR3, PR5, PR6, PR7, PR10 and PR11 have guarded paths; no approval yet |
+| Approve PR2 to PR14 | T046 | after the four conditions are met, on the build that was checked |
+| Merge the stacks in their order, then approve and merge PR15 and PR16 | T046 | one sitting: these two can only be made then |
 | Move the config to `endpoints` | T046 | `ygg doctor` prints the lines; the person writes them, since they name credentials |
 | Build the images | T046 | `ygg sandbox build --all` with the new `ygg`; time and disk, no money |
 | Wanted, no condition: a paid session with a model that signs its reasoning | after T045 | a key that can reach such a model |
@@ -256,7 +303,7 @@ The names of roles repeat across graphs, so one map for the flat graph cannot ho
   - [ ] The effort is sent once, in the spelling of the endpoint, and `off` as `none`. `variants` are off and the request for a title is off. Where the table of T005 says so, the field that OpenCode adds holds the same word.
   - [ ] A model of that table whose entry lists no `efforts` is refused, and the message asks for them.
   - [ ] The strict settings are sent to `openrouter` in a strict run, on every model that the program may call.
-  - [ ] The pin of Gungnir is a pushed commit of its stack, and CI fetches it.
+  - [ ] The pin of Gungnir is a pushed commit of its stack, and CI fetches it with an empty module cache. A trial shows whether it still does when the branch of a merged pull request is gone.
 - **Requirement:** R10, R11
 - **Named test:** `opencode/place_test.go`: `TestOnePathForEveryEndpoint`, `TestNoTaskWithoutAGateway`, `TestOneEffort`; `golden_test.go`, its files made anew; `local_test.go` is removed
 - **Files:** `opencode/opencode.go`, `opencode/spec.go`, `opencode/driver.go`, `opencode/testdata/golden/`, `adapters/adapters_test.go`, `go.mod`
@@ -792,7 +839,7 @@ No code reads a repository's suggestion for a role today. The layers change that
   - [ ] After `kill -9` of `ygg` in the middle of an answer, no session took the cut answer for whole, and `ygg run resume` works.
   - [ ] One graph runs wholly at home, wholly on the stand-in of `openrouter`, and split by step, with three run files and no other change.
 - **Requirement:** R1, R21, R23, R26
-- **Named test:** `scripts/ygg-smoke-local.sh` (new) and `scripts/tests/ygg-smoke-local.test.sh`; Odin's `TestGatewaySmoke`, new cases, which land at the top of Odin's stack
+- **Named test:** `scripts/ygg-smoke-local.sh` (new) and `scripts/tests/ygg-smoke-local.test.sh`; Odin's `TestGatewaySmoke`, new cases, which are the last commit of PR12
 - **Files:** `scripts/ygg-smoke-local.sh`, `scripts/ygg-smoke-gateway.sh`, their tests, `scripts/README.md`
 - **Shown by:** the last line of both scripts, `PASS`
 - **Layer:** the yggdrasil umbrella
@@ -858,12 +905,12 @@ No code reads a repository's suggestion for a role today. The layers change that
 ### model-endpoints-T045: the runs by a person
 
 - **Acceptance criteria:**
-  - [ ] The build is that of the tops of all stacks, made beside the installed `ygg`, and T040 passed on it.
+  - [ ] The build is that of the tops of all stacks after their last rebase, made beside the installed `ygg`, and T040 passed on it. No pull request of a stack was approved before.
   - [ ] The founder ran one graph with Claude Code, one model on OpenRouter and one on a local server, under a dollar cap. It ended done. Claude Code's answers were not compressed.
   - [ ] In that run, a session on OpenRouter and one on the local server ran a script of ours that looks in the environment and tries both addresses. It prints counts and words, never a value. It found no credential and reached neither.
   - [ ] A run started while the local model was not loaded. The small request loaded it, or the message said what to do.
   - [ ] The dollars in the ledger for the sessions on OpenRouter equal the sum that the provider reported.
-  - [ ] The date, the cost and the result are in the proposal's Notes.
+  - [ ] The date, the cost and the result are in the proposal's Notes, by PR15.
 - **Requirement:** the four conditions of the proposal; R18, R24, R29
 - **Named test:** none; they are runs
 - **Files:** the note, and `scripts/testdata/endpoints/` with the graph, the run file and the script
@@ -875,14 +922,14 @@ No code reads a repository's suggestion for a role today. The layers change that
 ### model-endpoints-T046: the switch
 
 - **Acceptance criteria:**
-  - [ ] The four conditions are met on one build. Each stack has the same content as in that build, file for file, but for the pins.
-  - [ ] The stacks merge in the order above. The three pointers of the umbrella move in one pull request, and then the company's pin.
+  - [ ] The four conditions are met on one build, and nothing was pushed to PR2 to PR14 after it. Each merged leaf equals that build, file for file.
+  - [ ] The stacks merge in the order above. PR15 moves the three pointers, and then PR16 the company's pin.
   - [ ] Jormungandr and Voluspa build and pass their tests in the umbrella with the new Gungnir.
   - [ ] The operator ended or finished the waiting runs, wrote the new block, built the images, and `ygg doctor` shows no error.
   - [ ] When a fault shows after the pin moved, the pin goes back, and the old config with it. The page says so.
 - **Requirement:** the proposal, "The switch"
 - **Named test:** none; `make test` in the umbrella
-- **Files:** the pointers, and `go.mod` in Gleipnir and Odin
+- **Files:** the pointers, the note of T045 and the company's pin
 - **Shown by:** the merged pull requests
 - **Layer:** all
 - **Size:** S
@@ -907,20 +954,26 @@ No code reads a repository's suggestion for a role today. The layers change that
 
 ## The tickets
 
-| Ticket | Tasks |
-| --- | --- |
-| ou-0mo.16.7 | T001, T002, T003, T004 |
-| ou-0mo.16.8 | T005, T006, T007, T008 |
-| ou-0mo.16.9 | T009, T010, T011, T012, T013, T014 |
-| ou-0mo.16.10 | T015, T016 |
-| ou-0mo.16.24 | T017, T018, T019 |
-| ou-0mo.16.11 | T020, T023, T024, T025, T027 |
-| ou-0mo.16.12 | T021, T022 |
-| ou-0mo.16.13 | T026, T029, T031, T032, T033, T034, T035 |
-| ou-0mo.16.14 | T028, T030 |
-| ou-0mo.16.15 | T036, T037, T038 |
-| ou-0mo.16.16 | T039, T040, T041, T042 |
-| ou-0mo.16.17 | T043, T044, T045, T046 |
+A ticket follows the tasks that wait for the same thing. A pull request may hold tasks of two tickets.
+
+| Ticket | Tasks | Pull requests |
+| --- | --- | --- |
+| ou-0mo.16.7 | T001, T002, T003, T004 | PR2, PR3 |
+| ou-0mo.16.8 | T005, T006, T007, T008 | PR4 |
+| ou-0mo.16.9 | T009, T010, T011, T012, T013, T014 | PR8, PR9 |
+| ou-0mo.16.10 | T015, T016 | PR9 |
+| new: the recording script and the free recordings | T017, T018 | PR1 |
+| ou-0mo.16.24 | T019 | PR1 |
+| ou-0mo.16.11 | T020, T023, T024, T025, T027 | PR5, PR6, PR10 |
+| new: the check of `openai` | T021 | PR5 |
+| ou-0mo.16.12 | T022 | PR5 |
+| ou-0mo.16.14 | T028, T030 | PR7, PR10 |
+| ou-0mo.16.13 | T026, T029, T031, T032 | PR3, PR7, PR10 |
+| new: the small requests and how a session fails | T033, T034, T035 | PR11 |
+| ou-0mo.16.15 | T036, T037, T038 | PR3, PR12 |
+| ou-0mo.16.16 | T039, T040, T041, T042 | PR12, PR13, PR14 |
+| new: the specs and the documents | T043, T044 | PR13, PR14 |
+| ou-0mo.16.17 | T045, T046 | PR15, PR16 |
 
 ## Every requirement and its tasks
 
