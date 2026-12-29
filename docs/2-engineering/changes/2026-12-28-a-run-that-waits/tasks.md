@@ -298,7 +298,7 @@ begin:
 
 `ygg waits for the answer until <time>, and keeps the run's credentials until then. To end the wait: ygg run stop <run>`
 
-The printed command names the project too. An answer that leads to a new stop, where the process stays, says it again
+The printed command names the project when the command was given one. An answer that leads to a new stop, where the process stays, says it again
 with the new time. An answer that leaves the run at its stop, or that ends the wait, does not.
 
 ### a-run-that-waits-T011: the check on a real terminal and tool call, by a person
@@ -343,5 +343,5 @@ with the new time. An answer that leaves the run at its stop, or that ends the w
 The scripts give `/dev/null` as standard input to every `ygg` that they start a run with or answer with, and pass no
 `--no-wait`: the installed `ygg` of before T010 does not know it, and with no terminal and no `--wait` no run waits. So
 the scripts can merge before anyone installs a `ygg` with T010. `ygg-proof-run.sh` never gave its run the terminal, and
-it takes no `--wait` yet. `ygg-backlog-run.sh` is retired. The boxes below stay open until the founder has decided what
+it takes no `--wait` yet. `ygg-backlog-run.sh` is retired. The boxes above stay open until the founder has decided what
 of them is still wanted.

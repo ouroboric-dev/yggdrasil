@@ -598,6 +598,7 @@ chmod +x "$T/parts-bin/git"
 # the answer all the same), live-status (the status says another thing after it), no-record (the run has no run.json).
 cat >"$T/parts-bin/fake-ygg" <<'EOF'
 #!/usr/bin/env bash
+case "${1:-} ${2:-}" in "run --"* | "run approve" | "run reject" | "run resume" | "run retry") [ -z "${STDIN_LOG:-}" ] || { t=none; [ ! -t 0 ] || t=tty; echo "$2 $t" >>"$STDIN_LOG"; } ;; esac
 set -eu
 echo "$*" >>"$FAKE_ARGS_LOG"
 fault() { [ "${FAKE_PARTS:-}" = "$1" ]; }
