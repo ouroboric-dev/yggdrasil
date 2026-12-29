@@ -55,7 +55,7 @@ Both programs ran against stand-ins first, 46 sessions, and then against OpenRou
 
 - **OpenCode's loss did no visible harm** with these models, whose reasoning is plain text. For DeepSeek the general provider had no reasoning to send back in that session, so the paid run says nothing about it there.
 - **Reasoning that is signed or encrypted has to come back unchanged,** as models such as Claude, Gemini and GPT ask. Against the stand-in, OpenCode's general provider lost it. Its OpenRouter package and pi kept it, in every later request. Neither is tested against the provider, and nor is `cache_control`, which Claude needs for its cache.
-- **The package is not the same thing as the built-in provider.** The built-in one is the same package under OpenCode's own name `openrouter`, with facts from its catalogue. Against the stand-in both sent the same fields, but for a `temperature` that the built-in one adds for Gemini. In the paid run the built-in one did all three tasks and kept the details. The package at an endpoint of our own name ran against the stand-in only.
+- **The package is not the same thing as the built-in provider.** The built-in one is the same package under OpenCode's own name `openrouter`, with facts from its catalogue. Against the stand-in both sent the same fields, but for a `temperature` that the built-in one adds for Gemini and GLM. In the paid run the built-in one did all three tasks and kept the details. The package at an endpoint of our own name ran against the stand-in only.
 - **The package needs no download.** The pinned program has it, and its sessions ran on a network with no way out.
 - **The package is wrong for other servers.** It lost the plain `reasoning_content` that they send.
 - **The package as this change uses it did all its tasks.** Five more sessions against the stand-in, apart from the 46, had `variants` off and no title. For a GPT model OpenCode still added `reasoningEffort: medium` beside our `high`, until that field was set to our word too.
@@ -110,7 +110,7 @@ M2, M3 and M4 are built one after the other. Their pull requests wait as a stack
 The stacks merge only after all of these, on one build of the whole:
 
 1. The smoke test of a local model passes without a graphics card.
-2. The founder ran one graph with Claude Code, one model on OpenRouter and one on a local server. This is also the first uncompressed answer from Anthropic, and the first use of OpenCode's OpenRouter package against OpenRouter.
+2. The founder ran one graph with Claude Code, one model on OpenRouter and one on a local server. This is also the first uncompressed answer from Anthropic.
 3. A run started with a local model that was **not** loaded, and the small request loaded it, or the message said what to do. This closes the gap that the third proof left.
 4. A session on OpenRouter and one on a local server printed their environment and tried the provider's and the server's address. They showed no credential and reached neither.
 
@@ -168,7 +168,7 @@ The design is accepted and is not edited. These points take the place of its tex
 | §5.6: a small request for each model at each endpoint, with a fixed body | one for each model, endpoint and effort that the run uses, fixed but for that effort; the answer may be longer than one token where a provider asks for more | a wrong effort then stops the run before its first session, with 400 or with 500 |
 | §12: perhaps hand over an open file | a mount | Podman ignores the open file without a word when it is called through `CONTAINER_HOST`, as `ygg` calls it |
 | §5.9 and §8: one path in the OpenCode adapter for every `openai` endpoint | one path, with a package for each of the two kinds of endpoint | the general package loses signed reasoning, and OpenRouter's package loses plain reasoning of other servers |
-| §5.5: a recording against llama-server as part of M1 | it is made in M3, before the lists are written | the proof ran on stand-ins and on OpenRouter only |
+| §5.5: a recording against llama-server as part of M1 | it is made in M3, before the lists are written, with a short paid recording of both programs against OpenRouter, which the founder starts | the proof ran on stand-ins and on OpenRouter only, and OpenCode's OpenRouter package at our own provider name has not met OpenRouter |
 
 ## Decisions
 
