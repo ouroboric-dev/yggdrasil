@@ -33,7 +33,7 @@ The step in brackets is the one that builds the requirement.
   - Will read: `efforts` are what the operator states. `ygg` never works them out from an accepted request.
   - Will read: the words are those that a role has today: `low`, `medium`, `high` and `off`, in `efforts` as in `reasoning`. A server's other words, such as `max`, are not taken. `low` is below `medium`, and `medium` below `high`.
   - Will read: a role's effort that is not among a model's `efforts` is refused, `off` too. A role that sets none gets the highest of `low`, `medium` and `high` that is listed, and `off` when the list holds nothing else.
-  - Will read: for a model that lists none, no effort is sent. The table of R8 says so where a role asks for one.
+  - Will read: for a model that lists none, no effort is sent. The table of R8 says so where a role asks for one. R11 has the exception for a program that adds an effort of its own.
 - **R5** (added) [M2], the graph's `roles`
   - Will read: a graph MAY give each role an agent, a model and a reasoning effort. A realm's pack MUST NOT hold `roles`.
   - Will read: the choice holds for the graph's own steps, also when another graph includes it. It is kept in the run's own copy of the graph.
@@ -59,14 +59,21 @@ The step in brackets is the one that builds the requirement.
 ### What the programs send, in Gleipnir
 
 - **R10** (modified) [M2], the OpenCode and pi adapters
-  - Will read: each has one path: the program's general provider for the OpenAI protocol, with the address and placeholder of `Task.Gateway`, the endpoint's own model name and the stated facts. A task without a gateway is refused before the program starts. A task passes no `OPENROUTER_API_KEY` and no proxy variable.
+  - Will read: each has one path, with the address and placeholder of `Task.Gateway`, the endpoint's own model name and the stated facts. A task without a gateway is refused before the program starts. A task passes no `OPENROUTER_API_KEY` and no proxy variable.
+  - Will read: pi uses its general provider for the OpenAI protocol at every endpoint. OpenCode uses its OpenRouter package, `@openrouter/ai-sdk-provider`, for `openrouter`, and the general one, `@ai-sdk/openai-compatible`, for an own endpoint. The kind of the endpoint decides. The operator does not see the package and cannot set it.
+  - Will read: all else is the same for both packages: the strict settings, one effort, no request for a title, and the money that the gateway counts.
+  - Will read: a test in the image, with no network, MUST show that both packages are in the pinned program.
   - Reads now: a local model goes to the model server, and any other to the built-in OpenRouter provider with the real key in the environment.
 - **R11** (added) [M2], one effort
-  - Will read: a request holds one effort or none. For `openrouter` it is `reasoning.effort`; for an own endpoint it is `reasoning_effort`. `off` is sent as the word `none`.
+  - Will read: a request holds one effort or none, for both packages of OpenCode and for pi. For `openrouter` it is `reasoning.effort`; for an own endpoint it is `reasoning_effort`. `off` is sent as the word `none`.
   - Reads now: with `off`, OpenCode sends no effort, and the model takes its own default.
-  - Will read: OpenCode's `variants` are off for every model. Its request for a title is switched off. A test with the pinned program MUST fail when a request holds both spellings, or when a title is asked for.
+  - Will read: OpenCode's `variants` are off for every model. Its request for a title is switched off.
+  - Will read: OpenCode adds an effort of its own for some model names, and `variants` does not stop it. The adapter then sets that field to the same word as the role's effort. For a GPT model it is `reasoningEffort` in the OpenRouter package, and `reasoning_effort` in the general one.
+  - Will read: one table in Gleipnir names the models for which OpenCode does so. When OpenCode is to use one of them and its entry lists no `efforts`, the run is refused before it starts, and the message asks for `efforts`. Without this, OpenCode would choose the effort by itself.
+  - Will read: tests with the pinned program hold this for both packages: with a GPT, a Gemini and a Claude model name, with `off`, and with no effort. They MUST fail when a request holds two different efforts in any spelling, or an effort that nobody chose, or when a title is asked for.
 - **R12** (added) [M2], reasoning that is sent back
-  - Will read: both programs send back the plain text of the reasoning. pi also sends `reasoning_details` as they came. OpenCode does not, so R19 stops it where that counts.
+  - Will read: both programs send back the plain text of the reasoning. pi also sends `reasoning_details` as they came, and so does OpenCode at `openrouter`. OpenCode at an own endpoint does not, so R19 stops it where that counts.
+  - Will read: a test holds it for OpenCode's OpenRouter package and for pi. The stand-in gives an answer with a signature and one with encrypted reasoning, and each entry MUST be unchanged in every later request of the session. The test runs again whenever the pin of the program moves.
   - Will read: the facts that a program's own catalogue would know come from one table in Gleipnir, by the maker in the endpoint's own name: that DeepSeek wants reasoning in every earlier answer, and that Claude wants marks for its cache. The maker is the part before the `/`, else the start of the name. Where no maker shows, none of these facts is set, and `--dry-run` says so for pi.
 
 ### The gateway, in Gleipnir
@@ -80,31 +87,36 @@ The step in brackets is the one that builds the requirement.
   - Will read: `ygg` looks up the name and refuses an address of this machine, a link-local one and one of the run's networks, each time. `localhost` and `127.0.0.1` in a `url` mean the socket.
 - **R15** (added) [M3], the path of `openai`
   - Will read: `POST` to `chat/completions` below the endpoint's path passes, and nothing else. `model` is the endpoint's own name for the session's model.
-  - Will read: what passes is on the list of the program, by field, type and place, made from its recording. The checks of the body, the limits and the form of a refusal are those of G6, G8 and G11. The refusal has the OpenAI protocol's form.
-  - Will read: the roles of a message are those of the recording, `tool` among them. Free data is the `parameters` of a function, the `arguments` of a call, and the text of a content or of reasoning. The gateway does not look into it. A list of strings is allowed only at a place where the recording shows one.
+  - Will read: what passes is on the list of the program at that kind of endpoint, by field, type and place, made from its recording. The checks of the body, the limits and the form of a refusal are those of G6, G8 and G11. The refusal has the OpenAI protocol's form.
+  - Will read: the roles of a message are those of the recording, `tool` among them. Free data is the `parameters` of a function, the `arguments` of a call, the text of a content or of reasoning, and the `signature`, `data` and `summary` in `reasoning_details`. The gateway does not look into it. A list of strings is allowed only at a place where the recording shows one.
   - Will read: whatever the lists say, these are refused: a list of other models and a route between them, a model name that lets the provider choose, a suffix on a model's name that the config did not give, a tool that is not a function, plugins, web search, and a picture or file with an address that is not `data:`.
-  - Will read: a request with two efforts is refused.
+  - Will read: a request whose efforts differ is refused, in any of the three spellings: `reasoning.effort`, `reasoning_effort` and `reasoningEffort`.
 - **R16** (added) [M3], the lists and their recording
-  - Will read: one file for each program, bound to its version as G5 and G17 say. The recording has three parts: OpenRouter, a `llama-server` and a stand-in that answers in each known style of reasoning. The lists do not load when a part is missing.
-  - Will read: the lists hold `cache_control` where the program puts it, `reasoning_content`, `reasoning` and `reasoning_details` in earlier answers, and OpenRouter's `provider` settings. These settings pass for `openrouter` alone.
+  - Will read: one list for each program at each kind of endpoint, bound to the program's version as G5 and G17 say. The lists for `openrouter` come from recordings against OpenRouter and a stand-in, those for an own endpoint from recordings against a `llama-server` and the stand-in. The stand-in answers in each known style of reasoning. OpenCode is recorded with the package of that kind. A list does not load when a part is missing.
+  - Will read: the lists hold `cache_control` where the program puts it, and what the program sends back in earlier answers: `reasoning_content`, `reasoning` or `reasoning_details`. OpenRouter's `provider` settings pass for `openrouter` alone.
+  - Will read: OpenCode's list for `openrouter` also holds, as recorded: `usage.include`, `reasoningEffort`, `top_k` for Gemini, `name` on a tool's answer, and the system text as a list with `cache_control` inside. An entry of `reasoning_details` there has `type`, `format`, `index`, `id`, `text`, `signature`, `summary` or `data`.
+  - Will read: each list says whether the program sends signed reasoning back there. R19 and R20 go by that, and not by the program's name.
 - **R17** (added) [M3], strict
   - Will read: in a run with `privacy: strict`, a request to `openrouter` without `data_collection: deny`, `zdr: true` and `allow_fallbacks: false` is refused by the gateway. An own endpoint needs `private: true`, and `https` or this machine.
 - **R18** (modified, G7) [M3], the answer
-  - Will read: for every gateway, that of `claude` too: it asks for no compressed answer and refuses one that comes. It cuts an answer that holds the credential, also when the credential is split between two pieces, and passes no byte of it.
+  - Will read: for every gateway, that of `claude` too: it asks for no compressed answer and refuses one that comes. No proof tried an uncompressed answer from Anthropic: the founder's run before the switch does. The gateway cuts an answer that holds the credential, also when the credential is split between two pieces, and passes no byte of it.
   - Will read: for `openai` alone: a streamed answer is whole when the protocol's end came: `[DONE]`, or a `finish_reason` followed by the end of the stream. An answer that is not streamed is whole when it is one JSON object. Every other end is a `cut`, and the gateway breaks the connection to the session, so that no program takes it for whole.
   - Will read: for every gateway: an error of the connection is told to a session as fixed words. They name no path, address or port of the host.
   - Reads now: the answer passes as it comes, compressed when the provider compresses it.
 - **R19** (added) [M3 and M4], what it reports, and signed reasoning
   - Will read: `answered` and `ended` also hold the tokens and the cost that the provider reported. A cost for a key of the operator's own at the provider is the sum of the provider's fee and the upstream part; when that part is missing, there is no cost.
   - Will read: `begin` names the program of the session, `opencode` or `pi`. The gateway takes the lists of that program (R16).
-  - Will read: when an answer to a session of `opencode` holds signed reasoning, the gateway reports the fixed word `signed-reasoning` with the session's name, once, and nothing of the content. It sends no further request of that session. A session of `pi` goes on.
-  - Will read: `ygg` then ends the session. It is a fault of the factory, as in G19: the sessions beside it go on to their end, then the run stops as failed, exit code 1. It is not tried again and spends no attempt of a loop. This holds too when the session ended by itself before `ygg` could end it.
-  - Will read: the message names the step, the model and the endpoint, and says that OpenCode does not send this reasoning back. It names the ways on: pi as the agent, or another model, in the config, and then `ygg run resume`, which reads the roles again (R9). Where the graph made the choice, it names `replace` with the graph and the role.
-  - Will read: tests hold it: the paid recordings of 2026-12-29, all plain, stop nothing. An answer of the stand-in with a signature stops a session of OpenCode, and so does one with encrypted reasoning. Neither stops pi.
+  - Will read: some sessions do not send signed reasoning back (R16): those of OpenCode at an own endpoint. When an answer to one holds signed reasoning, the gateway reports the fixed word `signed-reasoning` with the session's name, once, and nothing of the content. It answers each further request of that session with a 403. pi, and OpenCode at `openrouter`, go on.
+  - Will read: `ygg` then ends that one session. This needs a live signal for one session: those of today, for a rejected token and a gateway that was given up, are for the whole gateway.
+  - Will read: in the table of G19 this is a row of its own, after a rejected token and before a cap. It is a fault of the factory: the sessions beside it go on to their end, then the run stops as failed, exit code 1. It is not tried again and spends no attempt of a loop. The gateway's 403 is not judged by itself, so no message says to update `ygg`.
+  - Will read: it holds for a session that failed or was ended. One that succeeded before it was ended is kept, since nothing had to be sent back after its last answer.
+  - Will read: the message names the step, the model and the endpoint, and says that OpenCode does not send this reasoning back there. It names the ways on: pi as the agent, or another model, in the config, and then `ygg run resume`, which reads the roles again (R9). Where the graph made the choice, it names `replace` with the graph and the role.
+  - Will read: at `openrouter` nothing watches a session for reasoning that was lost. The test of R12 is what guards it in this version.
+  - Will read: tests hold it with stand-ins: an answer with a signature stops a session of OpenCode at an own endpoint, and so does one with encrypted reasoning. Neither stops pi, or OpenCode at `openrouter`. The paid recordings of 2026-12-29, all plain, stop nothing.
 - **R20** (added) [M3], the small request
   - Will read: `ygg` asks for it over the pipe with a model and the program that will use it, and with an effort or without one. No session can cause it. For `openai` it is one message, one tool, a small fixed number of tokens of answer, and the strict settings in a strict run. The number is one, or the least that a known provider takes. For `claude` it is the request of G12.
   - Will read: it waits up to five minutes. A 429 or a 503 is tried again until they are over, since a server may still be loading. A 200 with one whole answer passes. It proves the server, the credential, the model's name and that the effort is not refused. It does not prove that the effort does anything.
-  - Will read: signed reasoning in its answer is reported as R19 says, when OpenCode will use the model. A few tokens may show none, so this request is not certain to find it.
+  - Will read: signed reasoning in its answer is reported as R19 says, when the program that will use the model does not send it back there. A few tokens may show none, so this request is not certain to find it.
   - Will read: a 401 to a session is confirmed by this request, as G12 says.
 - **R21** (modified, G14) [M4], the container
   - Will read: a gateway for a server on this machine has one mount, the socket, and joins the run's internal network alone. Every other gateway has no mount and joins two networks.
@@ -125,7 +137,7 @@ The step in brackets is the one that builds the requirement.
   - Will read: only the credentials of those endpoints are asked for.
   - Reads now: a run has one gateway, alone on its network.
 - **R24** (added) [M4], before the first session
-  - Will read: `ygg` asks for one small request for each model, place, program and effort of the steps that are left. The requests to one endpoint go one after the other. A 402, or a 429 that is still there after five minutes, pauses the run with exit code 4. Signed reasoning for OpenCode stops it with the message of R19, and any other failure stops it too, before its first session, with exit code 1. The message names the endpoint, the model and the effort, and gives the status. It says that a 400 or a 500 may mean an effort that the server does not take.
+  - Will read: `ygg` asks for one small request for each model, place, program and effort of the steps that are left. The requests to one endpoint go one after the other. A 402, or a 429 that is still there after five minutes, pauses the run with exit code 4. Signed reasoning that would not be sent back stops it with the message of R19, and any other failure stops it too, before its first session, with exit code 1. The message names the endpoint, the model and the effort, and gives the status. It says that a 400 or a 500 may mean an effort that the server does not take.
   - Will read: when no answer came in five minutes, it says that the server may not load a model by a request, and to load it first.
 - **R25** (modified, G19 and G20) [M4], a session that failed, for `openai`
   - Will read: the table of G19 decides, with these rows for the provider's last answer:
@@ -156,7 +168,7 @@ The step in brackets is the one that builds the requirement.
   - Will read: on `openrouter`, the cost of a session is the sum of the costs that its gateway reported. An answer with tokens and no cost counts as its tokens at the entry's price, and the session is marked as an estimate.
   - Will read: on an own endpoint, the cost is always the tokens at the entry's price, marked as an estimate, whatever cost the server reports. So a server that reports 0 cannot switch off a cap.
   - Will read: the tokens are those that the gateway reported, so a summary counts too. The cost that OpenCode or pi printed is never used.
-  - Will read: on a paid endpoint, an answer that has neither cost nor tokens counts as its whole request and its longest answer at the entry's price, marked as an estimate. When a gateway died and its counts are lost, the tokens that the program printed are used, at the entry's price.
+  - Will read: on `openrouter` an answer that has neither cost nor tokens, and on a paid own endpoint an answer without tokens, counts as its whole request and its longest answer at the entry's price, marked as an estimate. When a gateway died and its counts are lost, the tokens that the program printed are used, at the entry's price.
   - Will read: the small requests of R24 count towards the caps in the same way.
   - Will read: an unpaid session with a price shows what it would have cost, as an estimate. Claude Code's own figure stays.
   - Reads now: the program's own figure or the role's price counts, and a paid session with tokens and no cost is refused.
@@ -213,7 +225,7 @@ The step in brackets is the one that builds the requirement.
 `tasks.md` gives each of these a place, from §5.9 and §11 of the design:
 
 - the credential gateway design and its change: a note that this change takes the place of step 3
-- the agent adapters design and the pi adapter design: one path, and the facts stand with the model
+- the agent adapters design and the pi adapter design: one path for pi, a package for each kind of endpoint for OpenCode, and the facts stand with the model
 - the layers design, §5.5: what a repository's defaults may not hold
 - the process library design and the graph editor design: a graph may name an agent and a model
 - the loop experiments design and its scripts: the place of an arm is its run file
@@ -225,7 +237,9 @@ The step in brackets is the one that builds the requirement.
 
 ## What stays a risk
 
-- pi with signed reasoning, and the marks for a cache, are tried against stand-ins alone.
+- Signed reasoning is kept by pi and by OpenCode's OpenRouter package against the stand-in, and is untested against OpenRouter. So are the marks for a cache.
+- How OpenRouter treats `reasoningEffort` is untested. It took a made-up field without a word.
+- OpenCode's OpenRouter package loses reasoning that comes as plain text with no `reasoning_details`. In the paid run no answer of OpenRouter was like that.
 - A provider may hold reasoning that has to come back unchanged in a form that this rule does not know. Then OpenCode is not stopped.
 - A server that ignores a setting without a word cannot be found out. Only the operator's stated fact stands for it.
 - The bound on the cost of an answer without cost or tokens is rough, and is meant to be too high.
