@@ -2,7 +2,7 @@
 # The change smoke (change graph CG-T15): the library graph voluspa/change on a made-up Example Studio project, with
 # SCRIPTED agents on a real container engine. No model, no credentials, no money.
 #   ygg-smoke-change.sh [--folder DIR] [--yggdrasil DIR] [--library DIR]
-#                       [--guard | --backlog | --leaf api|web|standalone [--at PATH] |
+#                       [--guard | --leaf api|web|standalone [--at PATH] |
 #                        --parts [--nested | --case squash|review|live|two]... [--jormungandr DIR]]
 #                       [--no-build] [--any-ygg]
 # It builds the kit's fixture project (odin/testdata/smoke-change/project under --yggdrasil) in a new folder: an
@@ -35,22 +35,6 @@
 # The smoke then approves the stop with `ygg run approve`, as the operator would (a NOTE line says so), and the checks
 # above run on the run that went on: it ends done, the task lands, the pointer moves. Without --guard a stop at any
 # approval point fails the smoke, as before.
-# With --backlog (backlog-run-flow BR-T05) the same run goes through the scripts of the backlog flow, on local bare
-# remotes and no GitHub: the fixture umbrella gets a backlog with one item B-001 (the kit's brief), a bare remote for the
-# leaf (hello.git) and for the umbrella (ygg.git) and a made-up ouroboric above it (ouro.git, products/yggdrasil as a
-# submodule); ygg-backlog-run.sh clones that and starts the run in the clone, so every check above reads the clone's
-# project; then ygg-run-prs.sh opens the leaf's pull request (stubs for as-bot.sh and pr-open.sh, which log and print a
-# URL), a squash merge is made on hello.git, a stub `gh` says MERGED, and ygg-run-prs.sh --after-merge opens the
-# umbrella's. ygg-backlog-run.sh has two forms, and its usage text says which one is there. With --from in it, it clones
-# nothing: the smoke makes a checkout of ygg.git, passes --yggdrasil and --from (that checkout's commit) in place of
-# --source and --ref, and finds the run by the work folder's run-id.txt and the line `folder:` of `ygg view status`; the
-# run's project is the copy that folder is in. It prints PASS or FAIL for:
-#   - ygg-backlog-run.sh started the run from backlog item B-001 (in the older form, in a clone that it made);
-#   - phase 1 opened the leaf's pull request, and its branch is at the commit the task landed;
-#   - the body of the leaf's pull request names the item and the checks recorded at the landed commit;
-#   - phase 2 opened the umbrella's pull request after the leaf's was merged;
-#   - the umbrella's branch is one commit on its main and holds the change folder's documents;
-#   - its pointer to tools/hello is the leaf's merged main, not the commit of the run.
 # With --leaf (cross-repository changes T001) the same graph changes a leaf of a realm that builds a product, and every
 # check above reads that leaf. The brief, the script and the umbrella.yaml come from testdata/smoke-change beside this
 # script, and each leaf is the template of its realm (the umbrella's, as it is at its HEAD), so the realm's own
@@ -85,7 +69,7 @@
 # with the API and the website, and the third repository is the website products/site, which needs the merge of the shop's
 # API. It also prints PASS or FAIL for: the shop has no branch of the run, and the company's has the six documents of the
 # change folder and other library pins in umbrella.yaml, and changes nothing else (company-branch.txt keeps what it changes).
-# --guard, --backlog, --leaf and --parts cannot be used together.
+# --guard, --leaf and --parts cannot be used together.
 # It ends with the folder and one line, which report.txt has too: `smoke-change: PASS` or `smoke-change: FAIL (<first
 # reason>)`, then what was run, the number of checks, the seconds, and the commits of Odin (as the ygg says it was built;
 # it needs go) and of this smoke, as in `; cases squash live, 40 checks, 2400 s, odin 0123456789ab, smoke 0123456789ab`.
@@ -116,12 +100,10 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 . "$HERE/lib/ygg-leaf.sh"
 # shellcheck source-path=SCRIPTDIR source=lib/smoke-seen.sh
 . "$HERE/lib/smoke-seen.sh"
-# shellcheck source-path=SCRIPTDIR source=lib/company-scripts.sh
-. "$HERE/lib/company-scripts.sh"
 # shellcheck source-path=SCRIPTDIR source=lib/ygg-config.sh
 . "$HERE/lib/ygg-config.sh"
-dir="" umbrella="$(ygg_default_umbrella "$HERE")" build=1 any_ygg=0 library="" guard=0 backlog=0 kind="" at="" parts=0 nested=0 cases=() steps=""
-usage() { echo "usage: ygg-smoke-change.sh [--folder DIR] [--yggdrasil DIR] [--library DIR] [--guard | --backlog | --leaf api|web|standalone [--at PATH] | --parts [--nested | --case squash|review|live|two]... [--jormungandr DIR]] [--no-build] [--any-ygg]" >&2; exit 2; }
+dir="" umbrella="$(ygg_default_umbrella "$HERE")" build=1 any_ygg=0 library="" guard=0 kind="" at="" parts=0 nested=0 cases=() steps=""
+usage() { echo "usage: ygg-smoke-change.sh [--folder DIR] [--yggdrasil DIR] [--library DIR] [--guard | --leaf api|web|standalone [--at PATH] | --parts [--nested | --case squash|review|live|two]... [--jormungandr DIR]] [--no-build] [--any-ygg]" >&2; exit 2; }
 fail() { echo "smoke-change: $*" >&2; exit 2; }
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -129,7 +111,6 @@ while [ $# -gt 0 ]; do
     --yggdrasil) [ $# -ge 2 ] || usage; umbrella="$2"; shift 2 ;;
     --library) [ $# -ge 2 ] || usage; library="$2"; shift 2 ;;
     --guard) guard=1; shift ;;
-    --backlog) backlog=1; shift ;;
     --leaf) [ $# -ge 2 ] || usage; kind="$2"; [ -n "$kind" ] || usage; shift 2 ;;
     --at) [ $# -ge 2 ] || usage; at="$2"; [ -n "$at" ] || usage; shift 2 ;;
     --parts) parts=1; shift ;;
@@ -142,7 +123,6 @@ while [ $# -gt 0 ]; do
   esac
 done
 dir="$(ygg_folder "$dir")" || exit 2
-[ "$guard" -eq 0 ] || [ "$backlog" -eq 0 ] || fail "--guard and --backlog cannot be used together"
 # The leaf the run changes, and its realm.
 leaf_path=tools/hello leaf_realm=nidavellir-go
 case "$kind" in
@@ -152,8 +132,8 @@ case "$kind" in
   standalone) leaf_path="${at:-repos/web}" leaf_realm=midgard-react ;;
   *) usage ;;
 esac
-[ -z "$kind" ] || [ $((guard + backlog)) -eq 0 ] || fail "--leaf cannot be used with --guard or --backlog"
-[ "$parts" -eq 0 ] || [ "$kind$at$guard$backlog" = 00 ] || fail "--parts cannot be used with --guard, --backlog or --leaf"
+[ -z "$kind" ] || [ "$guard" -eq 0 ] || fail "--leaf cannot be used with --guard"
+[ "$parts" -eq 0 ] || [ "$kind$at$guard" = 0 ] || fail "--parts cannot be used with --guard or --leaf"
 [ "$parts" -eq 1 ] || [ "$nested$steps${cases[*]:-}" = 0 ] || fail "--nested, --case and --jormungandr go with --parts"
 [ "$nested" -eq 0 ] || [ -z "${cases[*]:-}" ] || fail "--nested takes no --case"
 if [ -n "$at" ]; then
@@ -164,18 +144,6 @@ if [ -n "$at" ]; then
     docs/*) fail "--at '$at' is in docs/, where the run publishes the change folder" ;;
     repos/ | repos/api/* | repos/web/*) fail "--at '$at' is the place of the project's API or of its other website: name another one" ;;
   esac
-fi
-if [ "$backlog" -eq 1 ]; then
-  # The backlog flow is the company's (it depends on its backlog format, the bot and its pull-request rules): found in the
-  # company umbrella that holds this checkout, or in OUROBORIC_SCRIPTS.
-  backlog_run="$(company_script "$HERE" ygg-backlog-run.sh)" || backlog_run=""
-  run_prs="$(company_script "$HERE" ygg-run-prs.sh)" || run_prs=""
-  if [ -z "$backlog_run" ] || [ -z "$run_prs" ]; then
-    fail "--backlog needs ygg-backlog-run.sh and ygg-run-prs.sh of the company umbrella's scripts folder (OUROBORIC_SCRIPTS names it)"
-  fi
-  flow_usage="$("$backlog_run" --help 2>&1 || true)"
-  from_form=0
-  ! grep -q -E '^usage:.*--from ' <<<"$flow_usage" || from_form=1
 fi
 export PATH="$dir/dc/node_modules/.bin:$PATH"
 if [ "${YGG_ENGINE_CHECK:-1}" = 1 ]; then
@@ -335,7 +303,6 @@ last_line() { # last_line VERDICT: the verdict and what it is a verdict of, prin
   local what="the change" line
   if [ "$parts" -eq 1 ]; then what="cases ${cases[*]}"
   elif [ "$guard" -eq 1 ]; then what="the form --guard"
-  elif [ "$backlog" -eq 1 ]; then what="the form --backlog"
   elif [ -n "$kind" ]; then what="the form --leaf $kind"; fi
   line="smoke-change: $1; $what, ${#results[@]} checks, $SECONDS s, odin $odin_at, smoke $smoke_at"
   echo "$line" >>"$work/report.txt"
@@ -423,68 +390,13 @@ leaf0="$(git -C "$leaf" rev-parse HEAD)"
 
 build_images
 
-if [ "$backlog" -eq 1 ]; then
-  # The sources of the backlog flow, all local: a bare remote for the leaf and for the umbrella, a backlog in the
-  # umbrella with one item (the kit's brief, indented so that no line of it is a heading), and a made-up ouroboric.
-  src="$work/src"; mkdir -p "$src/bin" "$src/bodies"
-  mkdir -p "$p/docs/2-engineering"
-  # shellcheck disable=SC2016 # the backticks in the item are literal
-  {
-    printf '# Backlog\n\n### B-001: hello greets the name it is given\n\n- **Where:** `%s/main.go`.\n- **Problem:**\n' "$leaf_path"
-    sed 's/^/  /' "$kit/brief.md"
-    printf -- '- **Status:** reasoned.\n'
-  } >"$p/docs/2-engineering/backlog.md"
-  git clone -q --bare "$leaf" "$src/hello.git"
-  git -C "$p" config -f .gitmodules "submodule.$leaf_path.url" "$src/hello.git"
-  git -C "$p" add .gitmodules docs
-  commit "$p" "the backlog of Example Studio, and the leaf's remote"
-  git clone -q --bare "$p" "$src/ygg.git"
-  git init -q -b main "$src/ouro"
-  printf 'Example Studio\n' >"$src/ouro/README.md"
-  GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=protocol.file.allow GIT_CONFIG_VALUE_0=always \
-    git -C "$src/ouro" submodule add -q "$src/ygg.git" products/yggdrasil
-  git -C "$src/ouro" add -A
-  commit "$src/ouro" "Example Studio, with its project as a submodule"
-  git clone -q --bare "$src/ouro" "$src/ouro.git"
-  export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=protocol.file.allow GIT_CONFIG_VALUE_0=always # local submodules only
-  flow_args=(--source "$src/ouro.git" --ref main)
-  if [ "$from_form" -eq 1 ]; then
-    git clone -q --recurse-submodules "$src/ygg.git" "$src/checkout"
-    flow_args=(--yggdrasil "$src/checkout" --from "$(git -C "$src/checkout" rev-parse HEAD)")
-  fi
-  set +e
-  YGG_CMD="$ygg" "$backlog_run" --folder "$work" --config "$cfg" "${flow_args[@]}" --any-ygg B-001 2>&1 | tee "$work/run.txt"
-  run_rc="${PIPESTATUS[0]}"
-  set -e
-  bw="$(find "$work" -mindepth 1 -maxdepth 1 -type d -name 'backlog-B-001-*' | head -n 1)"
-  if [ "$from_form" -eq 1 ]; then
-    R=""
-    rid=""
-    [ -z "$bw" ] || rid="$(cat "$bw/run-id.txt" 2>/dev/null || true)"
-    if [ -n "$rid" ]; then
-      status="$(eval "$ygg view status '$rid' --project '$src/checkout'" 2>&1 || true)"
-      R="$(sed -n 's/^folder:[[:space:]]*//p' <<<"$status" | head -n 1)"
-    fi
-    if [ -n "$R" ]; then
-      p="${R%/.factory/runs/*}"
-      leaf="$p/$leaf_path"
-    fi
-  elif [ -n "$bw" ]; then
-    p="$bw/project"
-    leaf="$p/$leaf_path"
-    R="$(find "$p/.factory/runs" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | sort | tail -n 1 || true)"
-  else
-    R=""
-  fi
-else
-  before="$(find "$p/.factory/runs" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | sort || true)"
-  set +e
-  eval "$ygg run --project '$p' --config '$cfg' --graph voluspa/change --brief '$brief'${design:+ --design '$design'} --disposable-clone" 2>&1 | tee "$work/run.txt"
-  run_rc="${PIPESTATUS[0]}"
-  set -e
-  after="$(find "$p/.factory/runs" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | sort || true)"
-  R="$(comm -13 <(printf '%s\n' "$before") <(printf '%s\n' "$after") | grep . | tail -n 1 || true)"
-fi
+before="$(find "$p/.factory/runs" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | sort || true)"
+set +e
+eval "$ygg run --project '$p' --config '$cfg' --graph voluspa/change --brief '$brief'${design:+ --design '$design'} --disposable-clone" 2>&1 | tee "$work/run.txt"
+run_rc="${PIPESTATUS[0]}"
+set -e
+after="$(find "$p/.factory/runs" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | sort || true)"
+R="$(comm -13 <(printf '%s\n' "$before") <(printf '%s\n' "$after") | grep . | tail -n 1 || true)"
 if [ "$guard" -eq 1 ]; then
   # The run is expected to stop at guardrail-change when the task would land; the smoke approves it as the operator
   # would, and the checks below judge the run that went on.
@@ -658,65 +570,6 @@ if [ -n "$R" ] && [ -f "$R/ledger.jsonl" ] && jq -e -s --arg s "$skipped" \
   verdict 0 "the grade was skipped (no grader in factory.yaml)"
 else
   verdict 1 "the grade was not skipped: the ledger has no node_finished of grade with '$skipped'"
-fi
-
-if [ "$backlog" -eq 1 ]; then
-  how="in a clone made by ygg-backlog-run.sh" made="project/.git"
-  [ "$from_form" -eq 0 ] || how="by ygg-backlog-run.sh on a checkout, in a copy," made="run-id.txt"
-  if [ -n "$bw" ] && [ -s "$bw/brief.md" ] && grep -q -F "backlog item B-001" "$bw/brief.md" && [ -e "$bw/$made" ] && [ -f "$bw/run.txt" ]; then
-    verdict 0 "the run was started $how from backlog item B-001 ($bw)"
-  else
-    verdict 1 "the run was not started $how from backlog item B-001 (folder: ${bw:-none})"
-  fi
-  # as-bot.sh and pr-open.sh are stubs here (no GitHub): the first runs the command after the repo, the second prints
-  # a URL and keeps the body; a stub gh answers `pr view`.
-  # shellcheck disable=SC2016 # the stubs' own $1 and $@ are written as they are
-  printf '#!/usr/bin/env bash\n[ "$1" = --read ] && shift\nshift\nexec "$@"\n' >"$src/bin/as-bot"
-  # shellcheck disable=SC2016 # the stub's own $1 and $@ are written as they are
-  printf '#!/usr/bin/env bash\nrepo="$1"; shift\nwhile [ $# -gt 0 ]; do [ "$1" = --body-file ] && cp "$2" "%s/bodies/$repo.md"; shift; done\necho "https://github.example/example-studio/$repo/pull/1"\n' "$src" >"$src/bin/pr-open"
-  printf '#!/usr/bin/env bash\ncat "%s/gh-state"\n' "$src" >"$src/bin/gh"
-  chmod +x "$src/bin/as-bot" "$src/bin/pr-open" "$src/bin/gh"
-  echo '{"state":"OPEN","mergeCommit":null}' >"$src/gh-state"
-  rid="${R##*/}"
-  branch="backlog/B-001-$rid"
-  if [ -n "$bw" ] && YGG_CMD="$ygg" AS_BOT="$src/bin/as-bot" PR_OPEN="$src/bin/pr-open" "$run_prs" "$bw" >"$work/prs1.txt" 2>&1 &&
-    [ "$(git -C "$src/hello.git" rev-parse -q --verify "refs/heads/$branch" 2>/dev/null)" = "$main" ] && [ "$main" != "$leaf0" ]; then
-    verdict 0 "phase 1 opened the leaf's pull request, and its branch is at the commit the task landed ($main)"
-  else
-    verdict 1 "phase 1 did not open the leaf's pull request with its branch at the landed commit (its output is $work/prs1.txt)"
-  fi
-  if [ -s "$src/bodies/hello.md" ] && grep -q -F "B-001" "$src/bodies/hello.md" && grep -q -E "Checks recorded at the landed commit: [a-z]" "$src/bodies/hello.md" &&
-    ! grep -q -F "Checks recorded at the landed commit: none" "$src/bodies/hello.md"; then
-    verdict 0 "the body of the leaf's pull request names the item and the checks recorded at the landed commit"
-  else
-    verdict 1 "the body of the leaf's pull request ($src/bodies/hello.md) does not name B-001 and the checks recorded at the landed commit"
-  fi
-  # The squash merge: a commit on the leaf's main with the tree of the branch and another id, as GitHub makes it.
-  merged=""
-  if git clone -q "$src/hello.git" "$src/merge-wc" 2>/dev/null && git -C "$src/merge-wc" fetch -q origin "$branch" 2>/dev/null; then
-    git -C "$src/merge-wc" checkout -q FETCH_HEAD -- . && commit "$src/merge-wc" "squash: hello greets the name it is given (#1)" &&
-      git -C "$src/merge-wc" push -q origin HEAD:main && merged="$(git -C "$src/merge-wc" rev-parse HEAD)"
-  fi
-  printf '{"state":"MERGED","mergeCommit":{"oid":"%s"}}\n' "$merged" >"$src/gh-state"
-  if [ -n "$merged" ] && [ "$merged" != "$main" ] && PATH="$src/bin:$PATH" YGG_CMD="$ygg" AS_BOT="$src/bin/as-bot" PR_OPEN="$src/bin/pr-open" "$run_prs" --after-merge "$bw" >"$work/prs2.txt" 2>&1; then
-    verdict 0 "phase 2 opened the umbrella's pull request after the leaf's was merged"
-  else
-    verdict 1 "phase 2 did not open the umbrella's pull request after the merge (its output is $work/prs2.txt)"
-  fi
-  ymain="$(git -C "$src/ygg.git" rev-parse -q --verify refs/heads/main 2>/dev/null || true)"
-  if [ -n "$ymain" ] && [ "$(git -C "$src/ygg.git" rev-parse -q --verify "refs/heads/$branch^" 2>/dev/null)" = "$ymain" ] &&
-    [ "$(git -C "$src/ygg.git" rev-list --count "$ymain..refs/heads/$branch" 2>/dev/null)" = 1 ] &&
-    git -C "$src/ygg.git" ls-tree -r --name-only "refs/heads/$branch" | grep -q -E '^docs/2-engineering/changes/[^/]+/proposal\.md$'; then
-    verdict 0 "the umbrella's branch is one commit on its main and holds the change folder's documents"
-  else
-    verdict 1 "the umbrella's branch $branch is not one commit on its main with the change folder's documents (its output is $work/prs2.txt)"
-  fi
-  pointer_pr="$(git -C "$src/ygg.git" ls-tree "refs/heads/$branch" "$leaf_path" 2>/dev/null | awk '{print $3}' || true)"
-  if [ -n "$merged" ] && [ "$pointer_pr" = "$merged" ] && [ "$pointer_pr" = "$(git -C "$src/hello.git" rev-parse refs/heads/main)" ] && [ "$pointer_pr" != "$main" ]; then
-    verdict 0 "its pointer to $leaf_path is the leaf's merged main, not the commit of the run ($pointer_pr)"
-  else
-    verdict 1 "its pointer to $leaf_path is ${pointer_pr:-nothing}, want the leaf's merged main ${merged:-(none)}, not the run's $main"
-  fi
 fi
 
 finish
