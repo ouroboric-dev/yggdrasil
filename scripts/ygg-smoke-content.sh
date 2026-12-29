@@ -281,7 +281,7 @@ ygg_run() { # ygg_run NAME GRAPH LABEL: runs it in project-NAME; sets R to the n
   local p="$work/project-$1" before after rc=0
   before="$(find "$p/.factory/runs" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | sort || true)"
   set +e
-  eval "$ygg run --project '$p' --config '$cfg' --graph '$2' --brief '$kit/brief.md' --design '$design' --disposable-clone" 2>&1 | tee "$work/$1-run.txt"
+  eval "$ygg run --project '$p' --config '$cfg' --graph '$2' --brief '$kit/brief.md' --design '$design' --disposable-clone" </dev/null 2>&1 | tee "$work/$1-run.txt"
   run_rc="${PIPESTATUS[0]}"
   set -e
   after="$(find "$p/.factory/runs" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | sort || true)"
@@ -294,7 +294,7 @@ ygg_run() { # ygg_run NAME GRAPH LABEL: runs it in project-NAME; sets R to the n
     case "$gate" in *-contract-gate) ;; *) break ;; esac
     note "approved $gate in the $3 run, as its operator would (the task changed its API contract)"
     set +e
-    eval "$ygg run approve '${R##*/}' '$gate' $(seen_flag "${R##*/}" "$gate" "$work/$1-run.txt") --project '$p' --note 'The content smoke approves the contract.'" 2>&1 | tee -a "$work/$1-run.txt"
+    eval "$ygg run approve '${R##*/}' '$gate' $(seen_flag "${R##*/}" "$gate" "$work/$1-run.txt") --project '$p' --note 'The content smoke approves the contract.'" </dev/null 2>&1 | tee -a "$work/$1-run.txt"
     run_rc="${PIPESTATUS[0]}"
     set -e
     n=$((n + 1))

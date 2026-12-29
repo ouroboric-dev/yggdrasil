@@ -10,6 +10,8 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source-path=SCRIPTDIR source=hermetic.sh
 . "$HERE/hermetic.sh"
 HERMETIC_TOOLS="git jq sed" hermetic_enter "$@"
+# shellcheck source-path=SCRIPTDIR source=stdin-tty.sh
+. "$HERE/stdin-tty.sh"
 S="$HERE/.."
 fail=0
 SHARD_MATCHED=0
@@ -24,7 +26,7 @@ check() {
 new_case() { C="$(mktemp -d "$T/case.XXXXXX")"; mkdir -p "$C/it"; printf 'sandbox:\n  engine: unix://%s/engine.sock\n' "$C" >"$C/it/factory.yaml"; export FAKE_ARGS_LOG="$C/args"; : >"$C/args"; }
 run() {
   hermetic_path_ok "$PATH" || { echo "FAIL the test's PATH leaves its folder: $PATH"; exit 3; }
-  "$@" >"$T/out" 2>&1; rc=$?
+  with_tty "$@" >"$T/out" 2>&1; rc=$?
 }
 smoke() { run "$S/ygg-smoke-content.sh" --folder "$C/it" --yggdrasil "$T/umbrella" --any-ygg "$@"; }
 has() { grep -q -F -- "$1" "$T/out"; }
@@ -110,6 +112,7 @@ EOF
 # FAKE_ACCEPT: the API task's move ran the acceptance check of helheim-go, with this result ("accept: exit 0" passes).
 cat >"$T/bin/fake-ygg" <<'EOF'
 #!/usr/bin/env bash
+case "${1:-} ${2:-}" in "run --"* | "run approve" | "run reject" | "run resume" | "run retry") [ -z "${STDIN_LOG:-}" ] || { t=none; [ ! -t 0 ] || t=tty; echo "$2 $t" >>"$STDIN_LOG"; } ;; esac
 case "${1:-} ${2:-}" in
   "run resume"|"run approve"|"run reject"|"run retry"|"run review"|"run grade"|"run score"|"run record"|"run report"|"view status"|"view metrics"|"view board") v="$2"; shift 2; set -- "$v" "$@" ;;
   "project init") shift 2; set -- starter "$@" ;;
@@ -665,6 +668,8 @@ check "an unknown option: exit 2" [ "$rc" -eq 2 ]
 
 fi
 if [ -n "${SHARD:-}" ] && [ "$SHARD_MATCHED" -eq 0 ]; then echo "FAIL SHARD=$SHARD matches no section of this test"; fail=1; fi
+check "no run is started or answered with a terminal on standard input" stdin_none
+[ -n "${SHARD:-}" ] || check "and the runs this test is about were made: --project approve" stdin_none --project approve
 hermetic_done
 if [ "$fail" -ne 0 ]; then echo "ygg-smoke-content.test: FAILED (the folder $T is left)"; exit 1; fi
 echo "ygg-smoke-content.test: ok"

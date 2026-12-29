@@ -124,7 +124,7 @@ ygg_run() { # ygg_run LOG CONFIG GRAPH [ARGS]: one `ygg run` in the project; set
   shift 3
   before="$(runs)"
   set +e
-  eval "$ygg run --project '$p' --config '$config' --graph '$graph' $* --disposable-clone" 2>&1 | tee "$work/$log"
+  eval "$ygg run --project '$p' --config '$config' --graph '$graph' $* --disposable-clone" </dev/null 2>&1 | tee "$work/$log"
   rc="${PIPESTATUS[0]}"
   set -e
   R="$(comm -13 <(printf '%s\n' "$before") <(runs) | grep . | tail -n 1 || true)"
@@ -138,7 +138,7 @@ approve_stops() {
     [[ -n "$gate" && "$gate" =~ $2 ]] || break
     echo "smoke-web: approving $gate"
     set +e
-    eval "$ygg run approve '${R##*/}' '$gate' $(seen_flag "${R##*/}" "$gate" "$work/$1") --project '$p'" 2>&1 | tee -a "$work/$1"
+    eval "$ygg run approve '${R##*/}' '$gate' $(seen_flag "${R##*/}" "$gate" "$work/$1") --project '$p'" </dev/null 2>&1 | tee -a "$work/$1"
     rc="${PIPESTATUS[0]}"
     set -e
     n=$((n + 1))

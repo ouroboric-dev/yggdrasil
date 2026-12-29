@@ -141,7 +141,7 @@ if [ -z "$source_outputs" ]; then
   new_project "$work/source/project"
   config "$work/source/factory.yaml" "$data/script.yaml"
   set +e
-  eval "$ygg run --project '$work/source/project' --config '$work/source/factory.yaml' --graph software --brief '$data/brief.md' --design '$design' --disposable-clone" >"$work/source/run.txt" 2>&1
+  eval "$ygg run --project '$work/source/project' --config '$work/source/factory.yaml' --graph software --brief '$data/brief.md' --design '$design' --disposable-clone" >"$work/source/run.txt" </dev/null 2>&1
   rc=$?
   set -e
   R="$(run_dir "$work/source/project")"
@@ -162,7 +162,7 @@ verdict "$rc" "the freeze: experiment-freeze.py wrote replay.yaml ($(tail -n 1 "
 new_project "$work/frozen/project"
 config "$work/frozen/factory.yaml" "$work/replay.yaml"
 set +e
-eval "$ygg run --project '$work/frozen/project' --config '$work/frozen/factory.yaml' --graph software --brief '$data/brief.md' --design '$design' --disposable-clone" >"$work/frozen/run.txt" 2>&1
+eval "$ygg run --project '$work/frozen/project' --config '$work/frozen/factory.yaml' --graph software --brief '$data/brief.md' --design '$design' --disposable-clone" >"$work/frozen/run.txt" </dev/null 2>&1
 free_rc=$?
 set -e
 FR="$(run_dir "$work/frozen/project")"
@@ -203,7 +203,7 @@ cell() { # cell NAME: thaw the frozen project into a folder of its own, give the
   local name="$1" cdir="$work/$1" rc=0
   python3 -I "$thaw_py" --frozen "$work/frozen" --cell "$cdir" >/dev/null
   config "$cdir/factory.yaml" "$work/thaw-$name.yaml"
-  eval "$ygg run resume '$run_id' --project '$cdir/project'" >"$cdir/resume.txt" 2>&1 || rc=$?
+  eval "$ygg run resume '$run_id' --project '$cdir/project'" >"$cdir/resume.txt" </dev/null 2>&1 || rc=$?
   echo "$rc" >"$cdir/rc"
   metrics "$run_id" "$cdir/project" >"$cdir/metrics.json" 2>"$cdir/metrics.err" || true
 }

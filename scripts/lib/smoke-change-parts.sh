@@ -107,7 +107,7 @@ parts_ygg() { # parts_ygg LOG ARG...: runs ygg from a folder that is none of the
   local log="$1" rc
   shift
   set +e
-  (cd "$work" && ygg "$@") 2>&1 | tee "$log"
+  (cd "$work" && ygg "$@") </dev/null 2>&1 | tee "$log"
   rc="${PIPESTATUS[0]}"
   set -e
   return "$rc"
@@ -129,7 +129,7 @@ parts_paste() { # parts_paste LOG COMMAND: what a person does with a printed com
   local rc=0
   printf '$ %s\n' "$2" >"$1"
   if [ -z "$2" ]; then echo "no command was printed" >>"$1"; return 99; fi
-  (cd "$work" && bash -c "$2") >>"$1" 2>&1 || rc=$?
+  (cd "$work" && bash -c "$2") </dev/null >>"$1" 2>&1 || rc=$?
   return "$rc"
 }
 

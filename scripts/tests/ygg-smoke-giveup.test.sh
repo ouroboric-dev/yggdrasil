@@ -11,6 +11,8 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source-path=SCRIPTDIR source=hermetic.sh
 . "$HERE/hermetic.sh"
 HERMETIC_TOOLS="git jq python3" hermetic_enter "$@"
+# shellcheck source-path=SCRIPTDIR source=stdin-tty.sh
+. "$HERE/stdin-tty.sh"
 S="$(cd "$HERE/.." && pwd)"
 F="$S/testdata/smoke-giveup"
 fail=0
@@ -22,7 +24,7 @@ check() {
 new_case() { C="$(mktemp -d "$T/case.XXXXXX")"; mkdir -p "$C/it"; printf 'sandbox:\n  engine: unix://%s/engine.sock\n' "$C" >"$C/it/factory.yaml"; export FAKE_ARGS_LOG="$C/args"; : >"$C/args"; }
 run() {
   hermetic_path_ok "$PATH" || { echo "FAIL the test's PATH leaves its folder: $PATH"; exit 3; }
-  "$@" >"$T/out" 2>&1; rc=$?
+  with_tty "$@" >"$T/out" 2>&1; rc=$?
 }
 smoke() { run "$S/ygg-smoke-giveup.sh" --folder "$C/it" --yggdrasil "$T/umbrella" --any-ygg "$@"; }
 has() { grep -q -F -- "$1" "$T/out"; }
@@ -54,6 +56,7 @@ printf '{"$comment": "Example Studio design tokens."}\n' >"$U/midgard-react/test
 # FAKE_STILL_BLOCKED: the dependent task stays blocked after the retry.
 cat >"$T/bin/fake-ygg" <<'EOF'
 #!/usr/bin/env bash
+case "${1:-} ${2:-}" in "run --"* | "run approve" | "run reject" | "run resume" | "run retry") [ -z "${STDIN_LOG:-}" ] || { t=none; [ ! -t 0 ] || t=tty; echo "$2 $t" >>"$STDIN_LOG"; } ;; esac
 case "${1:-} ${2:-}" in
   "run resume"|"run approve"|"run reject"|"run retry"|"run review"|"run grade"|"run score"|"run record"|"run report"|"view status"|"view metrics"|"view board") v="$2"; shift 2; set -- "$v" "$@" ;;
   "project init") shift 2; set -- starter "$@" ;;
@@ -268,6 +271,8 @@ check "the spec names a leaf of each build realm, and the runtime realm" bash -c
 check "the scripted answers hold no real company's name" bash -c 'grep -q "Example Studio" "$1/script.yaml" && grep -q "Example Studio" "$1/brief.md"' _ "$F"
 check "every scripted session is there" bash -c 'for k in design spec conformance ui-outline ui-recipes ui-screen-status plan reuse-review retro; do grep -q "^  $k:$" "$1" || exit 1; done' _ "$F/script.yaml"
 
+check "no run is started or answered with a terminal on standard input" stdin_none
+[ -n "${SHARD:-}" ] || check "and the runs this test is about were made: --project retry" stdin_none --project retry
 hermetic_done
 if [ "$fail" -ne 0 ]; then echo "ygg-smoke-giveup.test: FAILED (the folder $T is left)"; exit 1; fi
 echo "ygg-smoke-giveup.test: ok"

@@ -11,6 +11,8 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source-path=SCRIPTDIR source=hermetic.sh
 . "$HERE/hermetic.sh"
 HERMETIC_TOOLS="git jq python3 sha256sum" hermetic_enter "$@"
+# shellcheck source-path=SCRIPTDIR source=stdin-tty.sh
+. "$HERE/stdin-tty.sh"
 S="$HERE/.."
 F="$(cd "$S/testdata/smoke-captures" && pwd)"
 fail=0
@@ -22,7 +24,7 @@ check() {
 new_case() { C="$(mktemp -d "$T/case.XXXXXX")"; mkdir -p "$C/it"; printf 'sandbox:\n  engine: unix://%s/engine.sock\n' "$C" >"$C/it/factory.yaml"; export FAKE_ARGS_LOG="$C/args"; : >"$C/args"; }
 run() {
   hermetic_path_ok "$PATH" || { echo "FAIL the test's PATH leaves its folder: $PATH"; exit 3; }
-  "$@" >"$T/out" 2>&1; rc=$?
+  with_tty "$@" >"$T/out" 2>&1; rc=$?
 }
 smoke() { run "$S/ygg-smoke-captures.sh" --folder "$C/it" --yggdrasil "$T/umbrella" --any-ygg "$@"; }
 has() { grep -q -F -- "$1" "$T/out"; }
@@ -50,6 +52,7 @@ printf 'package scripted\n\nfunc (a *Agent) ReadsImages() bool { return a.script
 # the leaf's history. FAKE_ONE_VIEW: the task has one view. FAKE_RUN_RC: the run's exit.
 cat >"$T/bin/fake-ygg" <<'EOF'
 #!/usr/bin/env bash
+case "${1:-} ${2:-}" in "run --"* | "run approve" | "run reject" | "run resume" | "run retry") [ -z "${STDIN_LOG:-}" ] || { t=none; [ ! -t 0 ] || t=tty; echo "$2 $t" >>"$STDIN_LOG"; } ;; esac
 set -eu
 echo "$*" >>"$FAKE_ARGS_LOG"
 [ "$1" = run ] || { echo "built"; exit 0; }
@@ -253,6 +256,8 @@ check "every scripted session of the run is there" bash -c 'for k in design spec
 check "the plan's one task lists the screen and its state with the answer" bash -c 'grep -q "\"state\": \"unavailable\", \"answer\": {\"method\": \"GET\", \"path\": \"/api/healthz\", \"status\": 503}" "$1/script.yaml"' _ "$F"
 check "the fixtures hold no real company's name" bash -c '! grep -q -i -E "talita|tali\.photo|ouroboric" "$1/script.yaml" "$1/brief.md"' _ "$F"
 
+check "no run is started or answered with a terminal on standard input" stdin_none
+[ -n "${SHARD:-}" ] || check "and the runs this test is about were made: --project" stdin_none --project
 hermetic_done
 if [ "$fail" -ne 0 ]; then echo "ygg-smoke-captures.test: FAILED (the folder $T is left)"; exit 1; fi
 echo "ygg-smoke-captures.test: ok"

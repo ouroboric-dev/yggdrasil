@@ -8,6 +8,8 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source-path=SCRIPTDIR source=hermetic.sh
 . "$HERE/hermetic.sh"
 HERMETIC_TOOLS="git jq sed" hermetic_enter "$@"
+# shellcheck source-path=SCRIPTDIR source=stdin-tty.sh
+. "$HERE/stdin-tty.sh"
 S="$HERE/.."
 fail=0
 check() {
@@ -17,7 +19,7 @@ check() {
 new_case() { C="$(mktemp -d "$T/case.XXXXXX")"; mkdir -p "$C/it"; printf 'sandbox:\n  engine: unix://%s/engine.sock\n' "$C" >"$C/it/factory.yaml"; export FAKE_DIR="$C" FAULT=""; : >"$C/args"; }
 smoke() {
   hermetic_path_ok "$PATH" || { echo "FAIL the test's PATH leaves its folder: $PATH"; exit 3; }
-  "$S/ygg-smoke-redesign-api.sh" --folder "$C/it" --yggdrasil "$T/umbrella" --any-ygg "$@" >"$T/out" 2>&1; rc=$?
+  with_tty "$S/ygg-smoke-redesign-api.sh" --folder "$C/it" --yggdrasil "$T/umbrella" --any-ygg "$@" >"$T/out" 2>&1; rc=$?
 }
 has() { grep -q -F -- "$1" "$T/out"; }
 fails() { grep -q -E -- "^FAIL  .*$1" "$T/out"; }
@@ -44,6 +46,7 @@ CFG
 
 cat >"$T/bin/ygg" <<'STUB'
 #!/usr/bin/env bash
+case "${1:-} ${2:-}" in "run --"* | "run approve" | "run reject" | "run resume" | "run retry") [ -z "${STDIN_LOG:-}" ] || { t=none; [ ! -t 0 ] || t=tty; echo "$2 $t" >>"$STDIN_LOG"; } ;; esac
 set -euo pipefail
 echo "$*" >>"$FAKE_DIR/args"
 flag() { [ -n "${FAKE_OLD:-}" ] || printf ' --seen %s' "$1"; } # the code, as a printed command has it
@@ -125,5 +128,7 @@ check "no factory.yaml is refused (exit $rc)" test "$rc" -eq 2
 new_case; smoke --library "$T"
 check "a library with no redesign graph is refused (exit $rc)" test "$rc" -eq 2
 
+check "no run is started or answered with a terminal on standard input" stdin_none
+[ -n "${SHARD:-}" ] || check "and the runs this test is about were made: --project approve" stdin_none --project approve
 hermetic_done
 exit "$fail"

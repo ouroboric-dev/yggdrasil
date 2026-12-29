@@ -71,7 +71,7 @@ A4, and works with the old pin.
 - **Acceptance criteria:**
   - [x] The five places that make a stop (two in `gates.go`, `escalation.go`, `contractdispute.go`, `parts_wait.go`)
         call one helper before they write their file. A test fails for a function that sets a run to stopped without it.
-  - [ ] A table test has each kind of stop. Each records the hashes and commits of R1, and every command that is
+  - [x] A table test has each kind of stop. Each records the hashes and commits of R1, and every command that is
         printed for it has the code: the terminal, the gate file, the part file, `ygg run review` and its page.
   - [x] `approve` and `reject` with no code, a wrong code and the code of an earlier stop are refused, and `run.json`
         and the ledger are byte for byte as before. No source runs and nothing is sent, also with a tracker update kept.
@@ -80,8 +80,8 @@ A4, and works with the old pin.
         `part-done`, the same note twice: the second is refused and there is one `PartTry`.
   - [x] A changed gate file, output, published file and leaf commit each refuse the answer, and the message names it.
   - [x] A part file that `ygg` rewrote is taken.
-  - [ ] A publish node records path and SHA-256 of each file it writes.
-  - [ ] `resume` keeps the code. After a change it names the change and there is a new code; for a changed typed output,
+  - [x] A publish node records path and SHA-256 of each file it writes.
+  - [x] `resume` keeps the code. After a change it names the change and there is a new code; for a changed typed output,
         a moved leaf or a gate file that is gone it refuses and says to put it back. A stop of an older `ygg` takes no
         answer until a `resume` recorded it.
   - [x] Each line that an answer writes holds `seen`, with no name of a person, an account or a machine: `gate_approved`,
@@ -111,7 +111,7 @@ today get the code from the output, as a person does.
 ### a-run-that-waits-T003: the run page and the status give the code
 
 - **Acceptance criteria:**
-  - [ ] The view gives `waiting.seen`. The page's approve and reject send it, and the server passes it on.
+  - [x] The view gives `waiting.seen`. The page's approve and reject send it, and the server passes it on.
   - [x] A page that was loaded at an earlier stop is refused with 409 and `earlier_stop`, as today.
   - [x] `ygg view status` prints the code with the stop.
   - [x] `--expect-stop` is gone from the command and from the architecture page.
@@ -148,7 +148,7 @@ today get the code from the output, as a person does.
         the code from the printed command, and their tests with a fake engine pass.
   - [x] The v0 spec §7.2 reads as R13, and the how-to says what `--seen` is.
   - [x] The pointers of Gungnir and Odin move, and the lint of the repository passes.
-  - [ ] After the merge, an agent opens the pull request that moves ouroboric's pin. The founder merges it.
+  - [x] After the merge, an agent opens the pull request that moves ouroboric's pin. The founder merges it.
 - **Requirement:** R13
 - **Named test:** the smoke scripts' tests
 - **Files:** `scripts/ygg-smoke-*.sh`, `scripts/lib/smoke-change-parts.sh`, the v0 spec, `docs/3-using`
@@ -273,15 +273,15 @@ process `internal/lock` does what it did.
 ### a-run-that-waits-T010: who waits, `run stop`, and the status
 
 - **Acceptance criteria:**
-  - [ ] A table test has each caller: a terminal, `--wait`, `--no-wait` on a terminal, no terminal, `ygg bridge` and a
+  - [x] A table test has each caller: a terminal, `--wait`, `--no-wait` on a terminal, no terminal, `ygg bridge` and a
         process of the dashboard. Only the first two start a process.
-  - [ ] Started with `--wait` and answered three times with no terminal and no flag: it still waits, and the source ran
+  - [x] Started with `--wait` and answered three times with no terminal and no flag: it still waits, and the source ran
         once. An answer with `--no-wait` ends the wait.
-  - [ ] `wait: 0` starts nothing. `wait: 1h` ends after an hour of the test's clock.
-  - [ ] `ygg run stop` ends a wait and stops a working run within seconds. For a run with no such process it says so,
+  - [x] `wait: 0` starts nothing. `wait: 1h` ends after an hour of the test's clock.
+  - [x] `ygg run stop` ends a wait and stops a working run within seconds. For a run with no such process it says so,
         and names the process that holds the run's lock if one does.
-  - [ ] `ygg view status` and the run page say that a process waits and until when.
-  - [ ] The help, the usage text and the architecture page say the flags, the command and the time.
+  - [x] `ygg view status` and the run page say that a process waits and until when.
+  - [x] The help, the usage text and the architecture page say the flags, the command and the time.
 - **Requirement:** R5, R7, R10, R12
 - **Named test:** `internal/cli/waiter_test.go`: `TestWhoWaits`, `TestItKeepsWaiting`, `TestRunStop`,
   `TestStatusOfAWaitingRun`
@@ -290,6 +290,16 @@ process `internal/lock` does what it did.
 - **Layer:** engine/odin
 - **Size:** M
 - **Depends on:** a-run-that-waits-T009
+
+#### What the plan says
+
+A command says that it waits, and only once an answer can find its process, so nothing is said of a wait that could not
+begin:
+
+`ygg waits for the answer until <time>, and keeps the run's credentials until then. To end the wait: ygg run stop <run>`
+
+The printed command names the project when the command was given one. An answer that leads to a new stop, where the process stays, says it again
+with the new time. An answer that leaves the run at its stop, or that ends the wait, does not.
 
 ### a-run-that-waits-T011: the check on a real terminal and tool call, by a person
 
@@ -327,3 +337,11 @@ process `internal/lock` does what it did.
 - **Layer:** the yggdrasil umbrella, ouroboric
 - **Size:** M
 - **Depends on:** a-run-that-waits-T011
+
+#### Built so far
+
+The scripts give `/dev/null` as standard input to every `ygg` that they start a run with or answer with, and pass no
+`--no-wait`: the installed `ygg` of before T010 does not know it, and with no terminal and no `--wait` no run waits. So
+the scripts can merge before anyone installs a `ygg` with T010. `ygg-proof-run.sh` never gave its run the terminal, and
+it takes no `--wait` yet. `ygg-backlog-run.sh` is retired. The boxes above stay open until the founder has decided what
+of them is still wanted.

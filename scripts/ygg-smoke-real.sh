@@ -356,7 +356,7 @@ set +e
   # shellcheck source-path=SCRIPTDIR source=lib/load-env.sh
   YGG_LOAD_ENV_FILE="$envfile" . "$HERE/lib/load-env.sh"
   if [ "$build" -eq 1 ]; then eval "$ygg sandbox build --config '$work/factory.yaml' --realm '$realm'"; fi
-  eval "timeout --signal=INT --kill-after=2m '$wall' $run"
+  eval "timeout --signal=INT --kill-after=2m '$wall' $run" </dev/null
 ) 2>&1 | tee "$out"
 rc="${PIPESTATUS[0]}"
 set -e

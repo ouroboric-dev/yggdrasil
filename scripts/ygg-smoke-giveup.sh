@@ -160,7 +160,7 @@ if [ "$build" -eq 1 ]; then
 fi
 
 set +e
-eval "$ygg run --project '$project' --config '$work/factory.yaml' --graph software --brief '$data/brief.md' --design '$design' --disposable-clone" 2>&1 | tee "$work/run.txt"
+eval "$ygg run --project '$project' --config '$work/factory.yaml' --graph software --brief '$data/brief.md' --design '$design' --disposable-clone" </dev/null 2>&1 | tee "$work/run.txt"
 run_rc="${PIPESTATUS[0]}"
 set -e
 R="$(find "$project/.factory/runs" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | sort | tail -n 1 || true)"
@@ -181,7 +181,7 @@ if [ "$run_rc" -ne 5 ] || [ -z "$R" ]; then
   note "the retry: not started, since the run did not end with tasks given up"
 else
   set +e
-  eval "$ygg run retry '${R##*/}' '$given_up' --reason '$reason' --project '$project'" 2>&1 | tee "$work/retry.txt"
+  eval "$ygg run retry '${R##*/}' '$given_up' --reason '$reason' --project '$project'" </dev/null 2>&1 | tee "$work/retry.txt"
   retry_rc="${PIPESTATUS[0]}"
   set -e
   rc=0
