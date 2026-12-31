@@ -433,7 +433,7 @@ cost beside it. The small requests before the first session are a part of the ru
 | --- | --- |
 | `ygg view status ID` | `(estimated)` after the cost. In the line of the caps, `(estimated)` before `billed` |
 | The page of an escalation | `(estimated)` after the cost |
-| `ygg view metrics ID` | `$X of it estimated` in the line `cost:`. For a task, a role and the line `small requests:`, `(estimated)` after the cost, and again before `billed` when that part is an estimate too |
+| `ygg view metrics ID` | `$X of it estimated` in the line `cost:`. For a task, a role and the line `small requests:`, `(estimated)` after a cost that is all an estimate, and `, $X of it estimated` after one that is so in part. `(estimated)` before `billed` when that part has an estimate in it |
 | `ygg view metrics FIRST..LAST` | `~` before the cost, and before the billed part when that is an estimate too |
 | `ygg view metrics --compare A B` | a line `estimated:` with the dollars of each run |
 
@@ -459,7 +459,7 @@ left there.
 The switch is the update to the first `ygg` that has endpoints. That `ygg` refuses the old `factory.yaml`, and an older
 `ygg` refuses the new one. Do the steps in this order, in one terminal.
 
-Set these names first. Use your own paths, and write each path in full, from `/`:
+Use bash or zsh. Set these names first. Use your own paths, and write each path in full, from `/`:
 
 ```bash
 WORK=/path/to/work                 # your work folder, with factory.yaml
@@ -470,7 +470,8 @@ CONFIG="$WORK/factory.yaml"
 ```
 
 If you start `ygg` through `ygg-engine.sh`, do it here too. In place of `ygg`, write
-`"$YGGDRASIL/scripts/ygg-engine.sh" run --folder "$WORK" -- ygg`.
+`"$YGGDRASIL/scripts/ygg-engine.sh" run --folder "$WORK" -- ygg`. Where a command begins with the path of a program, such as
+`"$WORK/ygg-before"`, write that path after `--` in place of `ygg`.
 
 ### Before the update
 
@@ -494,8 +495,8 @@ If you start `ygg` through `ygg-engine.sh`, do it here too. In place of `ygg`, w
 
    If you can finish the run soon, finish it:
 
-   - If the output has a line `waiting:`, the run is at an approval point. `GATE` is the name in that line, and `CODE` is the
-     value of the line `seen:`. Accept the work with the first command, or send it back with the second one:
+   - If the output has a line `waiting:`, the run is at an approval point. `GATE` is the first name in that line:
+     in `waiting:  spec-gate (spec-approval)` it is `spec-gate`. `CODE` is the value of the line `seen:`. Accept the work with the first command, or send it back with the second one:
 
      ```bash
      ygg run approve "$ID" GATE --seen CODE --project "$PROJECT"
@@ -517,19 +518,30 @@ If you start `ygg` through `ygg-engine.sh`, do it here too. In place of `ygg`, w
 
    If a run works in a terminal, press Ctrl-C there. A run that has stopped needs no command.
 4. Make each redacted report that you need of an earlier run. The new `ygg` refuses it for a run from before the switch, with
-   exit code 2 and the words `is from before endpoints`. The old `ygg` cannot make it either when the new one has resumed the run:
+   exit code 2 and the words `is from before endpoints`. The old `ygg` cannot make it either when the new one has resumed the
+   run or taken an answer for it:
 
    ```bash
    ygg run report "$ID" --redact --project "$PROJECT" > "$WORK/report-$ID.md"
    ```
 
 5. Finish the proof runs that you want to continue with `ygg-proof-run.sh --continue`. The new script refuses their folders.
-6. Keep the old `ygg` and the old config. You need both if you must go back:
+6. Keep the old `ygg`. You need it if you must go back:
 
    ```bash
    cp -p "$(command -v ygg)" "$WORK/ygg-before"
-   cp -p "$CONFIG" "$WORK/factory.yaml.before-endpoints"
    ```
+
+7. Keep each config that you will change for the new `ygg`, not `factory.yaml` alone. A run can have a config of its own. In
+   place of `/path/to/other.yaml`, write the paths of your other configs, or leave it out if you have none:
+
+   ```bash
+   for config in "$CONFIG" /path/to/other.yaml; do
+     [ -e "$config.before-endpoints" ] || cp -p "$config" "$config.before-endpoints"
+   done
+   ```
+
+   Each copy is beside its config, with `.before-endpoints` after the name. A second run of these lines changes no copy.
 
 ### Update `ygg`
 
@@ -633,7 +645,8 @@ endpoints:
    ```
 
 9. Print the entries of the models of your own server. For a server that `ygg-models.sh` runs, use the first command. It
-   reads your list of models, and the server does not have to run. For another server, start the server, and then use the
+   reads your list of models, and the server does not have to run. It needs `uv`, and the first time also the network, to get
+   PyYAML. For another server, start the server, and then use the
    second one:
 
    ```bash
@@ -648,7 +661,8 @@ endpoints:
 12. Write the usual order of your endpoints in `serve`, as the example shows.
 13. If one model is at two endpoints, each step uses the first one in `serve`. To put one step at the other endpoint, use a
     [run file](#say-where-a-run-gets-its-models).
-14. Do steps 2 to 13 for each other config that you use, such as the config of a run that you want to resume.
+14. Do steps 2 to 13 for each other config that you use, such as the config of a run that you want to resume. Make
+    sure first that its copy from [Before the update](#before-the-update), step 7, is there.
 
 ### Build the images and check
 
@@ -700,22 +714,37 @@ endpoints:
 
 ### Resume a run from before
 
-> **Caution:** You cannot undo this. After the new `ygg` resumed a run, the old `ygg` refuses that run. If you possibly want to
-> go back, finish the run with the old `ygg` before the update, or do not resume it until you are sure.
+> **Caution:** You cannot undo this. After the new `ygg` resumed a run, or took an answer for it, the old `ygg` refuses that
+> run. An answer is `ygg run approve`, `ygg run reject` or `ygg run retry`, also when the old `ygg` printed the command. If you
+> possibly want to go back, finish the run with the old `ygg` before the update. Or do not resume or answer it until you are
+> sure.
 
-A run of an older `ygg` recorded no endpoints. The first resume takes them from the config, or from `--serve`, and records
-them.
+A run of an older `ygg` recorded no endpoints. The first resume or answer takes them from the config and records them. Only a
+resume can take them from `--serve`. Thus resume the run before you answer it.
 
-1. Resume the run:
+1. Set the names again. A new terminal does not have them. Use your own paths. If the run has a config of its own, write its
+   path at `CONFIG`:
+
+   ```bash
+   WORK=/path/to/work
+   PROJECT=/path/to/project
+   CONFIG="$WORK/factory.yaml"
+   ID=20261224-101500-a1b2c3          # the run
+   : "${WORK:?}" "${PROJECT:?}" "${CONFIG:?}" "${ID:?}"
+   ```
+
+   The last line prints nothing when each name has a value. If it prints the name of one, set that name and do this step
+   again. Do not continue before that.
+2. Resume the run:
 
    ```bash
    ygg run resume "$ID" --project "$PROJECT" --config "$CONFIG"
    ```
 
-2. Find the line `An older ygg started run ID and recorded no places. They come from ...`. Make sure that it has the
+3. Find the line `An older ygg started run ID and recorded no places. They come from ...`. Make sure that it has the
    correct endpoint for each step. If the run is at an approval point, the resume only shows that point again. Give your answer
    with `ygg run approve` or `ygg run reject`.
-3. If an endpoint is wrong, press Ctrl-C. Then resume the run with the endpoints that you want:
+4. If an endpoint is wrong, press Ctrl-C. Then resume the run with the endpoints that you want:
 
    ```bash
    ygg run resume "$ID" --project "$PROJECT" --config "$CONFIG" --serve claude,openrouter
@@ -724,63 +753,102 @@ them.
 If `ygg` says that the run needs the `ygg` from before your last build, finish it with the old one:
 
 ```bash
-"$WORK/ygg-before" run resume "$ID" --project "$PROJECT" --config "$WORK/factory.yaml.before-endpoints"
+"$WORK/ygg-before" run resume "$ID" --project "$PROJECT" --config "$CONFIG.before-endpoints"
 ```
 
 ### Go back
 
-After these steps you have two programs. Each one continues its own runs only:
+After these steps you have two programs, and each old config is in its place again. Each program continues its own runs only:
 
 | Run | Program | Config |
 | --- | --- | --- |
-| The old `ygg` started it, and the new one did not resume it | `"$WORK/ygg-before"` | `"$WORK/factory.yaml.before-endpoints"` |
-| The new `ygg` started or resumed it | `"$WORK/ygg-endpoints"` | `"$WORK/factory.yaml.endpoints"` |
+| The old `ygg` started it, and the new one did not resume it or take an answer for it | `"$WORK/ygg-before"` | `"$CONFIG"` |
+| The new `ygg` started it, resumed it or took an answer for it | `"$WORK/ygg-endpoints"` | `"$CONFIG.endpoints"` |
+
+For a run that has a config of its own, set `CONFIG` to the path of that config before its command.
 
 > **Caution:** Both programs print commands that begin with `ygg`, such as `ygg run resume ...`. A plain `ygg` is still the new
-> one. If you use it for a run of the old one, the old one cannot continue that run. In each printed command, write the path
-> of the correct program in place of `ygg`, and add `--project` and `--config`.
+> one. If you use it for a run of the old one, the old one possibly cannot continue that run. In each printed command, write
+> the path of the correct program in place of `ygg`, and add `--project` and `--config`.
+>
+> **Caution:** Do not use `ygg-proof-run.sh` or another script that starts `ygg` for the old `ygg`. The scripts are from
+> the update too, and they start the new one.
+>
+> **Caution:** Do not run `make sync` while you need the old `ygg`. It also moves the libraries and the realms, which the old
+> config reads from the same clone. The old `ygg` can refuse a later version of them.
 
-1. Keep the new `ygg` and its config:
+1. Set the names again. A new terminal does not have them. Use your own paths. `GRAPH`, `BRIEF` and `DESIGN` are for new runs.
+   If your graph needs no design, leave `DESIGN` out of both lines:
+
+   ```bash
+   WORK=/path/to/work
+   PROJECT=/path/to/project
+   CONFIG="$WORK/factory.yaml"
+   GRAPH=voluspa/software
+   BRIEF=/path/to/brief.md
+   DESIGN=/path/to/design
+   : "${WORK:?}" "${PROJECT:?}" "${CONFIG:?}" "${GRAPH:?}" "${BRIEF:?}" "${DESIGN:?}"
+   ```
+
+   The last line prints nothing when each name has a value. If it prints the name of one, set that name and do this step
+   again. Do not continue before that.
+2. Keep the new `ygg` and each new config. Name the same configs as in [Before the update](#before-the-update), step 7:
 
    ```bash
    cp -p "$(command -v ygg)" "$WORK/ygg-endpoints"
-   cp -p "$CONFIG" "$WORK/factory.yaml.endpoints"
+   for config in "$CONFIG" /path/to/other.yaml; do
+     [ -e "$config.endpoints" ] || cp -p "$config" "$config.endpoints"
+   done
    ```
 
-2. End the runs of the new `ygg` that work or wait now:
+3. End the runs of the new `ygg` that work or wait now:
 
    - If a run works in a terminal, press Ctrl-C there.
-   - If a run waits, which `ygg view status` shows with a line `waits:`, stop it:
+   - If a run waits, which `ygg view status` shows with a line `waits:`, stop it. Set `ID` to the id of the run:
 
      ```bash
+     ID=20261224-101500-a1b2c3
      "$WORK/ygg-endpoints" run stop "$ID" --project "$PROJECT"
      ```
 
    A run that has stopped needs no command.
-3. If the old images are gone, build them:
+4. Make sure that each config of step 2 has a copy that ends in `.endpoints`. Then put each old config back:
 
    ```bash
-   "$WORK/ygg-before" sandbox build --all --config "$WORK/factory.yaml.before-endpoints"
+   for config in "$CONFIG" /path/to/other.yaml; do
+     cp -p "$config.before-endpoints" "$config"
+   done
    ```
 
-4. Start new runs with the old `ygg` and the old config. Add the other options that you use today:
+5. If the old images are gone, build them. Do it for each old config:
 
    ```bash
-   "$WORK/ygg-before" run --project "$PROJECT" --config "$WORK/factory.yaml.before-endpoints" \
+   "$WORK/ygg-before" sandbox build --all --config "$CONFIG"
+   ```
+
+6. Start new runs with the old `ygg` and the old config. Add the other options that you use today:
+
+   ```bash
+   "$WORK/ygg-before" run --project "$PROJECT" --config "$CONFIG" \
      --graph "$GRAPH" --brief "$BRIEF" --design "$DESIGN"
    ```
 
-5. Continue a run of the old `ygg` with the old one:
+7. Continue a run of the old `ygg` with the old one:
 
    ```bash
-   "$WORK/ygg-before" run resume "$ID" --project "$PROJECT" --config "$WORK/factory.yaml.before-endpoints"
+   ID=20261224-101500-a1b2c3
+   "$WORK/ygg-before" run resume "$ID" --project "$PROJECT" --config "$CONFIG"
    ```
 
-   If it says that `run.json was written by a newer ygg`, the new `ygg` resumed this run. Do step 6 for it.
-6. Finish a run that the new `ygg` started or resumed with the new one:
+   If it says that `run.json was written by a newer ygg`, the new `ygg` resumed this run or took an answer for it. Do step 8
+   for it.
+8. Finish a run that the new `ygg` started, resumed or took an answer for with the new one:
 
    ```bash
-   "$WORK/ygg-endpoints" run resume "$ID" --project "$PROJECT" --config "$WORK/factory.yaml.endpoints"
+   ID=20261224-101500-a1b2c3
+   "$WORK/ygg-endpoints" run resume "$ID" --project "$PROJECT" --config "$CONFIG.endpoints"
    ```
 
-Keep the new program and its config until these runs are done. The cap for the day counts the runs of both programs.
+Keep the new program and its configs until these runs are done. The cap for the day counts the runs of both programs.
+To use the new `ygg` for all runs again, copy each config that ends in `.endpoints` back over its old one. A plain `ygg` then
+uses it.
