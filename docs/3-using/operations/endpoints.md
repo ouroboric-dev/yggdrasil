@@ -361,6 +361,9 @@ after 5, 10 and 20 seconds, and says so with `ygg asks again in 5s`. After 15 se
   WSL2 and macOS are untested also.
 - **Models at OpenRouter that sign or encrypt their reasoning,** such as Claude, Gemini and GPT: the programs keep this
   reasoning in a test with a stand-in. No test used OpenRouter itself. The marks for the cache of Claude are the same.
+- **Another endpoint in the middle of a run:** `ygg run resume --serve` moved a run that was at an approval point. No test on
+  an engine moved one between two of its tasks.
+- **The model server after going back:** no person started a real one with the old `ygg`, as step 6 of [Go back](#go-back) does.
 - **An effort at a server of your own:** a server can ignore it and give no error.
 
 ## When something fails
@@ -896,6 +899,20 @@ For a run that has a config of its own, set `CONFIG` to the path of that config 
 
 Keep the new program and its configs until these runs are done. The cap for the day counts the runs of both programs.
 
+The old `ygg` cannot read each record of a run that the new one started, resumed or took an answer for. For these runs alone,
+this is expected:
+
+- The old `ygg doctor` prints `ERROR run ID: ledger: ...`, with `jsonschema validation failed`, and ends with exit code 1.
+- The old `ygg view metrics` refuses the run. `ygg view status` works.
+
+Nothing is broken, and the runs of the old `ygg` can continue. Correct every other `ERROR`. Look at these runs with the new
+program:
+
+```bash
+ID=20261224-101500-a1b2c3
+"$WORK/ygg-endpoints" view metrics "$ID" --project "$PROJECT"
+```
+
 To use the new `ygg` for all runs again, change the configs back. Do this only when step 4 is done. The first `mv` keeps the
 old config, with the changes that you made to it, as `.before-endpoints`. The second one puts the new config in its place:
 
@@ -905,4 +922,10 @@ for config in "$CONFIG" /path/to/other.yaml; do
 done
 ```
 
-Then use a plain `ygg`, and add `--config "$CONFIG"` when you resume a run.
+Then use a plain `ygg`, and add `--config "$CONFIG"` when you resume a run. Add it also for a redacted report of a run that
+`ygg-endpoints` worked on. That run recorded `factory.yaml.endpoints`, which is not there any more:
+
+```bash
+ID=20261224-101500-a1b2c3
+ygg run report "$ID" --redact --project "$PROJECT" --config "$CONFIG" > "$WORK/report-$ID.md"
+```
