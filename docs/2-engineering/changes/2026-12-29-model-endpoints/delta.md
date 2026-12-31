@@ -234,8 +234,8 @@ The step in brackets is the one that builds the requirement.
   - Will read: the metrics and the run record give the sum of these lines as `small_requests`, a part of the run's usage and of no role. A run of an older `ygg` has none.
   - Will read: a cost that is in part an estimate is marked in the status, the page of an escalation, the metrics and the comparison.
   - Will read: the billed part has a mark of its own, `billed_estimated`. A sum that a provider reported is not marked because of an estimate beside it. The metrics by role and of a range of runs show what was billed too.
-  - Will read: an older `ygg` refuses the spend journal of a day that holds such a mark. The page on endpoints says what to do.
-  - Will read: `ygg run report --redact` of a run from before the switch is refused, with the reason.
+  - Will read: the spend journal of a day gets no new key, so an older `ygg` can read it.
+  - Will read: `ygg run report --redact` of a run from before the switch is refused, with the reason, whatever the config is now and also when the new `ygg` resumed the run.
   - Will read: no error that a record keeps holds an address or a host of an endpoint. It names the endpoint as the config does, and says why. The details go to the terminal alone.
 
 ### What the operator sees
