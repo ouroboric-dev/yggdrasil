@@ -273,6 +273,49 @@ The commands: on the runner, `pre-commit run --all-files` in the unchanged `lint
 
 The founder reported no question at the terminal and no window. Not tried: another host than GitHub, and another helper than `gh`.
 
+### The check against the script
+
+Measured 2026-12-31, each repository at its `main` of that day; no `main` moved during the run. The script is `check_standards.py` of `ouroboric` at `6b3b9a9`, which is the file of tag `v0.1.0`. `ygg` is built from Odin `8976cd2` with Gungnir `bc4ba21`, the pins of this umbrella's `main` that day. The hook is Gungnir `v0.1.0`, as lint runs it. In each repository, with the arguments of its own `check-layers` hook:
+
+```sh
+python -I check_standards.py --root ouroboric-dev/ouroboric .   # PyYAML 6.0.4
+ygg layers check ARGS                                          # --parent OWNER/NAME, --children
+layers check ARGS                                              # the hook's command, built at v0.1.0
+```
+
+| Repository | Commit | Script | `ygg layers check` | Hook at `v0.1.0` | Date |
+| --- | --- | --- | --- | --- | --- |
+| `ouroboric` | `6b3b9a9` | passes | passes | passes | 2026-12-31 |
+| `yggdrasil` | `23b2548` | passes | passes | passes | 2026-12-31 |
+| `asgard` | `ab8c989` | passes | passes | passes | 2026-12-31 |
+| `.github` | `09bab9e` | passes | passes | passes | 2026-12-31 |
+| `mimir` | `7822d3d` | passes | passes | passes | 2026-12-31 |
+| `ouroboric-packages` | `47b30f6` | passes | passes | passes | 2026-12-31 |
+| `gungnir` | `620f656` | passes | passes | passes | 2026-12-31 |
+| `odin` | `2ab3bbb` | passes | passes | passes | 2026-12-31 |
+| `gleipnir` | `20d07c8` | passes | passes | passes | 2026-12-31 |
+| `jormungandr` | `84960b1` | passes | passes | passes | 2026-12-31 |
+| `midgard-react` | `09108d6` | passes | passes | passes | 2026-12-31 |
+| `helheim-go` | `fa9ff7f` | passes | passes | passes | 2026-12-31 |
+| `niflheim-local` | `37825ce` | passes | passes | passes | 2026-12-31 |
+| `nidavellir-go` | `baf8727` | passes | passes | passes | 2026-12-31 |
+| `havamal` | `4937f82` | passes | passes | passes | 2026-12-31 |
+| `voluspa` | `b121223` | passes | passes | passes | 2026-12-31 |
+| `bifrost` | `716115d` | passes | passes | passes | 2026-12-31 |
+
+| Broken copy | Script | `ygg layers check` | Hook at `v0.1.0` |
+| --- | --- | --- | --- |
+| dropped-entry | fails: `yggdrasil:standards/hvergelmir/baseline.yaml: hvergelmir/baseline.yaml: guarded: drops standards/** from ouroboric` | fails: `yggdrasil:standards/hvergelmir/baseline.yaml: guarded: drops standards/** from ouroboric` | fails |
+| id-twice | fails: `yggdrasil:standards/realms.md:149: duplicate rule ID YG-IF-01 (also in yggdrasil:standards/interfaces.md:11)` | fails: `yggdrasil:standards/realms.md:149: duplicate rule ID YG-IF-01 (also in yggdrasil:standards/interfaces.md:11)` | fails |
+| weaker-word | fails: `yggdrasil:standards/hvergelmir/README.md:18: YG-HV-01 is a SHOULD but tightens OU-HV-02, a MUST` | fails: `yggdrasil:standards/hvergelmir/README.md:18: YG-HV-01 is a SHOULD but tightens OU-HV-02, a MUST` | fails |
+| expired | fails: `yggdrasil:standards/urd/exceptions.yaml: EX-2026-900: expired after 2026-06-30` | fails: `yggdrasil:standards/urd/exceptions.yaml: EX-2026-900: expired after 2026-06-30` | fails |
+| scope-nowhere | fails: `yggdrasil:standards/urd/exceptions.yaml: EX-2026-900: scope no-such-repository is not a repo below yggdrasil` | fails: `yggdrasil:standards/urd/exceptions.yaml: EX-2026-900: scope no-such-repository is not a repo below yggdrasil` | fails |
+| odin-min-age | passes | fails: `odin:standards/hvergelmir/baseline.yaml: images.min_age_days: 7 loosens 14 (yggdrasil)` | fails |
+
+The daily check had its [first green run started by the schedule](https://github.com/ouroboric-dev/ouroboric/actions/runs/52725082546) on 2026-12-30 at `3b63f0f`. It names all sixteen repositories below the company umbrella.
+
+**`odin-min-age` differs.** The script reads the `standards/` of the umbrellas only, so it never reads a baseline in `odin`. The check reads it. The check is the stricter one. No repository but the two umbrellas has a `standards/` folder today. The founder accepted the difference on 2026-12-31, and R24 now lists it.
+
 ## Notes
 
 Built outside the factory, by agent sessions with pull requests a person approves, test first, as the roadmap says for this initiative.
