@@ -158,9 +158,10 @@ endpoints:
 
     paid: false
     models: { glimmer: { context: 32768, output: 8192 } }
-  openrouter: { credential: { env: OPENROUTER_API_KEY }, models: {
-    qwen3.8-27b: { as: qwen/qwen3.8-27b, context: 131072, output: 32768, price: { input: 0.10, output: 0.40 } }
-} }
+  openrouter:
+    credential: { env: OPENROUTER_API_KEY }
+    models:
+      qwen3.8-27b: { as: qwen/qwen3.8-27b, context: 131072, output: 32768, price: { input: 0.10, output: 0.40 } }
 serve: { default: [home] }
 roles:
   planner: { agent: opencode, model: glimmer }
@@ -188,6 +189,10 @@ BASEPATH="$PATH"
 # run and later sections use, the planted-fault leaf the leaf and tail sections start from, and the brief note
 # the note and tail sections use.
 # The run's folder, from the line "smoke-real: made DIR".
+old_free() { ! grep -q -E '^(credentials|models):|openrouter/|local/' "$1"; } # FILE has no block or name of the old config
+gone() { # the run's folder is there, with no copy of the operator's endpoints
+  [ -d "$(work)" ] && ! grep -r -q "home:" "$(work)" && [ ! -e "$(work)/factory.yaml" ] && has "removed $(work)/factory.yaml"
+}
 work() { sed -n 's/^smoke-real: made //p' "$T/out" | head -n 1; }
 export PATH="$T/pathbin:$BASEPATH"
 L="$T/leaf"; mkdir -p "$L/lib" "$L/.git"
@@ -371,6 +376,7 @@ W="$(work)"
 check "a dry run with another implementer exits 0" test "$rc" -eq 0
 check "the run's factory.yaml has that implementer" grep -q -E '^  implementer: \{ agent: opencode, model: qwen3\.8-27b \}' "$W/factory.yaml"
 check "it has one implementer line" test "$(grep -c 'implementer:' "$W/factory.yaml")" -eq 1
+check "and nothing of the old form is there (--implementer)" old_free "$W/factory.yaml"
 check "the reviewer is not changed" grep -q -F 'reviewer: { agent: opencode, model: qwen3.8-27b }' "$W/factory.yaml"
 check "it prints the implementer" has "smoke-real: the implementer: { agent: opencode, model: qwen3.8-27b }"
 run "$S/ygg-smoke-real.sh" "${rargs[@]}" --implementer claude-code:opus
@@ -396,7 +402,7 @@ run "$S/ygg-smoke-real.sh" "${rargs[@]}"
 W="$(work)"
 check "without --serve the endpoints are the example's" bash -c 'grep -q "# the example endpoints" "$1" && ! grep -q home: "$1"' _ "$W/factory.yaml"
 check "and the caps are the example's, dollars too" grep -q -x '  per_run: { tokens: 400000, turns: 100, usd: 3 }' "$W/factory.yaml"
-check "and nothing of the old form is there" bash -c '! grep -q -E "^(credentials|models):|openrouter/|local/" "$1"' _ "$W/factory.yaml"
+check "and nothing of the old form is there" old_free "$W/factory.yaml"
 
 # A fake ygg that keeps its arguments and refuses a place that it does not know, as ygg run --dry-run does.
 printf '#!/usr/bin/env bash\nprintf "%%s\\n" "$*" >>"%s"\ncase "$*" in *"--serve nowhere"*) echo "ygg: --serve: no such endpoint" >&2; exit 2 ;; *--dry-run*) echo "  build  opencode  glimmer  home" ;; esac\n' "$T/args" >"$T/other/ygg-places"
@@ -406,14 +412,28 @@ YGG_CMD="$T/other/ygg-places" run "$S/ygg-smoke-real.sh" "${rargs[@]}" --any-ygg
 W="$(work)"
 check "a dry run with --serve exits 0" test "$rc" -eq 0
 check "the config has the implementer by its name in the config" grep -q -x '  implementer: { agent: opencode, model: glimmer } # set by ygg-smoke-real.sh --implementer' "$W/factory.yaml"
-check "the endpoints are the operator's, whole" bash -c 'diff <(sed -n "/^endpoints:/,/^} }/p" "$1") <(sed -n "/^endpoints:/,/^} }/p" "$2")' _ "$D/factory.yaml" "$W/factory.yaml"
+check "the endpoints are the operator's, whole, with no comment line" bash -c 'own() { awk "/^[a-z]/ { on = /^endpoints:/ } on" "$1"; }; [ -n "$(own "$2")" ] && diff <(own "$1" | grep -v -E "^ *(#|$)") <(own "$2" | grep -v -E "^ *(#|$)") && ! own "$2" | grep "the operator.s own server"' _ "$D/factory.yaml" "$W/factory.yaml"
 check "once, and the example's are gone" bash -c '[ "$(grep -c "^endpoints:" "$1")" = 1 ] && ! grep -q "# the example endpoints" "$1"' _ "$W/factory.yaml"
 check "nothing else of the operator's config is taken" bash -c '! grep -q -E "^serve:|planner|gated" "$1"' _ "$W/factory.yaml"
 check "the example's reviewer and caps stay" bash -c 'grep -q "reviewer: { agent: opencode, model: qwen3.8-27b }" "$1" && grep -q "usd: 3" "$1"' _ "$W/factory.yaml"
+check "and nothing of the old form is there (--serve and --implementer)" old_free "$W/factory.yaml"
+check "the copy is the operator's to read alone" test "$(stat -c %a "$W/factory.yaml")" = 600
+check "no other file has the block" bash -c '[ "$(grep -r -l "home:" "$1")" = "$1/factory.yaml" ]' _ "$W"
+check "it says whose endpoints they are, and where the copy stays" bash -c 'grep -q -F "the endpoints are those of $1/factory.yaml: change them there. A copy stays in $2/factory.yaml (mode 600)" "$3"' _ "$D" "$W" "$T/out"
+YGG_CMD="$T/other/ygg-places" run "$S/ygg-smoke-real.sh" "${rargs[@]}" --any-ygg --serve home
+check "nothing of the old form is there with --serve alone" old_free "$(work)/factory.yaml"
+YGG_CMD="$T/other/ygg-places" run "$S/ygg-smoke-real.sh" "${rargs[@]}" --any-ygg --implementer opencode:glimmer --serve home,openrouter
 check "the run that it would start has --serve" has "--disposable-clone --serve 'home,openrouter'"
 check "the dry run asks ygg who does each step and where, and prints it" bash -c 'grep -q -e "^run --project .*--serve home,openrouter --dry-run$" "$1" && grep -q "build  opencode  glimmer  home" "$2"' _ "$T/args" "$T/out"
 YGG_CMD="$T/other/ygg-places" run "$S/ygg-smoke-real.sh" "${rargs[@]}" --any-ygg --serve nowhere
 check "a place that ygg refuses ends the dry run with exit 2" test "$rc" -eq 2
+check "and the copy is gone, and it says so" gone
+# doctor refuses the config
+printf '#!/usr/bin/env bash\n[ "$1" != doctor ] || { echo "ERROR config: made up"; exit 1; }\n' >"$T/other/ygg-refuses"; chmod +x "$T/other/ygg-refuses"
+YGG_CMD="$T/other/ygg-refuses" run "$S/ygg-smoke-real.sh" "${rargs[@]}" --any-ygg --serve home
+check "a config that doctor refuses: exit 2, and the copy is gone" eval '[ "$rc" -eq 2 ] && gone'
+YGG_CMD="$T/other/ygg-refuses" run "$S/ygg-smoke-real.sh" "${rargs[@]}" --any-ygg
+check "without --serve nothing of the operator's is in it, and it stays" test -f "$(work)/factory.yaml"
 printf 'default: [home]\n' >"$T/places.yaml"
 run "$S/ygg-smoke-real.sh" "${rargs[@]}" --serve "$T/places.yaml"
 check "--serve takes a run file" has "--serve '$T/places.yaml'"
@@ -431,6 +451,17 @@ run "$S/ygg-smoke-real.sh" "${rargs[@]}" --folder "$D2" --serve home
 check "--serve with no endpoints in the operator's config is refused, and says where they belong" bash -c '[ "$1" -eq 2 ] && grep -q "$2/factory.yaml has no endpoints" "$3"' _ "$rc" "$D2" "$T/out"
 check "and each refusal made nothing" bash -c '[ -z "$(find "$1" -name "smoke-real-*")" ]' _ "$D2"
 check "and nothing in the other folder" none_new
+D4="$T/it-several"; mkdir -p "$D4"; sed 's|^    paid: false|    credential:\n      command:\n      - sh\n      - "-c\n        # b"|' "$D/factory.yaml" >"$D4/factory.yaml"
+run "$S/ygg-smoke-real.sh" "${rargs[@]}" --folder "$D4" --serve home
+check "--serve with a command of two lines is refused, with the line and what to write" bash -c '[ "$1" -eq 2 ] && grep -q "$2/factory.yaml: line 10: it can be a text of several lines: write it" "$3" && [ -z "$(find "$2" -name "smoke-real-*")" ]' _ "$rc" "$D4" "$T/out"
+D3="$T/it-link"; mkdir -p "$D3" "$T/arepo"; git init -q "$T/arepo"; cp "$D/factory.yaml" "$T/arepo/factory.yaml"; ln -s "$T/arepo/factory.yaml" "$D3/factory.yaml"
+run "$S/ygg-smoke-real.sh" "${rargs[@]}" --folder "$D3" --serve home
+check "--serve with a factory.yaml that is a link into a repository is refused, with the reason" bash -c '[ "$1" -eq 2 ] && grep -q "$2/factory.yaml: it is in a git repository" "$3"' _ "$rc" "$D3" "$T/out"
+check "and it made nothing" bash -c '[ -z "$(find "$1" -name "smoke-real-*")" ]' _ "$D3"
+run "$S/ygg-smoke-real.sh" "${rargs[@]}" --folder "$D3"
+check "without --serve it takes no endpoints, so the link is no fault" test "$rc" -eq 0
+run "$S/ygg-smoke-real.sh" "${rargs[@]}" --no-such-flag
+check "the usage says where --serve takes the endpoints from" has "WHERE: names of the endpoints in your DIR/factory.yaml"
 run "$S/ygg-smoke-real.sh" "${rargs[@]}" --models "$T/places.yaml"
 check "--models is gone" test "$rc" -eq 2
 
@@ -622,6 +653,8 @@ case "$1 ${2:-}" in
     exit 0 ;;
 esac
 [ "$1" = run ] || exit 0
+[ -z "${FAKE_SAYS:-}" ] || echo "$FAKE_SAYS"
+[ -z "${FAKE_REFUSES:-}" ] || exit 2
 while [ $# -gt 0 ]; do [ "$1" = --project ] && project="$2"; [ "$1" = --brief ] && brief="$2"; shift; done
 d="$project/.factory/runs/20260101-000000-abcdef"; mkdir -p "$d"
 {
@@ -666,6 +699,19 @@ check "the clipboard has the ygg line" grep -q -F "smoke-real: ygg: $FY" "$T/cli
 check "the clipboard has the repair-path line" grep -q -F "repair path: finding raised, fixed, closed" "$T/clipped.txt"
 check "the clipboard has the evidence" grep -q -F "# ygg evidence: run 20260101-000000-abcdef" "$T/clipped.txt"
 check "it says report.txt was copied" has "(report.txt copied to the clipboard)"
+
+# With --serve: a host of the operator's is in the raw output, and not in the report or in the clipboard.
+D5="$T/it-hosts"; mkdir -p "$D5"
+sed 's|http://127.0.0.1:8080/v1|https://models.example/v1|' "$D/factory.yaml" >"$D5/factory.yaml"
+said="looking up models.example: [10.9.8.7]"
+FAKE_SAYS="$said" WAYLAND_DISPLAY=wayland-0 PATH="$CLIPPATH" YGG_CMD="$FY" run_real --folder "$D5" --serve home --clip
+W="$(work)"
+check "a run with --serve exits 0, and its config stays, mode 600" bash -c '[ "$1" -eq 0 ] && [ "$(stat -c %a "$2/factory.yaml")" = 600 ]' _ "$rc" "$W"
+check "the raw output has the host" grep -q -F "$said" "$W/run.txt"
+check "report.txt has the endpoint's name in its place" grep -q -x -F "looking up home: [home]" "$W/report.txt"
+check "and no host and no address, as the clipboard" bash -c '! grep -q -E "models\.example|10\.9\.8\.7" "$1/report.txt" "$2"' _ "$W" "$T/clipped.txt"
+FAKE_REFUSES=1 PATH="$CLIPPATH" YGG_CMD="$FY" run_real --folder "$D5" --serve home
+check "a run that ygg refuses: exit 2, and the copy is gone" eval '[ "$rc" -eq 2 ] && gone'
 
 # The guard itself, in a subshell so its expected refusal does not count as a failure here.
 (YGG_CMD=ygg run_real) >"$T/refusal"

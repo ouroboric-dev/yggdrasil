@@ -3,6 +3,7 @@
 # OpenRouter, then graded. IT COSTS MONEY: the caps are in odin/testdata/smoke-grade/factory.real.example.yaml.
 #   ygg-smoke-real.sh [--dry-run] [--build] [--folder DIR] [--env FILE] [--tasks DIR] [--odin DIR] [--wall TIME] [--clip]
 #                     [--from-leaf LEAF] [--implementer AGENT:MODEL] [--serve WHERE] [--brief-note FILE] [--any-ygg]
+#   WHERE names endpoints of DIR/factory.yaml, with commas between, or is a run file that names them.
 # The suite is the PUBLIC sample suite of the task (no hidden suite of smoke-notes exists); the agents never mount
 # it. Needs DIR/factory.yaml (it names the engine; this script never writes it), the
 # devcontainer CLI 0.89.0, jq and python3, the engine up, and a checkout of `mimir`. It
@@ -20,7 +21,12 @@
 #      Without --serve, the endpoints are the example's: claude, and openrouter with the reviewer's model. With
 #      --serve WHERE, they are yours: the `endpoints` block of DIR/factory.yaml takes the place of the example's, and
 #      WHERE goes to `ygg run --serve` (names with commas between, or a run file). Nothing else of your config is
-#      taken. Your endpoints must serve the reviewer too, and the example's `privacy: strict` wants `private: true` of
+#      taken, and no comment line. A DIR/factory.yaml that is in a git repository, or that a link in one leads to, is
+#      refused before anything is made, as ygg refuses it, and so is a block with a text of several lines, an anchor or
+#      another form that is not plain (lib/ygg-endpoints.sh says which): the message has the line and what to write.
+#      THE BLOCK IS KEPT, with your addresses and commands, in DIR/smoke-real-<time>/factory.yaml, since `ygg run
+#      resume` and the report read it there. The file has mode 600, and is removed when ygg refuses the config.
+#      Your endpoints must serve the reviewer too, and the example's `privacy: strict` wants `private: true` of
 #      a server of your own;
 #      With --from-leaf LEAF, the leaf repos/notes starts from the files of LEAF (without .git) instead of the
 #      pack's template (B-109): the pack is copied to DIR/smoke-real-<time>/pack, LEAF becomes the copy's
@@ -58,7 +64,9 @@
 # The credentials file is loaded by lib/load-env.sh in the subshell that runs ygg, as the other smoke scripts do, and
 # nothing in this script reads, echoes or copies it. odin's example names no command for a credential, so each comes from
 # the file or from this shell; ygg-evidence.sh hides those values in the report. Your own endpoints (--serve) may name a
-# command: ygg runs it, not this script, and `ygg run report --redact` hides its answer.
+# command: ygg runs it, not this script. `ygg run report --redact` hides its answer in its own part of the report; in the
+# end of the run's output only the shapes of tokens are hidden. report.txt has no host and no address of an endpoint
+# (ygg-evidence.sh); run.txt and the terminal can have them.
 # The exit code is the run's (0 done, 1 a node failed, 3 stopped, 4 paused, 5 done with tasks given up, 124 the wall
 # clock ended it) or 2 for a refusal before it.
 # Defaults: DIR=$HOME/ygg-it, FILE=$HOME/.config/ouroboric/factory.env. For tests and other machines: YGG_CMD (how
@@ -76,11 +84,14 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 . "$HERE/lib/ygg-leaf.sh"
 # shellcheck source-path=SCRIPTDIR source=lib/ygg-config.sh
 . "$HERE/lib/ygg-config.sh"
+# shellcheck source-path=SCRIPTDIR source=lib/ygg-endpoints.sh
+. "$HERE/lib/ygg-endpoints.sh"
 any_ygg=0
 dir="" envfile="" tasks="$HERE/../../mimir" wall=90m dry=0 build=0 clip=0
 leaf="" implementer="" note="" serve=""
 odin="${YGG_ODIN:-$(ygg_leaf "$(ygg_default_umbrella "$HERE")" odin)}"
-usage() { echo "usage: ygg-smoke-real.sh [--dry-run] [--build] [--folder DIR] [--env FILE] [--tasks DIR] [--odin DIR] [--wall TIME] [--clip] [--from-leaf LEAF] [--implementer AGENT:MODEL] [--serve WHERE] [--brief-note FILE] [--any-ygg]" >&2; exit 2; }
+usage() { echo "usage: ygg-smoke-real.sh [--dry-run] [--build] [--folder DIR] [--env FILE] [--tasks DIR] [--odin DIR] [--wall TIME] [--clip] [--from-leaf LEAF] [--implementer AGENT:MODEL] [--serve WHERE] [--brief-note FILE] [--any-ygg]" >&2
+  echo "       WHERE: names of the endpoints in your DIR/factory.yaml, with commas between, or a run file" >&2; exit 2; }
 while [ $# -gt 0 ]; do
   case "$1" in
     --dry-run) dry=1; shift ;;
@@ -125,12 +136,13 @@ fi
 [ -f "$dir/factory.yaml" ] || fail "$dir/factory.yaml is missing; it names the engine (sandbox.engine)"
 engine="$(sed -n 's/^[[:space:]]*engine:[[:space:]]*\([^[:space:]#]*\).*/\1/p' "$dir/factory.yaml" | head -n 1)"
 case "$engine" in unix://*) ;; *) fail "sandbox.engine in $dir/factory.yaml is '${engine:-missing}'; it must be a unix:// URL" ;; esac
-# The block of a config, from its key to the next one. A } may close a block in braces.
-endpoints_of() { awk '/^endpoints:/ { on = 1; print; next } /^[^ \t#}]/ { on = 0 } on' "$1"; }
-if [ -n "$serve" ] && [ -z "$(endpoints_of "$dir/factory.yaml")" ]; then
-  fail "$dir/factory.yaml has no endpoints, and --serve ${serve} names one of yours: write them there (ygg endpoint models prints the models of one)"
-fi
 for tool in jq python3 git timeout sha256sum; do command -v "$tool" >/dev/null 2>&1 || fail "$tool is not installed"; done
+if [ -n "$serve" ]; then
+  own_rc=0
+  ygg_endpoints_copy "$dir/factory.yaml" || own_rc=$? # it only checks
+  [ "$own_rc" -ne 3 ] || fail "$dir/factory.yaml has no endpoints, and --serve ${serve} names one of yours: write them there (ygg endpoint models prints the models of one)"
+  [ "$own_rc" -eq 0 ] || fail "the endpoints of $dir/factory.yaml can't be taken (--serve ${serve}); nothing was made"
+fi
 tasks="$(cd "$tasks" 2>/dev/null && pwd)" || fail "no mimir folder at $tasks (--tasks)"
 odin="$(cd "$odin" 2>/dev/null && pwd)" || fail "no odin folder at $odin (--odin)"
 # The stale-binary guard, before anything is made: the ygg from PATH or YGG_CMD (a build from --odin is not guarded).
@@ -235,25 +247,35 @@ if [ -n "$leaf" ]; then
   echo "smoke-real: the leaf repos/notes starts from $leaf: $realm is odin's pack with that leaf as its template, and every file in the first commit"
 fi
 
-# The config: the example with its places filled. Its caps are the example's.
+# The config: the example with its places filled. Its caps are the example's. With --serve it gets the operator's own
+# endpoints, so it goes when the script ends before ygg has accepted it.
+drop_config() {
+  rm -f -- "$work/endpoints.yaml" "$work/factory.yaml" "$work/factory.yaml.new"
+  echo "smoke-real: removed $work/factory.yaml, since it is of no use and can hold your endpoints" >&2
+}
+[ -z "$serve" ] || trap drop_config EXIT
 text="$(<"$example")"
 text="${text//@ENGINE@/$engine}"
 text="${text//@FOLDER@/$dir}"
 text="${text//@TASKS@/$grader_tasks}"
 text="${text//@SUITES@/$work/suites}"
-printf '%s\n' "$text" >"$work/factory.yaml"
+(umask 077 && printf '%s\n' "$text" >"$work/factory.yaml")
 ygg_strip_mounts "$work/factory.yaml" # the engine sees the host's own paths: an example config may still carry mounts
 if grep -q '@[A-Z]*@' "$work/factory.yaml"; then fail "$work/factory.yaml still has a place to fill: $(grep -o '@[A-Z]*@' "$work/factory.yaml" | sort -u | tr '\n' ' ')"; fi
-if [ -n "$serve" ]; then
-  { awk '/^endpoints:/ { on = 1; next } /^[^ \t#}]/ { on = 0 } !on' "$work/factory.yaml"; endpoints_of "$dir/factory.yaml"; } >"$work/factory.yaml.new"
-  mv "$work/factory.yaml.new" "$work/factory.yaml"
-fi
 if [ -n "$implementer" ]; then
   n="$(grep -c '^  implementer:' "$work/factory.yaml" || true)"
   [ "$n" = 1 ] || fail "$example has $n implementer line(s) under roles; --implementer needs exactly 1"
   sed -i "s|^  implementer:.*|  implementer: { agent: $impl_agent, model: $impl_model } # set by ygg-smoke-real.sh --implementer|" "$work/factory.yaml"
 fi
 echo "smoke-real: the implementer: $(sed -n 's/^  implementer:[[:space:]]*\({[^}]*}\).*/\1/p' "$work/factory.yaml")"
+# Last, so that no line of the operator's is taken for one of the example's.
+if [ -n "$serve" ]; then
+  ygg_endpoints_copy "$dir/factory.yaml" "$work/endpoints.yaml" || fail "the endpoints of $dir/factory.yaml can't be taken"
+  (umask 077 && awk '/^endpoints:/ { on = 1; next } /^[^ \t#}]/ { on = 0 } !on' "$work/factory.yaml" | cat - "$work/endpoints.yaml" >"$work/factory.yaml.new")
+  mv "$work/factory.yaml.new" "$work/factory.yaml"
+  rm -f -- "$work/endpoints.yaml"
+  echo "smoke-real: the endpoints are those of $dir/factory.yaml: change them there. A copy stays in $work/factory.yaml (mode 600), for ygg run resume and the report"
+fi
 
 # Which ygg runs. `ygg` has no version command, so the line gives the path and the modified time of the binary;
 # for a build from --odin it also gives the odin commit and whether that tree is dirty. YGG_CMD and a ygg on PATH
@@ -337,6 +359,7 @@ run="$ygg run --project '$project' --config '$work/factory.yaml' --graph '$realm
 if [ "$dry" -eq 1 ]; then
   echo "smoke-real: who does each step, and where:"
   eval "$run --dry-run" </dev/null || fail "ygg run would refuse this"
+  trap - EXIT
   [ "$build" -eq 0 ] || echo "smoke-real: would run: $ygg sandbox build --config '$work/factory.yaml' --realm '$realm'"
   echo "smoke-real: would run: timeout --signal=INT --kill-after=2m $wall $run"
   after_run_notes
@@ -344,6 +367,7 @@ if [ "$dry" -eq 1 ]; then
   exit 0
 fi
 
+trap - EXIT # from here on the run needs the config, and so does a resume
 out="$work/run.txt"
 # The credentials live only in this subshell; nothing here prints them.
 set +e
@@ -384,5 +408,6 @@ if [ "$clip" -eq 1 ]; then
   if [ -f "$report" ] && ygg_clip <"$report"; then echo "(report.txt copied to the clipboard)" >&2
   else echo "smoke-real: --clip needs wl-copy or xclip; the report is in $report" >&2; fi
 fi
+if [ -n "$serve" ] && [ "$rc" -eq 2 ] && [ -z "$id" ]; then drop_config; fi # ygg run refused it, so no run can go on
 echo "smoke-real: the folder is $work" >&2
 exit "$rc"
