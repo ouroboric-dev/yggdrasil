@@ -405,23 +405,33 @@ check "and the caps are the example's, dollars too" grep -q -x '  per_run: { tok
 check "and nothing of the old form is there" old_free "$W/factory.yaml"
 
 # A fake ygg that keeps its arguments and refuses a place that it does not know, as ygg run --dry-run does.
-printf '#!/usr/bin/env bash\nprintf "%%s\\n" "$*" >>"%s"\ncase "$*" in *"--serve nowhere"*) echo "ygg: --serve: no such endpoint" >&2; exit 2 ;; *--dry-run*) echo "  build  opencode  glimmer  home" ;; esac\n' "$T/args" >"$T/other/ygg-places"
+# Before the answer it keeps the config, which the script removes at the end of a dry run with --serve.
+cat >"$T/other/ygg-places" <<EOF2
+#!/usr/bin/env bash
+echo "\$*" >>"$T/args"
+case "\$*" in
+  *"--serve nowhere"*) echo "ygg: --serve: no such endpoint" >&2; exit 2 ;;
+  *--dry-run*)
+    prev=""; for a in "\$@"; do [ "\$prev" != --config ] || { cp -p "\$a" "$T/dry.yaml"; grep -r -l "home:" "\${a%/*}" >"$T/dry.has"; }; prev="\$a"; done
+    echo "  build  opencode  glimmer  home" ;;
+esac
+EOF2
 chmod +x "$T/other/ygg-places"
 : >"$T/args"
 YGG_CMD="$T/other/ygg-places" run "$S/ygg-smoke-real.sh" "${rargs[@]}" --any-ygg --implementer opencode:glimmer --serve home,openrouter
 W="$(work)"
 check "a dry run with --serve exits 0" test "$rc" -eq 0
-check "the config has the implementer by its name in the config" grep -q -x '  implementer: { agent: opencode, model: glimmer } # set by ygg-smoke-real.sh --implementer' "$W/factory.yaml"
-check "the endpoints are the operator's, whole, with no comment line" bash -c 'own() { awk "/^[a-z]/ { on = /^endpoints:/ } on" "$1"; }; [ -n "$(own "$2")" ] && diff <(own "$1" | grep -v -E "^ *(#|$)") <(own "$2" | grep -v -E "^ *(#|$)") && ! own "$2" | grep "the operator.s own server"' _ "$D/factory.yaml" "$W/factory.yaml"
-check "once, and the example's are gone" bash -c '[ "$(grep -c "^endpoints:" "$1")" = 1 ] && ! grep -q "# the example endpoints" "$1"' _ "$W/factory.yaml"
-check "nothing else of the operator's config is taken" bash -c '! grep -q -E "^serve:|planner|gated" "$1"' _ "$W/factory.yaml"
-check "the example's reviewer and caps stay" bash -c 'grep -q "reviewer: { agent: opencode, model: qwen3.8-27b }" "$1" && grep -q "usd: 3" "$1"' _ "$W/factory.yaml"
-check "and nothing of the old form is there (--serve and --implementer)" old_free "$W/factory.yaml"
-check "the copy is the operator's to read alone" test "$(stat -c %a "$W/factory.yaml")" = 600
-check "no other file has the block" bash -c '[ "$(grep -r -l "home:" "$1")" = "$1/factory.yaml" ]' _ "$W"
-check "it says whose endpoints they are, and where the copy stays" bash -c 'grep -q -F "the endpoints are those of $1/factory.yaml: change them there. A copy stays in $2/factory.yaml (mode 600)" "$3"' _ "$D" "$W" "$T/out"
+check "the config has the implementer by its name in the config" grep -q -x '  implementer: { agent: opencode, model: glimmer } # set by ygg-smoke-real.sh --implementer' "$T/dry.yaml"
+check "the endpoints are the operator's, whole, with no comment line" bash -c 'own() { awk "/^[a-z]/ { on = /^endpoints:/ } on" "$1"; }; [ -n "$(own "$2")" ] && diff <(own "$1" | grep -v -E "^ *(#|$)") <(own "$2" | grep -v -E "^ *(#|$)") && ! own "$2" | grep "the operator.s own server"' _ "$D/factory.yaml" "$T/dry.yaml"
+check "once, and the example's are gone" bash -c '[ "$(grep -c "^endpoints:" "$1")" = 1 ] && ! grep -q "# the example endpoints" "$1"' _ "$T/dry.yaml"
+check "nothing else of the operator's config is taken" bash -c '! grep -q -E "^serve:|planner|gated" "$1"' _ "$T/dry.yaml"
+check "the example's reviewer and caps stay" bash -c 'grep -q "reviewer: { agent: opencode, model: qwen3.8-27b }" "$1" && grep -q "usd: 3" "$1"' _ "$T/dry.yaml"
+check "and nothing of the old form is there (--serve and --implementer)" old_free "$T/dry.yaml"
+check "the copy is the operator's to read alone" test "$(stat -c %a "$T/dry.yaml")" = 600
+check "no other file has the block" bash -c '[ "$(cat "$1")" = "$2/factory.yaml" ]' _ "$T/dry.has" "$W"
+check "a dry run keeps no copy of the endpoints, and says so" bash -c '[ ! -e "$2/factory.yaml" ] && ! grep -r -q "home:" "$2" && grep -q -F "the endpoints are those of $1/factory.yaml: change them there. The copy in $2/factory.yaml (mode 600) goes when this dry run ends" "$3" && grep -q -F "removed $2/factory.yaml" "$3"' _ "$D" "$W" "$T/out"
 YGG_CMD="$T/other/ygg-places" run "$S/ygg-smoke-real.sh" "${rargs[@]}" --any-ygg --serve home
-check "nothing of the old form is there with --serve alone" old_free "$(work)/factory.yaml"
+check "nothing of the old form is there with --serve alone" old_free "$T/dry.yaml"
 YGG_CMD="$T/other/ygg-places" run "$S/ygg-smoke-real.sh" "${rargs[@]}" --any-ygg --implementer opencode:glimmer --serve home,openrouter
 check "the run that it would start has --serve" has "--disposable-clone --serve 'home,openrouter'"
 check "the dry run asks ygg who does each step and where, and prints it" bash -c 'grep -q -e "^run --project .*--serve home,openrouter --dry-run$" "$1" && grep -q "build  opencode  glimmer  home" "$2"' _ "$T/args" "$T/out"
@@ -706,6 +716,7 @@ sed 's|http://127.0.0.1:8080/v1|https://models.example/v1|' "$D/factory.yaml" >"
 said="looking up models.example: [10.9.8.7]"
 FAKE_SAYS="$said" WAYLAND_DISPLAY=wayland-0 PATH="$CLIPPATH" YGG_CMD="$FY" run_real --folder "$D5" --serve home --clip
 W="$(work)"
+check "and it says whose endpoints they are, and where the copy stays" has "the endpoints are those of $D5/factory.yaml: change them there. A copy stays in $W/factory.yaml (mode 600)"
 check "a run with --serve exits 0, and its config stays, mode 600" bash -c '[ "$1" -eq 0 ] && [ "$(stat -c %a "$2/factory.yaml")" = 600 ]' _ "$rc" "$W"
 check "the raw output has the host" grep -q -F "$said" "$W/run.txt"
 check "report.txt has the endpoint's name in its place" grep -q -x -F "looking up home: [home]" "$W/report.txt"
