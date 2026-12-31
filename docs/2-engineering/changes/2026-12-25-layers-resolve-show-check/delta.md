@@ -1,6 +1,6 @@
 ---
 title: "ygg resolves, shows and checks the layers delta"
-status: accepted
+status: implemented
 date: 2026-12-25
 related: ["proposal.md", "tasks.md", "../../../1-product/design/2026-12-23-layers-design.md"]
 ---

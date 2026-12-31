@@ -1,6 +1,6 @@
 ---
 title: "ygg resolves, shows and checks the layers tasks"
-status: accepted
+status: implemented
 date: 2026-12-25
 related: ["delta.md", "proposal.md"]
 ---
@@ -805,7 +805,8 @@ A walk for a scope that starts above the checked repository is not read side by 
   - [x] With `default_stages: [manual]`, `exclude: .*` and `files: ^$` at the top of the scratch repository's lint config,
         the hook still runs.
   - [x] Added while building: the hook file is guarded in `guardrails.yaml`, and the page names what the hook does not see (R16).
-  - [ ] After the merge, the founder pushes the tag `v0.1.0` on the merged commit.
+  - [x] After the merge, the founder pushes the tag `v0.1.0` on the merged commit.
+        Note (2026-12-31): the tag is on `3af2dd6` (gungnir #166), two commits after the merge of #163, which it holds.
 - **Requirement:** R16
 - **Named test:** `docs_test.go`: `TestTheHookFile`, which compares the whole file below, and asserts its entry in `guardrails.yaml`
 - **Shown by:** the two runs of `pre-commit`, then `git ls-remote --tags origin v0.1.0`
@@ -838,24 +839,25 @@ the tag is there, T015 apart.
 ## layers-resolve-show-check-T014: `ygg layers check` and `ygg layers show`
 
 - **Acceptance criteria:**
-  - [ ] `ygg layers check` in a folder below the top of a repository gives the lines and the exit code of Gungnir's
+  - [x] `ygg layers check` in a folder below the top of a repository gives the lines and the exit code of Gungnir's
         command, with `ygg layers:` in front. `--children` and `--parent` are passed on; `--repo` is refused,
         and no message names it.
-  - [ ] `ygg layers show` prints the four parts of R18 for a chain of three, as a golden file: a rule stands under its
+  - [x] `ygg layers show` prints the four parts of R18 for a chain of three, as a golden file: a rule stands under its
         layer, `images.min_age_days: 14` names the layer that set it, and an exception whose scope does not cover the
         repository is left out. So is one whose `date` is after today; one whose `date` is today is there.
-  - [ ] `14` and `"14"`, `true` and `"true"`, a day without quotes and the same day with quotes, the list `["a"]` and
+  - [x] `14` and `"14"`, `true` and `"true"`, a day without quotes and the same day with quotes, the list `["a"]` and
         a text that is written the same, and U+202E and the text `\u202e` are each printed in two ways.
-  - [ ] A last day, and a day without quotes in a data file, are printed as `2026-12-25`.
-  - [ ] It prints `none` for an empty part, exits 0 with a broken rule and names `ygg layers check` then, and exits 2
+  - [x] A last day, and a day without quotes in a data file, are printed as `2026-12-25`.
+  - [x] It prints `none` for an empty part, exits 0 with a broken rule and names `ygg layers check` then, and exits 2
         with nothing on standard output when a layer cannot be read.
-  - [ ] A heading, a data value and an exception that hold an escape character or U+202E are printed by `show` as
+  - [x] A heading, a data value and an exception that hold an escape character or U+202E are printed by `show` as
         `\u....`.
-  - [ ] `check` and `show`, stopped with an interrupt while a fetch hangs, leave no git running and no temporary folder.
-  - [ ] Both work with no `factory.yaml` and no `YGG_HOME`, and leave `git status` as it was.
-  - [ ] `ygg layers`, `ygg layers nope` and `ygg layers --help` answer as the other groups do. `command-schema.txt`
+  - [x] `check` and `show`, stopped with an interrupt while a fetch hangs, leave no git running and no temporary folder.
+  - [x] Both work with no `factory.yaml` and no `YGG_HOME`, and leave `git status` as it was.
+  - [x] `ygg layers`, `ygg layers nope` and `ygg layers --help` answer as the other groups do. `command-schema.txt`
         has `layers show` and `layers check`, so 57 lines.
-  - [ ] Added after the review: `show` leaves out an exception for a rule that its own layer does not hold, and one that
+        Note (2026-12-31): 57 lines at odin #361; 58 on `main` since #376 added a command.
+  - [x] Added after the review: `show` leaves out an exception for a rule that its own layer does not hold, and one that
         does not say what it is, why, or who approved it.
 - **Requirement:** R14, R17, R18
 - **Named test:** `internal/cli/layers_test.go`: `TestLayersCheck`, `TestLayersShow`, `TestLayersShowRefuses`,
@@ -937,13 +939,13 @@ the first hierarchy file.
 ## layers-resolve-show-check-T016: the company's hierarchy file
 
 - **Acceptance criteria:**
-  - [ ] Before the merge, the `ygg` that the operator runs is built from an Odin with T015. The pull request names its
+  - [x] Before the merge, the `ygg` that the operator runs is built from an Odin with T015. The pull request names its
         commit. From here on, no hierarchy file lies in a repository unguarded.
-  - [ ] The file has no `parent:` and lists `.github`, `mimir` and `ouroboric-packages`.
-  - [ ] A copy of `mimir` whose file names `ouroboric` passes `ygg layers check --parent ouroboric-dev/ouroboric`; before
+  - [x] The file has no `parent:` and lists `.github`, `mimir` and `ouroboric-packages`.
+  - [x] A copy of `mimir` whose file names `ouroboric` passes `ygg layers check --parent ouroboric-dev/ouroboric`; before
         the merge the check says that `ouroboric` does not list it.
-  - [ ] `layers check` in the company umbrella ends with `chain: ouroboric`.
-  - [ ] The script's check passes as before.
+  - [x] `layers check` in the company umbrella ends with `chain: ouroboric`.
+  - [x] The script's check passes as before.
 - **Requirement:** R20
 - **Named test:** none; the file is data. `TestHierarchyLoads` of T002 holds its form.
 - **Shown by:** `pre-commit run --all-files`, and `layers check` built from Gungnir's tag
@@ -956,15 +958,15 @@ the first hierarchy file.
 **Guarded:** `standards/**`. It adds two entries to the baseline.
 
 - **Acceptance criteria:**
-  - [ ] The file names `ouroboric` as `parent:`. The baseline holds `.ygg/guardrails/**`, `.pre-commit-config.yaml` and
+  - [x] The file names `ouroboric` as `parent:`. The baseline holds `.ygg/guardrails/**`, `.pre-commit-config.yaml` and
         every entry of today.
-  - [ ] `lint` runs `check-layers` with `--parent ouroboric-dev/ouroboric` beside `check-standards`. Both pass, and the
+  - [x] `lint` runs `check-layers` with `--parent ouroboric-dev/ouroboric` beside `check-standards`. Both pass, and the
         last line names the chain `ouroboric > yggdrasil`.
-  - [ ] With the `parent:` line taken out in a local copy, the hook fails and names `ouroboric-dev/ouroboric` and
+  - [x] With the `parent:` line taken out in a local copy, the hook fails and names `ouroboric-dev/ouroboric` and
         `none`.
-  - [ ] With `.github/workflows/**` taken out of the baseline in a local copy, `ygg layers check` exits 1 and names
+  - [x] With `.github/workflows/**` taken out of the baseline in a local copy, `ygg layers check` exits 1 and names
         the file, the entry and `ouroboric`.
-  - [ ] The pointers of Gungnir and Odin are at the merged commits of T013 to T015.
+  - [x] The pointers of Gungnir and Odin are at the merged commits of T013 to T015.
 - **Requirement:** R20, R21, R22
 - **Named test:** none of its own; the hook is the test, and the third point is its failing case.
 - **Shown by:** `pre-commit run check-layers --all-files`
@@ -975,13 +977,15 @@ the first hierarchy file.
 ## layers-resolve-show-check-T018: the eleven submodules of Yggdrasil
 
 - **Acceptance criteria:**
-  - [ ] Eleven pull requests with the same change: a `hierarchy.yaml` that names `yggdrasil`, and the hook with
+  - [x] Eleven pull requests with the same change: a `hierarchy.yaml` that names `yggdrasil`, and the hook with
         `--parent ouroboric-dev/yggdrasil`. `bifrost` gains the new hook and not the script's.
-  - [ ] In each, the last line of the hook names the chain `ouroboric > yggdrasil > <name>`.
-  - [ ] In a clone of `odin` alone, `ygg layers show` prints that chain, `OU-HV-02` under `ouroboric` and `YG-HV-01`
+  - [x] In each, the last line of the hook names the chain `ouroboric > yggdrasil > <name>`.
+  - [x] In a clone of `odin` alone, `ygg layers show` prints that chain, `OU-HV-02` under `ouroboric` and `YG-HV-01`
         under `yggdrasil`. `ygg layers check --parent ouroboric-dev/yggdrasil` exits 0. With no `parent:` line, with
         no file and with another repository as `parent:` it exits 1, and names the layer it wanted and the one it found.
-  - [ ] No other file changes. The tests of each leaf pass, also those that list the files of the repository.
+        Note (2026-12-31): with no file the exit code is 1 once the removal is staged; a file deleted and not staged
+        ends with 2 and says so.
+  - [x] No other file changes. The tests of each leaf pass, also those that list the files of the repository.
 - **Requirement:** R20, R22
 - **Named test:** none; as T017
 - **Shown by:** `pre-commit run check-layers --all-files` in each, and one table of the eleven last lines
@@ -993,7 +997,7 @@ the first hierarchy file.
 ## layers-resolve-show-check-T019: the four other children of the company
 
 - **Acceptance criteria:**
-  - [ ] As T018, for `asgard`, `.github`, `mimir` and `ouroboric-packages`, with `ouroboric` as the layer. The last
+  - [x] As T018, for `asgard`, `.github`, `mimir` and `ouroboric-packages`, with `ouroboric` as the layer. The last
         line names the chain `ouroboric > <name>`.
 - **Requirement:** R20, R22
 - **Named test:** none; as T017
@@ -1005,11 +1009,11 @@ the first hierarchy file.
 ## layers-resolve-show-check-T020: Yggdrasil checks its tree, and the design is put right
 
 - **Acceptance criteria:**
-  - [ ] The eleven pointers are at the merged commits of T018, and the hook's `args` gain `--children`.
-  - [ ] The hook names each of the eleven with `ok`, at the head and at the pin.
-  - [ ] With one pointer moved back to a commit from before T018 in a local copy, the hook fails and names that
+  - [x] The eleven pointers are at the merged commits of T018, and the hook's `args` gain `--children`.
+  - [x] The hook names each of the eleven with `ok`, at the head and at the pin.
+  - [x] With one pointer moved back to a commit from before T018 in a local copy, the hook fails and names that
         submodule and the commit.
-  - [ ] §5.9 of the layers design says what R25 asks for, with the date, and nothing else in it changes.
+  - [x] §5.9 of the layers design says what R25 asks for, with the date, and nothing else in it changes.
 - **Requirement:** R11, R22, R25
 - **Named test:** none of its own; the hook is the test, and the third point is its failing case.
 - **Shown by:** `pre-commit run check-layers --all-files`
@@ -1022,10 +1026,10 @@ the first hierarchy file.
 **Guarded:** `standards/**` and `products/yggdrasil`, whose move is a release.
 
 - **Acceptance criteria:**
-  - [ ] The pointers of `yggdrasil` and `asgard` are at the merged commits of T020 and T019. The baseline gains
+  - [x] The pointers of `yggdrasil` and `asgard` are at the merged commits of T020 and T019. The baseline gains
         `.ygg/guardrails/**` and `.pre-commit-config.yaml`, and keeps its entries.
-  - [ ] `scripts/testdata/check-standards/yggdrasil-baseline.yaml` gains the two entries too, so the script's test passes.
-  - [ ] The hook with `--children` names all sixteen repositories below with `ok`, and `check-standards` passes beside
+  - [x] `scripts/testdata/check-standards/yggdrasil-baseline.yaml` gains the two entries too, so the script's test passes.
+  - [x] The hook with `--children` names all sixteen repositories below with `ok`, and `check-standards` passes beside
         it. The time of both is in the pull request.
 - **Requirement:** R20, R21, R22
 - **Named test:** `scripts/tests/check-standards.test.sh`: "data ok (the real baselines)" fails before the copy of the
@@ -1040,10 +1044,13 @@ the first hierarchy file.
 **Guarded:** `.github/workflows/**`. The operator pushes the branch, since the bot cannot.
 
 - **Acceptance criteria:**
-  - [ ] `make check-layers` runs the hook `check-layers` of `.pre-commit-config.yaml` on the whole repository, and
+  - [x] `make check-layers` runs the hook `check-layers` of `.pre-commit-config.yaml` on the whole repository, and
         nothing else. A workflow calls it once a day and on demand, with `contents: read` and no secret, and its `run:`
         steps are only `make`.
-  - [ ] A run by hand is green and names the sixteen repositories.
+  - [x] A run by hand is green and names the sixteen repositories.
+        Note (2026-12-31): no run was started by hand. Two runs that the schedule started are green and name the
+        sixteen: [2026-12-30](https://github.com/ouroboric-dev/ouroboric/actions/runs/52725082546) and
+        [2026-12-31](https://github.com/ouroboric-dev/ouroboric/actions/runs/52942772764).
 - **Requirement:** R22
 - **Named test:** none of its own; the run is the proof. `actionlint` in `lint` checks the workflow's form.
 - **Shown by:** `make check-layers`, and `gh run list --workflow layers.yml` through `as-bot.sh`
@@ -1065,10 +1072,10 @@ and turns on the messages for failed workflows.
 ## layers-resolve-show-check-T023: the scripts that write the hook
 
 - **Acceptance criteria:**
-  - [ ] `add-ci.sh --add layers --parent org/top` appends the piece with `--parent, org/top` and no mark. `--parent`
+  - [x] `add-ci.sh --add layers --parent org/top` appends the piece with `--parent, org/top` and no mark. `--parent`
         without `--add` adds the piece. The piece without `--parent`, `--parent org`, and a mark in another piece: exit
         2 and nothing written.
-  - [ ] `new-repo.sh` with a parent makes a first commit with the `hierarchy.yaml` and the hook, and prints the line
+  - [x] `new-repo.sh` with a parent makes a first commit with the `hierarchy.yaml` and the hook, and prints the line
         for the layer above, with `.git` at the end as in R5. With the config's `parent` and `--private` it writes neither, and with `--private
         --parent org/top` both. With a config that has no `parent` it does what it does today.
         In each case without a layer it prints the line of R23 that says that no rule from above binds the repository.
@@ -1109,9 +1116,11 @@ and turns on the messages for failed workflows.
 ## layers-resolve-show-check-T025: the script's hook leaves the repositories
 
 - **Acceptance criteria:**
-  - [ ] Fifteen pull requests that take the hook `check-standards` out of `.pre-commit-config.yaml`, and nothing else.
+  - [x] Fifteen pull requests that take the hook `check-standards` out of `.pre-commit-config.yaml`, and nothing else.
         The hook `check-brand`, where a repository has it, stays.
-  - [ ] In each, `lint` passes with `check-layers`.
+        Note (2026-12-31): fifteen merged. In `midgard-react`, #84 was closed and #86 merged in its place.
+  - [x] In each, `lint` passes with `check-layers`.
+        Note (2026-12-31): `lint` passed in all fifteen; the `test` check of havamal #21 failed.
   - [x] The founder has read the table of T024 before the first one merges.
 - **Requirement:** R24
 - **Named test:** none; as T017
@@ -1126,18 +1135,20 @@ and turns on the messages for failed workflows.
 **Guarded:** `standards/**` and `products/yggdrasil`. It removes no rule and no entry of a list.
 
 - **Acceptance criteria:**
-  - [ ] `check_standards.py`, its test, its test data, its hook, the piece `standards` and its entries in
+  - [x] `check_standards.py`, its test, its test data, its hook, the piece `standards` and its entries in
         `pyproject.toml` are gone. `brand-copy` still installs, and its test passes.
-  - [ ] `git grep -n -e check_standards -e check-standards` in the company umbrella finds only dated records: design
+  - [x] `git grep -n -e check_standards -e check-standards` in the company umbrella finds only dated records: design
         documents, plans, changes, the journal and the frozen baselines under `scripts/testdata/b463/`.
-  - [ ] The comments in `images_scan.py` and `brand_copy.py`, the text of `qwen-loop-drive.sh` with its test, and
+  - [x] The comments in `images_scan.py` and `brand_copy.py`, the text of `qwen-loop-drive.sh` with its test, and
         `docs/1-company/repos.md` no longer hold the words `check_standards` and `check-standards`. The line of
         `qwen-loop-drive.sh` and that of `repos.md` name `check-layers` in their place.
-  - [ ] The company's documents of R25, `standards/one-way-in.md` among them, say what it asks for, and
+  - [x] The company's documents of R25, `standards/one-way-in.md` among them, say what it asks for, and
         the row of `AGENTS.md` names `check-layers`. `standards/docs.md` shows `new-repo.sh` with `--parent`, and says what
         it does.
-  - [ ] A trial pull request in `odin` that takes out only `parent:` fails `lint`. It is closed and not merged.
-  - [ ] B-402 to B-405 are closed in the tracker, or in the frozen backlog if they are still there.
+        Note (2026-12-31): `standards/one-way-in.md` does not speak of the chain. It says "a check in the product's own
+        `lint`, beside `check-layers`", since nothing yet plans that `check-layers` checks OU-WI-02.
+  - [x] A trial pull request in `odin` that takes out only `parent:` fails `lint`. It is closed and not merged.
+  - [x] B-402 to B-405 are closed in the tracker, or in the frozen backlog if they are still there.
 - **Requirement:** R23, R24, R25
 - **Named test:** `scripts/tests/add-ci.test.sh`: "no piece named standards"; `scripts/tests/brand-copy.test.sh`
   passes; `scripts/tests/qwen-loop-drive.test.sh`: the case on the environment fact
