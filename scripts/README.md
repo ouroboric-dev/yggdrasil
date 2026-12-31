@@ -10,7 +10,8 @@ reason in a comment above each start (`# Not in place: REASON`).
 
 - **Helpers:** `ygg-engine.sh`, `ygg-build.sh` and `ygg-build-facts.sh` (the build of `ygg` and its guard against a stale
   one), `ygg-evidence.sh`, `ygg-cost.sh`, `ygg-repair-path.sh`, and `lib/` (`ygg-home.sh`, `ygg-config.sh`, `smoke-seen.sh`,
-  `ygg-leaf.sh`, `clipboard.sh`, `load-env.sh`). A script's default yggdrasil is this checkout.
+  `ygg-leaf.sh`, `clipboard.sh`, `load-env.sh`, and `ygg-endpoints.sh`, for a script that takes endpoints from the
+  operator's config or hides them in a report). A script's default yggdrasil is this checkout.
 - **The company's scripts:** `experiment-freeze-proof.sh` runs `experiment-freeze.py`, `experiment_thaw.py` and
   `experiment_kpis.py`. Those belong to
   the company umbrella, so they are found in its `scripts/` folder when this checkout sits at
