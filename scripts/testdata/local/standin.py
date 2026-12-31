@@ -9,7 +9,9 @@ An order: {"steps": [COMMAND, ...]  what the session's shell is told to run, one
            "cut": COMMAND           the session's first answer breaks off: the call of the shell with COMMAND is there, the end
                                     of the answer is not, and the line stays open. A session that takes it for whole runs it
            "wait": SECONDS          no byte of the session's first answer for so long
-           "pause": SECONDS}        nothing between the two pieces of the session's first answer for so long
+           "pause": SECONDS         nothing between the two pieces of the session's first answer for so long
+           "hold": NUMBER}          a request that has the results of so many commands, or more, waits until a new file of
+                                    orders has no such hold: the session stands still meanwhile, with its sandbox up
 and "load": SECONDS beside the sessions: a model that is loaded by the first request, which waits for it, as does each
 that comes meanwhile.
 """
@@ -64,10 +66,9 @@ class Server(http.server.BaseHTTPRequestHandler):
         messages, stream = body.get("messages", []), bool(body.get("stream"))
         found = re.search(r"\[session ([a-z-]+)\]", raw)
         name = found.group(1) if found else ""
-        order = orders.get(name, {})
         results = [text_of(m) for m in messages if m.get("role") == "tool"]
         right = given == "Bearer " + credential
-        note(event="request", small=not stream, path=self.path, model=body.get("model"), session=name, credential="right" if right else "wrong" if given else "none",
+        note(event="request", small=not stream, path=self.path, model=body.get("model"), session=name, given=len(results), credential="right" if right else "wrong" if given else "none",
              shown=bool(MADE_UP.search("".join(results))), results=re.findall(r"RESULT\[[^\]]*\]", "".join(results)))
         if not right:
             return self.answer(401, {"error": {"message": "made up", "code": 401}})
@@ -79,6 +80,9 @@ class Server(http.server.BaseHTTPRequestHandler):
             self.answer(200, {**base, "object": "chat.completion", "choices": [{"index": 0, "finish_reason": "length", "message": {"role": "assistant", "content": "ok"}}],
                               "usage": {"prompt_tokens": 7, "completion_tokens": 1, "total_tokens": 8}})
             return note(event="end", session=name, small=True, how="whole")
+        while (order := json.loads((folder / "orders.json").read_text()).get(name, {})).get("hold", len(results) + 1) <= len(results) and body.get("tools"):
+            if self.gone(0.3):
+                return note(event="end", session=name, small=False, how="closed")
         with lock:
             begins = name not in asked
             asked.add(name)
