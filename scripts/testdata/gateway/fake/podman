@@ -16,6 +16,7 @@ images*) printf 'localhost/ygg-work:%s\n' go good; exit 0 ;;
 "network create") [ ! -e "$S/networks/$last" ] || exit 125; : >"$S/networks/$last"; exit 0 ;;
 "network rm") rm -f "$S/networks/$last"; exit 0 ;;
 "network inspect") echo 127.0.0.0/8; exit 0 ;;
+pull*) exit 0 ;;
 inspect*) case "$*" in *'"podman"'*) echo 127.0.0.2 ;; *) echo 127.0.0.1 ;; esac; exit 0 ;;
 rm*)
   while [ $# -gt 0 ]; do
@@ -43,12 +44,12 @@ case "$entry" in opencode | pi) # as the pins of the fake go, but in the image :
   if [[ $image == *:old ]]; then echo 1.0.0; elif [ "$entry" = pi ]; then echo 1.10.0; else echo 1.18.32; fi; exit 0 ;;
 esac
 if [ "$entry" = claude ]; then [[ $image == *:good ]] || exit 126; echo "2.1.284 (Claude Code)"; exit 0; fi
-script="$1"; shift
+case "$image" in *llama*) script=/llama.js; set -- ;; *) script="$1"; shift ;; esac
 run=("PATH=$PATH" "FAKE_STATE=$S" "FAKE_MOUNTS={$mounts}")
 [ ! -e "$S/slow" ] || run+=(FAKE_SLOW=1)
 [ ! -e "$S/ca.pem" ] || run+=("NODE_EXTRA_CA_CERTS=$S/ca.pem")
 case "$script" in
-/session.js | /openai-session.js) file="$FAKE$script" ;;
+/session.js | /openai-session.js | /llama.js) file="$FAKE$script" ;;
 *) file="$(cd "$FAKE/.." && pwd)$script" ;;
 esac
 [ "$script" != /recorder.js ] || rm -f "$S/gateway.port"

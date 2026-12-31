@@ -1,8 +1,9 @@
 // Test only: loaded before openai-standin.js, which it makes OpenRouter: it answers the lists that the paid part asks for
 // before it spends, and does what RULES (JSON) says to a request.
 //   user, zdr   the models on the list, or a status; both have every model when they are left out
-//   chat        [{session, nth, status, hang, usage}]: the nth request of a session (each one without nth) gets a status, or
-//               no answer, which makes $FAKE_STATE/hangs, or a last answer with this usage
+//   chat        [{session, nth, status, hang, usage, details}]: the nth request of a session (each one without nth) gets a status, or
+//               no answer, which makes $FAKE_STATE/hangs, or a last answer with this usage, or a call with these
+//               reasoning_details
 'use strict';
 const https = require('https'), fs = require('fs'), crypto = require('crypto'), { Readable } = require('stream');
 const create = https.createServer, rules = JSON.parse(process.env.RULES || '{}'), { PREFIX, FAKE_STATE, MADE_UP_SHA256 } = process.env, count = {};
@@ -26,6 +27,7 @@ https.createServer = (o, standin) => create(o, (req, res) => {
     if (rule.hang) return fs.writeFileSync(FAKE_STATE + '/hangs', '');
     if (rule.status) return json(rule.status, { error: { code: rule.status } });
     res.writeHead(200, { 'content-type': 'text/event-stream' });
-    res.end('data: ' + JSON.stringify({ choices: [{ index: 0, delta: { content: 'done' } }], usage: rule.usage }) + '\n\ndata: [DONE]\n\n');
+    const delta = rule.details ? { reasoning_details: rule.details, tool_calls: [{ index: 0, id: 'call_1', type: 'function', function: { name: 'read', arguments: '{}' } }] } : { content: 'done' };
+    res.end('data: ' + JSON.stringify({ choices: [{ index: 0, delta }], usage: rule.usage || { cost: 0.0001 } }) + '\n\ndata: [DONE]\n\n');
   });
 });

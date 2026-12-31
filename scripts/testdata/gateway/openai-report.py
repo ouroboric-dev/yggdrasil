@@ -10,6 +10,11 @@ import json
 import os
 import sys
 
+sys.dont_write_bytecode = True
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import families  # noqa: E402
+import shown as has_to  # noqa: E402
+
 _, _, out, mode, *chosen = sys.argv
 bad = 0
 
@@ -26,6 +31,7 @@ def check(ok, text):
 
 
 about, recs = lines("about.json")[0], lines("recording.jsonl")
+server = about.get("server")  # one that the script started, with a real but small model
 program, router = about["program"], about["endpoint"] == "openrouter"
 sent = [r for r in recs if r["event"] == "request" and not r.get("crafted")]
 by = collections.defaultdict(list)
@@ -57,8 +63,10 @@ for name, r in runs.items():
         chosen = [n for n in chosen if n != name]
         continue
     ok, note = r.get("result") == "success" and r.get("version") == about["version"] and bool(q), []
+    if server:  # a small model may lose its way, or be stopped at a cap: the fields are what counts
+        ok = bool(r.get("finished")) and r.get("version") == about["version"] and any(x.get("status") == 200 and not x.get("cut") for x in q)
     if name in ("task", "reviewer"):
-        ok = ok and r["submit_accepted"]
+        ok = ok and (r["submit_accepted"] or server)
         note.append("ygg-submit accepted: " + ("yes" if r.get("submit_accepted") else "NO"))
     if name == "two-tools":
         ok = ok and sum(r["tool_calls"].values()) >= 4 and r["tools_failed"]
@@ -115,8 +123,14 @@ def wanted(name, kind, *places):
         check(not lost, f"{name} showed the {kind} that it is for" + (f"; missing: {lost}" if lost else ""))
 
 
+if server:
+    print(f"the server: {server}, with {about['model_file']}: {about['why']}")
+    check(any(r.get("tool_calls") for r in runs.values()) and any("tool" in shown(n, "roles") for n in runs), "the model called a tool, and the program sent back what it gave")
 if mode == "provider" and router:
     check(all(x.get("strict") for x in sent), "every request held the three strict settings")
+    for name in runs:  # no failure of the recording, but a session like it would be refused until the lists have it
+        for x in has_to.unknown(program, about["endpoint"], by[name]):
+            print(f"NOTE no kept record has {x}    [{name}]")
 if mode == "stand-in":
     print("\n== What the lists have to hold ==")
     details = "messages[].reasoning_details[]<reasoning.%s>.%s"
@@ -155,6 +169,29 @@ if mode == "stand-in":
         wanted("reasoning", "fields", "messages[].reasoning")
         wanted("off-gpt", "fields", "reasoningEffort")
         wanted("encrypted-gemini", "fields", "top_k")
+
+    # The stand-in says how far it led each session. These end before the last step: the program ends there, and the tool that
+    # submits ends a session of pi.
+    early, steps = {"length", "claude-length", "refuse-400", *(["task", "reviewer"] if program == "pi" else [])}, collections.defaultdict(lambda: (0, 0))
+    for r in lines("standin.jsonl"):
+        if r["event"] == "step":
+            steps[r["session"]] = max(steps[r["session"]], (r["step"], r["of"]))
+    for name in runs:
+        step, of = steps[name]
+        if name not in early and (not of or step < of):
+            check(False, f"{name} took all its steps; it took {step} of {of}")
+        lost = has_to.lost(program, about["endpoint"], name, runs[name].get("model") or "", by[name], sum(runs[name].get("tool_calls", {}).values()))
+        if lost:
+            check(False, f"{name} showed all that it is for; missing: {lost}")
+
+    read_at = families.READ_AT[program]
+    check(about["version"] == read_at, f"the names of families.py were read from the source of {program} {read_at}, the version of this recording")
+    lost = {n: m for n, (m, _, _) in families.NAMES[program].items() if n in runs and runs[n].get("model") != m}
+    check(not lost, "each session of a name in families.py had that name" + (f"; not: {lost}" if lost else ""))
+    for name in runs:
+        want, got = families.sampling(program, about["endpoint"], runs[name].get("model")), shown(name, "fields") & families.SAMPLING
+        if want or got != want:
+            check(got == want, f"{name} has {', '.join(sorted(want)) or 'no field of sampling'}" + ("" if got == want else f"; got {', '.join(sorted(got)) or 'none'}"))
 
     print("\n== Proofs with the stand-in ==")
     empty = lines("empty.txt")

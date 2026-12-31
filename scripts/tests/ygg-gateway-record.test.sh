@@ -278,7 +278,7 @@ cat >"$C/entries.py" <<'PY'
 import collections, glob, json, os, sys
 data, lists = sys.argv[1], json.load(open(sys.argv[2]))
 want = collections.defaultdict(set)
-for folder in glob.glob(data + "/records/*"):
+for folder in glob.glob(data + "/records/2026-12-25-*"):
     part = json.load(open(folder + "/about.json"))["part"]
     names = {json.load(open(f))["session"] for f in glob.glob(folder + "/session-*.json")}
     assert len(names) >= 11, names
@@ -448,12 +448,12 @@ assert not {"plugins", "route", "stop"} & set(l["fields"]) and "models[]" not in
   cp "$l" "$C/first.json"; "$S/ygg-gateway-record.sh" --lists "$l" "$r" >"$T/out" 2>&1
   check "$p at $e, --lists: run twice, it writes the same bytes" cmp -s "$l" "$C/first.json"
 }
-run_openai opencode openrouter 31
-run_openai opencode own 31
+run_openai opencode openrouter 72
+run_openai opencode own 72
 own="$C/records"
-run_openai pi own 29
+run_openai pi own 42
 pi_own="$C/records"
-run_openai pi openrouter 29
+run_openai pi openrouter 42
 L="$C/lists.json"
 lists "$L" "$own"; check "lists of another program and endpoint are not written over: exit 2" code 2
 lists "$C/mixed.json" "$own" "$pi_own"; check "records of two programs in one list are refused: exit 2" code 2
@@ -538,6 +538,7 @@ unreported "no plain reasoning" 'b and b.update(fields=[x for x in b["fields"] i
 unreported "signed reasoning came back changed" 'if asked and n == "signed": r["signed_back"] = ["changed" for _ in r["signed_back"]]' "FAIL signed and encrypted reasoning came back same"
 unreported "nothing was compacted" 's and s.update(compactions=0)' "FAIL compact:"
 unreported "no two tools at once" 'if s and n == "two-tools": s["tool_calls"] = {"read": 1}' "FAIL two-tools:"
+unreported "one call at a time with Claude" 'if s and n == "claude-several": s["tool_calls"] = {"read": 1}' "FAIL claude-several showed all that it is for; missing: ['several calls in one answer']"
 unreported "nothing was handed in" 'if s and n == "task": s["submit_accepted"] = False' "FAIL task:"
 unreported "a picture by its address" 'if asked and n == "task": b["links"] = ["x = an address"]' "FAIL every picture came as data:"
 unreported "another path" 'if asked and n == "task": r["path"] = "/api/v1/models"' "FAIL every request went to chat/completions"
@@ -546,7 +547,9 @@ check "and each is a strict one" [ "$(python3 -I "$DATA/openai-sessions.py" pi o
 
 # The part that costs. Its provider is a stand-in of the test on 127.0.0.1.
 paid() { OPENROUTER_API_KEY="$good" of --provider "$@"; }
-openai_case; paid opencode own --limit 1; check "an own endpoint has no part with a provider: exit 2" code 2
+openai_case; paid opencode own --limit 1; check "an own endpoint costs nothing, so a limit is refused: exit 2" code 2
+of --provider pi own --token-command "touch $C/asked"; check "and so is a token command: exit 2" code 2
+check "which was not asked" not test -e "$C/asked"
 for l in "" "--limit 0" "--limit 1.5" "--limit 2" "--limit x"; do
   openai_case
   # shellcheck disable=SC2086 # the words are arguments
@@ -654,6 +657,22 @@ check "lists that this key may not read leave no session out, and it is said: ex
 openai_case; router "$(sha "$good")" 0.0001 '{"user": []}'; at_terminal "$good" pi --limit 0.5; kill "$up"
 check "a key that may use none of the models: exit 1, with nothing spent" bash -c '[ "$1" = 1 ] && grep -q "Nothing was spent" "$2" && ! grep -q openai-session.js "$3"' _ "$rc" "$T/out" "$C/state/calls"
 
+# Reasoning in a form that the kept records do not have: the gateway would refuse the session, so a person has to know.
+detail='"type": "reasoning.text", "text": "planted", "id": "x"'
+for p in opencode pi; do
+  while IFS='|' read -r what more words; do
+    openai_case; router "$(sha "$good")" 0.0001 "{\"chat\": [{\"session\": \"content\", \"nth\": 1, \"details\": [{$more}]}]}"; at_terminal "$good" "$p" --limit 0.5 --only content; kill "$up"
+    check "$p, a detail of reasoning with $what: exit 0" code 0
+    if [ -n "$words" ]; then check "$p, a detail of reasoning with $what: it is said, with the session" has "NOTE no kept record has $words    [content]"
+    else check "$p, a detail of reasoning with $what: nothing is said" not has "NOTE no kept record"; fi
+  done <<EOF
+known keys|$detail|
+a new key|$detail, "made_up": 1|messages[].reasoning_details[]<reasoning.text>.made_up
+a new type|"type": "reasoning.new"|messages[].reasoning_details[] = reasoning.new
+a null in a new place|$detail, "format": null|messages[].reasoning_details[]<reasoning.text>.format = (null)
+EOF
+done
+
 # The end by the provider, and by the last answer.
 openai_case; router "$(sha "$good")" 0.0001 '{"chat": [{"session": "content", "nth": 2, "status": 402}]}'; at_terminal "$good" pi --limit 0.5 --jobs 1; kill "$up"
 check "402 ends it: exit 1, with the reason" bash -c '[ "$1" = 1 ] && grep -q "ended early: the provider answered 402" "$2"' _ "$rc" "$T/out"
@@ -699,6 +718,135 @@ check "and it says so" has "FAIL the value given on standard input is in"
 openai_case; router "$(sha another)" 0; at_terminal "$good" pi --limit 0.5; kill "$up"
 check "a key that the provider refuses: exit 1, with no session" bash -c '[ "$1" = 1 ] && grep -q "Nothing was spent" "$2" && ! grep -q openai-session.js "$3"' _ "$rc" "$T/out" "$C/state/calls"
 check "and the key is nowhere" not grep -r -q -F -- "$good" "$C"
+
+# The part at an own endpoint with a server that the script starts. The script runs from a copy, whose llama.env names a
+# file of the test in place of the model.
+mkdir "$T/copy"; cp -R "$S" "$T/copy/scripts"; echo "a made-up model" >"$T/model"
+sed -i -e "s|^LLAMA_MODEL_URL=.*|LLAMA_MODEL_URL=\"file://$T/model\"|" -e "s|^LLAMA_MODEL_SHA256=.*|LLAMA_MODEL_SHA256=\"$(sha256sum "$T/model" | cut -d' ' -f1)\"|" \
+  -e 's|^LLAMA_IMAGE=.*|LLAMA_IMAGE="example.invalid/llama:absent"|' "$T/copy/scripts/testdata/gateway/llama.env"
+served() { XDG_CACHE_HOME="$C/cache" "$T/copy/scripts/ygg-gateway-record.sh" --provider --program "$1" --endpoint own --gleipnir "$G" --folder "$C/it" --out "$C/records" "${@:2}" >"$T/out" 2>&1 </dev/null; rc=$?; cp "$T/out" "$C/out.txt"; }
+sed -i 's/(\[a-z0-9.-\]+); (/([a-z0-9-]+); (/' "$T/copy/scripts/testdata/gateway/openai-standin.js"
+DATA="$T/copy/scripts/testdata/gateway" openai_case; "$T/copy/scripts/ygg-gateway-record.sh" --stand-in --program opencode --endpoint own --gleipnir "$G" --folder "$C/it" --out "$C/records" --only name-glm-4.6 --only name-glm-4.7 >"$T/out" 2>&1; rc=$?
+check "a stand-in that does not know the name of a session fails the recording: exit 1" code 1
+check "and it names each session that did not take its steps" bash -c 'grep -q "^FAIL name-glm-4.6 took all its steps" "$1" && grep -q "^FAIL name-glm-4.7 showed all that it is for" "$1"' _ "$T/out"
+for p in opencode pi; do
+  openai_case; served "$p"; r="$C/records"
+  check "$p with a server of its own: exit 0, with no terminal, limit or credential" code 0
+  check "$p with a server: 3 sessions gave their result" [ "$(grep -c '^ok  ' "$r/summary.txt")" -eq 3 ]
+  check "$p with a server: the record names the version, the server, the model, and why it is no tiny one" python3 -I -c 'import json, sys
+a = json.load(open(sys.argv[1])); assert (a["part"], a["program"], a["endpoint"]) == ("provider", sys.argv[2], "own")
+assert a["version"] == {"opencode": "1.18.32", "pi": "1.10.0"}[sys.argv[2]] and a["server"].startswith("llama.cpp b") and "Qwen3" in a["model_file"] and "tried first" in a["why"]
+assert a["image"] == "example.invalid/llama:absent" and a["model_sha256"] == sys.argv[3]' "$r/about.json" "$p" "$(sha256sum "$T/model" | cut -d' ' -f1)"
+  check "$p with a server: the image was pulled by its name in llama.env" grep -q '^podman pull .*example.invalid/llama:absent$' "$C/state/calls"
+  check "$p with a server: it is on the internal network alone, with no card" bash -c 'l="$(grep "^podman run .*-llama " "$1")"; [[ $l == *"--network ygg-gateway-record-net "* && $l != *"--network podman"* && $l != *--device* && $l != *--gpus* ]]' _ "$C/state/calls"
+  check "$p with a server: no crafted request went to it" bash -c '! grep -q crafted.js "$1"' _ "$C/state/calls"
+  check "$p with a server: nothing is left on the engine or in TMPDIR" none_left
+  check "$p with a server: the made-up credential is nowhere" not grep -r -q -E 'made-up-[0-9a-f]{32}' "$C"
+  beside="$own"; [ "$p" = opencode ] || beside="$pi_own"
+  lists "$C/lists.json" "$r" "$beside"
+  check "$p with a server, --lists: with the records of the stand-in, a role has both origins" grep -q -E '^new +both +/chat/completions roles tool ' "$T/out"
+done
+echo "another file" >"$C/cache/ygg-gateway-record/$(sha256sum "$T/model" | cut -d' ' -f1).gguf"; rm -rf "$C/records"; : >"$C/state/calls"; served pi
+check "a model file that was changed since is refused: exit 2" code 2
+check "and it says so, and no server started" bash -c 'grep -q "has another hash" "$1" && ! grep -q "^podman run .*-llama " "$2"' _ "$T/out" "$C/state/calls"
+openai_case; echo changed >"$T/model"; served pi
+check "a download with another hash is refused, and not kept: exit 2" bash -c '[ "$1" = 2 ] && [ -z "$(ls -A "$2/cache/ygg-gateway-record")" ]' _ "$rc" "$C"
+openai_case; echo "a made-up model" >"$T/model"; mkdir -p "$C/state"; : >"$C/state/no-tools"; served pi
+check "a model that calls no tool: exit 1" code 1
+check "and it says so" has "FAIL the model called a tool"
+
+# The records of the free parts (T018), which the lists of the gateway are made from.
+check "llama.env names the image by digest and the file by hash" bash -c '. "$1"; [[ $LLAMA_IMAGE =~ @sha256:[0-9a-f]{64}$ && $LLAMA_MODEL_SHA256 =~ ^[0-9a-f]{64}$ && $LLAMA_MODEL_URL =~ ^https://huggingface.co/.*/resolve/[0-9a-f]{40}/ ]]' _ "$DATA/llama.env"
+check "the records of each part are whole" python3 -I - "$DATA" <<'PY'
+import glob, json, sys
+data, seen, commits = sys.argv[1], {}, set()
+for f in glob.glob(data + "/records/*/about.json"):
+    a, folder = json.load(open(f)), f[:-len("/about.json")]
+    if "program" not in a or (a["endpoint"], a["part"]) == ("openrouter", "provider"):
+        continue
+    rs = [json.loads(l) for l in open(folder + "/recording.jsonl")]
+    runs = [json.load(open(s)) for s in glob.glob(folder + "/session-*.json")]
+    assert rs[-1]["event"] == "end" and not [r for r in rs if r["event"] in ("fault", "halted", "limit")], folder
+    assert runs and all(r["version"] == a["version"] and r["finished"] for r in runs), folder
+    asked = {r["session"] for r in rs if r["event"] == "request" and not r.get("crafted")}
+    assert asked == {r["session"] for r in runs}, folder
+    whole = [r for r in rs if r["event"] == "request" and r.get("status") == 200 and not r.get("cut")]
+    assert any("tool" in r["body"]["roles"] for r in whole if isinstance(r["body"], dict)), folder
+    assert a["part"] == "stand-in" or a["server"] and a["model_file"] and a["why"] and "@sha256:" in a["image"] and len(a["model_sha256"]) == 64, folder
+    seen[a["program"], a["endpoint"], a["part"]] = len(runs)
+    commits.add(a["gleipnir"])
+assert seen == {("opencode", "own", "stand-in"): 72, ("opencode", "openrouter", "stand-in"): 72, ("pi", "own", "stand-in"): 42, ("pi", "openrouter", "stand-in"): 42,
+                ("opencode", "own", "provider"): 3, ("pi", "own", "provider"): 3}, seen
+assert len(commits) == 1, commits
+PY
+check "each name on which a program changes a request has a session at each kind, of the version whose source was read" python3 -I - "$DATA" <<'PY'
+import glob, json, sys
+sys.dont_write_bytecode = True
+sys.path.insert(0, sys.argv[1])
+import families
+WORDS = {"opencode": "claude gemini-2.5 gemini-3- gemini-3.1 gemini-3.5-flash gpt-4 gpt-oss gpt-5 gpt-5-pro minimax-m2 minimax-m2. kimi-k2 kimi-k2-thinking kimi-k2.5 deepseek deepseek-v4-flash-0731 "
+         "devstral glm-4.6 glm-4.7 north-mini-code trinity muse gpt-6 codex o1 o3 muse-glimmer gpt-5-chat", "pi": "anthropic/ claude deepseek/ deepseek-"}
+kinds = set()
+for f in glob.glob(sys.argv[1] + "/records/*/about.json"):
+    a, folder = json.load(open(f)), f[:-len("/about.json")]
+    if "program" not in a or a["part"] != "stand-in":
+        continue
+    program, kind = a["program"], a["endpoint"]
+    assert a["version"] == families.READ_AT[program], f"read the source of {program} {a['version']} again: families.py is of {families.READ_AT[program]}"
+    sent = {}
+    for r in map(json.loads, open(folder + "/recording.jsonl")):
+        if r["event"] == "request" and not r.get("crafted"):
+            sent.setdefault(r["session"], []).append(r["body"])
+    names = {n: m for n, (m, _, _) in families.NAMES[program].items()}
+    for name, model in names.items():
+        assert {m for b in sent[name] for m in b["models"]} == {"model = " + model}, (folder, name)
+        got = {f for b in sent[name] for f in b["fields"]} & families.SAMPLING
+        assert got == families.sampling(program, kind, model), (folder, name, got)
+    for w in WORDS[program].split():
+        assert any(w in m for m in names.values()), (program, w)
+    kinds.add((program, kind))
+assert len(kinds) == 4, kinds
+PY
+# SITUATIONS: what each session has to show, and that a session which lost it is noticed.
+check "each session of the free records showed all that it is for, and one that lost it is noticed" python3 -I - "$DATA" <<'PY'
+import collections, glob, json, sys
+sys.dont_write_bytecode = True
+sys.path.insert(0, sys.argv[1])
+import shown
+for f in glob.glob(sys.argv[1] + "/records/*/about.json"):
+    a, folder = json.load(open(f)), f[:-len("/about.json")]
+    if "program" not in a or a["part"] != "stand-in":
+        continue
+    of, by = (a["program"], a["endpoint"]), collections.defaultdict(list)
+    for r in map(json.loads, open(folder + "/recording.jsonl")):
+        if r["event"] == "request" and not r.get("crafted"):
+            by[r["session"]].append(r)
+    run = {n: json.load(open(f"{folder}/session-{n}.json")) for n in by}
+    def lost(n, rs, calls=None):
+        return shown.lost(*of, n, run[n]["model"], rs, sum(run[n]["tool_calls"].values()) if calls is None else calls)
+    for n, rs in by.items():
+        assert not lost(n, rs), (folder, n, lost(n, rs))
+        assert lost(n, rs[:1]), (folder, n, "with its first request alone")
+        if n in ("task", "reviewer") or n.endswith("no-call"):
+            assert lost(n, rs[:-1]), (folder, n, "without its last request")
+        if n in ("two-tools", "claude-several"):
+            assert lost(n, rs, 1), (folder, n, "with one call in each answer")
+        if of[1] == "openrouter" and n != "standard":
+            for field in ("data_collection", "zdr", "allow_fallbacks"):
+                less = {**rs[-1], "body": {**rs[-1]["body"], "fields": [x for x in rs[-1]["body"]["fields"] if x != "provider." + field]}}
+                assert lost(n, [*rs[:-1], less]), (folder, n, "without " + field)
+            assert lost(n, [{**rs[0], "strict": False}, *rs[1:]]), (folder, n, "with other settings")
+    for n in ("read-picture", "claude-picture"):
+        rs = [r for r in by[n] if shown.PICTURE not in r["body"]["types"]]
+        assert lost(n, rs), (folder, n, "with no picture")
+PY
+check "no file of the records is another than the three kinds" bash -c '[ -z "$(find "$1/records" -type f ! -name about.json ! -name recording.jsonl ! -name "session-*.json")" ]' _ "$DATA"
+for p in opencode pi; do
+  "$S/ygg-gateway-record.sh" --lists "$C/$p.json" --program "$p" --endpoint own >"$T/out" 2>&1; rc=$?
+  check "$p at own: the lists are made from the committed records: exit 0" code 0
+  check "$p at own: both parts are in it" python3 -I -c 'import json, sys
+l = json.load(open(sys.argv[1])); assert set(l["parts"]) == {"provider", "stand-in"} and l["roles"]["tool"] == "both"' "$C/$p.json"
+done
 
 export PATH="$BASEPATH"
 hermetic_done

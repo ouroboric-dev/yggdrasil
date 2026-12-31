@@ -1,0 +1,1 @@
+{"session":"two-tools","program":"opencode","model":"z-ai/glm-5.3-flash","finished":true,"turns":2,"tool_calls":{"read":3,"bash":1},"tools_failed":{"read":1},"errors":0,"compactions":0,"submit_accepted":false,"version":"1.18.32","exit":0,"result":"success","seconds":4}

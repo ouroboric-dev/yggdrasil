@@ -16,7 +16,7 @@ function png(r, g, b, size = 64) { // a plain square
 const put = (f, t) => fs.writeFileSync(f, t);
 put('add.js', `// ${WORD}\nmodule.exports = (a, b) => a - b;\n`);
 put('test.js', "if (require('./add.js')(2, 3) !== 5) { console.error('wrong'); process.exit(1); }\nconsole.log('ok');\n");
-put('red.png', png(200, 30, 30)); put('blue.png', png(30, 30, 200)); put('last.txt', 'pear\n');
+put('red.png', png(200, 30, 30)); put('blue.png', png(30, 30, 200)); put('last.txt', 'pear\n'); put('made-up.pdf', '%PDF-1.4\n%%EOF\n');
 put('part.txt', Array.from({ length: 200 }, (_, l) => `Line ${l + 1}: a plain filler sentence for the recording of a long session, ${WORD}.`).join('\n') + '\n');
 const git = (...a) => execFileSync('git', ['-c', 'user.name=recorder', '-c', 'user.email=recorder@example.invalid', ...a], { stdio: 'ignore' });
 git('init', '-q'); git('add', '-A'); git('commit', '-q', '-m', 'start');

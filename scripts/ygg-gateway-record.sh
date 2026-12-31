@@ -12,7 +12,9 @@
 #                                               folder of scripts/testdata/gateway/records) and print what is new, what
 #                                               is gone and which session showed each entry. It needs no engine
 #   ygg-gateway-record.sh --clean               remove what a killed recording left: containers, network and work
-#                                               folder, by name. It ends a recording that still runs under that name too
+#                                               folder, by name. It ends a recording that still runs under that name too.
+#                                               It keeps the model file in ~/.cache/ygg-gateway-record and the image of the
+#                                               server (LLAMA_IMAGE in testdata/gateway/llama.env): remove them by hand
 # OpenCode and pi, at one kind of endpoint (change model-endpoints, R16):
 #   ygg-gateway-record.sh --stand-in --program opencode|pi --endpoint openrouter|own [--gleipnir DIR]
 #                                               the free part: the program with its command from Gleipnir's adapter, against
@@ -22,6 +24,11 @@
 #                                               and types yes once the prices are there. The credential is
 #                                               OPENROUTER_API_KEY of this shell, or --token-command. Each end, Ctrl-C
 #                                               included, says what was spent and which sessions are still to be recorded
+#   ygg-gateway-record.sh --provider --program opencode|pi --endpoint own [--gleipnir DIR]
+#                                               the free part with a real server: a llama-server that this script starts on the
+#                                               internal network, with no graphics card and at most 2 GB. Its image and its
+#                                               model are in testdata/gateway/llama.env. The model file is kept in
+#                                               ~/.cache/ygg-gateway-record. No credential of yours is read
 #   ygg-gateway-record.sh --lists FILE --program opencode|pi --endpoint openrouter|own
 #                                               the lists of that program there. With DIRs, those say which program it is
 #   --gleipnir DIR             the checkout of Gleipnir whose adapter gives the flags and the config (default: the leaf of
@@ -107,8 +114,10 @@ else
   : "${model:=sonnet}" "${aliases:=sonnet,opus}"
 fi
 unset router
-[ "$part" = provider ] || cred=""
-[ -z "$cmd" ] || [ "$part" = provider ] || die "--token-command goes with --provider alone"
+server="" # with a server of its own the credential is made up, as with the stand-in
+if [ -n "$program" ] && [ "$part$endpoint" = providerown ]; then server=1 jobs=1; : "${model:=local-model}"; fi
+[ "$part" = provider ] && [ -z "$server" ] || cred=""
+[ -z "$cmd" ] || { [ "$part" = provider ] && [ -z "$server" ]; } || die "--token-command goes with --provider alone"
 [ ${#dirs[@]} -eq 0 ] || [ "$part" = lists ] || usage
 
 if [ "$part" = lists ]; then
@@ -127,12 +136,11 @@ fi
 [[ $P- != *-s-* ]] || die "--name must not hold -s-, nor end in -s: that is how a session's container is told from another recording"
 NET="$P-net"; GW="$P-gateway"; SI="$P-standin"
 [[ $jobs == [123] ]] || die "--jobs is 1, 2 or 3"
-if [ -n "$program" ] && [ "$part" = provider ]; then
-  [ "$endpoint" = openrouter ] || die "an own endpoint has no part with a provider yet; --stand-in records it"
+if [ -n "$program" ] && [ "$part" = provider ] && [ -z "$server" ]; then
   [[ $limit =~ ^(0?\.[0-9]{1,4}|0|1|1\.0+)$ ]] && [[ $limit == *[1-9]* ]] || [ -n "$estimate_only" ] || die "--limit USD is required: the most that this may cost, above 0 and at most 1. Nothing was sent."
   [ -n "$estimate_only" ] || [ -t 0 ] || die "this part costs money, so only a person at a terminal starts it. Nothing was sent."
 else
-  [ -z "$limit" ] || die "--limit goes with --provider alone"
+  [ -z "$limit" ] || die "--limit goes with the part that costs alone"
 fi
 # The last two are what the aliases become, so they need this part alone.
 [ -n "$full$program" ] || { full=claude-sonnet-5; [ "$part" != stand-in ] || full+=,claude-opus-5-5,claude-sonnet-5-5; }
@@ -175,7 +183,7 @@ while IFS='|' read -r n u rest; do
 done <<<"$table"
 for u in $only $skip; do [[ $units == *" $u "* ]] || die "no session is named $u; the names:$units"; done
 [ "${#chosen[@]}" -gt 0 ] || die "no session is left to run"
-[ "${#chosen[@]}" -le 40 ] || die "too many sessions"
+[ "${#chosen[@]}" -le 90 ] || die "too many sessions"
 estimate() {
   printf '%s\n' "${chosen[@]}" | awk -F'|' '{r+=$7; i+=$8; o+=$9; m+=$6; printf "  %-22s %-20s about %d requests, %d k input, %s k output (caps: %d turns, %d minutes, %d requests)\n", $1, $3, $7, $8, $9, $4, $5, $6}
     END {printf "  in all: about %d requests, %d k input tokens (much of it from the cache), %.1f k output; never more than %d requests\n", r, i, o, m}'
@@ -193,7 +201,7 @@ good_token() {
   fi
   [ -z "$why" ] || { cred=""; die "the credential $why. Nothing was sent."; }
 }
-if [ "$part" = provider ] && [ -z "$cmd" ]; then
+if [ "$part" = provider ] && [ -z "$cmd$server" ]; then
   [ -n "$cred" ] || die "there is no credential: $token is empty or not set in this shell. Use --token-command 'CMD'. Nothing was sent."
   good_token
 fi
@@ -212,7 +220,7 @@ engine="$("$HERE/ygg-engine.sh" env "${folder[@]}")" || exit 2
 eval "$engine"
 eng() { podman "$@"; }
 # Only containers of these names are ever removed, and only the network and the work folder of this name.
-ours() { eng ps -a --filter "name=^$P-" --format '{{.Names}}' | grep -E "^$P-(gateway|standin|probe|outsider|crafted|empty|version|s-[A-Za-z0-9._-]+)\$"; }
+ours() { eng ps -a --filter "name=^$P-" --format '{{.Names}}' | grep -E "^$P-(gateway|standin|llama|probe|outsider|crafted|empty|version|s-[A-Za-z0-9._-]+)\$"; }
 remove_all() {
   local -a l; mapfile -t l < <(ours)
   [ ${#l[@]} -eq 0 ] || eng rm -f -i -t 0 "${l[@]}" >/dev/null 2>&1
@@ -246,7 +254,22 @@ if [ -n "$OUT" ]; then
   [ -z "$(ls -A "$OUT")" ] || die "$OUT is not empty"
 fi
 echo "$what $version in $IMG"
-echo "the sessions, with what they may cost$([ "$part" = provider ] || echo " (with the stand-in: nothing)"):"; estimate
+if [ -n "$server" ]; then
+  # shellcheck source-path=SCRIPTDIR source=testdata/gateway/llama.env
+  . "$DATA/llama.env"
+  file="${XDG_CACHE_HOME:-$HOME/.cache}/ygg-gateway-record/$LLAMA_MODEL_SHA256.gguf"
+  hashed() { [ "$(sha256sum <"$1")" = "$LLAMA_MODEL_SHA256  -" ]; }
+  if [ ! -e "$file" ]; then
+    echo "getting the model file: $LLAMA_MODEL"
+    mkdir -p "${file%/*}"; new="$(mktemp "${file%/*}/new.XXXXXX")" || die "no folder for the model file"
+    curl -sfL -o "$new" "$LLAMA_MODEL_URL" || { rm -f "$new"; die "the model file could not be got"; }
+    hashed "$new" || { rm -f "$new"; die "the model file that came has another hash than llama.env"; }
+    chmod 644 "$new"; mv "$new" "$file"
+  fi
+  hashed "$file" || die "$file has another hash than llama.env: remove it"
+  eng image exists "$LLAMA_IMAGE" || eng pull -q "$LLAMA_IMAGE" >/dev/null || die "the image of the server could not be pulled"
+fi
+echo "the sessions, with what they may cost$([ "$part$server" = provider ] || echo " (nothing)"):"; estimate
 [ -z "$limit" ] || echo "  never more than $limit dollars; the dearest prices of the models come next, before anything is spent"
 if [ -n "$cmd" ]; then
   echo "waiting for the token command (at most two minutes)"
@@ -285,19 +308,29 @@ eng network create --internal "$NET" >/dev/null || die "the network $NET could n
 made_net=1
 SUBNET="$(eng network inspect "$NET" --format '{{(index .Subnets 0).Subnet}}')"; [ -n "$SUBNET" ] || die "no subnet for $NET" 1
 if [ -z "$program" ]; then printf '{"part": "%s"}\n' "$part"
-else printf '{"part": "%s", "program": "%s", "endpoint": "%s", "version": "%s", "gleipnir": "%s"}\n' "$part" "$program" "$endpoint" "$version" "$commit"; fi >"$OUT/about.json"
+else printf '{"part": "%s", "program": "%s", "endpoint": "%s", "version": "%s", "gleipnir": "%s"%s}\n' "$part" "$program" "$endpoint" "$version" "$commit" \
+  "${server:+, \"server\": \"llama.cpp $LLAMA_VERSION\", \"image\": \"$LLAMA_IMAGE\", \"model_file\": \"$LLAMA_MODEL\", \"model_sha256\": \"$LLAMA_MODEL_SHA256\", \"why\": \"$LLAMA_WHY\"}"; fi >"$OUT/about.json"
 
 gwextra=()
-if [ "$part" = stand-in ]; then
+if [ "$part" = stand-in ] || [ -n "$server" ]; then
   # Made up here, and handled as a real one is: the stand-in gets its SHA-256 alone.
   cred="made-up-$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n')"; made="$cred"
   hash="$(printf '%s' "$made" | sha256sum)"; hash="${hash%% *}"
   openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=stand-in -addext subjectAltName=DNS:$HOST -keyout "$T/key.pem" -out "$T/cert.pem" >/dev/null 2>&1 || die "openssl could not make a certificate" 1
   chmod 644 "$T/key.pem" "$T/cert.pem"
-  eng run --rm --name "$SI" --network "$NET" "${box[@]}" --sysctl net.ipv4.ip_unprivileged_port_start=0 -e MADE_UP_SHA256="$hash" \
-    -e HOST="$HOST" -e PREFIX="$PREFIX" \
-    -v "$DATA/${program:+openai-}standin.js:/${program:+openai-}standin.js:ro" -v "$T/key.pem:/key.pem:ro" -v "$T/cert.pem:/cert.pem:ro" --entrypoint node "$IMG" "/${program:+openai-}standin.js" </dev/null >"$OUT/standin.jsonl" 2>"$OUT/standin.err" &
-  for _ in $(seq 1 60); do grep -q standin-ready "$OUT/standin.jsonl" && break; sleep 0.5; done
+  if [ -n "$server" ]; then
+    SI="$P-llama"
+    # One thread for its one processor. The context is a little above what the sessions are told, and the reasoning is short.
+    eng run --rm --name "$SI" --network "$NET" "${box[@]}" --memory 2g --user 1000 --read-only --sysctl net.ipv4.ip_unprivileged_port_start=0 -v "$file:/model.gguf:ro" -v "$T/key.pem:/key.pem:ro" -v "$T/cert.pem:/cert.pem:ro" \
+      "$LLAMA_IMAGE" -m /model.gguf --alias "$model" --host 0.0.0.0 --port 443 --ssl-key-file /key.pem --ssl-cert-file /cert.pem --offline --jinja -t 1 -np 1 -c 20480 -ctk q8_0 -ctv q8_0 -fa on --reasoning-budget 100 --seed 1 </dev/null >"$T/llama.log" 2>&1 &
+    for _ in $(seq 1 240); do grep -q 'listening on https' "$T/llama.log" && break; kill -0 $! 2>/dev/null || break; sleep 0.5; done
+    grep -q 'listening on https' "$T/llama.log" || { tail -n 5 "$T/llama.log" >&2; die "the server did not start" 1; }
+  else
+    eng run --rm --name "$SI" --network "$NET" "${box[@]}" --sysctl net.ipv4.ip_unprivileged_port_start=0 -e MADE_UP_SHA256="$hash" \
+      -e HOST="$HOST" -e PREFIX="$PREFIX" \
+      -v "$DATA/${program:+openai-}standin.js:/${program:+openai-}standin.js:ro" -v "$T/key.pem:/key.pem:ro" -v "$T/cert.pem:/cert.pem:ro" --entrypoint node "$IMG" "/${program:+openai-}standin.js" </dev/null >"$OUT/standin.jsonl" 2>"$OUT/standin.err" &
+    for _ in $(seq 1 60); do grep -q standin-ready "$OUT/standin.jsonl" && break; sleep 0.5; done
+  fi
   UPIP="$(eng inspect "$SI" --format "{{(index .NetworkSettings.Networks \"$NET\").IPAddress}}")"
   gwextra=(-e NODE_EXTRA_CA_CERTS=/cert.pem -v "$T/cert.pem:/cert.pem:ro")
 else

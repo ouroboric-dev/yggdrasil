@@ -1,0 +1,1 @@
+{"session":"claude-length","program":"pi","model":"anthropic/claude-haiku-5.5","finished":true,"turns":2,"tool_calls":{"read":1},"tools_failed":{},"errors":0,"compactions":0,"submit_accepted":false,"version":"1.10.0","exit":0,"result":"success","seconds":0}

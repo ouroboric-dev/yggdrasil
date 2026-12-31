@@ -1,0 +1,1 @@
+{"session":"off-gpt","program":"pi","model":"openai/gpt-5-mini","finished":true,"turns":3,"tool_calls":{"read":2},"tools_failed":{},"errors":0,"compactions":0,"submit_accepted":false,"version":"1.10.0","exit":0,"result":"success","seconds":0}
