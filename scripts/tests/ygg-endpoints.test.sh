@@ -36,7 +36,7 @@ endpoints: # mine
   six: { url: "http://[fd00:aa::15]:9000/v1" }
   four:
     url: http://10.20.30.40/v1
-  near: { url: http://127.0.0.1:8088/v1 }
+  near: { url: http://127.0.0.1:4321/v1 }
 # of the next key: sk-made-up-neighbour
 
 # and more
@@ -98,7 +98,7 @@ endpoints: # mine
   six: { url: "http://[fd00:aa::15]:9000/v1" }
   four:
     url: http://10.20.30.40/v1
-  near: { url: http://127.0.0.1:8088/v1 }
+  near: { url: http://127.0.0.1:4321/v1 }
 EOF
 # Only the plain form is taken, in which each line can be judged by itself.
 takes() { # NAME TEXT WANT
@@ -121,8 +121,13 @@ unplain "a text after >-" 5 "several lines" "$B"'      - >-\n        made-up\n'
 unplain "a quoted text of two lines" 5 "several lines" "$B"'      - "made-up\n\n        # b"\n'
 unplain "a line that ends with a \\\\" 5 "several lines" "$B"'      - "made-up\\\\\n        # b"\n'
 unplain "a text that goes on in the next line" 6 "several lines" "$B"'      - made-up\n        - more\n'
-unplain "a bracket that goes on in the next line" 3 "does not close on its line" 'endpoints:\n  a:\n    credential: { command: [x,\n      # b\n      made-up] }\n'
-unplain "a quote within a word, in brackets" 2 "within a word" "endpoints:\n  a: [it's, \"b's, ]\n  # b\n  c: \"]\n"
+unplain "a bracket that goes on in the next line" 3 "with no bracket around them" 'endpoints:\n  a:\n    credential: { command: [x,\n      # b\n      made-up] }\n'
+unplain "a quote within a word, in brackets" 2 "put the whole value in quotes" "endpoints:\n  a: [it's, \"b's, ]\n  # b\n  c: \"]\n"
+unplain "a list over several lines" 3 "or one \\\`- value" 'endpoints:\n  a:\n    command: [ # x\n      made-up,\n    ]\n'
+unplain "a # within a value in brackets" 2 "put the whole value in quotes" 'endpoints:\n  a: { url: https://made-up/v1#a }\n'
+unplain "an entry that takes the keys of another" 3 "an alias" 'endpoints:\n  a:\n    <<: *a\n'
+unplain "an end of the document" 3 "take the line out" 'endpoints:\n  a: {}\n...\n'
+unplain "a byte order mark" 1 "save the file without one" '\xef\xbb\xbfendpoints:\n  a: {}\n'
 unplain "an anchor" 2 "write the value itself" 'endpoints:\n  a: &x { url: http://made-up }\n'
 unplain "an alias" 3 "write the value itself" 'a: &x http://made-up\nendpoints:\n  a: { url: *x }\n'
 unplain "a tag" 1 "write the value itself" 'endpoints: !!map\n  a: {}\n'
@@ -243,11 +248,16 @@ hides "an address of a home network goes, whatever its line says" 'it is 192.168
 hides "but not an address, by its port or the words of its line" '8.8.4.4:443\ndial tcp 8.8.4.4\nmodels.example 8.8.4.4\n' '[address]\ndial tcp [address]\nlab lab\n'
 hides "an address alone, or beside two names, is hidden all the same" 'dial tcp 192.168.7.9:443: refused\nspark models.example 192.168.7.9\n' 'dial tcp [address]: refused\nspark lab [address]\n'
 hides "the known hosts" 'https://api.anthropic.com/v1 openrouter.ai:443 @openrouter/ai-sdk-provider\n' 'https://claude/v1 openrouter @openrouter/ai-sdk-provider\n'
-hides "this machine stays" 'localhost:8088 http://127.0.0.1:8088/v1 [::1]:80 ::1 0.0.0.0:80\n' 'localhost:8088 http://127.0.0.1:8088/v1 [::1]:80 ::1 0.0.0.0:80\n'
+hides "this machine stays" 'localhost:4321 http://127.0.0.1:4321/v1 [::1]:80 ::1 0.0.0.0:80\n' 'localhost:4321 http://127.0.0.1:4321/v1 [::1]:80 ::1 0.0.0.0:80\n'
 hides "versions, times, hashes and code stay" 'v1.18.32 0.89.0 12:30:45 2026-12-31T10:00:00Z std::fs a1b2c3 server.js:3:4: 1.2.3.4.5\n' 'v1.18.32 0.89.0 12:30:45 2026-12-31T10:00:00Z std::fs a1b2c3 server.js:3:4: 1.2.3.4.5\n'
 hides "bytes that are no text, and a last line with no end, stay as they are" '\0377\0376 spark\r\nend' '\0377\0376 spark\r\nend'
 printf 'models.example openrouter.ai 192.168.7.9\n' | bash -c '. "$1"; ygg_endpoints_hide' _ "$LIB" >"$T/out"
 check "hide: with no config, the known hosts and every address go" test "$(cat "$T/out")" = 'models.example openrouter openrouter'
+printf 'endpoints:\n  old: { url: http://old.example }\n  then: { url: https://models.example }\n' >"$T/safe/earlier"
+printf 'models.example old.example openrouter.ai\n' | bash -c '. "$1"; shift; ygg_endpoints_hide "$@"' _ "$LIB" "$C" "$T/safe/earlier" >"$T/out" 2>"$T/err"
+check "hide: the hosts of each config go, and the first gives the name" test "$(cat "$T/out")" = 'lab old openrouter'
+printf 'x\n' | bash -c '. "$1"; shift; ygg_endpoints_hide "$@"' _ "$LIB" "$C" "$T/none" >"$T/out" 2>"$T/err"; rc=$?
+check "hide: a second config that can't be read gives no output, and is named" eval 'gives 2 && [ ! -s "$T/out" ] && says "$T/none"'
 # The urls are those of the whole file, and a config that can't be read well gets a warning.
 reads() { # NAME CONFIG INPUT WANT WARNING, which is empty for none
   printf '%b' "$2" >"$T/safe/form"; printf '%b' "$3" | bash -c '. "$1"; ygg_endpoints_hide "$2"' _ "$LIB" "$T/safe/form" >"$T/out" 2>"$T/err"; rc=$?

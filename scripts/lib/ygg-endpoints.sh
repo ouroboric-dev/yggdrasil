@@ -16,16 +16,16 @@
 #                                 `key: value` or `- value` a line, where a value can be { } or [ ] that closes on its
 #                                 line; no anchor, alias, tag, tab, or text of several lines. The reason names the line
 #                                 and says what to write instead, and has nothing of what the line holds.
-#   ygg_endpoints_hide [FILE]     copies standard input to standard output, with the name of an endpoint in place of its
-#                                 host and address. The hosts are those of every url in FILE, and of claude and
-#                                 openrouter; one that stands in no entry of the block becomes [host]. Other addresses go
+#   ygg_endpoints_hide [FILE...]  copies standard input to standard output, with the name of an endpoint in place of its
+#                                 host and address. The hosts are those of every url in each FILE (the first that names
+#                                 one gives its name), and of claude and openrouter; one that stands in no entry of the block becomes [host]. Other addresses go
 #                                 too, since the config does not say where a name leads: they get the name of the one
 #                                 endpoint of their line, else [address]. localhost and 127.0.0.1 stay, and so do four
 #                                 numbers of a public address that can be a version: with no port, and with nothing of
 #                                 the network in their line. A host that is a common word, as in http://build:1, is
-#                                 replaced wherever that word stands alone. When a url of FILE can have been missed, it
-#                                 warns on standard error, and still gives the output and 0. 2, and no output, when FILE
-#                                 can't be read.
+#                                 replaced wherever that word stands alone. When a url of a FILE can have been missed, it
+#                                 warns on standard error, and still gives the output and 0. 2, and no output, when a
+#                                 FILE can't be read.
 # From another program: bash -c '. "$1"; ygg_config_place "$2"' _ LIB FILE
 # They need python3. The work is in endpoints.py beside this file.
 _ygg_endpoints_py="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" >/dev/null && pwd)/endpoints.py"

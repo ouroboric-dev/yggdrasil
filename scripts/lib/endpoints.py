@@ -90,9 +90,12 @@ def needs_place(data):
 ONE_LINE = "write it on the line of its key, in quotes; put a long program in a file, and name the file"
 SEVERAL = f"it can be a text of several lines: {ONE_LINE}"
 REFERS = "it has an anchor, an alias or a tag: write the value itself, in quotes when it begins with & * or !"
-UNCLOSED = "a quote or a bracket does not close on its line, or a quote is within a word: write one `key: value` a line, and such a text in quotes"
+UNCLOSED = "a bracket or a quote does not close on its line: write one `key: value` or one `- value` a line, with no bracket around them"
+SIGN = "a value in brackets has a quote or a # within it: put the whole value in quotes"
 STRANGE = "it is no plain `key: value` or `- value`: write it so, with a text that has other signs in quotes"
 UNSEEN = "it has a tab, or a sign that can't be seen: write spaces"
+MARK = "it begins with a byte order mark: save the file without one"
+END_OF_ONE = "it ends the document: take the line out"
 FIRST = "it begins in the first column and is no plain `key:`: write the config as one document, with each key of the top on a line of its own"
 QUOTED = re.compile(r""""(?:[^"\\]|\\.)*"|'(?:[^']|'')*'""")
 KEY = re.compile(r"""(?:\w[\w./:@+~-]*?|"[^"\\]*"|'[^']*'):(?= |$)""")
@@ -125,7 +128,7 @@ def flow_end(line, at):
             m = QUOTED.match(line, at) if begins else None
             m = m or WORD.match(line, at)
             if not m:
-                raise Refused(UNCLOSED)
+                raise Refused(UNCLOSED if begins and c != "#" or line[at - 1 : at + 1] == " #" else SIGN)
             at, begins = m.end(), False
             continue
         at += 1
@@ -174,6 +177,8 @@ def plain(line, before):
     if key:
         column, at = at, key.end()
         at += len(line[at:]) - len(line[at:].lstrip(" "))
+    if line.startswith("<<:", at):
+        raise Refused(REFERS)
     if column is None:  # { ... } or [ ... ] on the line below its key
         if not (before and indent > before[0] and line[at] in "[{"):
             raise Refused(SEVERAL if before and indent > before[0] and line[at] not in "&*!?" else REFERS if line[at] in "&*!" else STRANGE)
@@ -192,6 +197,8 @@ def block_of(data):
     for n, whole in enumerate(text.split("\n"), 1):
         line = whole.removesuffix("\r")
         try:
+            if line[:1] == "\ufeff":
+                raise Refused(MARK)
             if re.search("[\x00-\x08\x0b-\x1f\x7f-\x9f\u2028\u2029\ufeff]", line):
                 raise Refused(UNSEEN)
             if re.match(" *(#|$)", line):
@@ -200,6 +207,8 @@ def block_of(data):
                 if re.match("---( +#.*| *)$", line) and not begun:
                     begun = True
                     continue
+                if re.match("\\.\\.\\.( |$)", line):
+                    raise Refused(END_OF_ONE)
                 key = KEY.match(line)
                 # below a key that is not endpoints, a list and a closing bracket can stand there
                 if not (key and "\\" not in line[: key.end()]) and not (begun and not on and re.match(r"- |-$|[\]}]", line)):
@@ -356,22 +365,26 @@ def main(args):
                     write_new(files[1], "\n".join(lines) + "\n")
                 except OSError as e:
                     raise Refused(f"its endpoints can't be written to {files[1]}: {e.strerror}") from None
-        elif what == "hide" and len(files) <= 1:
+        elif what == "hide":
             found = dict(KNOWN)
-            if files:
-                with open(files[0], "rb") as f:
+            for file in files:
+                with open(file, "rb") as f:
                     data = f.read()
-                found, why = hosts_of(data.decode(errors="replace")), unread(data)
+                for host, name in hosts_of(data.decode(errors="replace")).items():
+                    if found.get(host, "[host]") == "[host]" or (file == files[0] and host in dict(KNOWN)):
+                        found[host] = name
+                why = unread(data)
                 if why:
-                    print(f"{files[0]}: {why}, so the host of an endpoint can still be in the text: read it before you paste it",
+                    print(f"{file}: {why}, so the host of an endpoint can still be in the text: read it before you paste it",
                           file=sys.stderr)
             text = sys.stdin.buffer.read().decode(errors="surrogateescape")
             sys.stdout.buffer.write(hide(text, found).encode(errors="surrogateescape"))
         else:
-            print("usage: ygg_config_place FILE | ygg_endpoints_copy FROM [TO] | ygg_endpoints_hide [FILE]", file=sys.stderr)
+            print("usage: ygg_config_place FILE | ygg_endpoints_copy FROM [TO] | ygg_endpoints_hide [FILE...]", file=sys.stderr)
             return 2
     except (Refused, OSError) as e:
-        print(f"{files[0] if files else what}: {e.strerror if isinstance(e, OSError) else e}", file=sys.stderr)
+        file = getattr(e, "filename", None) if what == "hide" else None
+        print(f"{file or (files[0] if files else what)}: {e.strerror if isinstance(e, OSError) else e}", file=sys.stderr)
         return 2
     return 0
 
