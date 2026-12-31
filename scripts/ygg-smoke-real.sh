@@ -51,6 +51,8 @@
 #      runs `ygg doctor` on that config, with the credentials file loaded as for the run. A config that doctor refuses,
 #      a credential that it says is not set, or a file that does not load stops the script before any money is spent.
 #      A dry run does not load the file, so with a file it does not judge what is not set;
+#      doctor asks each endpoint of the config but claude for its list of models, with no credential and at no cost: so
+#      --dry-run too asks openrouter for its public list, and with --serve every server that your endpoints name;
 #      With --serve, such a credential is left to `ygg run`: it alone knows which endpoints the steps use, and it
 #      refuses before its first session;
 #   5. with --dry-run, asks `ygg run --dry-run` who does each step and where, stops here and prints what it would run,
