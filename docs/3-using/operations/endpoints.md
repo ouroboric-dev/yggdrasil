@@ -8,9 +8,9 @@ style: procedure
 
 # Endpoints
 
-> **Not in use yet.** This page is for the `ygg` of the change
-> [model endpoints](../../2-engineering/changes/2026-12-29-model-endpoints/proposal.md). The `ygg` of today refuses the
-> configs on this page. Until the switch, use [Operations](README.md) and [Local models](local-models.md).
+> **From the switch on.** This page is for a `ygg` that has the change
+> [model endpoints](../../2-engineering/changes/2026-12-29-model-endpoints/proposal.md). An older `ygg` refuses the configs
+> on this page. To move to the new one, do the steps of [At the switch](#at-the-switch).
 
 This page is for the operator who connects `ygg` to the servers of the models. It gives the entry of each server in
 `factory.yaml`, the checks, and what to do when something fails.
@@ -23,6 +23,15 @@ This page is for the operator who connects `ygg` to the servers of the models. I
 - One gateway for each endpoint holds the credential. No session gets it.
 - Claude Code needs the entry `claude: {}`. It has no `models`. Without `credential`, `ygg` reads the variable
   `CLAUDE_CODE_OAUTH_TOKEN`.
+
+These rules apply to every endpoint:
+
+- **The effort.** A role without `reasoning` gets the highest effort that `efforts` has in the entry of its model. A higher
+  effort uses more tokens. At a paid endpoint, list only the efforts that you want to pay for.
+- **The realms.** A run refuses a realm that opens the host of an endpoint in your `factory.yaml`. This is so also when no
+  step uses that endpoint. `ygg doctor` warns of such a realm.
+- **The key of the marks.** `ygg` keeps a file `endpoint-marks.key` beside the spend journal. Do not remove it. Without it,
+  a resume cannot tell whether a server changed.
 
 The commands use the `factory.yaml` of your work folder. To use another file, add `--config FILE`.
 
@@ -75,6 +84,9 @@ The commands use the `factory.yaml` of your work folder. To use another file, ad
    ```
 
 6. Do the steps of [Check the config](#check-the-config).
+
+The role in this example has no `reasoning`, so `ygg` sends `medium`, the highest effort of the entry. These tokens cost
+money. To pay for less, set `reasoning: low` on the role, or take `medium` out of `efforts`.
 
 The figures are those of the public list on 2026-12-31, with a smaller `output`. A price is in dollars for one million
 tokens.
@@ -237,11 +249,16 @@ This connection is untested. The steps come from the documents of Ollama and fro
 
 1. Run `ygg doctor` in the folder of a project. Correct each line that starts with `ERROR`, and read each `WARN`.
 2. Add `--dry-run` to the command of your run. It prints a table and starts nothing.
-3. In the table, make sure that `SERVED AT` and `BILLED BY USE` are correct for each step.
+3. In the table, make sure that these columns are correct for each step:
+
+   - `SERVED AT` is the endpoint.
+   - `EFFORT` is what `ygg` sends. `none sent` means that the server decides.
+   - `BILLED BY USE` says whether the step counts toward the caps in dollars.
+
 4. Load the model on a local server before you start the run.
 
 Before the first session, a run sends one small request to each model that it uses. It waits five minutes at most for a
-server that loads a model.
+server that loads a model. After 15 seconds, the terminal says what `ygg` waits for.
 
 ## What is untested
 
@@ -257,33 +274,178 @@ server that loads a model.
 
 ## When something fails
 
+A message names the endpoint, and never its address. Exit code 1 means that the run stopped, and exit code 4 that it is
+paused. In both cases, correct the cause, and then run `ygg run resume`. A message with `This is a fault of the factory`
+spent no attempt.
+
+Before a run starts, or when it is taken up again:
+
 | What you see | What to do |
 | --- | --- |
-| A step has no place | Add the endpoint that the message names to `--serve`, or add the model to an endpoint. |
-| The name of an endpoint leads to this machine | Write `127.0.0.1` or `localhost` in `url`. |
-| A message names `XDG_RUNTIME_DIR` | Start `ygg` in a session of your own user, where the system sets this variable. |
-| No answer came in five minutes | Load the model on the server. Then start the run again. |
-| A 400 or a 500 before the first session | Remove the effort that the message names from `efforts`, or choose another one. |
-| OpenCode does not send the reasoning of a model back | Use pi as the agent, or another model. Then run `ygg run resume`. |
-| A resume says that a server changed | Make sure that the new server is the correct one. The run continues on it. |
-| The gateway has no list for a new version of OpenCode or pi | Use the pinned version. A maintainer must record the new one, which costs about one cent at OpenRouter. |
-| `ygg run grade --config NEW` was killed, and `NEW` names another engine | Run `ygg doctor --config NEW`. It finds what is left there. |
+| `credentials: gone`, `models: gone`, or `a model's name holds no place` | The config is from before endpoints. Write the lines that the message shows. |
+| `these steps of the graph ... have no place` | Do what the message says for each step: add the endpoint to `--serve`, or add the model to an endpoint. |
+| `its name leads to this machine` | Write `127.0.0.1` or `localhost` in `url`. For `claude` and `openrouter`, look at the resolver and the hosts file of this machine. |
+| `its name leads to the network ... of the container engine` | Publish the port of the container on this machine. Write `localhost` and that port in `url`. |
+| A message names `XDG_RUNTIME_DIR` | Start `ygg` in a session of your own user, or set the variable to a private folder of yours. |
+| `the realm ... opens ... to a sandbox, which a run with a gateway reaches through the gateway alone` | Take the host out of `egress` in the realm. If no run needs the endpoint, you can take the endpoint out of `factory.yaml` instead. |
+| `the gateway's image ... is not there` | Run the command in the message. |
+| `it has no lists for this kind of endpoint` | This version of OpenCode or pi is not recorded for this kind of endpoint. Use the pinned version. A maintainer must record a new one, which costs about one cent at OpenRouter. |
+| `The endpoint ... of the step ... is not as it was` | Read what changed. The run continues. If the new server is not the correct one, stop the run and correct the config. |
+
+The small request, before the first session. Each message begins with `endpoints.NAME failed the small request`:
+
+| What you see | Exit code | What to do |
+| --- | --- | --- |
+| `it answered 401, so it does not take the credential` | 1 | Replace the credential where the message says. |
+| `it answered 402: the credit is used up` | 4 | Add credit at the provider. |
+| `it answered 429, also after five minutes` | 4 | Wait, or use another endpoint: `ygg run resume ID --serve NAMES`. |
+| `it answered 404` | 1 | Compare `as` in the entry with the list of `ygg endpoint models NAME`. Then examine the path in `url`. |
+| `it answered 400` or `500`, and `It may not take the effort` | 1 | Set another `reasoning` as the message says. Then remove the wrong effort from `efforts`. |
+| `it answered 503`, or `no answer came` | 1 | Make sure that the server runs. Load the model on it. |
+| `it answered 200, and not with one whole answer` | 1 | Make sure that `url` is that of an OpenAI interface, usually with `/v1` at its end. |
+
+A session, or for signed reasoning also the small request:
+
+| What you see | What `ygg` does | What to do |
+| --- | --- | --- |
+| `the endpoint NAME answers this session with 402` | It pauses at once, with exit code 4. | Add credit at the provider. |
+| the same with `429` | It tries again. When no try is left, it pauses with exit code 4. | Wait, or use another endpoint. |
+| the same with `408` or `500` and above, or `the connection to the provider broke` | It tries again. When no try is left, it stops with exit code 1. | Look at the server and its log. |
+| the same with another code, such as `400`, `403` or `404` | It stops with exit code 1. | Look at the log of the server. Examine the entry of the model. |
+| `the endpoint NAME gave this session no answer. Look whether the server runs.` | It tries again. When no try is left, it stops with exit code 1. No attempt of a loop is spent. | Make sure that the server runs and has the model loaded. |
+| `endpoints.NAME: the provider rejected the token (401), twice` | It ends all sessions and stops with exit code 1. | Replace the credential where the message says. |
+| `answers with signed reasoning, which opencode does not send back there` | It ends the session and stops with exit code 1. | Take pi as the agent, or another model, at the key that the message names. |
+| `the gateway refused ...` | It stops with exit code 1. | See [What to do about a message](README.md#what-to-do-about-a-message). |
+
+`ygg` sees signed reasoning while the answer comes. So it can also end a session whose last answer has it, when the work of
+that session was complete. The leaf then holds this work until the resume.
+
+If `ygg run grade --config NEW` was killed, and `NEW` names another engine, run `ygg doctor --config NEW`. It finds what is
+left there.
 
 ## At the switch
 
-This is an outline. The parts of `ygg` that it needs are not complete, and the commands can change.
+The switch is the update to the first `ygg` that has endpoints. That `ygg` refuses the old `factory.yaml`, and an older
+`ygg` refuses the new one. Do the steps in this order. `WORK` is your work folder, `PROJECT` is the folder of a project, and
+`ID` is the id of a run.
 
-1. Finish or end each run that waits or is paused, with the `ygg` of before.
-2. Make each redacted report that you need of an earlier run, with `ygg run report --redact`. The new `ygg` refuses it for
-   a run from before the switch.
-3. Make a copy of `factory.yaml`. You need it if you must go back.
-4. Wait until the pull request that moves the pointers of this repository is merged. Do not run `make sync` before that.
-5. Run `make sync`, and build the new `ygg`.
-6. Run `ygg doctor`. It prints the new lines for the old `credentials` and `models` blocks.
-7. Write the lines in `factory.yaml`, and remove the old blocks.
-8. Build the images with `ygg sandbox build --all`.
-9. Run `ygg doctor` again. Continue only when no line starts with `ERROR`.
-10. Do steps 2 and 3 of [Check the config](#check-the-config) for your first run.
+### Before the update
 
-To go back, use the `ygg` of before together with the copy of `factory.yaml`. The old `ygg` does not read the new
-config.
+> **Caution:** Do not run `make sync` before the pull request that moves the pointers of `yggdrasil` is merged. It would
+> get the new parts without the rest.
+
+1. In each project, find the runs that are not complete:
+
+   ```bash
+   ygg doctor --project PROJECT --config WORK/factory.yaml
+   ```
+
+   Each run has a line with its status, such as `run ID: stopped`.
+2. Finish each run that you can finish soon.
+3. End the process of each run that waits. The run itself stays, and you can resume it after the switch:
+
+   ```bash
+   ygg run stop ID --project PROJECT
+   ```
+
+4. Make each redacted report that you need of an earlier run. The new `ygg` refuses it for a run from before the switch:
+
+   ```bash
+   ygg run report ID --redact --project PROJECT > report-ID.md
+   ```
+
+5. Finish the proof runs that you want to continue with `ygg-proof-run.sh --continue`. The new script refuses their folders.
+6. Keep the old `ygg` and the old config. You need both if you must go back:
+
+   ```bash
+   cp -p "$(command -v ygg)" WORK/ygg-before
+   cp -p WORK/factory.yaml WORK/factory.yaml.before-endpoints
+   ```
+
+### Update and write the config
+
+1. Make sure that the pull request that moves the pointers of `yggdrasil` is merged.
+2. In your clone of `yggdrasil`, get the new commits and build:
+
+   ```bash
+   git pull --ff-only
+   make sync
+   scripts/ygg-build.sh
+   ```
+
+   `make sync` prints a line `SKIPPED` for a submodule that it did not move. Correct that before you build. The build
+   prints the path of `ygg` and the commits.
+3. If you use the scripts of the company's repository, update that clone too. In `ygg-proof-run.sh` and
+   `ygg-smoke-real.sh`, `--serve` takes the place of `--models`.
+4. Let `ygg` print what the new config needs:
+
+   ```bash
+   ygg doctor --project PROJECT --config WORK/factory.yaml
+   ```
+
+   You see `ERROR` and `config`, and the lines that take the place of each old key.
+5. In `factory.yaml`, write `endpoints`. Use the lines that you saw, and these rules:
+
+   - A role with `claude-code` needs `claude: {}`, or `claude` with its `credential`.
+   - The command of an old `credentials.<name>` goes to `endpoints.<name>.credential`, with no change.
+   - For the models at OpenRouter, do the steps of [Connect OpenRouter](#connect-openrouter).
+   - For a server that `ygg-models.sh` runs, copy what `scripts/ygg-models.sh endpoint` prints. The script is in the
+     company's repository. It reads your list of models, and the server does not have to run.
+   - For another server, do the steps of its section on this page.
+6. In `roles`, write each model with no place: `openrouter/qwen/qwen3.8-27b` and `local/qwen3.8-27b` become `qwen3.8-27b`.
+7. Move `images` and `price` of a role to the entry of its model.
+8. Set the efforts. Before, a role without `reasoning` got `high`. Now it gets the highest effort that the entry of its
+   model lists. List only the efforts that you want to pay for, or set `reasoning` on the role.
+9. Remove the blocks `credentials` and `models`.
+10. Write the usual order of your endpoints, such as `serve: { default: [home, claude] }`.
+11. Do steps 5 to 9 for each other config that you use, such as the config of a run that you want to resume.
+
+### Build the images and check
+
+1. Build the images of the sandboxes and of the gateway:
+
+   ```bash
+   ygg sandbox build --all --config WORK/factory.yaml
+   ```
+
+   At the end you see `Built the gateway's image`, or `The gateway's image is there already`.
+2. Start each local server and load the model, such as with `scripts/ygg-models.sh start` and
+   `scripts/ygg-models.sh load NAME`. A run does not start the server.
+3. Run `ygg doctor` again, as before. Continue only when no line starts with `ERROR`. Make sure that you see these lines:
+
+   - `OK` and `gateway`, with `the image ... is there`.
+   - `OK` for each credential, with the command or the variable that it comes from.
+   - `OK` for each endpoint of yours, with `its list has the models of its entry`.
+4. If a `WARN` says that a run refuses a realm, correct the realm. A realm that worked before can be refused now, because
+   it opens the host of an endpoint. Take that host out of its `egress`.
+5. Do steps 2 and 3 of [Check the config](#check-the-config) for your first run.
+6. Start a small run, and look at it until it is done.
+
+### Resume a run from before
+
+A run of an older `ygg` recorded no endpoints. The first resume takes them from the config, or from `--serve`, and records
+them.
+
+1. Resume the run:
+
+   ```bash
+   ygg run resume ID --project PROJECT --config WORK/factory.yaml
+   ```
+
+2. Find the line `An older ygg started run ID and recorded no places. They come from ...`. Make sure that it has the
+   correct endpoint for each step.
+3. If an endpoint is wrong, stop the run. Then resume it with `--serve NAMES`.
+
+If `ygg` says that the run needs the `ygg` from before your last build, finish it with `WORK/ygg-before` and the old config.
+
+### Go back
+
+1. Stop the runs that the new `ygg` started. Do not resume them with the old one.
+2. Use the old `ygg` together with the old config:
+
+   ```bash
+   WORK/ygg-before run --config WORK/factory.yaml.before-endpoints --project PROJECT --graph GRAPH --brief FILE
+   ```
+
+Do not mix the two. The old `ygg` does not read the new config. If its images are gone, build them with
+`WORK/ygg-before sandbox build --all` and the old config.
