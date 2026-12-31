@@ -1089,15 +1089,15 @@ and turns on the messages for failed workflows.
 ## layers-resolve-show-check-T024: the comparison with the script
 
 - **Acceptance criteria:**
-  - [ ] A table in the proposal's part Measured has one line for each of the seventeen repositories: the commit, the
+  - [x] A table in the proposal's part Measured has one line for each of the seventeen repositories: the commit, the
         script's verdict, the check's verdict and the date, all on one day. `bifrost` is run by hand with the script.
-  - [ ] It also has the verdicts of both on six broken copies. Five are of `yggdrasil`: a dropped entry of the
+  - [x] It also has the verdicts of both on six broken copies. Five are of `yggdrasil`: a dropped entry of the
         baseline, a rule ID used twice, a `Tightens:` with a weaker word, an exception that has expired, and a scope that
         names no repository. One is of `odin`, with a baseline of its own whose `min_age_days` is 7.
-  - [ ] Each pair agrees as R24 says. A pair that differs by a known difference has the line of R24 beside it, with the file
+  - [x] Each pair agrees as R24 says. A pair that differs by a known difference has the line of R24 beside it, with the file
         that holds it. **What stops the work:** a pair that differs in any other way. Then the script stays until the
         difference is mended or the founder accepts it.
-  - [ ] The table has the link of a green run of the daily check that its schedule started, and that names all
+  - [x] The table has the link of a green run of the daily check that its schedule started, and that names all
         sixteen.
 - **Requirement:** R24
 - **Named test:** none; this task writes no code. Its proof is the table with the commands.
@@ -1112,7 +1112,7 @@ and turns on the messages for failed workflows.
   - [ ] Fifteen pull requests that take the hook `check-standards` out of `.pre-commit-config.yaml`, and nothing else.
         The hook `check-brand`, where a repository has it, stays.
   - [ ] In each, `lint` passes with `check-layers`.
-  - [ ] The founder has read the table of T024 before the first one merges.
+  - [x] The founder has read the table of T024 before the first one merges.
 - **Requirement:** R24
 - **Named test:** none; as T017
 - **Shown by:** `git grep -c check-standards -- .pre-commit-config.yaml` finds nothing in each repository
