@@ -5,7 +5,7 @@
 # --dry-run. The cases of the run's tail run without it, only through run_real, which refuses unless YGG_CMD is a
 # fake in this test's temp folder.
 # SHARD=<name>[,<name>…] runs only that section; unset runs all. A selection matching nothing fails at the end.
-# Sections: which guard build default clip leaf implementer local note nofile tail real.
+# Sections: which guard build default clip leaf implementer serve note nofile tail real.
 # shellcheck disable=SC2329,SC2016 # check calls has and hasnt by name; the $ in the patterns is literal
 set -uo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -137,8 +137,10 @@ printf 'name: smoke-grade\nleaves:\n  repos/notes: { description: the notes prod
   >"$O/testdata/smoke-grade/pack.yaml"
 printf 'licence\n' >"$O/testdata/smoke-grade/templates/notes/LICENSE"
 printf 'old\n' >"$O/testdata/smoke-grade/templates/notes/OLD.md"
-printf 'roles:\n  implementer: { agent: claude-code, model: sonnet }\n  reviewer: { agent: opencode, model: openrouter/qwen/qwen3.8-27b }\n' \
+printf 'endpoints:\n  claude: {}\n  openrouter:\n    models:\n      # the example endpoints\n      qwen3.8-27b:\n        { as: qwen/qwen3.8-27b, context: 131072, output: 32768, price: { input: 0.10, output: 0.40 } }\n' \
   >"$O/testdata/smoke-grade/factory.real.example.yaml"
+printf 'roles:\n  implementer: { agent: claude-code, model: sonnet }\n  reviewer: { agent: opencode, model: qwen3.8-27b }\nbudget:\n  per_run: { tokens: 400000, turns: 100, usd: 3 }\n  per_day: { tokens: 1000000, turns: 200, usd: 6 }\n' \
+  >>"$O/testdata/smoke-grade/factory.real.example.yaml"
 printf 'sandbox:\n  engine: @ENGINE@\n  mounts:\n    - { host: @FOLDER@, engine: @BIND@ }\ngrader: { tasks_dir: @TASKS@, suite_dir: @SUITES@ }\n' \
   >>"$O/testdata/smoke-grade/factory.real.example.yaml"
 git -C "$O" init -q -b main
@@ -146,7 +148,25 @@ git -C "$O" add testdata
 git -C "$O" -c user.name=t -c user.email=t@example.invalid commit -q -m odin
 odin_sha="$(git -C "$O" rev-parse --short HEAD)"
 D="$T/it"; mkdir -p "$D"
-printf 'engine: unix://%s/engine.sock\n' "$T" >"$D/factory.yaml"
+# The operator's config: its endpoints are used with --serve alone, and nothing else of it but the engine.
+cat >"$D/factory.yaml" <<EOF2
+mode: gated
+endpoints:
+  # the operator's own server
+  home:
+    url: http://127.0.0.1:8080/v1
+
+    paid: false
+    models: { glimmer: { context: 32768, output: 8192 } }
+  openrouter: { credential: { env: OPENROUTER_API_KEY }, models: {
+    qwen3.8-27b: { as: qwen/qwen3.8-27b, context: 131072, output: 32768, price: { input: 0.10, output: 0.40 } }
+} }
+serve: { default: [home] }
+roles:
+  planner: { agent: opencode, model: glimmer }
+sandbox:
+  engine: unix://$T/engine.sock
+EOF2
 printf 'CLAUDE_CODE_OAUTH_TOKEN=made-up-a\nOPENROUTER_API_KEY=made-up-b\n' >"$T/factory.env"
 rargs=(--folder "$D" --tasks "$M" --odin "$O" --env "$T/factory.env" --dry-run)
 
@@ -346,80 +366,73 @@ fi
 
 if shard implementer; then
 # --- --implementer: the implementer role of the run's factory.yaml (B-110)
-run "$S/ygg-smoke-real.sh" "${rargs[@]}" --implementer opencode:openrouter/qwen/qwen3.8-27b
+run "$S/ygg-smoke-real.sh" "${rargs[@]}" --implementer opencode:qwen3.8-27b
 W="$(work)"
 check "a dry run with another implementer exits 0" test "$rc" -eq 0
-check "the run's factory.yaml has that implementer" grep -q -E '^  implementer: \{ agent: opencode, model: openrouter/qwen/qwen3\.8-27b \}' "$W/factory.yaml"
+check "the run's factory.yaml has that implementer" grep -q -E '^  implementer: \{ agent: opencode, model: qwen3\.8-27b \}' "$W/factory.yaml"
 check "it has one implementer line" test "$(grep -c 'implementer:' "$W/factory.yaml")" -eq 1
-check "the reviewer is not changed" grep -q -F 'reviewer: { agent: opencode, model: openrouter/qwen/qwen3.8-27b }' "$W/factory.yaml"
-check "it prints the implementer" has "smoke-real: the implementer: { agent: opencode, model: openrouter/qwen/qwen3.8-27b }"
+check "the reviewer is not changed" grep -q -F 'reviewer: { agent: opencode, model: qwen3.8-27b }' "$W/factory.yaml"
+check "it prints the implementer" has "smoke-real: the implementer: { agent: opencode, model: qwen3.8-27b }"
 run "$S/ygg-smoke-real.sh" "${rargs[@]}" --implementer claude-code:opus
 check "claude-code with another model is accepted" grep -q -F 'implementer: { agent: claude-code, model: opus }' "$(work)/factory.yaml"
 # B-500: pi takes the places opencode has
-run "$S/ygg-smoke-real.sh" "${rargs[@]}" --implementer pi:openrouter/qwen/qwen3.8-27b
-check "a pi implementer on openrouter: exit 0" test "$rc" -eq 0
-check "the run's factory.yaml has the pi implementer" grep -q -E '^  implementer: \{ agent: pi, model: openrouter/qwen/qwen3\.8-27b \}' "$(work)/factory.yaml"
-check "it prints the pi implementer" has "smoke-real: the implementer: { agent: pi, model: openrouter/qwen/qwen3.8-27b }"
-run "$S/ygg-smoke-real.sh" "${rargs[@]}" --implementer pi:sonnet
-check "pi with a Claude model is refused" test "$rc" -eq 2
-check "the refusal names the three agents" has "claude-code, opencode or pi"
-for bad in opencode qwen opencode: :sonnet scripted:x gemini:x opencode:qwen/qwen3.8-27b 'opencode:openrouter/a b' 'claude-code:a}'; do
+run "$S/ygg-smoke-real.sh" "${rargs[@]}" --implementer pi:qwen3.8-27b
+check "a pi implementer: exit 0" test "$rc" -eq 0
+check "the run's factory.yaml has the pi implementer" grep -q -E '^  implementer: \{ agent: pi, model: qwen3\.8-27b \}' "$(work)/factory.yaml"
+check "it prints the pi implementer" has "smoke-real: the implementer: { agent: pi, model: qwen3.8-27b }"
+for bad in opencode qwen opencode: :sonnet scripted:x gemini:x opencode:openrouter/qwen/qwen3.8-27b opencode:local/glimmer 'opencode:a b' 'claude-code:a}'; do
   run "$S/ygg-smoke-real.sh" "${rargs[@]}" --implementer "$bad"
   check "--implementer '$bad' is refused" test "$rc" -eq 2
 done
 check "a refusal says what is allowed" has "--implementer is AGENT:MODEL"
+check "and names the three agents, and --serve for the place" bash -c 'grep -q "claude-code, opencode or pi" "$1" && grep -q -e "--serve" "$1"' _ "$T/out"
+check "the run has no --serve when none is given" hasnt "--serve '"
 
 fi
 
-if shard local; then
-# --- local-models LM-T13: opencode:local/<name> with --models FILE
-printf 'models: []\n' >"$T/models.yaml"
-run "$S/ygg-smoke-real.sh" "${rargs[@]}" --implementer pi:local/qwen3.8-27b --models "$T/models.yaml"
-check "a local pi implementer with --models: exit 0" test "$rc" -eq 0
-check "the run's factory.yaml has the local pi implementer" grep -q -E '^  implementer: \{ agent: pi, model: local/qwen3\.8-27b \}' "$(work)/factory.yaml"
-run "$S/ygg-smoke-real.sh" "${rargs[@]}" --implementer opencode:local/qwen3.8-27b --models "$T/models.yaml"
+if shard serve; then
+# --- --serve: which of the operator's own endpoints serve the run (model-endpoints T041)
+run "$S/ygg-smoke-real.sh" "${rargs[@]}"
 W="$(work)"
-check "a local implementer with --models: exit 0" test "$rc" -eq 0
-check "the config has the local implementer" grep -q -x '  implementer: { agent: opencode, model: local/qwen3.8-27b } # set by ygg-smoke-real.sh --implementer' "$W/factory.yaml"
-check "the config has models.file" grep -q -x "  file: $T/models.yaml" "$W/factory.yaml"
-check "the models section is the file's last" bash -c 'tail -n 2 "$1" | head -n 1 | grep -q -x "models:"' _ "$W/factory.yaml"
-check "it prints the implementer" has "smoke-real: the implementer: { agent: opencode, model: local/qwen3.8-27b }"
-before="$(find "$D" -maxdepth 1 -name 'smoke-real-*' | wc -l)"
-run "$S/ygg-smoke-real.sh" "${rargs[@]}" --implementer opencode:local/qwen3.8-27b
-check "a local role without --models is refused" test "$rc" -eq 2
-check "and says --models FILE is needed" has "--models FILE"
-check "and made nothing" test "$(find "$D" -maxdepth 1 -name 'smoke-real-*' | wc -l)" -eq "$before"
-run "$S/ygg-smoke-real.sh" "${rargs[@]}" --models "$T/models.yaml"
-check "--models with no local role is refused" test "$rc" -eq 2
-run "$S/ygg-smoke-real.sh" "${rargs[@]}" --implementer opencode:local/qwen3.8-27b --models "$T/nope.yaml"
-check "a models file that is missing is refused" test "$rc" -eq 2
-run "$S/ygg-smoke-real.sh" "${rargs[@]}" --implementer opencode:local/Bad --models "$T/models.yaml"
-check "a bad local name is refused" test "$rc" -eq 2
-# A local implementer beside an OpenRouter reviewer (the example's reviewer is on it), with a file that has no
-# OpenRouter key: the script does not pre-judge it.
-printf 'CLAUDE_CODE_OAUTH_TOKEN=made-up-a\n' >"$T/env-claude"
-run "$S/ygg-smoke-real.sh" "${rargs[@]}" --env "$T/env-claude" --implementer opencode:local/qwen3.8-27b --models "$T/models.yaml"
-check "a file without OPENROUTER_API_KEY is not refused by the script itself: ygg doctor decides" test "$rc" -eq 0
-# An example with no OpenRouter role: no OPENROUTER_API_KEY, and no usd cap.
-O2="$T/odin2"; cp -r "$O" "$O2"
-printf 'roles:\n  implementer: { agent: claude-code, model: sonnet }\n  reviewer: { agent: claude-code, model: opus }\nbudget:\n  per_run: { tokens: 400000, turns: 100, usd: 3 }\n  per_day: { tokens: 1000000, turns: 200, usd: 6 }\nsandbox:\n  engine: @ENGINE@\n  mounts:\n    - { host: @FOLDER@, engine: @BIND@ }\ngrader: { tasks_dir: @TASKS@, suite_dir: @SUITES@ }\n' \
-  >"$O2/testdata/smoke-grade/factory.real.example.yaml"
-run "$S/ygg-smoke-real.sh" --folder "$D" --tasks "$M" --odin "$O2" --env "$T/env-claude" --dry-run
-W="$(work)"
-check "no OpenRouter role: exit 0" test "$rc" -eq 0
-check "and no usd cap in the config" bash -c '! grep -q "usd:" "$1"' _ "$W/factory.yaml"
-check "and the other caps stay" grep -q -x '  per_run: { tokens: 400000, turns: 100 }' "$W/factory.yaml"
+check "without --serve the endpoints are the example's" bash -c 'grep -q "# the example endpoints" "$1" && ! grep -q home: "$1"' _ "$W/factory.yaml"
+check "and the caps are the example's, dollars too" grep -q -x '  per_run: { tokens: 400000, turns: 100, usd: 3 }' "$W/factory.yaml"
+check "and nothing of the old form is there" bash -c '! grep -q -E "^(credentials|models):|openrouter/|local/" "$1"' _ "$W/factory.yaml"
 
-# The example's reviewer on another local model than the implementer: two local models are refused (spec 5.2.1).
-O3="$T/odin3"; cp -r "$O" "$O3"
-printf 'roles:\n  implementer: { agent: claude-code, model: sonnet }\n  reviewer: { agent: opencode, model: local/other }\nbudget:\n  per_run: { tokens: 400000, turns: 100 }\n  per_day: { tokens: 1000000, turns: 200 }\nsandbox:\n  engine: @ENGINE@\n  mounts:\n    - { host: @FOLDER@, engine: @BIND@ }\ngrader: { tasks_dir: @TASKS@, suite_dir: @SUITES@ }\n' \
-  >"$O3/testdata/smoke-grade/factory.real.example.yaml"
+# A fake ygg that keeps its arguments and refuses a place that it does not know, as ygg run --dry-run does.
+printf '#!/usr/bin/env bash\nprintf "%%s\\n" "$*" >>"%s"\ncase "$*" in *"--serve nowhere"*) echo "ygg: --serve: no such endpoint" >&2; exit 2 ;; *--dry-run*) echo "  build  opencode  glimmer  home" ;; esac\n' "$T/args" >"$T/other/ygg-places"
+chmod +x "$T/other/ygg-places"
+: >"$T/args"
+YGG_CMD="$T/other/ygg-places" run "$S/ygg-smoke-real.sh" "${rargs[@]}" --any-ygg --implementer opencode:glimmer --serve home,openrouter
+W="$(work)"
+check "a dry run with --serve exits 0" test "$rc" -eq 0
+check "the config has the implementer by its name in the config" grep -q -x '  implementer: { agent: opencode, model: glimmer } # set by ygg-smoke-real.sh --implementer' "$W/factory.yaml"
+check "the endpoints are the operator's, whole" bash -c 'diff <(sed -n "/^endpoints:/,/^} }/p" "$1") <(sed -n "/^endpoints:/,/^} }/p" "$2")' _ "$D/factory.yaml" "$W/factory.yaml"
+check "once, and the example's are gone" bash -c '[ "$(grep -c "^endpoints:" "$1")" = 1 ] && ! grep -q "# the example endpoints" "$1"' _ "$W/factory.yaml"
+check "nothing else of the operator's config is taken" bash -c '! grep -q -E "^serve:|planner|gated" "$1"' _ "$W/factory.yaml"
+check "the example's reviewer and caps stay" bash -c 'grep -q "reviewer: { agent: opencode, model: qwen3.8-27b }" "$1" && grep -q "usd: 3" "$1"' _ "$W/factory.yaml"
+check "the run that it would start has --serve" has "--disposable-clone --serve 'home,openrouter'"
+check "the dry run asks ygg who does each step and where, and prints it" bash -c 'grep -q -e "^run --project .*--serve home,openrouter --dry-run$" "$1" && grep -q "build  opencode  glimmer  home" "$2"' _ "$T/args" "$T/out"
+YGG_CMD="$T/other/ygg-places" run "$S/ygg-smoke-real.sh" "${rargs[@]}" --any-ygg --serve nowhere
+check "a place that ygg refuses ends the dry run with exit 2" test "$rc" -eq 2
+printf 'default: [home]\n' >"$T/places.yaml"
+run "$S/ygg-smoke-real.sh" "${rargs[@]}" --serve "$T/places.yaml"
+check "--serve takes a run file" has "--serve '$T/places.yaml'"
 before="$(find "$D" -maxdepth 1 -name 'smoke-real-*' | wc -l)"
-run "$S/ygg-smoke-real.sh" --folder "$D" --tasks "$M" --odin "$O3" --env "$T/env-claude" --models "$T/models.yaml" --implementer opencode:local/qwen3.8-27b --dry-run
-check "roles on two different local models are refused" test "$rc" -eq 2
-check "and it says so, and made nothing" bash -c 'grep -q "two different local models" "$1" && [ "$(find "$2" -maxdepth 1 -name "smoke-real-*" | wc -l)" -eq "$3" ]' _ "$T/out" "$D" "$before"
-run "$S/ygg-smoke-real.sh" --folder "$D" --tasks "$M" --odin "$O3" --env "$T/env-claude" --models "$T/models.yaml" --implementer opencode:local/other --dry-run
-check "the same local model on two roles is accepted" test "$rc" -eq 0
+none_new() { test "$(find "$D" -maxdepth 1 -name 'smoke-real-*' | wc -l)" -eq "$before"; }
+run "$S/ygg-smoke-real.sh" "${rargs[@]}" --serve "$T/no-such.yaml"
+check "a run file that is missing is refused, by name" bash -c '[ "$1" -eq 2 ] && grep -q "no run file at $2" "$3"' _ "$rc" "$T/no-such.yaml" "$T/out"
+for bad in '' "home'; touch $T/ran; '" 'a b'; do
+  run "$S/ygg-smoke-real.sh" "${rargs[@]}" --serve "$bad"
+  check "--serve '$bad' is refused" test "$rc" -eq 2
+done
+check "and no word of it was run" test ! -e "$T/ran"
+D2="$T/it-plain"; mkdir -p "$D2"; printf 'sandbox:\n  engine: unix://%s/engine.sock\n' "$T" >"$D2/factory.yaml"
+run "$S/ygg-smoke-real.sh" "${rargs[@]}" --folder "$D2" --serve home
+check "--serve with no endpoints in the operator's config is refused, and says where they belong" bash -c '[ "$1" -eq 2 ] && grep -q "$2/factory.yaml has no endpoints" "$3"' _ "$rc" "$D2" "$T/out"
+check "and each refusal made nothing" bash -c '[ -z "$(find "$1" -name "smoke-real-*")" ]' _ "$D2"
+check "and nothing in the other folder" none_new
+run "$S/ygg-smoke-real.sh" "${rargs[@]}" --models "$T/places.yaml"
+check "--models is gone" test "$rc" -eq 2
 
 fi
 
@@ -512,8 +525,8 @@ echo "$1 ${2:-}: ${CLAUDE_CODE_OAUTH_TOKEN:+claude}${OPENROUTER_API_KEY:+ openro
 if [ "$1" = doctor ] && [ -n "${FAKE_DOCTOR:-}" ]; then
   for c in claude:CLAUDE_CODE_OAUTH_TOKEN openrouter:OPENROUTER_API_KEY; do
     n="${c#*:}"
-    printf '%-5s %s: %s\n' OK "credentials.${c%%:*}" "from the environment ($n), the weakest source"
-    [ -n "${!n:-}" ] || printf '%-5s %s: %s\n' WARN "credentials.${c%%:*}" "$n is not set"
+    printf '%-5s %s: %s\n' OK "endpoints.${c%%:*}.credential" "from the environment ($n), the weakest source"
+    [ -n "${!n:-}" ] || printf '%-5s %s: %s\n' WARN "endpoints.${c%%:*}.credential" "$n is not set"
   done
   printf '%-5s %s: %s\n' WARN models "the made-up default model is not set"
 fi
@@ -552,16 +565,19 @@ check "a file with the credentials: doctor does not say that one is not set, and
 creds "$S/ygg-smoke-real.sh" "${cargs[@]}" --env "$T/factory.env" --dry-run
 check "a dry run with that file: not loaded, not refused, and it says why doctor names them" bash -c '[ "$1" -eq 0 ] && grep -q "a dry run does not load the credentials file, so" "$2" && grep -q -x "doctor --project: " "$3"' _ "$rc" "$T/out" "$T/cred.log"
 creds "$S/ygg-smoke-real.sh" "${cargs[@]}" --env "$T/none.env" --dry-run
-check "a dry run with a credential in no source: refused" bash -c '[ "$1" -eq 2 ] && grep -q "not set: credentials.claude" "$2"' _ "$rc" "$T/out"
+check "a dry run with a credential in no source: refused" bash -c '[ "$1" -eq 2 ] && grep -q "not set: endpoints.claude.credential" "$2"' _ "$rc" "$T/out"
 creds "$S/ygg-smoke-real.sh" "${cargs[@]}" --env "$T/none.env" --build
 check "a credential in no source: refused (exit 2) before the build and the run" bash -c '[ "$1" -eq 2 ]' _ "$rc"
 check "and nothing was started" unspent
-check "and the message names each credential" has "not set: credentials.claude (CLAUDE_CODE_OAUTH_TOKEN), credentials.openrouter (OPENROUTER_API_KEY)"
+check "and the message names each credential" has "not set: endpoints.claude.credential (CLAUDE_CODE_OAUTH_TOKEN), endpoints.openrouter.credential (OPENROUTER_API_KEY)"
 creds "$S/ygg-smoke-real.sh" "${cargs[@]}" --env "$T/env-claude"
-check "a file without one of them: refused, only that one is named, and no value is shown" bash -c '[ "$1" -eq 2 ] && grep -q "not set: credentials.openrouter (OPENROUTER_API_KEY);" "$2" && ! grep -q made-up- "$2"' _ "$rc" "$T/out"
+check "a file without one of them: refused, only that one is named, and no value is shown" bash -c '[ "$1" -eq 2 ] && grep -q "not set: endpoints.openrouter.credential (OPENROUTER_API_KEY);" "$2" && ! grep -q made-up- "$2"' _ "$rc" "$T/out"
 check "and nothing was started (a file)" unspent
 OPENROUTER_API_KEY=made-up-shell creds "$S/ygg-smoke-real.sh" "${cargs[@]}" --env "$T/env-claude"
 check "the other one in the shell: the run starts, and no value is shown" bash -c '[ "$1" -eq 0 ] && grep -q "^run --project: claude openrouter" "$2" && ! grep -q made-up- "$3"' _ "$rc" "$T/cred.log" "$T/out"
+# With --serve, only ygg run knows which of these endpoints a step needs, and it refuses before the first session.
+creds "$S/ygg-smoke-real.sh" "${cargs[@]}" --env "$T/env-claude" --serve claude,home
+check "with --serve, one that is not set is left to ygg run, and the script says so" bash -c '[ "$1" -eq 0 ] && grep -q "not set: endpoints.openrouter.credential (OPENROUTER_API_KEY): ygg run refuses" "$2" && grep -q "^run --project" "$3"' _ "$rc" "$T/out" "$T/cred.log"
 # A file that does not load, or that leaves the shell, never passes for a doctor that found nothing.
 printf 'CLAUDE_CODE_OAUTH_TOKEN=made-up-a (\n' >"$T/env-broken"
 printf 'CLAUDE_CODE_OAUTH_TOKEN=made-up-a\nexit 0\n' >"$T/env-exit"
@@ -680,11 +696,11 @@ if shard real; then
 R="${YGG_REAL_ODIN:-$S/../../yggdrasil/odin}"
 if [ -f "$R/testdata/smoke-grade/pack.yaml" ] && [ -f "$R/testdata/smoke-grade/factory.real.example.yaml" ]; then
   run "$S/ygg-smoke-real.sh" --folder "$D" --tasks "$M" --odin "$R" --env "$T/factory.env" --dry-run \
-    --from-leaf "$S/testdata/reviewer-bench/P4" --implementer opencode:openrouter/qwen/qwen3.8-27b
+    --from-leaf "$S/testdata/reviewer-bench/P4" --implementer opencode:qwen3.8-27b
   W="$(work)"
   check "real odin: the dry run exits 0" test "$rc" -eq 0
   check "real odin: the pack lists the P4 files" grep -q -F 'first_commit: [LICENSE, README.md, notes.js, server.js, start.sh]' "$W/pack/pack.yaml"
-  check "real odin: the implementer is set" grep -q -F 'implementer: { agent: opencode, model: openrouter/qwen/qwen3.8-27b }' "$W/factory.yaml"
+  check "real odin: the implementer is set" grep -q -F 'implementer: { agent: opencode, model: qwen3.8-27b }' "$W/factory.yaml"
 else
   echo "skip the real odin files: none at $R (set YGG_REAL_ODIN)"
 fi
