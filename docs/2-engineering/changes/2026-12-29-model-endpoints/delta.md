@@ -244,23 +244,26 @@ The step in brackets is the one that builds the requirement.
 
 - **R33** (modified) [M4], v0 spec §6.2 "Egress"
   - Reads now: "An allowlist opens only the model APIs and package registries that the realm needs."
-  - Will read: "An allowlist opens only the package registries that the realm needs. A model is reached through the run's gateways alone (§6.3), and a realm MUST NOT name an endpoint's address."
+  - Will read: an allowlist opens only the package registries that the realm needs. A model is reached through the run's gateways alone (§6.3). A realm MUST NOT open the host of an endpoint, at any port, and a service MUST NOT have the name of one. This holds for the two known endpoints and for every one of the config, also one that serves no step.
 - **R34** (modified) [M4], v0 spec §6.3
   - Reads now: "A session of OpenCode or pi on OpenRouter still gets its key as an environment variable, which its agent can read. `ygg doctor` names each such role."
-  - Will read: "A sandbox MUST NOT get the credential of any model endpoint."
+  - Will read: "A sandbox MUST NOT get the credential of any model endpoint." The diagram of §6 and the table of §14 say so too.
 - **R35** (modified) [M4], v0 spec, "Roles map to agents in `factory.yaml`"
-  - Will read: a graph MAY name the agent and the model of a role, and `factory.yaml` answers where it is silent. A model's name holds no place. The example loses `openrouter/`.
+  - Reads now: `factory.yaml` alone says it, and the name of a model begins with its place, such as `openrouter/`.
+  - Will read: a graph MAY name the agent and the model of a role, `factory.yaml` answers where it is silent, and `replace` there takes the place of a graph's choice. A model's name holds no place, and a role has no `price` and no `images`. The example loses `openrouter/`, and has `endpoints`, `serve` and the caps in dollars that a paid endpoint needs.
+  - Will read: §4.1 has the endpoint of each step in `run.json`. The closed list of §4.3 has the graph's choice for a role that `replace` covers (R9). The pack of §9.4 has no roles.
 - **R36** (modified) [M4], the local models spec
-  - Will read: a note at its head that no run uses it after the switch, and that M6 replaces it. Its criterion that refuses two models ends.
+  - Will read: a note at its head that no run uses it after the switch, and that M6 replaces it. Its criterion that refuses two models ends, and so do the others on a role at `local/` and on the network of the model server. The script still runs the server, as one endpoint among others, and the rule on the firewall's one resolver stays.
 - **R37** (modified) [M4], v0 spec, the lines on `images: true`
   - Reads now: "`opencode` says yes only when the role sets `images: true` in `factory.yaml`; the default is false."
   - Will read: `opencode` and `pi` say yes only when the entry of the model at its endpoint has `images: true`. The default is false.
 - **R38** (modified) [M4], v0 spec, "Usage"
   - Reads now: "When a CLI reports only tokens, the adapter MUST estimate cost from a price table and set `costEstimated: true`."
-  - Will read: the cost of a session of OpenCode or pi is that of R29.
+  - Will read: the adapters of OpenCode and pi report tokens and no cost (R10). The cost of such a session is that of R29.
+  - Will read: §7.4 counts dollars by the endpoint (R29), §10.1 and §10.2 name the endpoint (R30), and §12 judges a 402 and a 429 by R25.
 - **R39** (modified) [M4], v0 spec, "Reasoning"
   - Reads now: the adapter passes the value as the effort of every request, "and with `off` MUST pass none".
-  - Will read: a model's `efforts` say which values a role may have there (R4). With `off` the adapter MUST send the effort `none`. For a model that lists no efforts it sends no effort.
+  - Will read: a model's `efforts` say which values a role may have there, and which one a role gets that sets none (R4). So `high` is no longer the default everywhere. With `off` the adapter MUST send the effort `none`. For a model that lists no efforts it sends no effort, and a model to which OpenCode adds one is then refused for OpenCode (R11).
 - **R40** (modified) [M4], v0 spec, "Privacy"
   - Reads now: "The adapter does this through OpenRouter's provider data-policy settings".
   - Will read: the adapter sends these settings, and the gateway refuses a request that lacks them. An own endpoint is used in a strict run only by the rule of R17.

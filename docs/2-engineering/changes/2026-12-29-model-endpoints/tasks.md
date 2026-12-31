@@ -973,7 +973,7 @@ The task has two parts. The lists for an own endpoint come from the free records
   - [ ] No other line of the v0 spec says that a session holds a key or that a role names a price.
 - **Requirement:** R33, R34, R35, R36, R37, R38, R39, R40
 - **Named test:** none; `pre-commit run` on the files, and a search for the old words
-- **Files:** `docs/2-engineering/specs/2026-10-11-yggdrasil-v0-spec.md`, `docs/2-engineering/specs/2026-10-25-local-models.md`
+- **Files:** `docs/2-engineering/specs/2026-10-11-yggdrasil-v0-spec.md`, `docs/2-engineering/specs/2026-10-25-local-models.md`, `docs/assets/diagrams/sandbox-boundary.d2` and its two rendered files
 - **Shown by:** the pull request
 - **Layer:** the yggdrasil umbrella
 - **Size:** M
