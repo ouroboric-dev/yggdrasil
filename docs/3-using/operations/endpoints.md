@@ -28,9 +28,10 @@ These rules apply to every endpoint:
 
 - **The effort.** A role without `reasoning` gets the highest effort that `efforts` has in the entry of its model. A higher
   effort uses more tokens. At a paid endpoint, list only the efforts that you want to pay for.
-- **The realms.** A run refuses a realm that opens the host of an endpoint in your `factory.yaml`. This is so at
-  each start and each resume, also when no step uses that endpoint, or only completed steps do. `ygg` asks for no credential
-  before this check. `ygg doctor` warns of such a realm.
+- **The realms.** A run refuses a realm that opens the host of an endpoint in your `factory.yaml`. It refuses
+  `openrouter.ai` and `api.anthropic.com` also when your `factory.yaml` has neither endpoint. Each realm that the project pins
+  counts, also one that this run does not use. This is so at each start and each resume, also when no step uses that endpoint,
+  or only completed steps do. `ygg` asks for no credential before this check. `ygg doctor` warns of such a realm.
 - **The key of the marks.** `ygg` keeps a file `endpoint-marks.key` beside the spend journal. Do not remove it. Without it,
   a resume cannot tell whether a server changed.
 
@@ -377,7 +378,7 @@ Before a run starts, or when it is taken up again:
 | `its name leads to this machine` | Write `127.0.0.1` or `localhost` in `url`. For `claude` and `openrouter`, look at the resolver and the hosts file of this machine. |
 | `its name leads to the network ... of the container engine` | Publish the port of the container on this machine. Write `localhost` and that port in `url`. |
 | A message names `XDG_RUNTIME_DIR` | Start `ygg` in a session of your own user, or set the variable to a private folder of yours. |
-| `the realm ... opens ... to a sandbox, which a run with a gateway reaches through the gateway alone` | Take the host out of `egress` in the realm. If no run needs the endpoint, you can take the endpoint out of `factory.yaml` instead. If the message ends with `start a new run: this one goes on with what it kept`, a resume keeps the old realm. Then take the host out and start a new run. |
+| `the realm ... opens ... to a sandbox, which a run with a gateway reaches through the gateway alone` | Take the host out of `egress` in the realm. If the host is that of a server of your own, and no run needs it, you can take its endpoint out of `factory.yaml` instead. For `openrouter.ai` and `api.anthropic.com` that does not help. The realm can be one that this run does not use. If the message ends with `start a new run: this one goes on with what it kept`, a resume keeps the old realm. Then take the host out and start a new run. |
 | `the gateway's image ... is not there` | Run the command in the message. |
 | `its credential is not a token: it needs at least 20 printable ASCII characters and no space` | Give the server a longer key. If the key is long enough, look at what the command of the credential prints. |
 | `its name could not be looked up on this machine`, or `its name has no IPv4 address` | Compare the host in `url` with the name of the server. Look at the network and the resolver of this machine. A gateway uses IPv4 only. |
@@ -735,14 +736,16 @@ A run of an older `ygg` recorded no endpoints. The first resume or answer takes 
 resume can take them from `--serve`. Thus resume the run before you answer it.
 
 1. Set the names again. A new terminal does not have them. Use your own paths. If the run has a config of its own, write its
-   path at `CONFIG`. `ID` is the id of the run:
+   path at `CONFIG`. `ID` is the id of the run. `YGGDRASIL` is for a start through
+   `ygg-engine.sh`, as [At the switch](#at-the-switch) shows. If you do not use that, leave `YGGDRASIL` out of both lines:
 
    ```bash
    WORK=/path/to/work
    PROJECT=/path/to/project
+   YGGDRASIL=/path/to/yggdrasil
    CONFIG="$WORK/factory.yaml"
    ID=20261224-101500-a1b2c3
-   : "${WORK:?}" "${PROJECT:?}" "${CONFIG:?}" "${ID:?}"
+   : "${WORK:?}" "${PROJECT:?}" "${YGGDRASIL:?}" "${CONFIG:?}" "${ID:?}"
    ```
 
    The last line prints nothing when each name has a value. If it prints the name of one, set that name and do this step
@@ -791,18 +794,19 @@ For a run that has a config of its own, set `CONFIG` to the path of that config 
 > config reads from the same clone. The old `ygg` can refuse a later version of them.
 
 1. Set the names again. A new terminal does not have them. Use your own paths. `GRAPH`, `BRIEF` and `DESIGN` are for new runs.
-   If your graph needs no design, leave `DESIGN` out of both lines. If you do not use `ygg-models.sh`, leave `OUROBORIC` out
-   of both lines:
+   If your graph needs no design, leave `DESIGN` out of both lines. Do the same with `OUROBORIC` if you do not use
+   `ygg-models.sh`, and with `YGGDRASIL` if you do not start `ygg` through `ygg-engine.sh`:
 
    ```bash
    WORK=/path/to/work
    PROJECT=/path/to/project
+   YGGDRASIL=/path/to/yggdrasil
    OUROBORIC=/path/to/ouroboric
    CONFIG="$WORK/factory.yaml"
    GRAPH=voluspa/software
    BRIEF=/path/to/brief.md
    DESIGN=/path/to/design
-   : "${WORK:?}" "${PROJECT:?}" "${OUROBORIC:?}" "${CONFIG:?}" "${GRAPH:?}" "${BRIEF:?}" "${DESIGN:?}"
+   : "${WORK:?}" "${PROJECT:?}" "${YGGDRASIL:?}" "${OUROBORIC:?}" "${CONFIG:?}" "${GRAPH:?}" "${BRIEF:?}" "${DESIGN:?}"
    ```
 
    The last line prints nothing when each name has a value. If it prints the name of one, set that name and do this step
@@ -876,12 +880,14 @@ For a run that has a config of its own, set `CONFIG` to the path of that config 
    ```
 
 Keep the new program and its configs until these runs are done. The cap for the day counts the runs of both programs.
-To use the new `ygg` for all runs again, move each config that ends in `.endpoints` back over its old one. Do not copy it: if you go
-back a second time, step 2 keeps the config of that day only when no older copy is there. Then use a plain `ygg`, and add
-`--config "$CONFIG"` when you resume a run:
+
+To use the new `ygg` for all runs again, change the configs back. Do this only when step 4 is done. The first `mv` keeps the
+old config, with the changes that you made to it, as `.before-endpoints`. The second one puts the new config in its place:
 
 ```bash
 for config in "$CONFIG" /path/to/other.yaml; do
-  [ -e "$config.endpoints" ] && mv "$config.endpoints" "$config"
+  [ -e "$config.endpoints" ] && mv "$config" "$config.before-endpoints" && mv "$config.endpoints" "$config"
 done
 ```
+
+Then use a plain `ygg`, and add `--config "$CONFIG"` when you resume a run.

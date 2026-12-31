@@ -82,8 +82,8 @@ Gungnir's pack schema checks this file. Start from `helheim-go/pack.yaml`. A bui
   - `checks`: the rungs a task's loop runs, in order.
 - `sandbox`: `build: devcontainer` (and a `target` when the Containerfile has several), and `egress`: the
   smallest list of hosts that works, each with a reason in the docs (RR-19). Do not name a host that serves models: a run
-  refuses a realm that opens the host of an endpoint in the operator's `factory.yaml`, also when no step uses that
-  endpoint. `ygg doctor` warns of it.
+  refuses a realm that opens `openrouter.ai`, `api.anthropic.com` or the host of an endpoint in the operator's `factory.yaml`,
+  also when no step uses that endpoint. `ygg doctor` warns of it.
 - `needs`, if the leaf needs a database or a store: the names from `gungnir`'s list, `postgres` and `s3`. A build realm
   names no service of its own (RR-27); the project's runtime realm provides each need.
 - An acceptance check, if the product needs one across leaves: a check named `accept`, and
