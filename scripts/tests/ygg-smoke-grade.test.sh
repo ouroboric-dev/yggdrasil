@@ -44,9 +44,15 @@ O="$T/odin/testdata/smoke-grade"; mkdir -p "$O"
 printf 'name: smoke-grade\n' >"$O/pack.yaml"
 cat >"$O/factory.real.example.yaml" <<'EOF'
 mode: unattended
+endpoints:
+  claude: {}
+  openrouter:
+    models:
+      deepseek-v4-flash:
+        { as: deepseek/deepseek-v4-flash, context: 131072, output: 32768, price: { input: 0.10, output: 0.40 } }
 roles:
   implementer: { agent: claude-code, model: sonnet }
-  reviewer: { agent: opencode, model: openrouter/deepseek/deepseek-v4-flash }
+  reviewer: { agent: opencode, model: deepseek-v4-flash }
 budget:
   per_run: { tokens: 400000, turns: 100, usd: 3 }
   per_day: { tokens: 1000000, turns: 200, usd: 6 }
@@ -398,7 +404,8 @@ check "a dry run says what it would run, under a wall clock" has "would run: tim
 check "a dry run runs the doctor" grep -q '^doctor ' "$T/args.log"
 check "a dry run prints a run with --graph" has "--graph '$T/odin/testdata/smoke-grade'"
 check "and the printed run holds no --realm" bash -c "! grep 'would run: timeout' '$T/out' | grep -q -- '--realm'"
-check "a dry run does not start the run" test -z "$(grep '^run ' "$T/args.log")"
+check "a dry run does not start the run" test -z "$(grep '^run ' "$T/args.log" | grep -v -e ' --dry-run$')"
+check "but asks ygg who would do each step" grep -q '^run .* --dry-run$' "$T/args.log"
 check "a dry run does not load the credentials, not even for the doctor" test -z "$(grep '^loaded:' "$T/args.log")"
 check "a dry run prints the caps" has "per_run: { tokens: 400000, turns: 100, usd: 3 }"
 rc_yaml="$(newest "smoke-real-*")/factory.yaml"

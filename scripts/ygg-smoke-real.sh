@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Run the real-agent smoke (v0-H17): the task smoke-notes built by the real Claude Code and the real OpenCode on
+# Run the real-agent smoke (v0-H17): the task smoke-notes built by the real Claude Code and the real OpenCode at
 # OpenRouter, then graded. IT COSTS MONEY: the caps are in odin/testdata/smoke-grade/factory.real.example.yaml.
 #   ygg-smoke-real.sh [--dry-run] [--build] [--folder DIR] [--env FILE] [--tasks DIR] [--odin DIR] [--wall TIME] [--clip]
-#                     [--from-leaf LEAF] [--implementer AGENT:MODEL] [--models FILE] [--brief-note FILE] [--any-ygg]
+#                     [--from-leaf LEAF] [--implementer AGENT:MODEL] [--serve WHERE] [--brief-note FILE] [--any-ygg]
 # The suite is the PUBLIC sample suite of the task (no hidden suite of smoke-notes exists); the agents never mount
 # it. Needs DIR/factory.yaml (it names the engine; this script never writes it), the
 # devcontainer CLI 0.89.0, jq and python3, the engine up, and a checkout of `mimir`. It
@@ -12,15 +12,16 @@
 #      scripts/ygg-build.sh) that name the HEAD of the odin checkout and the binary's SHA-256. A ygg with no facts, or other ones, is refused
 #      ("run scripts/ygg-build.sh"); --any-ygg skips the check and says so; a dry run prints the result only;
 #   2. reads the roles from the example, with --implementer applied. The credentials file is optional (step 4 stops for
-#      a credential that a role needs and that is not set). If no role is on OpenRouter, the "usd" caps are taken out of
-#      the config (only a paid API bills dollars);
+#      a credential that a role needs and that is not set);
 #   3. makes DIR/smoke-real-<time> with the project, the public suite and the factory.yaml filled from the
-#      example (its caps are the real ones). With --implementer AGENT:MODEL, its implementer line is replaced
-#      (AGENT is claude-code, opencode or pi; an opencode or pi MODEL is openrouter/<model> or local/<name>, a model of the
-#      operator's model list), so one role changes (B-110). A local role needs --models FILE, the model list: the
-#      config then ends with `models:` and `  file: FILE`. FILE must exist; a relative path is made absolute from
-#      the caller's folder. A local role without --models is refused before anything is made, and so is --models
-#      when no role is local, and so are roles on two different local models. A local role sets no `reasoning` (the example's roles have none);
+#      example (its caps are the real ones, and stay whoever serves). With --implementer AGENT:MODEL, its implementer
+#      line is replaced, so one role changes (B-110): AGENT is claude-code, opencode or pi, and MODEL is the name that
+#      the endpoints of the config give the model.
+#      Without --serve, the endpoints are the example's: claude, and openrouter with the reviewer's model. With
+#      --serve WHERE, they are yours: the `endpoints` block of DIR/factory.yaml takes the place of the example's, and
+#      WHERE goes to `ygg run --serve` (names with commas between, or a run file). Nothing else of your config is
+#      taken. Your endpoints must serve the reviewer too, and the example's `privacy: strict` wants `private: true` of
+#      a server of your own;
 #      With --from-leaf LEAF, the leaf repos/notes starts from the files of LEAF (without .git) instead of the
 #      pack's template (B-109): the pack is copied to DIR/smoke-real-<time>/pack, LEAF becomes the copy's
 #      template, and every file of LEAF goes in the leaf's first commit. odin writes those files without the
@@ -44,7 +45,10 @@
 #      runs `ygg doctor` on that config, with the credentials file loaded as for the run. A config that doctor refuses,
 #      a credential that it says is not set, or a file that does not load stops the script before any money is spent.
 #      A dry run does not load the file, so with a file it does not judge what is not set;
-#   5. with --dry-run, stops here and prints what it would run, and what it would do after the run;
+#      With --serve, such a credential is left to `ygg run`: it alone knows which endpoints the steps use, and it
+#      refuses before its first session;
+#   5. with --dry-run, asks `ygg run --dry-run` who does each step and where, stops here and prints what it would run,
+#      and what it would do after the run;
 #   6. otherwise runs `ygg run` under `timeout` (--wall, default 90m) with the credentials file, when there is one,
 #      loaded in a subshell only, and keeps the raw output in DIR/smoke-real-<time>/run.txt (shown live: do not paste that file);
 #   7. prints the evidence report (credentials removed) and keeps it in DIR/smoke-real-<time>/report.txt, with
@@ -52,8 +56,9 @@
 #      raised, fixed, closed, or the missing step; also added to report.txt); and the COST read from the ledger.
 #      --clip copies the whole report.txt to the clipboard (wl-copy or xclip).
 # The credentials file is loaded by lib/load-env.sh in the subshell that runs ygg, as the other smoke scripts do, and
-# nothing in this script reads, echoes or copies it. The config is made from odin's example, which names no command for a
-# credential, so each comes from the file or from this shell; ygg-evidence.sh hides those values in the report.
+# nothing in this script reads, echoes or copies it. odin's example names no command for a credential, so each comes from
+# the file or from this shell; ygg-evidence.sh hides those values in the report. Your own endpoints (--serve) may name a
+# command: ygg runs it, not this script, and `ygg run report --redact` hides its answer.
 # The exit code is the run's (0 done, 1 a node failed, 3 stopped, 4 paused, 5 done with tasks given up, 124 the wall
 # clock ended it) or 2 for a refusal before it.
 # Defaults: DIR=$HOME/ygg-it, FILE=$HOME/.config/ouroboric/factory.env. For tests and other machines: YGG_CMD (how
@@ -73,9 +78,9 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 . "$HERE/lib/ygg-config.sh"
 any_ygg=0
 dir="" envfile="" tasks="$HERE/../../mimir" wall=90m dry=0 build=0 clip=0
-leaf="" implementer="" note="" models=""
+leaf="" implementer="" note="" serve=""
 odin="${YGG_ODIN:-$(ygg_leaf "$(ygg_default_umbrella "$HERE")" odin)}"
-usage() { echo "usage: ygg-smoke-real.sh [--dry-run] [--build] [--folder DIR] [--env FILE] [--tasks DIR] [--odin DIR] [--wall TIME] [--clip] [--from-leaf LEAF] [--implementer AGENT:MODEL] [--models FILE] [--brief-note FILE] [--any-ygg]" >&2; exit 2; }
+usage() { echo "usage: ygg-smoke-real.sh [--dry-run] [--build] [--folder DIR] [--env FILE] [--tasks DIR] [--odin DIR] [--wall TIME] [--clip] [--from-leaf LEAF] [--implementer AGENT:MODEL] [--serve WHERE] [--brief-note FILE] [--any-ygg]" >&2; exit 2; }
 while [ $# -gt 0 ]; do
   case "$1" in
     --dry-run) dry=1; shift ;;
@@ -88,7 +93,7 @@ while [ $# -gt 0 ]; do
     --clip) clip=1; shift ;;
     --from-leaf) [ $# -ge 2 ] || usage; leaf="$2"; shift 2 ;;
     --implementer) [ $# -ge 2 ] || usage; implementer="$2"; shift 2 ;;
-    --models) [ $# -ge 2 ] || usage; models="$2"; shift 2 ;;
+    --serve) [ $# -ge 2 ] || usage; serve="$2"; [ -n "$serve" ] || usage; shift 2 ;;
     --brief-note) [ $# -ge 2 ] || usage; note="$2"; shift 2 ;;
     --any-ygg) any_ygg=1; shift ;;
     *) usage ;;
@@ -102,14 +107,14 @@ task=smoke-notes
 # The implementer goes into a YAML line as it is, so its model has only the characters a model id needs.
 if [ -n "$implementer" ]; then
   impl_agent="${implementer%%:*}" impl_model="${implementer#*:}"
-  ok=0
-  if [[ $implementer == *:* ]] && [[ $impl_model =~ ^[A-Za-z0-9._/:-]+$ ]]; then
-    case "$impl_agent" in
-      claude-code) ok=1 ;;
-      opencode | pi) { [[ $impl_model == openrouter/?* ]] || [[ $impl_model =~ ^local/[a-z0-9][a-z0-9._-]{0,63}$ ]]; } && ok=1 ;;
-    esac
+  if [[ $implementer != *:* ]] || [[ ! $impl_agent =~ ^(claude-code|opencode|pi)$ ]] || [[ ! $impl_model =~ ^[A-Za-z0-9._-]+$ ]]; then
+    fail "--implementer is AGENT:MODEL, with AGENT claude-code, opencode or pi, and MODEL the model's name in the endpoints of the config, such as opencode:qwen3.8-27b; --serve says where it is served"
   fi
-  [ "$ok" = 1 ] || fail "--implementer is AGENT:MODEL, with AGENT claude-code, opencode or pi; an opencode or pi MODEL is openrouter/<model> or local/<name>, such as opencode:openrouter/qwen/qwen3.8-27b"
+fi
+# It goes into a command line, in quotes. As ygg reads it, an argument with a / or that ends in .yaml or .yml is a file.
+if [ -n "$serve" ]; then
+  [[ $serve =~ ^[A-Za-z0-9._/,@+-]+$ ]] || fail "--serve '$serve' has a character outside A-Za-z0-9._/,@+- (no spaces)"
+  case "$serve" in */* | *.yaml | *.yml) [ -f "$serve" ] || fail "no run file at $serve (--serve)" ;; esac
 fi
 
 export PATH="$dir/dc/node_modules/.bin:$PATH"
@@ -120,6 +125,11 @@ fi
 [ -f "$dir/factory.yaml" ] || fail "$dir/factory.yaml is missing; it names the engine (sandbox.engine)"
 engine="$(sed -n 's/^[[:space:]]*engine:[[:space:]]*\([^[:space:]#]*\).*/\1/p' "$dir/factory.yaml" | head -n 1)"
 case "$engine" in unix://*) ;; *) fail "sandbox.engine in $dir/factory.yaml is '${engine:-missing}'; it must be a unix:// URL" ;; esac
+# The block of a config, from its key to the next one. A } may close a block in braces.
+endpoints_of() { awk '/^endpoints:/ { on = 1; print; next } /^[^ \t#}]/ { on = 0 } on' "$1"; }
+if [ -n "$serve" ] && [ -z "$(endpoints_of "$dir/factory.yaml")" ]; then
+  fail "$dir/factory.yaml has no endpoints, and --serve ${serve} names one of yours: write them there (ygg endpoint models prints the models of one)"
+fi
 for tool in jq python3 git timeout sha256sum; do command -v "$tool" >/dev/null 2>&1 || fail "$tool is not installed"; done
 tasks="$(cd "$tasks" 2>/dev/null && pwd)" || fail "no mimir folder at $tasks (--tasks)"
 odin="$(cd "$odin" 2>/dev/null && pwd)" || fail "no odin folder at $odin (--odin)"
@@ -168,24 +178,6 @@ if [ -n "$leaf" ]; then
   [ -n "$template" ] || fail "$realm/pack.yaml has no line for the leaf repos/notes with a template"
 fi
 
-# The roles the config will have: the example's, with the implementer given. The model list follows.
-roles_text="$(sed -n '/^roles:/,/^[^ ]/p' "$example" | grep -E '^  [a-z]+:' || true)"
-if [ -n "$implementer" ]; then
-  roles_text="$(printf '%s\n' "$roles_text" | grep -v '^  implementer:' || true)"$'\n'"  implementer: { agent: $impl_agent, model: $impl_model }"
-fi
-need_router=0 need_local=0
-grep -q -E 'model:[[:space:]]*openrouter/' <<<"$roles_text" && need_router=1
-grep -q -E 'model:[[:space:]]*local/' <<<"$roles_text" && need_local=1
-# The server holds one model at a time (spec 5.2.1): roles on two local models are refused before anything is made.
-local_models="$(grep -o -E 'model:[[:space:]]*local/[^ ,}]*' <<<"$roles_text" | sed -E 's/^model:[[:space:]]*//' | sort -u || true)"
-[ "$(printf '%s' "$local_models" | grep -c .)" -le 1 ] || fail "roles on two different local models ($(printf '%s' "$local_models" | paste -sd' ')): the local model server holds one; name the same local/<name> for every local role"
-if [ "$need_local" -eq 1 ] && [ -z "$models" ]; then fail "a role is on a local model (opencode:local/<name>): --models FILE, the model list, is needed"; fi
-if [ "$need_local" -eq 0 ] && [ -n "$models" ]; then fail "--models goes with a role on a local model (opencode:local/<name>); no role is on one"; fi
-if [ -n "$models" ]; then
-  [ -f "$models" ] || fail "--models $models: no such file"
-  models="$(readlink -f -- "$models")"
-  [[ $models =~ ^[A-Za-z0-9._/@+-]+$ ]] || fail "--models '$models' has a character outside A-Za-z0-9._/@+- (no spaces); it goes into factory.yaml"
-fi
 work="$dir/smoke-real-$(date +%Y%m%d-%H%M%S)"
 mkdir -p "$work/suites/$task/$suite" "$work/project"
 cp -r "$public/tests" "$work/suites/$task/$suite/tests"
@@ -249,14 +241,13 @@ text="${text//@ENGINE@/$engine}"
 text="${text//@FOLDER@/$dir}"
 text="${text//@TASKS@/$grader_tasks}"
 text="${text//@SUITES@/$work/suites}"
-if [ "$need_router" -eq 0 ]; then
-  # No role is paid per token: the dollar caps stay out of the config.
-  text="$(sed -E '/^  per_(run|day):/ s/,[[:space:]]*usd:[[:space:]]*[0-9.]+//' <<<"$text")"
-fi
-if [ "$need_local" -eq 1 ]; then text+=$'\nmodels:\n'"  file: $models"; fi
 printf '%s\n' "$text" >"$work/factory.yaml"
 ygg_strip_mounts "$work/factory.yaml" # the engine sees the host's own paths: an example config may still carry mounts
 if grep -q '@[A-Z]*@' "$work/factory.yaml"; then fail "$work/factory.yaml still has a place to fill: $(grep -o '@[A-Z]*@' "$work/factory.yaml" | sort -u | tr '\n' ' ')"; fi
+if [ -n "$serve" ]; then
+  { awk '/^endpoints:/ { on = 1; next } /^[^ \t#}]/ { on = 0 } !on' "$work/factory.yaml"; endpoints_of "$dir/factory.yaml"; } >"$work/factory.yaml.new"
+  mv "$work/factory.yaml.new" "$work/factory.yaml"
+fi
 if [ -n "$implementer" ]; then
   n="$(grep -c '^  implementer:' "$work/factory.yaml" || true)"
   [ "$n" = 1 ] || fail "$example has $n implementer line(s) under roles; --implementer needs exactly 1"
@@ -303,7 +294,7 @@ echo "smoke-real: the caps in $work/factory.yaml:"
 { grep -E '^  per_(run|day):' "$work/factory.yaml" || true; } | sed 's/^/  /'
 echo "smoke-real: ygg doctor on that config"
 # doctor gets the credentials file as the run does, in a subshell of its own, so that it judges what the run will have.
-# Its output names credentials and never holds one. A credential that a role or a tracker needs and that no source gives
+# Its output names credentials and never holds one. A credential that a role needs and that no source gives
 # is one line of odin's checkCredentials (internal/cli/doctor.go), a warning there; here it stops the script, before
 # anything is spent. Exit 3 is a file that did not load, an `exit` in it included. A dry run never loads the file: with
 # one, it cannot judge such a line, and says so.
@@ -321,8 +312,10 @@ doctor_rc=0
   said="$(eval "$ygg doctor --project '$project' --config '$work/factory.yaml'")" || said_rc=$?
   [ -z "$said" ] || printf '%s\n' "$said"
   [ "$said_rc" -eq 0 ] || fail "ygg doctor refused the config; nothing was spent"
-  unset_names="$(sed -n -E 's/^WARN  (credentials\..+): ([A-Za-z_][A-Za-z0-9_]*) is not set$/\1 (\2)/p' <<<"$said" | paste -sd, - | sed 's/,/, /g')"
-  if [ -n "$unset_names" ]; then
+  unset_names="$(sed -n -E 's/^WARN  (endpoints\.[^:]+\.credential): ([A-Za-z_][A-Za-z0-9_]*) is not set$/\1 (\2)/p' <<<"$said" | paste -sd, - | sed 's/,/, /g')"
+  if [ -n "$unset_names" ] && [ -n "$serve" ]; then
+    echo "smoke-real: not set: $unset_names: ygg run refuses to start when a step of this run needs it"
+  elif [ -n "$unset_names" ]; then
     if [ "$dry" -eq 0 ] || [ ! -f "$envfile" ]; then fail "not set: $unset_names; nothing was spent. Set the variable in the credentials file or in this shell"; fi
     echo "smoke-real: a dry run does not load the credentials file, so \"is not set\" above is not a fault yet: the run loads the file and checks again"
   fi
@@ -340,7 +333,10 @@ after_run_notes() {
 }
 
 run="$ygg run --project '$project' --config '$work/factory.yaml' --graph '$realm' --brief '$brief' --disposable-clone"
+[ -z "$serve" ] || run="$run --serve '$serve'"
 if [ "$dry" -eq 1 ]; then
+  echo "smoke-real: who does each step, and where:"
+  eval "$run --dry-run" </dev/null || fail "ygg run would refuse this"
   [ "$build" -eq 0 ] || echo "smoke-real: would run: $ygg sandbox build --config '$work/factory.yaml' --realm '$realm'"
   echo "smoke-real: would run: timeout --signal=INT --kill-after=2m $wall $run"
   after_run_notes
