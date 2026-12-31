@@ -321,14 +321,14 @@ with the new time. An answer that leaves the run at its stop, or that ends the w
 - **Acceptance criteria:**
   - [ ] A script that starts a run passes `--no-wait`. A script that answers passes neither flag and gives `/dev/null` as
         standard input, so it starts no process and ends none. This holds for the smoke scripts too.
-  - [ ] The v0 spec §7.2 reads as R14. The how-to says how a run waits, how to follow and stop it, and the credential
+  - [x] The v0 spec §7.2 reads as R14. The how-to says how a run waits, how to follow and stop it, and the credential
         gateway design names this exception to "nothing is kept running".
   - [ ] Where `ygg-backlog-run.sh` and `ygg-proof-run.sh` start a run, they take `--wait` and pass `--no-wait` without
         it. The starts of `experiment-frozen-task.sh`, `experiment_engine.py`, `experiment-retro.py` and
         `ygg-smoke-pi.sh` pass `--no-wait`.
-  - [ ] `ygg-gate-send.sh`, `ygg-proof-run.sh --continue` and the approval of `experiment-frozen-task.sh` give
+  - [x] `ygg-gate-send.sh`, `ygg-proof-run.sh --continue` and the approval of `experiment-frozen-task.sh` give
         `/dev/null`. The gate-send test and the proof-run test check that no `--no-wait` is among the arguments.
-  - [ ] The pointers move. An agent opens the pull request that moves ouroboric's pin together with these flags, which
+  - [x] The pointers move. An agent opens the pull request that moves ouroboric's pin together with these flags, which
         the old `ygg` does not know. The founder merges it.
 - **Requirement:** R5, R14
 - **Named test:** the tests of the scripts named
@@ -341,7 +341,13 @@ with the new time. An answer that leaves the run at its stop, or that ends the w
 #### Built so far
 
 The scripts give `/dev/null` as standard input to every `ygg` that they start a run with or answer with, and pass no
-`--no-wait`: the installed `ygg` of before T010 does not know it, and with no terminal and no `--wait` no run waits. So
-the scripts can merge before anyone installs a `ygg` with T010. `ygg-proof-run.sh` never gave its run the terminal, and
-it takes no `--wait` yet. `ygg-backlog-run.sh` is retired. The boxes above stay open until the founder has decided what
-of them is still wanted.
+`--no-wait`: the installed `ygg` of before T010 did not know it, and with no terminal and no `--wait` no run waits.
+
+The first and third boxes stay open. Their `--no-wait` sentences are solved another way, and wait for the founder's
+word. The rest of them:
+
+- The first box: every script that starts or answers a run gives `/dev/null`, the smoke scripts too.
+- The third box: `ygg-backlog-run.sh` is retired. `ygg-proof-run.sh` never gave its run the terminal, and it takes no
+  `--wait`. Whether it shall is the founder's to say.
+
+The pointers moved: yggdrasil pins an Odin that holds T010, and ouroboric pins a yggdrasil that holds the scripts.

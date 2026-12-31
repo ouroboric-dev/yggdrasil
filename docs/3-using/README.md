@@ -10,8 +10,8 @@ This section is for operators of the factory. It's organised by [Diátaxis](http
   run `voluspa/software`, set a parameter, read a library from its working folder, and move a pin with `ygg library pin`.
 - [Change several repositories with one request](how-to/change-several-repositories.md): list the repositories of a
   company in one `umbrella.yaml`, approve the plan, and what to do each time the run waits for a merge.
-- [Answer an approval point](how-to/answer-an-approval-point.md): answer a stop by hand, what `--seen` is, and what to
-  do when an answer is refused.
+- [Answer an approval point](how-to/answer-an-approval-point.md): answer a stop by hand, what `--seen` is, what to
+  do when an answer is refused, and how a run waits for your answer.
 - [Use beads as a tracker](how-to/use-beads-as-a-tracker.md): set `ygg backlog` up against a beads database, on the
   host or in a container, so that a sync keeps it current with its remote.
 - [What the factory requires of a project](explanation/what-the-factory-requires-of-a-project.md): what the engine,

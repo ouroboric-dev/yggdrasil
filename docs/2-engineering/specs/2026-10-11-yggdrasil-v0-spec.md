@@ -1060,7 +1060,10 @@ rejecting and the decisions file do not change.
 ### 7.2 Mechanics
 
 - **Stop:** Odin writes `gates/<name>.md` (what happened, diff, check results, cost so far). Then it
-  logs `gate_pending`, saves state and exits. Approvals can wait for days.
+  logs `gate_pending`, records what the stop showed, and saves state. The process exits, or stays and keeps the run's
+  credentials in memory for a limited time (the change
+  [a-run-that-waits](../changes/2026-12-28-a-run-that-waits/proposal.md)). Approvals can wait for days: when no process
+  waits, the next command asks for the credentials again.
 - **Decide:** `ygg approve <run> <gate> --seen <code> [--decisions FILE | --note TEXT]` continues the run. `ygg reject
   <run> <gate> --seen <code> (--decisions FILE | --reason TEXT)` sends the reason back into the previous node as its
   `rejection` input. An answer counts only for the stop whose code it carries, and only while what that stop showed is
