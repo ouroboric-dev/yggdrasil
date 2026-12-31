@@ -482,6 +482,13 @@ CONFIG="$WORK/factory.yaml"
 The last line prints nothing when each name has a value. If it prints the name of one, set that name and run the block
 again. Do not continue before that.
 
+The scripts of the company's repository find their helpers in its folder `products/yggdrasil/scripts`. If your clone does not
+have that folder, because you did not check out the submodule, run this line too:
+
+```bash
+export YGG_SCRIPTS="$YGGDRASIL/scripts"
+```
+
 If you start `ygg` through `ygg-engine.sh`, do it here too. In place of `ygg`, write
 `"$YGGDRASIL/scripts/ygg-engine.sh" run --folder "$WORK" -- ygg`. Where a command begins with the path of a program, such as
 `"$WORK/ygg-before"`, write that path after `--` in place of `ygg`.
@@ -811,6 +818,14 @@ For a run that has a config of its own, set `CONFIG` to the path of that config 
 
    The last line prints nothing when each name has a value. If it prints the name of one, set that name and do this step
    again. Do not continue before that.
+
+   The scripts of the company's repository find their helpers in its folder `products/yggdrasil/scripts`. If your clone does not
+   have that folder, because you did not check out the submodule, run this line too:
+
+   ```bash
+   export YGG_SCRIPTS="$YGGDRASIL/scripts"
+   ```
+
 2. Keep the new `ygg` and each new config. Name the same configs as in [Before the update](#before-the-update), step 7:
 
    ```bash

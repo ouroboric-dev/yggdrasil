@@ -72,6 +72,14 @@ You need:
 
 - Your `yggdrasil` clone beside your `ouroboric` clone, as `../yggdrasil`. For another place, change
   that path in the commands of this page.
+- The helpers of the company's scripts. They are in `products/yggdrasil/scripts` of your `ouroboric` clone. If that folder
+  is not there, because you did not check out the submodule, name the folder of your `yggdrasil` clone. Do this in each new
+  terminal, from your `ouroboric` clone:
+
+  ```zsh
+  export YGG_SCRIPTS="$(cd ../yggdrasil/scripts && pwd)"
+  ```
+
 - `go`, `git`, `sha256sum`, `python3` and `curl` on `PATH`.
 - `$(go env GOPATH)/bin` first on `PATH`, so that the `ygg` you build is the one that runs. For another place, add
   `--out FILE` to `ygg-build.sh`.

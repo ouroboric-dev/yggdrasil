@@ -39,6 +39,14 @@ scripts/ygg-engine.sh check
 cd ../ouroboric
 ```
 
+`ygg-proof-run.sh` finds its helpers in `products/yggdrasil/scripts` of your `ouroboric` clone. If that folder is not
+there, because you did not check out the submodule, name the folder of your `yggdrasil` clone. Do this in each new
+terminal, from your `ouroboric` clone:
+
+```zsh
+export YGG_SCRIPTS="$(cd ../yggdrasil/scripts && pwd)"
+```
+
 If the machine restarted since the last run, redo what a restart undoes, in a normal terminal tab (`sudo` needs one):
 
 ```zsh
@@ -48,12 +56,12 @@ sudo mkdir -p "/run/user/$(id -u)" && sudo chown "$(id -u):$(id -g)" "/run/user/
 
 In the OpenRouter dashboard, check that the key's limit is $25 a month and see what is left of it.
 
-Check what the runs need and nothing more. Both lines print only a fact and a number, never a value; do not open the
-suites folder or the credentials file:
+Check what the runs need and nothing more. The first line prints that the folder is there, and the second prints `2`,
+the number of credentials in the file. Neither prints a value. Do not open the suites folder or the credentials file:
 
 ```zsh
 test -d $WORK/hidden-suites/client-gallery-lite/v2 && echo "the v2 suite folder is there"
-grep -c -E '^(export[[:space:]]+)?(CLAUDE_CODE_OAUTH_TOKEN|OPENROUTER_API_KEY)=.' ~/.ygg/factory.env   # 2
+grep -c -E '^(export[[:space:]]+)?(CLAUDE_CODE_OAUTH_TOKEN|OPENROUTER_API_KEY)=.' ~/.ygg/factory.env
 ```
 
 Then do the dry run of the run you are about to start. It spends nothing and loads no credential. Expect
