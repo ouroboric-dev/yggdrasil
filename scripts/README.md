@@ -78,9 +78,10 @@ an image that was built with it:
    `openrouter` and for `own`, and the same with `--provider` in place of `--stand-in` for `own`.
 3. A person runs `--provider --program NAME --endpoint openrouter --limit USD --gleipnir DIR --out DIR2` at a terminal,
    and types yes after the prices. A session whose model this key cannot reach is left out, with the reason, and that is
-   no failure. After an early end the finished sessions stay usable: record the rest into another folder with the
-   `--only` words that the script printed.
-4. Copy the records as above. Never copy `gateway.err`: it holds the prices and the cost.
+   no failure. The end of the output and `summary.txt` say it again. After an early end the finished sessions stay
+   usable: record the rest into another folder with the `--only` words that the script printed.
+4. Copy the records as above. Never copy `gateway.err`: it holds the prices and the cost. From a `recording.jsonl` of
+   openrouter, take out the lines with `"event":"model"`: they say what the account of the key may use.
 5. Run `--lists FILE --program NAME --endpoint KIND`, and read what it prints. It stops, and writes nothing, when a
    session sent what the gateway refuses whatever the lists say, two efforts that differ, or signed reasoning that came
    back changed.
@@ -89,3 +90,16 @@ A record of these programs also says which words of effort a request held, wheth
 whether each picture came as `data:`, and whether signed reasoning of an earlier answer came back `same`, `changed` or
 `absent`. At a place, `(no type)` stands for an object with no type, `(null)` for a null, and `(a string)` for a string
 where a list could be.
+
+### What the records of OpenRouter show
+
+The records with `openrouter-provider` in their name are of real answers, from 2026-12-31. Each program ran `task` with
+GLM 5.3 Flash, and `content` and `effort-off` with DeepSeek V4.1 Flash. They hold no field, type, role or header that
+the records of the stand-in lack.
+
+- **Not seen from OpenRouter itself:** signed reasoning, encrypted reasoning and summaries of it, and the cache marks
+  for Claude. The paid records hold none of them. The lists have these places from the stand-in alone, and mark them
+  `stand-in`.
+- **A model that takes no `none`:** GLM 5.3 Flash always reasons. OpenRouter answered 400 to the effort `none`, and the
+  record of OpenCode keeps that request, in its session `effort-off`. So `off` is an effort of a model only where the
+  provider's list of its efforts has `none`. The session was recorded again with DeepSeek V4.1 Flash, which takes it.

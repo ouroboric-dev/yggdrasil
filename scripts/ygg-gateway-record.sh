@@ -286,6 +286,7 @@ made_net="" # until this script has made the network, what has its name belongs 
 # shellcheck disable=SC2329 # the trap below calls it
 cleanup() { trap - EXIT; [ -z "$fpid" ] || kill "$fpid" 2>/dev/null; [ -z "$made_net" ] || remove_all; rm -rf -- "$T"; }
 running="" pids=() # set once a session of the part that costs may have started
+left=() # the lines of the sessions that were left out before the question
 # shellcheck disable=SC2329 # the traps below call it
 stopped() { # CODE: a signal. What was paid for is kept, and what it cost is said
   trap '' INT TERM HUP
@@ -393,7 +394,7 @@ if [ -n "$limit" ]; then # the models that the key can reach, with their dearest
     *'"reachable":'*) ;;
     *) why="nothing is known of $m" ;;
     esac
-    if [ -z "$why" ]; then kept+=("$s"); else echo "  left out: $n, since $why"; fi
+    if [ -z "$why" ]; then kept+=("$s"); else left+=("left out: $n, since $why"); echo "  ${left[-1]}"; fi
   done
   chosen=("${kept[@]}"); [ ${#chosen[@]} -gt 0 ] || die "no session is left. Nothing was spent." 1
   # What was typed before the question does not answer it.
@@ -435,6 +436,7 @@ finish() { # the summary, the search for what no file may hold, and what it cost
   local names=() s why
   [ -z "$limit" ] || for s in "${chosen[@]}"; do names+=("${s%%|*}"); done
   rc=0; python3 -I "$DATA/${program:+openai-}report.py" summary "$OUT" "$part" "${names[@]}" >"$OUT/summary.txt" || rc=1
+  [ ${#left[@]} -eq 0 ] || printf '%s\n' "${left[@]}" >>"$OUT/summary.txt" # the line before the question is far up by now
   cat "$OUT/summary.txt"
   printf '%s\n' "${made:-}" | python3 -I "$DATA/report.py" leaks "$OUT" >"$T/leaks" || rc=1
   tee -a "$OUT/summary.txt" <"$T/leaks"

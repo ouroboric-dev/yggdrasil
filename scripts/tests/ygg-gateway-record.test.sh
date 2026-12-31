@@ -643,6 +643,7 @@ while IFS='|' read -r what rules words; do
   openai_case; router "$(sha "$good")" 0.0001 "$rules"; at_terminal "$good" pi --limit 0.5; kill "$up"
   check "$what: exit 0, and the other sessions gave their result" bash -c '[ "$1" = 0 ] && [ "$(grep -c "^ok " "$2")" = 3 ]' _ "$rc" "$C/records/summary.txt"
   check "$what: it is said" has "$words"
+  check "$what: the summary says it too, and it is said again after the sessions" bash -c 'grep -q -F "$1" "$2" && sed "1,/^== Sessions ==/d" "$3" | grep -q -F "$1"' _ "$words" "$C/records/summary.txt" "$T/out"
   check "$what: it is not among the rest" not has "to record the rest"
   check "$what: it was asked once at most" bash -c '[ "$(grep -c "\"session\":\"signed\"" "$1")" -le 1 ]' _ "$C/upstream.jsonl"
 done <<EOF
@@ -755,14 +756,14 @@ openai_case; echo "a made-up model" >"$T/model"; mkdir -p "$C/state"; : >"$C/sta
 check "a model that calls no tool: exit 1" code 1
 check "and it says so" has "FAIL the model called a tool"
 
-# The records of the free parts (T018), which the lists of the gateway are made from.
+# The records of the free parts (T018) and of the paid one (T019), which the lists of the gateway are made from.
 check "llama.env names the image by digest and the file by hash" bash -c '. "$1"; [[ $LLAMA_IMAGE =~ @sha256:[0-9a-f]{64}$ && $LLAMA_MODEL_SHA256 =~ ^[0-9a-f]{64}$ && $LLAMA_MODEL_URL =~ ^https://huggingface.co/.*/resolve/[0-9a-f]{40}/ ]]' _ "$DATA/llama.env"
 check "the records of each part are whole" python3 -I - "$DATA" <<'PY'
-import glob, json, sys
-data, seen, commits = sys.argv[1], {}, set()
+import collections, glob, json, sys
+data, seen, commits = sys.argv[1], collections.Counter(), set()
 for f in glob.glob(data + "/records/*/about.json"):
     a, folder = json.load(open(f)), f[:-len("/about.json")]
-    if "program" not in a or (a["endpoint"], a["part"]) == ("openrouter", "provider"):
+    if "program" not in a:
         continue
     rs = [json.loads(l) for l in open(folder + "/recording.jsonl")]
     runs = [json.load(open(s)) for s in glob.glob(folder + "/session-*.json")]
@@ -772,11 +773,11 @@ for f in glob.glob(data + "/records/*/about.json"):
     assert asked == {r["session"] for r in runs}, folder
     whole = [r for r in rs if r["event"] == "request" and r.get("status") == 200 and not r.get("cut")]
     assert any("tool" in r["body"]["roles"] for r in whole if isinstance(r["body"], dict)), folder
-    assert a["part"] == "stand-in" or a["server"] and a["model_file"] and a["why"] and "@sha256:" in a["image"] and len(a["model_sha256"]) == 64, folder
-    seen[a["program"], a["endpoint"], a["part"]] = len(runs)
+    assert (a["part"], a["endpoint"]) != ("provider", "own") or a["server"] and a["model_file"] and a["why"] and "@sha256:" in a["image"] and len(a["model_sha256"]) == 64, folder
+    seen[a["program"], a["endpoint"], a["part"]] += len(runs)
     commits.add(a["gleipnir"])
 assert seen == {("opencode", "own", "stand-in"): 72, ("opencode", "openrouter", "stand-in"): 72, ("pi", "own", "stand-in"): 42, ("pi", "openrouter", "stand-in"): 42,
-                ("opencode", "own", "provider"): 3, ("pi", "own", "provider"): 3}, seen
+                ("opencode", "own", "provider"): 3, ("pi", "own", "provider"): 3, ("opencode", "openrouter", "provider"): 4, ("pi", "openrouter", "provider"): 3}, seen
 assert len(commits) == 1, commits
 PY
 check "each name on which a program changes a request has a session at each kind, of the version whose source was read" python3 -I - "$DATA" <<'PY'
@@ -808,14 +809,14 @@ for f in glob.glob(sys.argv[1] + "/records/*/about.json"):
 assert len(kinds) == 4, kinds
 PY
 # SITUATIONS: what each session has to show, and that a session which lost it is noticed.
-check "each session of the free records showed all that it is for, and one that lost it is noticed" python3 -I - "$DATA" <<'PY'
+check "each session of the records showed all that it is for, and one that lost it is noticed" python3 -I - "$DATA" <<'PY'
 import collections, glob, json, sys
 sys.dont_write_bytecode = True
 sys.path.insert(0, sys.argv[1])
 import shown
 for f in glob.glob(sys.argv[1] + "/records/*/about.json"):
     a, folder = json.load(open(f)), f[:-len("/about.json")]
-    if "program" not in a or a["part"] != "stand-in":
+    if "program" not in a or (a["part"], a["endpoint"]) == ("provider", "own"):  # a small model, which may lose its way
         continue
     of, by = (a["program"], a["endpoint"]), collections.defaultdict(list)
     for r in map(json.loads, open(folder + "/recording.jsonl")):
@@ -825,9 +826,11 @@ for f in glob.glob(sys.argv[1] + "/records/*/about.json"):
     def lost(n, rs, calls=None):
         return shown.lost(*of, n, run[n]["model"], rs, sum(run[n]["tool_calls"].values()) if calls is None else calls)
     for n, rs in by.items():
+        if a["part"] == "provider" and [(r["status"], r["body"]["efforts"]) for r in rs] == [(400, ["reasoning.effort = none"])]:  # refused by the provider: see the next check
+            continue
         assert not lost(n, rs), (folder, n, lost(n, rs))
         assert lost(n, rs[:1]), (folder, n, "with its first request alone")
-        if n in ("task", "reviewer") or n.endswith("no-call"):
+        if a["part"] == "stand-in" and (n in ("task", "reviewer") or n.endswith("no-call")):  # a real model takes more steps
             assert lost(n, rs[:-1]), (folder, n, "without its last request")
         if n in ("two-tools", "claude-several"):
             assert lost(n, rs, 1), (folder, n, "with one call in each answer")
@@ -836,17 +839,53 @@ for f in glob.glob(sys.argv[1] + "/records/*/about.json"):
                 less = {**rs[-1], "body": {**rs[-1]["body"], "fields": [x for x in rs[-1]["body"]["fields"] if x != "provider." + field]}}
                 assert lost(n, [*rs[:-1], less]), (folder, n, "without " + field)
             assert lost(n, [{**rs[0], "strict": False}, *rs[1:]]), (folder, n, "with other settings")
-    for n in ("read-picture", "claude-picture"):
+    for n in {"task", "read-picture", "claude-picture"} & set(by):
         rs = [r for r in by[n] if shown.PICTURE not in r["body"]["types"]]
         assert lost(n, rs), (folder, n, "with no picture")
 PY
+check "no paid session turns the reasoning off for a model that a record shows refusing it" python3 -I - "$DATA" <<'PY'
+import glob, json, subprocess, sys
+refused = set()
+for f in glob.glob(sys.argv[1] + "/records/*-openrouter-provider*/recording.jsonl"):
+    for r in map(json.loads, open(f)):
+        if r["event"] == "request" and r["status"] == 400 and r["body"]["efforts"] == ["reasoning.effort = none"]:
+            refused |= set(r["body"]["models"])
+assert refused == {"model = z-ai/glm-5.3-flash"}, refused
+for program in ("opencode", "pi"):
+    for l in subprocess.run([sys.executable, "-I", sys.argv[1] + "/openai-sessions.py", program, "openrouter", "provider"], capture_output=True, text=True, check=True).stdout.splitlines():
+        assert '"effort": "off"' not in l or "model = " + l.split("|")[2] not in refused, l
+PY
+# What the paid recording was for: does a real provider lead a program to a place that the stand-in does not?
+check "the paid records hold no place that the free ones lack" python3 -I - "$DATA" <<'PY'
+import collections, glob, json, sys
+places = collections.defaultdict(set)
+for f in glob.glob(sys.argv[1] + "/records/*-openrouter-*/about.json"):
+    a = json.load(open(f))
+    for r in map(json.loads, open(f[:-len("about.json")] + "recording.jsonl")):
+        if r["event"] == "request" and not r.get("crafted"):
+            places[a["program"], a["part"]] |= {("headers", h) for h in r["headers"]} | {(k, x) for k in ("roles", "fields", "types", "free", "links") for x in r["body"][k]}
+for p in ("opencode", "pi"):
+    assert places[p, "provider"] and places[p, "provider"] <= places[p, "stand-in"], (p, places[p, "provider"] - places[p, "stand-in"])
+PY
+# Such a line says what the key's account may use, and such a word what a session cost.
+check "no record says what a key may use, or a price or a cost" not grep -r -q -i -E '"event":"model"|reachable|no_retention|cost|spent|price' "$DATA"/records/*-openrouter-*
 check "no file of the records is another than the three kinds" bash -c '[ -z "$(find "$1/records" -type f ! -name about.json ! -name recording.jsonl ! -name "session-*.json")" ]' _ "$DATA"
-for p in opencode pi; do
-  "$S/ygg-gateway-record.sh" --lists "$C/$p.json" --program "$p" --endpoint own >"$T/out" 2>&1; rc=$?
-  check "$p at own: the lists are made from the committed records: exit 0" code 0
-  check "$p at own: both parts are in it" python3 -I -c 'import json, sys
-l = json.load(open(sys.argv[1])); assert set(l["parts"]) == {"provider", "stand-in"} and l["roles"]["tool"] == "both"' "$C/$p.json"
-done
+for p in opencode pi; do for e in own openrouter; do
+  "$S/ygg-gateway-record.sh" --lists "$C/$p-$e.json" --program "$p" --endpoint "$e" >"$T/out" 2>&1; rc=$?
+  check "$p at $e: the lists are made from the committed records: exit 0" code 0
+  check "$p at $e: both parts are in it" python3 -I -c 'import json, sys
+l = json.load(open(sys.argv[1])); assert set(l["parts"]) == {"provider", "stand-in"} and l["roles"]["tool"] == "both"' "$C/$p-$e.json"
+done; done
+# Signed and encrypted reasoning, and cache marks: OpenRouter itself was not seen with them (the README says so).
+check "at openrouter, the lists have signed and encrypted reasoning from the stand-in alone" python3 -I - "$C" <<'PY'
+import json, sys
+for p in ("opencode", "pi"):
+    l = json.load(open(f"{sys.argv[1]}/{p}-openrouter.json"))
+    assert l["signed_reasoning"] is True, p
+    assert l["fields"]["messages[].reasoning_details[]<reasoning.text>.text"] == "both", p
+    for f in ("text>.signature", "encrypted>.data", "summary>.summary"):
+        assert l["fields"]["messages[].reasoning_details[]<reasoning." + f] == "stand-in", (p, f)
+PY
 
 export PATH="$BASEPATH"
 hermetic_done

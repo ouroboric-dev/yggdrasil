@@ -33,7 +33,7 @@ def sessions(program, endpoint, part, model):
     if part == "provider":  # OpenRouter: short, since it costs
         yield "task", "none", model, {"prompt": TASK, "contract": "ygg.implement/v1", "images": ["red.png"], "turns": 16, "about": (10, 90, 2)}
         yield "content", "none", DEEPSEEK, {}
-        yield "effort-off", "none", model, {"effort": "off"}
+        yield "effort-off", "none", DEEPSEEK, {"effort": "off"}  # GLM 5.3 Flash always reasons and refuses it
         yield "signed", "none", CLAUDE, {"effort": "medium"}
         return
     yield "task", "both", model, {"prompt": TASK, "contract": "ygg.implement/v1", "images": ["red.png"], "turns": 16}
