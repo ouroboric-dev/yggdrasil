@@ -1006,25 +1006,24 @@ No code reads a repository's defaults today. So there is no suggestion of a role
 
 ## The tickets
 
-A ticket follows the tasks that wait for the same thing. A pull request may hold tasks of two tickets.
+A ticket follows the tasks that wait for the same thing. A pull request may hold tasks of two tickets. No two tickets wait for each other: T021, T027 and T036 stand where that holds.
 
 | Ticket | Tasks | Pull requests |
 | --- | --- | --- |
-| ou-0mo.16.7 | T001, T002, T003, T004 | PR2, PR3 |
+| ou-0mo.16.7 | T001, T002, T003, T004, T036 | PR2, PR3 |
 | ou-0mo.16.8 | T005, T006, T007, T008 | PR4 |
 | ou-0mo.16.9 | T009, T010, T011, T012, T013, T014 | PR8, PR9 |
 | ou-0mo.16.10 | T015, T016 | PR9 |
-| new: the recording script and the free recordings | T017, T018 | PR1 |
+| ou-0mo.16.25 | T017, T018 | PR1 |
 | ou-0mo.16.24 | T019 | PR1 |
-| ou-0mo.16.11 | T020, T023, T024, T025, T027 | PR5, PR6, PR10 |
-| new: the check of `openai` | T021 | PR5 |
+| ou-0mo.16.11 | T020, T021, T023, T024, T025 | PR5, PR6 |
 | ou-0mo.16.12 | T022 | PR5 |
-| ou-0mo.16.14 | T028, T030 | PR7, PR10 |
+| ou-0mo.16.14 | T027, T028, T030 | PR7, PR10 |
 | ou-0mo.16.13 | T026, T029, T031, T032 | PR3, PR7, PR10 |
-| new: the small requests and how a session fails | T033, T034, T035 | PR11 |
-| ou-0mo.16.15 | T036, T037, T038 | PR3, PR12 |
+| ou-0mo.16.26 | T033, T034, T035 | PR11 |
+| ou-0mo.16.15 | T037, T038 | PR12 |
 | ou-0mo.16.16 | T039, T040, T041, T042 | PR12, PR13, PR14 |
-| new: the specs and the documents | T043, T044 | PR13, PR14 |
+| ou-0mo.16.27 | T043, T044 | PR13, PR14 |
 | ou-0mo.16.17 | T045, T046 | PR15, PR16 |
 
 ## Every requirement and its tasks
