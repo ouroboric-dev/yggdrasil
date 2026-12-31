@@ -77,6 +77,7 @@ The step in brackets is the one that builds the requirement.
   - Will read: a recorded endpoint that the config lacks stops the resume, by name. A run with no recorded place takes them from the config, and says so.
   - Will read: a process that waits (change `a-run-that-waits`) gives the credentials of the recorded places. An answer whose config needs another one is given back to its sender.
   - Will read: it also gives an answer back when the address, the kind or the source of the credential of one of the run's endpoints changed. A credential is never used at another address than the one that it was asked for.
+  - Will read: an endpoint that only steps that are done use never refuses, stops or fails a run. When the choice of this command does not name it, its credential is not asked for and it gets no gateway. Else it is opened as the others are; when its credential cannot be had, or its gateway does not start or is given up later, the run says so once, by the endpoint's name, and goes on. When work goes back to such a step and its endpoint is not open, the run stops before the session, with exit code 1 and no attempt spent. The message names the step and the endpoint, and says that `ygg run resume` opens it, or takes another place with `--serve`.
 
 ### What the programs send, in Gleipnir
 
@@ -156,6 +157,7 @@ The step in brackets is the one that builds the requirement.
 - **R20** (added) [M3], the small request
   - Will read: `ygg` asks for it over the pipe with a model and the program that will use it, and with an effort or without one. No session can cause it. For `openai` it is one message, one tool, a small fixed number of tokens of answer, and the strict settings in a strict run. The number is at most 16 at `openrouter` and one at an own endpoint, in the field that the sessions use there. That some models at `openrouter` take no less than 16 is not shown by a proof. For `claude` it is the request of G12.
   - Will read: it waits up to five minutes. A 429 or a 503 is tried again until they are over, since a server may still be loading. A 200 with one whole answer passes. It proves the server, the credential, the model's name and that the effort is not refused. It does not prove that the effort does anything.
+  - Will read: a 5xx that is still there, a 529 too, and a connection that broke are tried again as often and with the same waits as for a session, at every endpoint, `claude` too. A server that gave no answer within the five minutes is not asked again.
   - Will read: signed reasoning in its answer is reported as R19 says, when the program that will use the model does not send it back there. A few tokens may show none, so this request is not certain to find it.
   - Will read: a 401 to a session is confirmed by this request, as G12 says.
   - Will read: the closed names of R15 fail this request too, with a reason of their own, and nothing is sent.
@@ -181,7 +183,7 @@ The step in brackets is the one that builds the requirement.
   - Will read: only the credentials of those endpoints are asked for.
   - Reads now: a run has one gateway, alone on its network.
 - **R24** (added) [M4], before the first session
-  - Will read: `ygg` asks for one small request for each model, place, program and effort of the steps that are left. The requests to one endpoint go one after the other. A 402, or a 429 that is still there after five minutes, pauses the run with exit code 4. Signed reasoning that would not be sent back stops it with the message of R19, and any other failure stops it too, before its first session, with exit code 1. The message names the endpoint, the model and the effort, and gives the status. It says that a 400 or a 500 may mean an effort that the server does not take.
+  - Will read: `ygg` asks for one small request for each model, place, program and effort of the steps that are left, but not for a step that this run is known not to use, by its `when`. The requests to one endpoint go one after the other. A 402, or a 429 that is still there after five minutes, pauses the run with exit code 4. Signed reasoning that would not be sent back stops it with the message of R19, and any other failure stops it too, before its first session, with exit code 1. A 5xx or a broken connection does so only when the tries of R20 are used up. The message names the endpoint, the model and the effort, and gives the status. It says that a 400 or a 500 may mean an effort that the server does not take.
   - Will read: when no answer came in five minutes, it says that the server may not load a model by a request, and to load it first.
 - **R25** (modified, G19 and G20) [M4], a session that failed, for `openai`
   - Will read: the table of G19 decides, with these rows for the provider's last answer:
@@ -191,8 +193,9 @@ The step in brackets is the one that builds the requirement.
     | 401 that is confirmed | fault of the factory | stops, exit code 1 |
     | 402 | quota | pauses, exit code 4 |
     | 429 | transient, and quota at the last try | tries again, then pauses, exit code 4 |
-    | 400, 403, 404, 413 or 422 | fault of the factory | the sessions beside it end, then the run stops, exit code 1 |
+    | 400, 403, 404, 413, 422, or any other 3xx or 4xx | fault of the factory | the sessions beside it end, then the run stops, exit code 1 |
     | 408, any 5xx, or a cut | transient | tries again, then stops, exit code 1 |
+    | none, to any request of the session | transient | tries again, then stops, exit code 1 |
 
   - Will read: a provider can fail inside a stream that began with 200, with an `error` in a piece or `error` as the `finish_reason`. The code in it is judged by this table, and as a 5xx when it holds none.
   - Will read: a cut is judged by its code. Without a code it is judged by its error status. Only a cut with neither, or with a status of success, counts as a broken connection.
@@ -214,8 +217,10 @@ The step in brackets is the one that builds the requirement.
   - Will read: on `openrouter`, the cost of a session is the sum of the costs that its gateway reported. An answer with tokens and no cost counts as its tokens at the entry's price, and the session is marked as an estimate.
   - Will read: on an own endpoint, the cost is always the tokens at the entry's price, marked as an estimate, whatever cost the server reports. So a server that reports 0 cannot switch off a cap.
   - Will read: the tokens are those that the gateway reported, so a summary counts too. The cost that OpenCode or pi printed is never used.
+  - Will read: the caps in tokens count the larger of the tokens that the gateway reported and those that the program printed, at every `openai` endpoint. The turns are those of the program. At an unpaid endpoint whose server reports no usage, no cap in tokens holds a session.
   - Will read: on `openrouter` an answer that has neither cost nor tokens, and on a paid own endpoint an answer without tokens, counts as its whole request and its longest answer at the entry's price, marked as an estimate. This holds for an answer that began with a 2xx, also one that was cut, and for a connection that broke before a status. An error status costs nothing unless the provider reports a cost. When a gateway died, the larger of its reports and the tokens that the program printed counts, at the entry's price.
-  - Will read: the small requests of R24 count towards the caps in the same way, and so does one that the gateway made to confirm a 401. One that was sent and got no answer in time has an unknown cost, and counts as an estimate. A request for which no connection was made cost nothing.
+  - Will read: when a gateway ended or gave no report while a session ran, one request more counts as an estimate on top of the larger of the two: as large as the session's largest, or a whole context when none is known, with the longest answer. The ledger and the terminal say so once for each such session, with the endpoint and the dollars. The message of a cap in dollars says how much of the sum is such an estimate.
+  - Will read: the small requests of R24 count towards the caps in the same way, and so does one that the gateway made to confirm a 401. One that was sent and got no answer in time has an unknown cost, and counts as an estimate. Such a request with no figures counts its own size and at most the 16 tokens of answer that it asks for. A refusal with an error status and no reported cost costs nothing. A request for which no connection was made cost nothing.
   - Will read: an unpaid session with a price shows what it would have cost, as an estimate. Claude Code's own figure stays.
   - Reads now: the program's own figure or the role's price counts, and a paid session with tokens and no cost is refused.
 - **R30** (modified) [M4], the ledger

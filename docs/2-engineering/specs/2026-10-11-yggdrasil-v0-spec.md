@@ -909,6 +909,9 @@ privacy: standard   # strict → only providers with no training and no retentio
   - At an endpoint of the operator's own, the cost is always the tokens at that price. An unpaid model with no price has
     no cost.
   - A cost that is worked out from a price MUST have `costEstimated: true`.
+  - When a gateway ended or gave no report while a session ran, the cost MUST be the larger of what the gateway reported
+    and the tokens that the program printed, at the price. One request more MUST be added as an estimate, since it can
+    have been open then. The ledger and the terminal MUST say so, with the endpoint and the dollars.
 - **Privacy:** `privacy: strict` MUST restrict a session at OpenRouter to providers with no training and no retention.
   The adapter does this through OpenRouter's provider data-policy settings: `data_collection: deny`, `zdr: true` and
   `allow_fallbacks: false`. Policy MUST only tighten going down: factory defaults → L0 → L1 → leaf. From the switch on
@@ -1219,6 +1222,15 @@ Caps apply per run and per day, in tokens and turns (dollars on the API; from th
 that is `paid`, whatever the model's name, R29). When a run hits a cap, it MUST stop with everything resumable. The
 cap is a hard approval point because the operator shares the subscription with their daily work. Without the cap, a
 flaky check that keeps re-running the implementer would burn the weekly quota overnight.
+
+From the switch on, at an endpoint of the OpenAI protocol (R29):
+
+- The caps in tokens MUST count the larger of the tokens that the gateway reported and those that the program printed.
+  The turns are those of the program.
+- The small requests before the first session (R24) and one that confirms a 401 MUST count towards the caps in dollars.
+- The message of a cap in dollars MUST say how much of the sum is an estimate for requests that can have been open when a
+  gateway ended.
+- When a server reports no usage and its endpoint is not `paid`, no cap in tokens holds its sessions.
 
 A node (an agent, a loop's implementer, or one of a loop's reviewers) MAY set `max_tokens`, next to `max_turns`.
 A session of the node MUST be stopped when its tokens, input plus output and not cache reads, pass the limit. It
@@ -2007,7 +2019,9 @@ A session with a gateway is judged by what the gateway reported of it, never by 
 header `anthropic-ratelimit-unified-status` does not begin with `allowed` pauses the run with no try of `ygg`'s own,
 after the program's own tries, about three minutes. Any other 429 pauses the run when `ygg`'s tries are used up (Odin,
 `docs/architecture.md`, "Gateway"). From the switch on, a session at an endpoint of the OpenAI protocol is judged by the
-table of R25: a 402 pauses the run at once, and a 429 when `ygg`'s tries are used up.
+table of R25: a 402 pauses the run at once, and a 429 when `ygg`'s tries are used up. A small request that meets a 5xx or
+a broken connection MUST be tried again as a session is, at every endpoint, before it stops the run (R20). An endpoint that
+only steps that are done use MUST NOT refuse, stop or fail a run (R9).
 
 `run.json` MUST be written atomically (temp file, then rename). `ygg doctor` finds and stops orphaned
 containers and processes.
