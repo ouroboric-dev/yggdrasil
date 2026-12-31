@@ -7,10 +7,11 @@ The paid proof runs, in order, with their commands and what to write down, are i
 
 The local model server, from its setup to troubleshooting, is in [Local models](local-models.md).
 
-How to connect OpenRouter and servers of your own, after the switch to model endpoints, is in [Endpoints](endpoints.md).
+How to connect OpenRouter and servers of your own, and what an operator does at the switch to endpoints, is in
+[Endpoints](endpoints.md). The pages here are for a `ygg` from after that switch.
 
-The gateway that holds Claude Code's token outside the sandboxes is below, under
-[The gateway of Claude Code](#the-gateway-of-claude-code). The first run with a subscription through it is in
+The gateways that hold the credentials of the models outside the sandboxes are below, under
+[The gateways](#the-gateways). The first run with a Claude subscription through one is in
 [The first real run through the gateway](gateway-first-run.md).
 
 The checklist for a finished realm is in [realm-readiness.md](../../2-engineering/realm-readiness.md). How to
@@ -123,34 +124,33 @@ for tests and smoke runs). Roles are independent: one run may use a different ag
 `claude-code` for the planner, `pi` for the implementer and `opencode` for the reviewer.
 
 `pi` is the agent of the [pi coding agent](https://pi.dev). It runs only in a sandbox, as `opencode` does. Name it on a
-role, with the model `openrouter/<id>` or `local/<name>`:
+role, with a model that one of your endpoints has:
 
 ```yaml
 roles:
-  implementer: { agent: pi, model: openrouter/<id> }
-  reviewer: { agent: pi, model: local/<name>, images: true }
+  implementer: { agent: pi, model: qwen3.8-27b }
+  reviewer: { agent: pi, model: glimmer-1.5-30b, reasoning: low }
 ```
+
+The name of a model does not say where it is. `endpoints` has each model with its sizes and price, and `--serve` or `serve`
+says which endpoint serves a step. See [Endpoints](endpoints.md).
 
 What a `pi` role reads from its settings and from `factory.yaml`:
 
-- `model`. For `openrouter/<id>` the run needs `OPENROUTER_API_KEY`, as for `opencode`, and the sandbox's firewall opens
-  `openrouter.ai`. For `local/<name>` the model is on the model server and the config needs `models.file`; see
-  [Local models](local-models.md). A local role sets no `reasoning`.
+- `model`. The name below `models` of an endpoint. The session reaches it through a gateway, as `opencode` does. It gets
+  no key, and the sandbox's firewall opens no host for it.
 - `inactivity`. A `pi` session that prints nothing for 5 minutes is ended and fails that attempt. Set `inactivity` on the
   role, from `30s` to `1h`, to change the time. It also sets pi's own wait for a model server that answers
   nothing (`httpIdleTimeoutMs` in pi's settings, never below pi's 5 minutes), so a slow first token no longer fails the
   request before the guard does; pi still retries a failed request three times. `pi` names a tool call when the call starts, so while a tool runs, such as
   a long build or test, the guard is held and does not end the session; it counts again, from the full time, when the
   last tool ends. A tool call that never returns is stopped by the task's time limit, not by this guard.
-- `images`. Set `images: true` when the model reads images, so that a task with pictures can use the role.
-- `reasoning`. `low`, `medium`, `high` or `off` for an OpenRouter model; `high` when unset. A local model does not take
-  it.
-- `privacy: strict`, set once in `factory.yaml` and not on the role. For an OpenRouter model, `pi` asks OpenRouter to deny data collection, to use only zero-data-retention
-  providers and not to fall back to another provider. A local model sends nothing outside the machine, so `strict` and
-  `standard` are the same for it.
-- `price`. Dollars per million tokens (`input`, `output`, and optionally `cache_read` and `cache_write`). A local model
-  takes its price from the model list. For an OpenRouter model, set it when OpenRouter reports a cost of 0, as it does for
-  Claude models, or the dollar caps cannot count its sessions.
+- `reasoning`. `low`, `medium`, `high` or `off`, and only a word that `efforts` has in the entry of the model. Without it,
+  the role gets the highest effort of the entry. An entry with no `efforts` sends none.
+- `privacy: strict`, set once in `factory.yaml` and not on the role. At `openrouter`, `pi` asks OpenRouter to deny data collection, to use only zero-data-retention
+  providers and not to fall back to another provider. An endpoint of your own needs `private: true` in a strict run.
+
+`images: true` and `price` stand with the model at its endpoint. `ygg` refuses them on a role.
 
 `pi` takes no `options:` key.
 
@@ -241,10 +241,11 @@ What it refuses, with exit code 2 and no change to the run:
 - The run cannot be resumed. A realm that changed since the run started is refused as on a resume, and a retry
   does not pass that refusal: the work needs a new run (B-260).
 
-## The gateway of Claude Code
+## The gateways
 
-A run with a `claude-code` role has a gateway: a container that holds your token outside the sandboxes. A session gets
-the gateway's address and a placeholder, never the token (change `credential-gateway-claude-code`).
+A run has a gateway for each endpoint that its steps use: a container that holds the credential outside the sandboxes. A
+session gets the gateway's address and a placeholder, never the credential. This holds for `claude-code`, `opencode` and
+`pi`.
 
 - **The placeholder.** It is cut out of what a session hands back and out of its error before `ygg` records them. The
   transcript is what the agent wrote and is left as it is, so it can hold the placeholder, which no gateway takes after
@@ -253,11 +254,15 @@ the gateway's address and a placeholder, never the token (change `credential-gat
   there.
 - **Models.** A `claude-code` role names `sonnet`, `opus`, `claude-sonnet-5`, `claude-sonnet-5-5` or
   `claude-opus-5-5`. `ygg` refuses another before the run starts.
-- **A realm may not name `api.anthropic.com`** in the hosts that its sandbox opens. A service or a model server may
-  not be named `ygg-gateway`.
-- **OpenCode and pi** on OpenRouter still hold their key in the session. `ygg doctor` names each such role.
+- **A realm may not open the host of an endpoint** in the hosts of its sandbox. This holds for `api.anthropic.com`,
+  `openrouter.ai` and the host of each other endpoint in your `factory.yaml`, also when no step uses that endpoint. A run
+  refuses such a realm, and `ygg doctor` warns of it.
+- **A service** may not have the name of such a host, or a name that begins with `ygg-gateway`.
 
 ### What to do about a message
+
+These messages are of a session of Claude Code, or of any gateway. The messages of the other endpoints are in
+[Endpoints](endpoints.md#when-something-fails).
 
 A message of a fault of the factory spends no attempt. Where the leaf holds uncommitted work of the session, the
 message says so: leave it there until the resume.
@@ -284,3 +289,4 @@ The gateway passes only what a recording of that version showed. Whoever moves t
 `scripts/ygg-gateway-record.sh`: first `--stand-in`, at no cost, then `--provider`, which uses the subscription and
 which only a person starts. Until the lists name the new version, the test `TestTheListsNameThePinnedVersion` of
 Gleipnir fails. The steps are in [the scripts' page](../../../scripts/README.md#when-the-pin-of-claude-code-moves).
+OpenCode and pi have [steps of their own](../../../scripts/README.md#when-the-pin-of-opencode-or-pi-moves).

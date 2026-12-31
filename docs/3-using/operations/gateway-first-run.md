@@ -54,8 +54,8 @@ image at the end, built or there already.
 "$YGG" doctor --project "$PROJECT" --config "$CONFIG"
 ```
 
-You should see `OK    gateway: the image localhost/ygg-gateway:... is there` and no `ERROR` line. A warning that a role's
-session is still given a credential is expected for a role on OpenRouter. A `claude-code` role must have none.
+You should see `OK    gateway: the image localhost/ygg-gateway:... is there` and no `ERROR` line. No session
+gets a credential, whatever its role.
 
 ## 4. Run
 
@@ -93,15 +93,15 @@ prints names what the gateway refused. It holds no text of the session.
 
 ## 6. Search for the token
 
-This prints counts only. It reads the token from the command that your `factory.yaml` names under `credentials.claude`,
-or from the variable that you set. The token stays inside the shell that searches: it is in no argument, file or line
+This prints counts only. It reads the token from the command that your `factory.yaml` names under
+`endpoints.claude.credential`, or from the variable that you set. The token stays inside the shell that searches: it is in no argument, file or line
 of output.
 
 ```bash
 export RUN OUT="$WORK/gateway-run.txt"
 bash <<'EOF'
 set -u
-token="$(YOUR_COMMAND | head -n 1)"      # the command of credentials.claude
+token="$(YOUR_COMMAND | head -n 1)"      # the command of endpoints.claude.credential
 # token="${CLAUDE_CODE_OAUTH_TOKEN:-}"   # with no command: use this line in place of the one above
 [ "${#token}" -ge 20 ] || { echo "no token was read: this is no result"; exit 2; }
 [ -f "$RUN/run.json" ] && [ -f "$OUT" ] || { echo "no run folder or output: this is no result"; exit 2; }
