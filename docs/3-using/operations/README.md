@@ -93,20 +93,19 @@ choice approves nothing: run `ygg run approve` or `ygg run reject` after it.
 
 ### Run the content smoke run
 
-`ygg-smoke-realms.sh --graph software --brief <brief> --tag h15` (in `ouroboric/scripts`) runs the content smoke
+`ygg-smoke-realms.sh --graph software --brief <brief> --tag h15` (in `yggdrasil/scripts`) runs the content smoke
 run on the real realms.
 
 - The first time, and whenever the images are gone, add `--build`: it builds the sandbox image of every realm.
 - An unattended content run stops at `version-t1-contract-gate` (B-072), with exit code 3. It needs `ygg run approve`.
 - Approve and resume need the engine environment (`CONTAINER_HOST`, the devcontainer CLI on `PATH`, the empty
-  registry auth). Run them under `ygg-engine.sh`, from the folder that holds your `ouroboric` and `yggdrasil`
-  clones side by side:
+  registry auth). Run them under `ygg-engine.sh`, from the folder that holds your `yggdrasil` clone:
 
 ```zsh
 cd yggdrasil/engine/odin
-../../../ouroboric/scripts/ygg-engine.sh run --folder $WORK/content -- \
+../../scripts/ygg-engine.sh run --folder $WORK/content -- \
   go run ./cmd/ygg run approve <run-id> <gate> --seen <code> --project <project> --note "..."
-../../../ouroboric/scripts/ygg-engine.sh run --folder $WORK/content -- \
+../../scripts/ygg-engine.sh run --folder $WORK/content -- \
   go run ./cmd/ygg run resume <run-id> --project <project>
 ```
 

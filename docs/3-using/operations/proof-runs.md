@@ -34,8 +34,9 @@ Build `ygg` from the merged `main` and check the engine, from the folder that ho
 does not match odin's checkout:
 
 ```zsh
-cd ouroboric && scripts/ygg-build.sh
+cd yggdrasil && scripts/ygg-build.sh
 scripts/ygg-engine.sh check
+cd ../ouroboric
 ```
 
 If the machine restarted since the last run, redo what a restart undoes, in a normal terminal tab (`sudo` needs one):
@@ -294,7 +295,7 @@ not `--note`), then read the run, or continue it with
 `scripts/ygg-proof-run.sh --continue RUN --resume` if the rejection left it paused:
 
 ```zsh
-scripts/ygg-engine.sh run --folder $WORK -- ygg run reject RUN GATE --seen CODE --reason "..." --project PROJECT
+../yggdrasil/scripts/ygg-engine.sh run --folder $WORK -- ygg run reject RUN GATE --seen CODE --reason "..." --project PROJECT
 ```
 
 Never pass `--mode` to a raw `ygg run approve`, `ygg run reject`, `ygg run resume` or `ygg run retry` on a scored run: the run keeps

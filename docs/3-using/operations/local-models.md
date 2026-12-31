@@ -24,7 +24,8 @@ this one server. A role on a local model bills nothing. The `price` of a model i
 OpenRouter, so that a local run can be compared with a paid one.
 
 Every command on this page is for zsh. Run each one from your `ouroboric` clone, unless a step says otherwise. The
-scripts are in `scripts/`. The comment block at the top of each script is its full reference.
+scripts are in `scripts/`. A command that begins with `../yggdrasil/scripts/` uses a script of your `yggdrasil` clone.
+The comment block at the top of each script is its full reference.
 
 The defaults that this page uses:
 
@@ -69,8 +70,8 @@ You need:
       - { host: $WORK, engine: /mnt/wsl/ygg-bind }
   ```
 
-- Your `yggdrasil` clone beside your `ouroboric` clone, as `../yggdrasil`. For another place, add
-  `--yggdrasil DIR` to `ygg-build.sh`.
+- Your `yggdrasil` clone beside your `ouroboric` clone, as `../yggdrasil`. For another place, change
+  that path in the commands of this page.
 - `go`, `git`, `sha256sum`, `python3` and `curl` on `PATH`.
 - `$(go env GOPATH)/bin` first on `PATH`, so that the `ygg` you build is the one that runs. For another place, add
   `--out FILE` to `ygg-build.sh`.
@@ -94,13 +95,13 @@ Build `ygg`, so that the `ygg` on your `PATH` has `ygg models`:
 3. Build `ygg`:
 
    ```zsh
-   scripts/ygg-build.sh
+   ../yggdrasil/scripts/ygg-build.sh
    ```
 
 4. Check the engine:
 
    ```zsh
-   scripts/ygg-engine.sh check
+   ../yggdrasil/scripts/ygg-engine.sh check
    ```
 
 If the check refuses with `XDG_RUNTIME_DIR is /run/user/<uid>, but that folder does not exist`, do one of these
@@ -203,7 +204,7 @@ The network `ygg-models` does not show this: a run reaches the server at its por
 | Load a model | `scripts/ygg-models.sh load NAME` | `loaded NAME` |
 | Status | `scripts/ygg-models.sh status` | `running on http://127.0.0.1:8088, loaded: <name or none>`; `not running` and exit 3 |
 | Stop | `scripts/ygg-models.sh stop` | `stopped ygg-models`; the network and the image stay |
-| Read the server's log | `scripts/ygg-engine.sh run -- podman logs --tail 50 ygg-models` | the end of the log |
+| Read the server's log | `../yggdrasil/scripts/ygg-engine.sh run -- podman logs --tail 50 ygg-models` | the end of the log |
 
 `start` runs `ygg-gpu.sh check` first. It starts with no model loaded. Run `load` after `start`.
 
@@ -295,7 +296,7 @@ For the real-agent smoke with a local implementer:
 1. Do a dry run:
 
    ```zsh
-   scripts/ygg-smoke-real.sh --dry-run --implementer opencode:qwen3.8-27b --serve home,claude
+   ../yggdrasil/scripts/ygg-smoke-real.sh --dry-run --implementer opencode:qwen3.8-27b --serve home,claude
    ```
 
 2. Find `smoke-real: the implementer: { agent: opencode, model: qwen3.8-27b }`.
@@ -310,9 +311,9 @@ The reviewer of the smoke uses the same model name, so it is at `home` too. To k
 A run keeps the endpoint of each step. `ygg run resume --serve` moves the steps that are left. The run then has two places
 in its record. A run that an older `ygg` started has other steps: see [At the switch](endpoints.md#at-the-switch).
 
-Build `ygg` with `scripts/ygg-build.sh` only. A `ygg` built by hand has no build facts: the proof script refuses it,
+Build `ygg` with `../yggdrasil/scripts/ygg-build.sh` only. A `ygg` built by hand has no build facts: the proof script refuses it,
 and the run records the factory version as `odin unknown`.
-To build a second `ygg` beside the one on `PATH`, run `scripts/ygg-build.sh --out FILE --beside-path`. It prints the
+To build a second `ygg` beside the one on `PATH`, run `../yggdrasil/scripts/ygg-build.sh --out FILE --beside-path`. It prints the
 `YGG_CMD=FILE` line to use.
 
 1. Make sure that the run is stopped or paused (exit 3 or 4), not running.
@@ -328,14 +329,14 @@ To build a second `ygg` beside the one on `PATH`, run `scripts/ygg-build.sh --ou
 5. If you rebuilt `ygg` since the run started, build the sandbox images again:
 
    ```zsh
-   scripts/ygg-engine.sh run -- ygg sandbox build --all --config FACTORY_YAML
+   ../yggdrasil/scripts/ygg-engine.sh run -- ygg sandbox build --all --config FACTORY_YAML
    ```
 
 6. Make sure that `ygg` can get the credentials of the other endpoints, from a command in the config or from your shell.
 7. Resume the run:
 
    ```zsh
-   scripts/ygg-engine.sh run -- ygg run resume RUN --project PROJECT --config FACTORY_YAML --serve home,claude
+   ../yggdrasil/scripts/ygg-engine.sh run -- ygg run resume RUN --project PROJECT --config FACTORY_YAML --serve home,claude
    ```
 
 8. Find a line `The step ... from now on. It was ...` for each step that moved. A step that is done stays where it was.
@@ -542,12 +543,12 @@ If `clean` names containers of runs that have ended, remove those first:
 | `ygg models server` says that a folder `is under none of ...'s sandbox.mounts` | The weights or the state folder is outside every mounted folder | On a first setup, run `setup --weights DIR --state DIR` with folders under a mount, or add a mount to `factory.yaml`. For an existing list, move the folder under a mount and change the list. A symlink to a file outside the mounts does not resolve in the engine |
 | Every Claude Code request fails with HTTP 500, `System message must be at the beginning` | The fixed chat template is missing, or the list does not name it | Make sure that the model has `chat-template-file: /models/chat-template.jinja` in `args`. When no run uses the server, run `scripts/ygg-models.sh stop`, then `scripts/ygg-models.sh setup` |
 | The same HTTP 500 on another model of the list | `chat-template.jinja` holds the template of the model that `setup` loaded | When no run uses the server, stop the server, delete `<weights>/chat-template.jinja` and run `scripts/ygg-models.sh setup --model NAME`. The file then holds NAME's template |
-| A resume fails with `missing localhost/ygg-work:<tag>` | `ygg` was rebuilt from other commits, so the sandbox image tags changed | `scripts/ygg-engine.sh run -- ygg sandbox build --all --config FACTORY_YAML`, then resume |
+| A resume fails with `missing localhost/ygg-work:<tag>` | `ygg` was rebuilt from other commits, so the sandbox image tags changed | `../yggdrasil/scripts/ygg-engine.sh run -- ygg sandbox build --all --config FACTORY_YAML`, then resume |
 | `setup` or `clean` says `other containers are on the network ygg-models` | A run uses the server, or an ended run left containers | Let the run end. For an ended run, `scripts/ygg-clean.sh --dry-run`, then `scripts/ygg-clean.sh`. Run the command again |
 | `setup` fails with `the download of ... failed` | The download stopped. `hf` keeps the partial file as `.incomplete` under `<weights>/.cache/huggingface/download` | Run `scripts/ygg-models.sh setup` again |
 | A load fails (`the load failed, exit_code N`) with a model file that you put in the weights folder yourself | The file is truncated. `setup` never replaces a file that is there | Delete that file, then run `scripts/ygg-models.sh setup` |
 | `start` fails to publish the port | Another program uses port 8088 | Stop that program, or change `server.host_port` in the list |
-| `setup` fails on `ygg models sources`, or `ygg models` is unknown | The `ygg` on `PATH` is older than `ygg models` | `scripts/ygg-build.sh` |
+| `setup` fails on `ygg models sources`, or `ygg models` is unknown | The `ygg` on `PATH` is older than `ygg models` | `../yggdrasil/scripts/ygg-build.sh` |
 | A run says `endpoints.home failed the small request`, and `no answer came` | The server is not running, or the load takes too long | `scripts/ygg-models.sh start`, then `scripts/ygg-models.sh load NAME`. Then resume the run |
 | The first request, or a run's start, waits for about a minute | The model loads: about 40 seconds without the draft model, 80 seconds with it | Wait. `load` waits up to 300 seconds |
 | The server goes away in a long session, and `dmesg` shows `Out of memory: Killed process (llama-server)` | WSL ran out of RAM | Lower `cache-ram` and `ctx-checkpoints` in `args`, then stop and start the server. Or give WSL more memory in `.wslconfig` |

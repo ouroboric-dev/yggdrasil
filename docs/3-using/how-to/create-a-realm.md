@@ -178,11 +178,11 @@ A project pins its graph's version. A project made before the bump is refused wi
 ## 9. Build it and run it (RR-21)
 
 Run every `ygg` command that touches a sandbox inside the engine environment, from the folder that holds your
-`ouroboric` and `yggdrasil` clones side by side:
+`yggdrasil` clone:
 
 ```zsh
 cd yggdrasil/engine/odin
-../../../ouroboric/scripts/ygg-engine.sh run --folder $WORK/content -- \
+../../scripts/ygg-engine.sh run --folder $WORK/content -- \
   go run ./cmd/ygg sandbox build --config $WORK/content/factory.yaml --realm <repo>
 ```
 
