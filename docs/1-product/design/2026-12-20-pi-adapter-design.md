@@ -17,6 +17,18 @@ style: direction
 
 **Decided** is the founder's, said in the session. **Proposed** is the author's call, with its reason.
 
+> **Changed by [model endpoints](2026-12-29-model-endpoints-design.md) (2026-12-29), from the switch to endpoints
+> on.** pi has one way to a model, whoever serves it: a provider of its own named `endpoint`, in the OpenAI protocol,
+> with the gateway's address and a placeholder. So these parts of §5 no longer hold:
+>
+> - the two kinds of model, `openrouter/<id>` and `local/<name>`, with pi's built-in OpenRouter provider and the
+>   model list.
+> - the key in the environment, and the host that the firewall opens.
+> - the role's `images` and `price`, and `high` for a role that sets no `reasoning`. These are facts of the model at
+>   its endpoint.
+>
+> The command, the bridge, the tools of a role and the events stand.
+
 ## 1. Summary
 
 Add `pi` as a third agent adapter, on the registry and the session runner that the

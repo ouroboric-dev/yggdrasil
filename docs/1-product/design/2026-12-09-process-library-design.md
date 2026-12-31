@@ -19,6 +19,11 @@ Each choice below is marked. **Decided** is the founder's, said in the session. 
 with its reason. A proposal marked "played back" was described to the founder in the session, who did not object;
 it still stands for review with this document.
 
+> **Changed by [model endpoints](2026-12-29-model-endpoints-design.md) (2026-12-29), from the switch to endpoints
+> on.** A graph may say which agent and model do a step. Where it says nothing, the operator's `roles` decide, as
+> this design has it. The operator can change what a graph says with `replace.<graph>.<role>` in `factory.yaml`. A
+> graph never says where a model is served.
+
 ## 1. Summary
 
 A graph is a process for building software, and different kinds of software need different processes. An operator

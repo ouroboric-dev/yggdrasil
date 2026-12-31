@@ -6,6 +6,8 @@ amended: 2026-12-25
 related: ["delta.md", "tasks.md", "../../../1-product/design/2026-12-24-credential-gateway-design.md", "../../../1-product/roadmap.md", "../../../5-research/2026-12-23-operator-journey-audit.md", "../2026-12-24-credential-source/proposal.md", "../../specs/2026-10-11-yggdrasil-v0-spec.md"]
 ---
 
+> **Changed by [model-endpoints](../2026-12-29-model-endpoints/delta.md) (2026-12-29), from the switch to endpoints on.** The gateway of this change serves Claude Code alone. That change takes the place of step 3 of the design: one gateway for each endpoint that a run uses, for OpenCode and pi too. `credentials.claude` becomes `endpoints.claude.credential`. What this change says of Claude Code's own gateway stands.
+
 ## Why
 
 The accepted credential gateway design (2026-12-24) keeps the token that pays for the models out of every session. This proposal is its step 2: G2, the first part of order 2 of the operator journey initiative in the roadmap. After it, a Claude Code session holds a placeholder that is worth nothing elsewhere. A gateway outside the sandbox holds the token.

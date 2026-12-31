@@ -17,6 +17,16 @@ style: direction
 
 **Decided** is the founder's, said in the session. **Proposed** is the author's call, with its reason.
 
+> **Changed by [model endpoints](2026-12-29-model-endpoints-design.md) (2026-12-29), from the switch to endpoints
+> on.** Where an arm runs, and with which effort, is said in another way:
+>
+> - The place of an arm is its run file (`ygg run --serve FILE`), which the arm names with `serve`. An arm at another
+>   endpoint also says so in its `engine` layer.
+> - The model list no longer gives the reasoning effort of a local role. The role's `reasoning` does, within the
+>   `efforts` of the model at its endpoint. This holds for OpenCode and for pi.
+> - A cell's config names its model by the common name. The operator's model list still starts the server, until the
+>   last step of that change.
+
 ## 1. Summary
 
 To improve a graph, the operator has to run it and look. A full run takes long and costs money, and the planner

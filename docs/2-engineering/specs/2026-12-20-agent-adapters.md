@@ -12,6 +12,25 @@ The engineering spec of the [agent adapters design](../../1-product/design/2026-
 changes where code lives, not what a run does: every behaviour in §4 stays as it is. Where this spec differs from the
 design, §7 says so.
 
+> **From the switch on, parts of this spec no longer hold.** The change
+> [model-endpoints](../changes/2026-12-29-model-endpoints/delta.md) (R3, R10 to R12) is built, and it holds when its
+> pointers are on `main`. From then on:
+>
+> - A role names an agent and a model by its common name. `ygg` finds the endpoint that serves the step, and hands
+>   the adapter this place: the protocol, the endpoint's own name for the model, its sizes, its efforts and whether
+>   it reads pictures.
+> - `RunsLocal`, `Hosts` and `Paid` of §3.3 end, and so does the model list in `Env`. A new field, `API`, says which
+>   protocol the adapter speaks: `anthropic` for `claude-code`, `openai` for `opencode` and `pi`, none for
+>   `scripted`. Only an endpoint of that protocol can serve the step.
+> - A session gets the address of the gateway and a placeholder. The adapter MUST NOT put a credential in it, and
+>   names no host for the firewall.
+> - `opencode` takes the package `@openrouter/ai-sdk-provider` at `openrouter`, and `@ai-sdk/openai-compatible` at an
+>   endpoint of the operator's own.
+> - `opencode` and `pi` report tokens and no cost.
+> - `images` and `price` are facts of the model at its endpoint, and a role that has one of them is refused. In the
+>   table of §4.1, `opencode` reads images when the entry of the model has `images: true`, and its columns on
+>   payment, local models and hosts end.
+
 ## 1. Summary
 
 Three pieces, in this order. **The session runner** (`gleipnir/session`) runs one agent session in the sandbox and owns

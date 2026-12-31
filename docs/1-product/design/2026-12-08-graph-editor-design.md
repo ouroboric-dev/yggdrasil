@@ -18,6 +18,10 @@ style: direction
 Each choice below is marked. **Decided** is the founder's, said in the session. **Proposed** is the author's
 call, with its reason; the founder accepted them with this document on 2026-12-08.
 
+> **Changed by [model endpoints](2026-12-29-model-endpoints-design.md) (2026-12-29), from the switch to endpoints
+> on.** A graph may name an agent and a model for a step. In §4 and §5, the roles of `factory.yaml` are the only
+> place for them.
+
 ## 1. Summary
 
 An operator can see a graph and change it in a browser page. `ygg graph` serves the page on this machine. The
