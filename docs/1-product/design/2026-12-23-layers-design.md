@@ -328,7 +328,8 @@ stores no token for it. A layer the operator cannot read is a refusal with the r
   `--parent` takes the place of `--root` (changed 2026-12-29).
 - `check_standards.py` stays until `ygg layers check` passes the script's own tests on Ouroboric's tree, and until the
   company's daily check runs too (changed 2026-12-29). Then the
-  base CI's `standards` piece calls `ygg`, and the script is removed.
+  script is removed with the base CI's `standards` piece. The `layers` piece, which runs Gungnir's hook
+  `check-layers`, takes its place (changed 2026-12-31).
 - The baseline gains `.ygg/guardrails/**`.
 - **`guardrails.yaml` moves** from the root of each repository to `.ygg/guardrails/guardrails.yaml`. `ygg` reads the
   new place and, for a time, the old one. A repository that has both is refused. Each repository moves in a pull
