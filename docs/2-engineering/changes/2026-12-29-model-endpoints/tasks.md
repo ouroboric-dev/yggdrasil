@@ -39,7 +39,7 @@ The open criterion of G2 is about what its proof shows. It holds up no task here
 - Every top-level test in Odin's `internal/cli`, `internal/run` and `internal/engine` starts with `t.Parallel()` or carries `// serial: <why>`.
 - A behaviour change carries its lines of the leaf's architecture page in the same task.
 - Tests on a real engine go through `scripts/ygg-engine.sh`, and remove what they made by name. CI runs none of them. The agent that moves a stack runs them on a machine with an engine, and writes the result into the ticket.
-- The small model file and the image of a `llama-server` that runs without a graphics card are named by hash and by digest, in one file (T018). T040 uses the same.
+- Tests may download a small model file, checked by its hash (the founder, 2026-12-31): the tiny one first, a larger one only if that fails. The file and the image of a `llama-server` that runs without a graphics card are named by hash and by digest, in one file (T018). T040 uses the same.
 - A size of L is a warning: the task is more than one commit, split along its boxes. Each commit builds and passes its tests.
 
 ## The tasks at a glance
@@ -136,6 +136,8 @@ Side by side is about the work. In one repository the commits still stand in one
 - **PR10:** after T030. The address and the socket come first, then the gateways of a run. This is the one to cut first, since a guarded part should be read without haste.
 - **PR13:** before T043. The specs and pages then stand alone.
 
+**Where a guard is added,** the body of the pull request names the commit that adds it, and that it stands before the code (PR9, PR10).
+
 **Where a guarded path meets other work.** PR10 also has code in `internal/run` and `internal/engine` that is not guarded. It cannot be read apart: it decides which credential goes to which gateway. PR9 has one small guarded folder, and PR11 changes one guarded file for T033 and T035. Each says so.
 
 ## The stacks and the order of the merges
@@ -145,8 +147,8 @@ Side by side is about the work. In one repository the commits still stand in one
 | Gungnir | PR2, PR3 |
 | Gleipnir | PR4, PR5, PR6, PR7 |
 | Odin | PR8, PR9, PR10, PR11, PR12 |
-| yggdrasil | PR1 alone and early; PR13; PR15 once the leaves have merged |
-| ouroboric | PR14; PR16 once PR15 has merged |
+| yggdrasil | PR1 alone and early; PR13, PR15 |
+| ouroboric | PR14, PR16 |
 
 **How `main` stays usable.** Odin takes Gungnir and Gleipnir by commit in its `go.mod`, and Gleipnir takes Gungnir so. Nothing of the stacks merges before the switch, with one exception. PR1 merges when its records are whole, since no `ygg` reads the script or its records. The umbrella's pointers move as they do today, to commits of `main`. So a repair of today's `ygg` lands on `main` and is released as ever, until the stacks are opened.
 
@@ -154,8 +156,9 @@ Side by side is about the work. In one repository the commits still stand in one
 
 **While the stacks are built** they are pushed branches to read, and not yet pull requests. Where stacks are on, `pr-open.sh` refuses a pull request on `main` while another one of the repository is open. An open stack would so stop each repair for weeks.
 
+- Before the first branch, `scripts/pr-stack.sh check` says for each of the five repositories that stacks are on. It did on 2026-12-31.
 - The commits are kept on the `dev` branch of each repository, which is never pushed. The branches of PR2 to PR14 are cut from it. The bot pushes them, and rewrites them with a lease as long as no pull request is open.
-- CI runs on pull requests alone. Until then the agent runs the commands of CI for each branch, also with `GOWORK=off`.
+- CI runs on pull requests alone. Until then the agent runs its commands for each branch, in each leaf with `GOWORK=off`: `gofmt -l .`, `go vet ./...`, `go test -race ./...`, `govulncheck` at the version that CI names, and `pre-commit run --all-files`. Odin's tests also get `ODIN_NODE_REQUIRED` with the version of its CI, or those that need Node skip.
 - After a merge to a leaf's `main` that touches a file of its stack, the stack is rebased within the day. Without one, it is rebased once a week.
 - The order of a move is Gungnir, Gleipnir, Odin, and then a branch of the umbrella whose pointers name the tops of the stacks. There `make test` and the smoke tests with stand-ins run, and the engine tests of T008, T028 and T029. This is the build of the whole. Voluspa's graphs are resolved there with the new Gungnir (T003).
 - When the pin of OpenCode or pi moves on `main`, T008 runs again and the lists are recorded again (T018, T019) before the switch.
@@ -164,17 +167,33 @@ Side by side is about the work. In one repository the commits still stand in one
 
 **How an approval stays valid.**
 
-1. All stacks are rebased on their `main` for the last time. The pins in each `go.mod` name the top commits of the stacks below.
-2. PR2 to PR14 are opened and linked as stacks, with auto-merge off on each. CI passes on every one. From here no other pull request merges in the five repositories.
-3. One build is made of these tops. T040 passes on it, and T045 is run on it. This settles the four conditions of the switch.
-4. The approvals begin. From here nothing is pushed to PR2 to PR14.
-5. When a reader finds a fault, the approvals stop. The one with the fault and those above it are opened again from new branches, since a branch with approvals is never rewritten. So is each stack whose pins move with it. It then begins again at step 2. T040 runs again as a whole. T045 is run again where the fix touches what it showed; the pull request says which part and why.
+1. All stacks are rebased on their `main` for the last time. Each pin in a `go.mod` then names the commit of the same task as before, at its new hash. Only the top of each stack pins the tops of the stacks below.
+2. PR2 to PR14 are opened. Those of one leaf are linked as a stack, which turns auto-merge off. The branches `endpoints-checked` are pushed. CI passes on every pull request. From here no other pull request merges in the five repositories.
+3. One build is made of these tops. `make test` in the umbrella and T040 pass on it, and T045 is run on it. This settles the four conditions of the switch.
+4. The person is given a `git range-diff` for each pull request, from the branch that they read to the one that is open. Auto-merge is seen to be off on PR2 to PR12, and then the approvals of these begin. From here nothing is pushed to PR2 to PR14.
+5. PR13 and PR14 are not approved yet. Each is alone until the switch, a stack has at least two, and `pr-open.sh` armed auto-merge on them. An approval would merge them before Gungnir.
 
-**The order at the switch** (T046): Gungnir's stack, Gleipnir's, Odin's, PR13, PR14, then PR15 and PR16. Each stack is merged once, at its top, after all of it is approved.
+**When something changes after that,** the approvals stop.
 
-**What can only be made during the switch** is PR15 and PR16, because they name commits that the merges create. Each only moves pointers or a pin, and PR15 also adds the note of T045. For each leaf, PR15 shows that the merged files equal those of the checked build.
+- **A reader finds a fault.** The pull request with the fault and those above it are opened again from new branches, since a branch with approvals is never rewritten. So is each stack whose pins move with it. It begins again at step 2, and `endpoints-checked` moves with it.
+- **A repair has to merge on a `main`.** Everything begins again at step 1.
+- T040 runs again as a whole. T045 is run again where the change touches what it showed. The pull request says which part and why.
 
-**The pins in `go.mod` do not wait for the merges.** Gleipnir and Odin merge with pins to the checked commits, whose content is that of the merged `main`. `ygg-build.sh` builds with `go.work` and does not use these pins. A branch is deleted when its pull request merges, and Go then no longer finds a commit that only that branch had: a trial on 2026-12-31 failed. It found one that another branch still named. So the bot pushes a second branch, `endpoints-checked`, at the top of Gungnir's and of Gleipnir's stack, with no pull request. It stays until the next ordinary change of Gleipnir and of Odin has moved the pins to `main`.
+**The order at the switch** (T046). Each stack is merged once, at its top.
+
+1. Gungnir: PR2 and PR3. Its merged `main` is compared with the checked build, file for file.
+2. Gleipnir: PR4 to PR7, only when Gungnir is equal. It is compared in the same way.
+3. Odin: PR8 to PR12, only when Gleipnir is equal, and compared too.
+4. yggdrasil: PR15 is opened on the branch of PR13 and linked with it. Auto-merge is seen to be off on both. Both are approved, and merged at PR15.
+5. ouroboric: PR16 is opened on the branch of PR14, and the pair goes the same way.
+
+So each script for the new config reaches a `main` together with the `ygg` that knows it. PR15 can pass its checks at step 4, since the commits that it points to are on the leaves' `main` by then: its CI runs the lint and `make test` at the new pointers, and `make test` has passed on the same files in the checked build. CI of ouroboric runs the lint alone.
+
+**Nobody runs `make sync` until PR15 has merged.** It would bring the new leaves into a checkout whose umbrella does not fit them.
+
+**What can only be made during the switch** is PR15 and PR16, because they name commits that the merges create. Each only moves pointers or a pin, and PR15 also adds the note of T045.
+
+**The pins in `go.mod` do not wait for the merges.** Gleipnir and Odin merge with pins to the checked commits, whose content is that of the merged `main`. `ygg-build.sh` builds with `go.work` and does not use these pins. A branch is deleted when its pull request merges, and Go then no longer finds a commit that only that branch had: a trial on 2026-12-31 failed. It found one that another branch still named. So the bot pushes a second branch, `endpoints-checked`, at the top of Gungnir's and of Gleipnir's stack, with no pull request. The pins of the commits below the top are on it too. No merge starts before a fresh clone of Gleipnir and one of Odin, each with an empty module cache and `GOWORK=off`, have built from it. It is also checked that each pinned commit is on that branch, since the other branches still exist at that time and would hide a mistake. A ticket that is filed at the switch moves the pins to `main`, and only then deletes the branch.
 
 If a stack cannot merge, those already merged stay. No pointer has moved, so an operator's `ygg` is as before.
 
@@ -182,7 +201,6 @@ If a stack cannot merge, those already merged stay. No pointer has moved, so an 
 
 | Step | Task | What it costs or needs |
 | --- | --- | --- |
-| Agree to the small model file, by name, source and hash | T018, T040 | one of about a megabyte with random weights is tried first; one of some hundred megabytes only if that fails. One download, no graphics card |
 | Start the paid recording | T019 | a key for OpenRouter that has a dollar limit of its own; the script prints an estimate first and stops at 1 dollar. The paid proof, with 88 requests, cost 0.0127 dollars |
 | Start it again when the pin of OpenCode or pi moves before the switch | T019 | the same, for the program that moved |
 | Check a run that waits on a real terminal | `a-run-that-waits` T011 | no money |
@@ -191,8 +209,8 @@ If a stack cannot merge, those already merged stay. No pointer has moved, so an 
 | End or finish every waiting or paused run | T046 | the operator's decision for each run |
 | Approve and merge PR1 | T019 | after the paid recording, long before the switch; it is opened only then |
 | Read the branches of PR2 to PR14 | from the first one on | 13 in five repositories; PR2, PR3, PR5, PR6, PR7, PR9, PR10 and PR11 have guarded paths; no approval yet |
-| Approve PR2 to PR14 | T046 | after the four conditions are met, on the build that was checked |
-| Merge the stacks in their order, then approve and merge PR15 and PR16 | T046 | one sitting: these two can only be made then |
+| Approve PR2 to PR12 | T046 | after the four conditions are met, on the build that was checked, with a `git range-diff` for each |
+| Merge the three leaves in their order, then approve and merge PR13 with PR15, and PR14 with PR16 | T046 | one sitting; an agent compares each leaf before the next one merges. No `make sync` until PR15 has merged |
 | Move the config to `endpoints` | T046 | `ygg doctor` prints the lines; the person writes them, since they name credentials |
 | Build the images | T046 | `ygg sandbox build --all` with the new `ygg`; time and disk, no money |
 | Wanted, no condition: a paid session with a model that signs its reasoning | after T045 | a key that can reach such a model |
@@ -360,6 +378,7 @@ The names of roles repeat across graphs, so one map for the flat graph cannot ho
   - [ ] A strict run refuses an own endpoint that is not `private`, or is neither `https` nor on this machine.
   - [ ] `ygg models` finds its list by `--models` or its default place, and needs no `models` in the config.
   - [ ] The pin of Gungnir stands below T026, whose list of gateways Gleipnir takes in T029.
+  - [ ] The metrics keep a copy of their own of the rule that says for an older ledger line whether it was paid or local, since T004 takes it out of Gungnir. An older ledger gives the same figures, which is a guard.
   - [ ] The example configs of the repository are the new form, and a run with Claude Code and one with scripted roles work as before.
   - [ ] Until T011, a role of Claude Code is served at `claude`, and a role of OpenCode or pi is refused with a plain message. The dollar caps count by the endpoint's `paid`.
 - **Requirement:** R2, R3, R17
@@ -387,7 +406,7 @@ The names of roles repeat across graphs, so one map for the flat graph cannot ho
 
 #### What the plan says
 
-No code reads a repository's defaults today. So there is no suggestion of a role to read (R5), and nothing in which `endpoints`, `serve` or `replace` could stand (R2). The layers change that brings such defaults adds both: the suggestion as the last answer of this function, and the refusal of the three keys.
+No code reads a repository's defaults today. So there is no suggestion of a role to read (R5), and nothing in which `endpoints`, `serve` or `replace` could stand (R2). The founder decided on 2026-12-31 that both wait for the layers change that brings such defaults. It then adds the suggestion as the last answer of this function, and the refusal of the three keys.
 
 ### model-endpoints-T011: each step has a place, before anything starts
 
@@ -603,7 +622,7 @@ No code reads a repository's defaults today. So there is no suggestion of a role
 
 - **Acceptance criteria:**
   - [ ] `answered` and `ended` hold the tokens and the cost that the provider reported, or say that there was none. The cost for a key of the operator's own is the sum of the fee and the upstream part, and none when that part is missing.
-  - [ ] For `openai`, `answered` is written when the answer has ended, and no longer when its status comes. It is also written when the session ended or went away in the middle, and before that session's `ended`. It then holds the size of the request in bytes, and no tokens. For `claude` it comes with the status, as today.
+  - [ ] For `openai`, `answered` is written when the answer has ended, and no longer when its status comes. It is also written when the session ended or went away in the middle, and before that session's `ended`. It then holds the size of the request in bytes, and no tokens. A connection that broke before a status is reported with that size too. Each request that was sent gives one such line, and never two. For `claude` it comes with the status, as today.
   - [ ] An error inside a stream is reported with its code, or with none.
   - [ ] When a list says that the program does not send signed reasoning back, the first such answer gives the fixed word `signed-reasoning` with the session's name, once. Each further request of that session gets a 403. Plain text and summaries without a signature give nothing.
   - [ ] No report holds a word of an answer.
@@ -797,14 +816,15 @@ No code reads a repository's defaults today. So there is no suggestion of a role
 
 - **Acceptance criteria:**
   - [ ] An event may hold the endpoint, the endpoint's own name for the model, and whether the session was paid. The run view and the run record may hold the same.
+  - [ ] The run view, the run record and the graph store may hold the agent, the model and the effort of each step, beside the roles of today. T013 writes them.
   - [ ] A value that looks like an address is refused. Old ledgers and views read as before.
-- **Requirement:** R30
-- **Named test:** the schema's tests of events, of the run view and of the run record, new cases
+- **Requirement:** R9, R30
+- **Named test:** the schema's tests of events, of the run view, of the run record and of the graph store, new cases
 - **Files:** `event.go`, `schema/ledger-event.schema.json`, `schema/{run_view,run_record}.go` and their JSON schemas, `schema/graph-store.schema.json`
 - **Shown by:** `go test ./...`
 - **Layer:** engine/gungnir
 - **Guarded:** `schema/**`
-- **Size:** S
+- **Size:** M
 - **Depends on:** model-endpoints-T004
 
 ### model-endpoints-T037: money by endpoint
@@ -813,11 +833,13 @@ No code reads a repository's defaults today. So there is no suggestion of a role
   - [ ] The dollar caps count the sessions of paid endpoints, and a model's name decides nothing.
   - [ ] On `openrouter` a session costs the sum of the reported costs. On an own endpoint it costs its tokens at the entry's price, also when the server reports 0.
   - [ ] Each case of R29 without a cost, without tokens, and with a gateway that died gives its amount and is marked as an estimate.
-  - [ ] An answer with neither cost nor tokens counts its request as one token for each byte, but no more than the entry's `context`, and its answer as the entry's `output`. A token is never less than a byte, so this is not too low.
+  - [ ] An answer with neither cost nor tokens counts its request as one token for each byte, but no more than the entry's `context`, and its answer as the entry's `output`. This is nearly always too high.
+  - [ ] That estimate holds for an answer that began with a 2xx, also one that was cut or ended, and for a connection that broke before a status. An error status costs nothing, unless the provider reports a cost. A request that the gateway refused, and one for which no connection was made, cost nothing.
+  - [ ] When a gateway died, the tokens count that are the larger of its reports and the program's figures, at the entry's price.
   - [ ] Such answers alone can reach a dollar cap, and the run then stops.
   - [ ] The small requests count. The figure that OpenCode or pi printed is in no sum. Claude Code's own figure stays.
 - **Requirement:** R29
-- **Named test:** `internal/engine/money_test.go`: `TestWhatASessionCosts`, `TestAServerThatReportsNothing` (it also reaches a cap); `internal/engine/budget_test.go`: `TestTheSmallRequestsCount`
+- **Named test:** `internal/engine/money_test.go`: `TestWhatASessionCosts`, `TestAServerThatReportsNothing` (it also reaches a cap), `TestAnErrorCostsNothing` (a 429, a 503 and a 403 of the gateway), `TestAGatewayThatDied`; `internal/engine/budget_test.go`: `TestTheSmallRequestsCount`
 - **Files:** `internal/engine/money.go` (new), `internal/engine/session.go` (`billed` ends), `internal/run/run.go` (`Meter`), `internal/budget`
 - **Shown by:** `go test ./internal/engine ./internal/run ./internal/budget`
 - **Layer:** engine/odin
@@ -828,7 +850,7 @@ No code reads a repository's defaults today. So there is no suggestion of a role
 
 - **Acceptance criteria:**
   - [ ] Each session's line holds the model's common name, the endpoint, its name for the model and whether it was paid. No line holds an address.
-  - [ ] One function reads older lines, and gives paid and local for them as today.
+  - [ ] The function of T009 reads older lines, and gives paid and local for them as today.
   - [ ] `ygg view metrics --compare` shows a change of place as a difference of its own.
 - **Requirement:** R30
 - **Named test:** `internal/metrics/endpoint_test.go`: `TestAnOlderLine`, `TestAChangeOfPlace`; `internal/engine`: `TestNoLineHoldsAnAddress`
@@ -918,7 +940,7 @@ No code reads a repository's defaults today. So there is no suggestion of a role
 
 - **Acceptance criteria:**
   - [ ] Each document of [the table below](#the-documents) has its change.
-  - [ ] The page on endpoints shows how to connect OpenRouter, a `llama-server` and two other common servers. It says what is untested.
+  - [ ] The page on endpoints shows how to connect OpenRouter, a `llama-server` and two other common servers. It says what is untested. It also says that a session can pass a dollar cap, since caps are checked between sessions.
   - [ ] Only the page and the notes that an operator needs at the switch have to be there then. A note in an older design may follow it.
   - [ ] The page has the steps of an operator at the switch, in their order.
 - **Requirement:** the part "For the plan" of the delta
@@ -949,8 +971,11 @@ No code reads a repository's defaults today. So there is no suggestion of a role
 ### model-endpoints-T046: the switch
 
 - **Acceptance criteria:**
-  - [ ] The four conditions are met on one build, and nothing was pushed to PR2 to PR14 after it. The branch `endpoints-checked` is there in Gungnir and Gleipnir. Each merged leaf equals that build, file for file.
-  - [ ] The stacks merge in the order above. PR15 moves the three pointers, and then PR16 the company's pin.
+  - [ ] The four conditions are met on one build, and nothing was pushed to PR2 to PR14 after it. The branch `endpoints-checked` is there in Gungnir and Gleipnir, and a fresh clone has built Gleipnir and Odin from it.
+  - [ ] Gungnir's merged `main` equals that build, file for file, before Gleipnir merges, and Gleipnir's before Odin merges.
+  - [ ] Auto-merge was off on each pull request before its approval. PR13 and PR14 were approved only when linked with PR15 and PR16.
+  - [ ] The ticket that moves the pins to `main` is filed.
+  - [ ] The stacks merge in the order above. PR15 moves the three pointers together with PR13, and then PR16 the company's pin together with PR14.
   - [ ] Jormungandr and Voluspa build and pass their tests in the umbrella with the new Gungnir.
   - [ ] The operator ended or finished the waiting runs, wrote the new block, built the images, and `ygg doctor` shows no error.
   - [ ] When a fault shows after the pin moved, the pin goes back, and the old config with it. The page says so.
@@ -1014,7 +1039,7 @@ A ticket follows the tasks that wait for the same thing. A pull request may hold
 | R6 | T002, T010 | R26 | T026, T029, T031, T032, T040 |
 | R7 | T002, T011, T041, T042 | R27 | T031, T032 |
 | R8 | T011, T012, T013 | R28 | T032 |
-| R9 | T013, T014 | R29 | T024, T037, T045 |
+| R9 | T013, T014, T036 | R29 | T024, T037, T045 |
 | R10 | T004, T006, T007, T008 | R30 | T036, T038, T042 |
 | R11 | T005, T006, T007, T008 | R31 | T015 |
 | R12 | T005, T007, T008, T012 | R32 | T016, T039 |
@@ -1027,4 +1052,4 @@ A ticket follows the tasks that wait for the same thing. A pull request may hold
 | R19 | T020, T024, T027, T035 | R39 | T043 |
 | R20 | T025, T027 | R40 | T043 |
 
-**Two parts that no task builds,** because no code reads a repository's defaults today: a repository's suggestion for a role (R5), and the refusal of `endpoints`, `serve` and `replace` there (R2). Both come with the repository's defaults of the layers design.
+**Two parts that wait,** decided by the founder on 2026-12-31: a repository's suggestion for a role (R5), and the refusal of `endpoints`, `serve` and `replace` in a repository's defaults (R2). No code reads such defaults today. Both come with those defaults, from the layers design, and this change is complete without them.
