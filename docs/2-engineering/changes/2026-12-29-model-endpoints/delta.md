@@ -24,6 +24,7 @@ The step in brackets is the one that builds the requirement.
   - Will read: on a known endpoint, `url`, `api`, `paid` and `private` are refused. An own endpoint at a known one's address is refused. `api: anthropic` on an own endpoint is refused.
   - Will read: a `url` is `https`, or `http`. It has no user, query or fragment. An endpoint with a `credential` needs `https`, except on this machine.
   - Will read: `endpoints` is refused in a file that is reached through a git work tree, by the rule that a credential's command has today (`internal/credentials/place.go` in Odin). `serve` and `replace` are the operator's: a graph's pack and a repository's defaults may hold none of the three.
+  - Decided by the founder on 2026-12-31: the refusal in a repository's defaults waits for those defaults, which the layers design brings. This change is complete without it.
   - Will read: `credentials` and `models` are refused, with the lines that take their place. A command that only reads or cleans an old run still takes them.
 - **R3** (added) [M2], a model at an endpoint
   - Will read: `context` and `output` are needed. `as`, `images`, `efforts` and `price` may be left out. A model of a paid own endpoint, or of `openrouter`, needs a `price` with input and output above 0. A missing price for cached tokens counts as the input price.
@@ -38,6 +39,7 @@ The step in brackets is the one that builds the requirement.
   - Will read: a graph MAY give each role an agent, a model and a reasoning effort. A realm's pack MUST NOT hold `roles`.
   - Will read: the choice holds for the graph's own steps, also when another graph includes it. It is kept in the run's own copy of the graph.
   - Will read: where an included graph is silent, the graph that includes it answers. Where no graph answers, `roles` of `factory.yaml` does, and then a repository's suggestion. A role that nobody gives an agent and a model is refused. Where the graph chose, an entry's agent, model and effort are not used, and the run says so. Its limits count.
+  - Decided by the founder on 2026-12-31: a repository's suggestion waits for the repository's defaults of the layers design. This change is complete without it.
 - **R6** (added) [M2], `replace`
   - Will read: `replace.<graph>.<role>` gives an agent, a model and an effort in place of the graph's, together. The name is the graph that is run, and the entry reaches the steps of included graphs. A role that the graph lacks is refused. The run prints each replaced role with what it was.
 - **R7** (added) [M2], the place
@@ -97,6 +99,7 @@ The step in brackets is the one that builds the requirement.
   - Will read: the lists hold `cache_control` where the program puts it, and what the program sends back in earlier answers: `reasoning_content`, `reasoning` or `reasoning_details`. OpenRouter's `provider` settings pass for `openrouter` alone.
   - Will read: OpenCode's list for `openrouter` also holds, as recorded: `usage.include`, `reasoningEffort`, `top_k` for Gemini, `name` on a tool's answer, and the system text as a list with `cache_control` inside. An entry of `reasoning_details` there has `type`, `format`, `index`, `id`, `text`, `signature`, `summary` or `data`.
   - Will read: each list says whether the program sends signed reasoning back there. R19 and R20 go by that, and not by the program's name.
+  - Decided by the founder on 2026-12-31: recordings and tests may download a small model file, checked by its hash. The tiny one, about a megabyte, is tried first, and a larger one only if that fails.
 - **R17** (added) [M3], strict
   - Will read: in a run with `privacy: strict`, a request to `openrouter` without `data_collection: deny`, `zdr: true` and `allow_fallbacks: false` is refused by the gateway. An own endpoint needs `private: true`, and `https` or this machine.
 - **R18** (modified, G7) [M3], the answer
@@ -169,7 +172,7 @@ The step in brackets is the one that builds the requirement.
   - Will read: on `openrouter`, the cost of a session is the sum of the costs that its gateway reported. An answer with tokens and no cost counts as its tokens at the entry's price, and the session is marked as an estimate.
   - Will read: on an own endpoint, the cost is always the tokens at the entry's price, marked as an estimate, whatever cost the server reports. So a server that reports 0 cannot switch off a cap.
   - Will read: the tokens are those that the gateway reported, so a summary counts too. The cost that OpenCode or pi printed is never used.
-  - Will read: on `openrouter` an answer that has neither cost nor tokens, and on a paid own endpoint an answer without tokens, counts as its whole request and its longest answer at the entry's price, marked as an estimate. When a gateway died and its counts are lost, the tokens that the program printed are used, at the entry's price.
+  - Will read: on `openrouter` an answer that has neither cost nor tokens, and on a paid own endpoint an answer without tokens, counts as its whole request and its longest answer at the entry's price, marked as an estimate. This holds for an answer that began with a 2xx, also one that was cut, and for a connection that broke before a status. An error status costs nothing unless the provider reports a cost. When a gateway died, the larger of its reports and the tokens that the program printed counts, at the entry's price.
   - Will read: the small requests of R24 count towards the caps in the same way.
   - Will read: an unpaid session with a price shows what it would have cost, as an estimate. Claude Code's own figure stays.
   - Reads now: the program's own figure or the role's price counts, and a paid session with tokens and no cost is refused.
