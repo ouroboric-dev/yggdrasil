@@ -4150,7 +4150,9 @@ its brand check and template files were brought up to date by hand before the ch
   The piece is added by hand with `add-ci.sh --add standards`.
 - **Fix:** `new-repo.sh` writes an `AGENTS.md` with its `## Standards` chain; then `standards` joins the org config's
   default `ci` list.
-- **Status:** open.
+- **Status:** closed (2026-12-31, ou-0mo.4.8): `check-layers` replaced `check-standards` and needs no
+  `## Standards` chain. `new-repo.sh` writes `hierarchy.yaml` and the hook for a repo with a parent, and the piece
+  `standards` is removed.
 
 ### B-403: yggdrasil's `umbrella.yaml` lists only `engine/*`, so the children check skips `libraries/` and `realms/`
 
@@ -4159,7 +4161,9 @@ its brand check and template files were brought up to date by hand before the ch
   so the pins of `libraries/` and `realms/` are never checked.
 - **Fix:** list every leaf by its nested path (design section 6.3). That needs a realm for the libraries (design
   section 14, open).
-- **Status:** open.
+- **Status:** closed (2026-12-31, ou-0mo.4.8): the layers check takes the repos below from
+  `.gitmodules`, not from `umbrella.yaml`, so it checks `libraries/` and `realms/` and their pinned commits.
+  `umbrella.yaml` itself is unchanged.
 
 ### B-404: the children check runs a child umbrella's exceptions as the child, so the parent's CI fails on them
 
@@ -4170,7 +4174,8 @@ its brand check and template files were brought up to date by hand before the ch
 - **Fix:** the children check runs a child's exceptions so that an expired one is a warning in the parent, and an
   error only in the child's own CI. Test first: a parent with a child whose exception has expired passes with a
   warning.
-- **Status:** open.
+- **Status:** closed (2026-12-31, ou-0mo.4.8): in the layers check, an expired exception of a repo
+  below is a warning for the layer above, and an error in that repo's own `lint`.
 
 ### B-405: `check-standards` says a repo has no chain, but not which chain it wants
 
@@ -4182,7 +4187,8 @@ its brand check and template files were brought up to date by hand before the ch
 - **Fix:** the message names the expected chain, in order, as the section's numbered list would hold it. Test first:
   a repo with no section gets a message that names each level of its chain. Release it as `v0.1.1`, and move the
   piece's `rev` in each repo.
-- **Status:** open.
+- **Status:** closed (2026-12-31, ou-0mo.4.8): the script is removed. The layers check reads no
+  `## Standards` chain, and its message on the link names the layer that it wants.
 
 ### B-406: the change graph's project copy refuses a project with a committed symbolic link
 

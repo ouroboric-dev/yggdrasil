@@ -143,5 +143,5 @@ Scope: runtime. Checked: auto.
 Scope: build. Checked: auto.
 
 **Auto rules that need GitHub** (RR-01, and the "passes on `main`" parts of RR-03 and RR-04) read repo settings
-through the GitHub API. A factory sandbox has no GitHub token. Until `check-standards` exists, the founder runs them by hand. Ginnungagap step 3
+through the GitHub API. A factory sandbox has no GitHub token, so the founder runs them by hand. Ginnungagap step 3
 decides how the runner gets them (Ginnungagap design §8.3).
