@@ -236,6 +236,38 @@ This connection is untested. The steps come from the documents of Ollama and fro
 
 > **Caution:** `context` must not be larger than what the server uses. `ygg` cannot compare the two for Ollama.
 
+## Set how long a server may be silent
+
+`ygg` ends a session that prints nothing for 5 minutes. A slow server can need more time for one answer. Set `inactivity` on
+its endpoint, from `30s` to `1h`:
+
+```yaml
+endpoints:
+  home:
+    inactivity: 20m
+```
+
+`opencode` prints a part of an answer only when that part is complete. So the time must be sufficient for the longest answer,
+and not only for its first word. `pi` prints each piece when it comes, and needs the time to the first piece only.
+
+To find a value for `opencode`:
+
+1. Do one run with a long value, such as `inactivity: 1h`.
+2. Find the two speeds of the server, in tokens for each second. `llama-server` writes them in its log for each request:
+   `prompt eval time` is for reading, and `eval time` is for writing.
+3. Divide the largest prompt that you expect by the speed for reading. Divide `output` of the model's entry by the speed for
+   writing. Add the two times.
+4. Add some time, and write the result as `inactivity`.
+
+For example, a server reads 500 tokens and writes 20 tokens each second. A prompt of 60000 tokens takes 120 seconds. An
+answer of 16384 tokens takes 820 seconds. The sum is approximately 16 minutes, so `20m` is a good value.
+
+If the server does more than one request at a time, each one is slower. Use the speeds that it has then.
+
+At `claude`, a longer `inactivity` does not make Claude Code wait longer for an answer. By
+[its own documentation](https://code.claude.com/docs/en/network-config#streaming-idle-watchdogs), Claude Code gives up a
+request after about five minutes of silence.
+
 ## Say where a run gets its models
 
 1. Write the usual order in `factory.yaml`:
@@ -325,6 +357,9 @@ A session, or for signed reasoning also the small request:
 | the same with `408` or `500` and above, or `the connection to the provider broke` | It tries again. When no try is left, it stops with exit code 1. | Look at the server and its log. |
 | the same with another code, such as `400`, `403` or `404` | It stops with exit code 1. | Look at the log of the server. Examine the entry of the model. |
 | `the endpoint NAME gave this session no answer. Look whether the server runs.` | It tries again. When no try is left, it stops with exit code 1. No attempt of a loop is spent. | Make sure that the server runs and has the model loaded. |
+| `the endpoint NAME gave no answer to a request of this session, which was ended for its silence. Look whether the server runs.` | It tries again. When no try is left, it stops with exit code 1. No attempt of a loop is spent. | Look at the server. If it was only slow, [set a longer `inactivity`](#set-how-long-a-server-may-be-silent). |
+| `no output for 5m0s: the session was ended as stalled` | The attempt is spent. No request was without an answer: the program did nothing, or an answer began and then stopped, or was slow. | If the server writes slowly, set a longer `inactivity`. |
+| a session that was ended for its silence, with the message for `402`, `429`, `500` and above, or a broken connection | It does what the row of that answer says. The program was waiting to ask again. | Do what that row says. |
 | `endpoints.NAME: the provider rejected the token (401), twice` | It ends all sessions and stops with exit code 1. | Replace the credential where the message says. |
 | `answers with signed reasoning, which opencode does not send back there` | It ends the session and stops with exit code 1. | Take pi as the agent, or another model, at the key that the message names. |
 | `the gateway refused ...` | It stops with exit code 1. | See [What to do about a message](README.md#what-to-do-about-a-message). |
@@ -336,6 +371,17 @@ When a gateway ended, `ygg` starts it again. A request can have been open at tha
 | `the gateway of endpoints.NAME ended while the session ... ran, or gave no report: $X more is counted for a request that may have been open then` | `ygg` added one request to the cost, as an estimate. It is nearly always too high. The ledger has the same line. | Nothing. If you need the real cost at a paid endpoint, look at the provider's page. |
 | `the per-run cap is reached: $X spent of $Y. This run counted $Z for requests that may have been open when a gateway ended.` | The run stops at an approval point, with exit code 3. `$Z` is the part that is such an estimate. | Compare `$X` with the provider's page. If the real cost is lower, raise `usd` in the config of the run, and answer with the command that the stop prints. |
 | `the gateway of NAME ended N times in M minutes` | The run stops with exit code 1. | Run `ygg doctor`. Then run the command in the message. |
+
+`ygg` marks each cost that has an estimate in it. An estimate can also come from a price in the config, when the server gives
+no cost:
+
+| Where | What you see |
+| --- | --- |
+| `ygg view status ID` | `(estimated)` after the cost, and after the dollars in the line of the caps |
+| The page of an escalation | `(estimated)` after the cost |
+| `ygg view metrics ID` | `$X of it estimated`, and `(estimated)` after the cost of a task or a role |
+| `ygg view metrics FIRST..LAST` | `~` before the cost |
+| `ygg view metrics --compare A B` | a line `estimated:` with the dollars of each run |
 
 An endpoint that only completed steps use does not stop a run. If its credential or its gateway fails, the run says so once
 and continues. If work goes back to such a step later, the run stops with exit code 1, and spends no attempt. Run `ygg run

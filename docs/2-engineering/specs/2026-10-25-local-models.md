@@ -13,7 +13,8 @@ style: spec
 >
 > - `ygg` refuses `models` in `factory.yaml` and a role on `local/<name>`. A server of the operator's own is an entry of
 >   `endpoints`, and a run reaches it through a gateway ([Endpoints](../../3-using/operations/endpoints.md)). A session's
->   ledger lines name that endpoint, and no longer `local`.
+>   ledger lines name that endpoint, the server's own name for the model and that it is not paid, and no longer `local`.
+>   `local_sessions` in the metrics counts the sessions at each endpoint that is not paid, but for `claude`.
 > - A run does not load a model or write the allow file, and no sandbox joins the model server's network.
 > - A graph MAY name any number of models, and two runs MAY use one server. So the first criterion of §5.2, which refuses
 >   two models, ends. The criteria 1 to 4 of §5.1, the rest of §5.2 and the criteria 1 to 4 of §5.3 end with it.

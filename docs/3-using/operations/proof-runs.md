@@ -345,7 +345,7 @@ scripts/ygg-proof-run.sh --continue RUN --resume
 ### Caps
 
 The defaults are the assumed ones: per run 1,500 turns, 12 million tokens and $5 billed; per day 2,000 turns, 24 million
-tokens and $10 billed. The dollar caps count what a paid API billed, not the estimate for a Claude Code session on the
+tokens and $10 billed. The dollar caps count what the endpoints with `paid` billed, not the estimate for a Claude Code session on the
 subscription. The OpenRouter key's $25 a month is the backstop.
 
 A stop at `budget-cap` (exit 3) is a gate. Read `ygg view metrics` and decide. To continue, raise the cap in that run's own
@@ -377,8 +377,9 @@ nothing says `n/a`. It writes nothing. `--json` prints the same figures for a to
 a project with a total line.
 
 - Tokens and turns: the sum of the sessions. The run's own totals repeat them and are left out.
-- Cost: two figures, **at API prices** (the sum of the cost fields) and **billed** (the part from a paid adapter, which is
-  anything but `claude-code` and `scripted`). A session with tokens and no cost is **unpriced**: its cost is unknown, not
+- Cost: two figures, **at API prices** (the sum of the cost fields) and **billed** (the part at
+  an endpoint that is `paid`). A part that is an estimate is marked: `$X of it estimated`, and a `~` before the cost in a
+  list of runs. A session with tokens and no cost is **unpriced**: its cost is unknown, not
   zero.
 - Wall time: **elapsed** (first line to the end) minus the approval waits and the stopped time, which leaves the
   **active** time. Grading is grade time.
@@ -397,7 +398,7 @@ a project with a total line.
 ### `ygg view metrics --compare`
 
 The comparison is B minus A: the first id is the baseline. It prints what differed (the factory build, the config hash,
-the agent and model of each role, the realm versions, the mode and the graph) and the deltas. A comparable pair names the
+the agent and model of each role, the place of each step, the realm versions, the mode and the graph) and the deltas. A comparable pair names the
 metrics that improved and the ones that got worse, and says whether the hidden score held (`reward: held`). A metric with
 no direction, such as the veto rate, is shown and never judged.
 

@@ -1249,7 +1249,8 @@ again alone within `attempts`. The screen node MUST use its own role, `designer`
 
 An adapter MUST end a session that produces no event for a configurable time (default a few minutes) as failed, with
 a failure kind that names inactivity, apart from the node's timeout; the attempt counts as a failed attempt and its
-usage counts against the run's caps.
+usage counts against the run's caps. From the switch on (R28), a session at an endpoint of the OpenAI protocol that is ended
+so while a request had no answer MUST be tried again, and spends no attempt: the server was silent, not the program.
 
 ## 8. Routing (package in Odin; future module Ratatoskr)
 
@@ -1825,7 +1826,8 @@ people.
   duration, result, refs (commit SHA, gate file), and the hash of the previous line. The hash makes
   the ledger tamper-evident.
 - From the switch on (R30), a session's line also holds the endpoint, the endpoint's own name for the model, and whether
-  the endpoint is paid. No line may hold an address of an endpoint.
+  the endpoint is paid. No line may hold an address of an endpoint: in the words of a session that failed, the name of the
+  endpoint stands in its place. An older line has none of the three, and is read by the rule of its time.
 - Events: run and node start/finish, check results, approval points (pending, approved, rejected,
   auto-passed), loop attempts, escalations, routing lookups, budget warnings, policy violations,
   pointer moves.
@@ -1847,9 +1849,12 @@ The metrics are:
 - escaped defects (hidden tests failing where visible tests passed);
 - routing usage and bench right-first score.
 
+From the switch on (R30), who did a step, and where, MUST come from the ledger where it says so. The sessions are counted
+by role, agent, model and endpoint. A cost that is in part an estimate MUST be marked.
+
 `ygg metrics --compare <runA> <runB>` prints the deltas between two runs. It also prints what differed between them
 (factory version, config hash, agents and models per role, realm version; from the switch on, the endpoint of each
-step, R30). This output is the "result" evidence for journal entries. Every run report MUST record the factory version
+step as a difference of its own, R30). This output is the "result" evidence for journal entries. Every run report MUST record the factory version
 and config hash. Any number quoted later can then be traced back to the exact setup that produced it. The comparison
 has a row for compactions (lower is better); a row where both runs have none is not printed.
 
@@ -1863,7 +1868,7 @@ holds:
 - the objective numbers by task, loop and graph: the metrics above, and for each task its estimated size against
   the lines it added (hand-written, tests and generated), its attempts, and its findings by source and severity,
   raised and closed;
-- the harness's health: the outputs refused and repaired by role and model and, of the refused, those at their turn
+- the harness's health: the outputs refused and repaired by role, agent and model (from the switch on, and endpoint) and, of the refused, those at their turn
   cap (`turn_limited`), the `blocked` answers, the notes, and the open questions left to the spec;
 - the retrospective and the operator's judgements.
 

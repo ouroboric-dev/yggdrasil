@@ -195,7 +195,7 @@ The step in brackets is the one that builds the requirement.
     | 429 | transient, and quota at the last try | tries again, then pauses, exit code 4 |
     | 400, 403, 404, 413, 422, or any other 3xx or 4xx | fault of the factory | the sessions beside it end, then the run stops, exit code 1 |
     | 408, any 5xx, or a cut | transient | tries again, then stops, exit code 1 |
-    | none, to any request of the session | transient | tries again, then stops, exit code 1 |
+    | none, to any request of the session or to the one that was open when it was ended for its silence (R28) | transient | tries again, then stops, exit code 1 |
 
   - Will read: a provider can fail inside a stream that began with 200, with an `error` in a piece or `error` as the `finish_reason`. The code in it is judged by this table, and as a 5xx when it holds none.
   - Will read: a cut is judged by its code. Without a code it is judged by its error status. Only a cut with neither, or with a status of success, counts as a broken connection.
@@ -209,6 +209,9 @@ The step in brackets is the one that builds the requirement.
   - Reads now: Prepare refuses a graph whose local roles name two models.
 - **R28** (modified) [M4], a session that is silent
   - Will read: the `inactivity` of an endpoint, when it is set, takes the place of the role's for the sessions there. Its bounds are those of the role's today.
+  - Will read: the adapter's guard alone ends a silent session, after `inactivity`. OpenCode and pi have no wait of their own for a server, and the gateway has none.
+  - Will read: at `openai`, when the guard ends a session while a request had no answer at all, the server was silent. The session is tried again and spends no attempt, also when earlier requests had answers. With no request open, the program stood still, and the attempt is spent as today. An answer that began and then stopped cannot be told apart from that, and stays as today. `claude` stays as it is.
+  - Will read: when the last answer of such a session was a fault (no connection, a 5xx, a 429 or a 402) and nothing good came after it, the row of that answer in R25 decides.
 
 ### Money, in Odin and Gungnir
 
@@ -225,7 +228,9 @@ The step in brackets is the one that builds the requirement.
   - Reads now: the program's own figure or the role's price counts, and a paid session with tokens and no cost is refused.
 - **R30** (modified) [M4], the ledger
   - Will read: each session holds the model's common name, the endpoint, the endpoint's own name for the model and whether it was paid. No line holds an address. One function reads older lines. `ygg view metrics --compare` shows a change of place as a difference of its own.
-  - Will read: the metrics, the comparison, the experiment record and the run view tell of the past from the ledger, where it has the value. `run.json` can say what a step uses from now on (R9).
+  - Will read: the metrics, the comparison, the experiment record and the run view tell of the past from the ledger, where it has the value. `run.json` can say what a step uses from now on (R9). A step that had several choices has the last one in the record, and a warning names them all.
+  - Will read: the metrics count the sessions, and the outputs refused and repaired, by "role adapter model at endpoint", and an older line by "role adapter model". `local_sessions` counts the sessions at an endpoint that is not paid, but for `claude`.
+  - Will read: a cost that is in part an estimate is marked in the status, the page of an escalation, the metrics and the comparison.
   - Will read: `ygg run report --redact` of a run from before the switch is refused, with the reason.
   - Will read: no error that a record keeps holds an address or a host of an endpoint. It names the endpoint as the config does, and says why. The details go to the terminal alone.
 
