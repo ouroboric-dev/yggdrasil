@@ -22,7 +22,7 @@ The work follows the company's rules for [branches and pull requests](https://gi
 | G2, the gateway for Claude Code | the first line of code | merged, and the run by a person is done; one criterion of its T017 is open, so the change is not yet `implemented` |
 | `a-run-that-waits`, its part in Odin | T009 and T014 | merged |
 | `a-run-that-waits` T011, a person's check on a real terminal | T046; best before T014, which changes the same code | open |
-| `a-run-that-waits` T012, the umbrella and the company take part B | T046 | in progress; the pointer of Odin and the company's pin already hold part B |
+| `a-run-that-waits` T012, the umbrella and the company take part B | T046 | done |
 
 The open criterion of G2 is about what its proof shows. It holds up no task here, but it is closed or moved to T040 before the switch.
 
@@ -1007,6 +1007,8 @@ No code reads a repository's defaults today. So there is no suggestion of a role
 ## The tickets
 
 A ticket follows the tasks that wait for the same thing. A pull request may hold tasks of two tickets. No two tickets wait for each other: T021, T027 and T036 stand where that holds.
+
+**When a ticket is closed.** For the tickets of T001 to T044, when its work is reviewed and tested and its commits are on the pushed branch of their pull request. They merge only at the switch, so a ticket that waited for its merge would hold every one after it. The reason of the close names the branch and says that the merge is part of ou-0mo.16.17. That ticket closes after the last merge, as the company's rule says. The founder decided this on 2026-12-31, for this change alone.
 
 | Ticket | Tasks | Pull requests |
 | --- | --- | --- |
