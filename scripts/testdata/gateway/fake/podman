@@ -38,23 +38,27 @@ while [ $# -gt 0 ]; do
   *) image="$1"; shift; break ;;
   esac
 done
+case "$entry" in opencode | pi) # as the pins of the fake go, but in the image :old
+  [[ $image == *:good || $image == *:old ]] || exit 126
+  if [[ $image == *:old ]]; then echo 1.0.0; elif [ "$entry" = pi ]; then echo 1.10.0; else echo 1.18.32; fi; exit 0 ;;
+esac
 if [ "$entry" = claude ]; then [[ $image == *:good ]] || exit 126; echo "2.1.284 (Claude Code)"; exit 0; fi
 script="$1"; shift
 run=("PATH=$PATH" "FAKE_STATE=$S" "FAKE_MOUNTS={$mounts}")
 [ ! -e "$S/slow" ] || run+=(FAKE_SLOW=1)
 [ ! -e "$S/ca.pem" ] || run+=("NODE_EXTRA_CA_CERTS=$S/ca.pem")
 case "$script" in
-/session.js) file="$FAKE/session.js" ;;
+/session.js | /openai-session.js) file="$FAKE$script" ;;
 *) file="$(cd "$FAKE/.." && pwd)$script" ;;
 esac
 [ "$script" != /recorder.js ] || rm -f "$S/gateway.port"
 for e in "${envs[@]}"; do
   case "$e" in
   NODE_EXTRA_CA_CERTS=*) continue ;;
-  ANTHROPIC_BASE_URL=*)
+  ANTHROPIC_BASE_URL=* | BASE_URL=*)
     for _ in $(seq 1 100); do [ -s "$S/gateway.port" ] && break; sleep 0.1; done
     case "$e" in *//127.*) host=127.0.0.2 ;; *) host=127.0.0.1 ;; esac
-    e="ANTHROPIC_BASE_URL=http://$host:$(cat "$S/gateway.port")" ;;
+    at="${e#*=http://}"; at="${at#*:8080}"; e="${e%%=*}=http://$host:$(cat "$S/gateway.port")$at" ;;
   esac
   run+=("$e")
 done

@@ -13,6 +13,26 @@
 #                                               is gone and which session showed each entry. It needs no engine
 #   ygg-gateway-record.sh --clean               remove what a killed recording left: containers, network and work
 #                                               folder, by name. It ends a recording that still runs under that name too
+# OpenCode and pi, at one kind of endpoint (change model-endpoints, R16):
+#   ygg-gateway-record.sh --stand-in --program opencode|pi --endpoint openrouter|own [--gleipnir DIR]
+#                                               the free part: the program with its command from Gleipnir's adapter, against
+#                                               a stand-in that answers in each known style of reasoning
+#   ygg-gateway-record.sh --provider --program opencode|pi --endpoint openrouter --limit USD [--gleipnir DIR]
+#                                               the part against OpenRouter: it COSTS. Only a person at a terminal starts it,
+#                                               and types yes once the prices are there. The credential is
+#                                               OPENROUTER_API_KEY of this shell, or --token-command. Each end, Ctrl-C
+#                                               included, says what was spent and which sessions are still to be recorded
+#   ygg-gateway-record.sh --lists FILE --program opencode|pi --endpoint openrouter|own
+#                                               the lists of that program there. With DIRs, those say which program it is
+#   --gleipnir DIR             the checkout of Gleipnir whose adapter gives the flags and the config (default: the leaf of
+#                              this umbrella). It must have no uncommitted change, since the record keeps its commit. The
+#                              image must run the version that it pins
+#   --limit USD                the most that the recording may cost, 1 dollar at most; no default. A request that could pass
+#                              it is not sent, and the recording ends there. An error that may have cost something counts as the
+#                              most that the request may cost. It holds for one start: a second one has its own
+#   --only, --skip, --jobs, --image, --out, --folder, --name and --estimate are as below, and so is --model, which takes the
+#   endpoint's own name for a model with plain reasoning. --aliases and --full-names are Claude Code's alone. The names of
+#   the sessions are in testdata/gateway/openai-sessions.py
 # With --stand-in and --provider:
 #   --only NAME, --skip NAME   choose sessions, repeatable: pair picture task reviewer compact alias-<name> full-<name>
 #                              subagent no-oauth. The part with the stand-in has more, which only made-up answers can
@@ -35,15 +55,18 @@
 # A credential that comes from the shell's variable also stays in the first environment of this script, which programs of
 # the same user can read while it runs. --token-command avoids that.
 # Exit: 0 every chosen session gave its result, or the lists are written; 1 a session or a proof failed, or the lists need
-# a person's decision (nothing is written then); 2 refused before anything was sent.
-set -uo pipefail; set +x; ulimit -c 0
-# The credential leaves the environment first, so that no program started below inherits it.
+# a person's decision (nothing is written then); 2 refused before a session was started.
+set -uo pipefail; set +xa; ulimit -c 0
+# The credential leaves the environment first, so that no program started below inherits it. A shell may have exported one
+# of the names that hold it here.
+unset cred router made token
 cred="${CLAUDE_CODE_OAUTH_TOKEN:-}"; unset CLAUDE_CODE_OAUTH_TOKEN
+router="${OPENROUTER_API_KEY:-}"; unset OPENROUTER_API_KEY
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DATA="$HERE/testdata/gateway"
 die() { echo "ygg-gateway-record: $1" >&2; exit "${2:-2}"; }
 usage() { sed -n '2,/^set /p' "$0" | sed -n 's/^# \{0,1\}//p' >&2; exit 2; }
-part="" estimate_only="" cmd="" only=" " skip=" " model=sonnet full="" jobs=3 aliases=sonnet,opus OUT="" IMG="" folder=() P=ygg-gateway-record lists="" dirs=()
+part="" estimate_only="" cmd="" only=" " skip=" " model="" full="" jobs=3 aliases="" program="" endpoint="" gleipnir="" limit="" OUT="" IMG="" folder=() P=ygg-gateway-record lists="" dirs=()
 need() { [ -n "${2:-}" ] || die "$1 needs a value"; }
 choose() { [ -z "$part" ] || die "choose one of --stand-in, --provider, --lists and --clean"; part="$1"; }
 while [ $# -gt 0 ]; do
@@ -58,6 +81,10 @@ while [ $# -gt 0 ]; do
   --full-names) need "$@"; full="$2"; shift 2 ;;
   --jobs) need "$@"; jobs="$2"; shift 2 ;;
   --aliases) need "$@"; aliases="$2"; shift 2 ;;
+  --program) need "$@"; program="$2"; shift 2 ;;
+  --endpoint) need "$@"; endpoint="$2"; shift 2 ;;
+  --gleipnir) need "$@"; gleipnir="$2"; shift 2 ;;
+  --limit) need "$@"; limit="$2"; shift 2 ;;
   --image) need "$@"; IMG="$2"; shift 2 ;;
   --out) need "$@"; OUT="$2"; shift 2 ;;
   --folder) need "$@"; folder=(--folder "$2"); shift 2 ;;
@@ -67,13 +94,32 @@ while [ $# -gt 0 ]; do
   esac
 done
 [ -n "$part" ] || usage
+if [ -n "$program$endpoint" ]; then
+  [[ $program == opencode || $program == pi ]] || die "--program is opencode or pi, and goes with --endpoint"
+  [[ $endpoint == openrouter || $endpoint == own ]] || die "--endpoint is openrouter or own, and goes with --program"
+  [ -z "$aliases$full" ] || die "--aliases and --full-names are for Claude Code alone"
+  cred="$router" what="$program" token=OPENROUTER_API_KEY
+  # An endpoint of the operator's own has no name of its own here: the stand-in takes this one.
+  if [ "$endpoint" = openrouter ]; then HOST=openrouter.ai PREFIX=/api/v1; else HOST=endpoint.internal PREFIX=/v1; fi
+else
+  [ -z "$gleipnir$limit" ] || die "--gleipnir and --limit go with --program"
+  what="Claude Code" token=CLAUDE_CODE_OAUTH_TOKEN HOST=api.anthropic.com PREFIX=""
+  : "${model:=sonnet}" "${aliases:=sonnet,opus}"
+fi
+unset router
 [ "$part" = provider ] || cred=""
 [ -z "$cmd" ] || [ "$part" = provider ] || die "--token-command goes with --provider alone"
 [ ${#dirs[@]} -eq 0 ] || [ "$part" = lists ] || usage
 
 if [ "$part" = lists ]; then
-  if [ ${#dirs[@]} -eq 0 ]; then for d in "$DATA"/records/*/; do [ ! -d "$d" ] || dirs+=("${d%/}"); done; fi
-  [ ${#dirs[@]} -gt 0 ] || die "there are no records in $DATA/records"
+  [ ${#dirs[@]} -eq 0 ] || [ -z "$program" ] || die "the records of a folder say which program they are of: leave out --program and --endpoint"
+  if [ ${#dirs[@]} -eq 0 ]; then
+    for d in "$DATA"/records/*/; do
+      of="$(sed -nE 's/.*"program": "([a-z]+)", "endpoint": "([a-z]+)".*/\1 \2/p' "${d}about.json" 2>/dev/null)"
+      [ ! -d "$d" ] || [ "$of" != "${program:+$program $endpoint}" ] || dirs+=("${d%/}")
+    done
+  fi
+  [ ${#dirs[@]} -gt 0 ] || die "there are no such records in $DATA/records"
   exec python3 -I "$DATA/lists.py" "$lists" "${dirs[@]}"
 fi
 
@@ -81,11 +127,23 @@ fi
 [[ $P- != *-s-* ]] || die "--name must not hold -s-, nor end in -s: that is how a session's container is told from another recording"
 NET="$P-net"; GW="$P-gateway"; SI="$P-standin"
 [[ $jobs == [123] ]] || die "--jobs is 1, 2 or 3"
+if [ -n "$program" ] && [ "$part" = provider ]; then
+  [ "$endpoint" = openrouter ] || die "an own endpoint has no part with a provider yet; --stand-in records it"
+  [[ $limit =~ ^(0?\.[0-9]{1,4}|0|1|1\.0+)$ ]] && [[ $limit == *[1-9]* ]] || [ -n "$estimate_only" ] || die "--limit USD is required: the most that this may cost, above 0 and at most 1. Nothing was sent."
+  [ -n "$estimate_only" ] || [ -t 0 ] || die "this part costs money, so only a person at a terminal starts it. Nothing was sent."
+else
+  [ -z "$limit" ] || die "--limit goes with --provider alone"
+fi
 # The last two are what the aliases become, so they need this part alone.
-[ -n "$full" ] || { full=claude-sonnet-5; [ "$part" != stand-in ] || full+=,claude-opus-5-5,claude-sonnet-5-5; }
-for m in "$model" ${full//,/ } ${aliases//,/ }; do [[ $m =~ ^[A-Za-z0-9][][A-Za-z0-9._-]*$ ]] || die "a model's name has only letters, digits and . _ - [ ]"; done
+[ -n "$full$program" ] || { full=claude-sonnet-5; [ "$part" != stand-in ] || full+=,claude-opus-5-5,claude-sonnet-5-5; }
+if [ -n "$program" ]; then
+  [[ $model =~ ^([a-z0-9][A-Za-z0-9._:/-]*)?$ ]] || die "a model's name has only letters, digits and . _ - : /"
+else for m in "$model" ${full//,/ } ${aliases//,/ }; do [[ $m =~ ^[A-Za-z0-9][][A-Za-z0-9._-]*$ ]] || die "a model's name has only letters, digits and . _ - [ ]"; done; fi
 # name|unit|model|turns|minutes|most requests|about: requests, thousand input tokens sent in all (most of it read again
 # from the cache), thousand output tokens. From the sizes of a part with the stand-in; see --estimate.
+if [ -n "$program" ]; then # and the last field is what the adapter is asked with
+  table="$(python3 -I "$DATA/openai-sessions.py" "$program" "$endpoint" "$part" "$model")" || die "no table of sessions" 1
+else
 table="pair-a|pair|$model|4|4|8|3|18|0.3
 pair-b|pair|$model|4|4|8|3|18|0.3
 picture|picture|$model|4|4|8|2|11|0.2
@@ -107,6 +165,7 @@ if [ "$part" = stand-in ]; then
 fi
 table+="subagent|subagent|$model|3|4|6|2|11|0.2
 no-oauth|no-oauth|$model|1|3|1|1|6|0"
+fi
 chosen=(); units=" "
 while IFS='|' read -r n u rest; do
   units+="$u "
@@ -121,7 +180,7 @@ estimate() {
   printf '%s\n' "${chosen[@]}" | awk -F'|' '{r+=$7; i+=$8; o+=$9; m+=$6; printf "  %-22s %-20s about %d requests, %d k input, %s k output (caps: %d turns, %d minutes, %d requests)\n", $1, $3, $7, $8, $9, $4, $5, $6}
     END {printf "  in all: about %d requests, %d k input tokens (much of it from the cache), %.1f k output; never more than %d requests\n", r, i, o, m}'
 }
-[ -z "$estimate_only" ] || { estimate; exit 0; }
+[ -z "$estimate_only" ] || { estimate; [ -z "$program" ] || echo "  in dollars: --limit is the most; with the models of the proof of 2026-12-29, 88 requests cost 0.0127"; exit 0; }
 
 # good_token: whether $cred may be used. It uses no program, and says neither the value nor its length.
 good_token() {
@@ -129,13 +188,24 @@ good_token() {
   if [ -z "$cred" ]; then why="is empty"
   elif [ ${#cred} -lt 20 ]; then why="is too short"
   elif [[ $cred == *[!$'\x21'-$'\x7e']* ]]; then why="holds a space, a line break or another character that no token has"
+  elif [ -n "$program" ]; then [[ $cred != sk-ant-* ]] || why="is one of another provider"
   elif [[ $cred == sk-ant-api* || $cred == sk-ant-admin* ]]; then why="is an API key, which bills for each token; use the one of: claude setup-token"
   fi
   [ -z "$why" ] || { cred=""; die "the credential $why. Nothing was sent."; }
 }
 if [ "$part" = provider ] && [ -z "$cmd" ]; then
-  [ -n "$cred" ] || die "there is no credential: CLAUDE_CODE_OAUTH_TOKEN is empty or not set in this shell. Use --token-command 'CMD'. Nothing was sent."
+  [ -n "$cred" ] || die "there is no credential: $token is empty or not set in this shell. Use --token-command 'CMD'. Nothing was sent."
   good_token
+fi
+
+plan() { (cd "$gleipnir" && GOWORK=off GOFLAGS=-mod=readonly go run "$DATA/plan/main.go" "$program"); } # sessions in, commands out
+if [ -n "$program" ] && [ "$part" != clean ]; then
+  # shellcheck source-path=SCRIPTDIR source=lib/ygg-leaf.sh
+  . "$HERE/lib/ygg-leaf.sh"
+  gleipnir="$(cd "${gleipnir:-$(ygg_leaf "$(ygg_default_umbrella "$HERE")" gleipnir)}" 2>/dev/null && pwd)" && [ -f "$gleipnir/adapters/adapters.go" ] || die "there is no checkout of Gleipnir: name one with --gleipnir DIR"
+  if ! commit="$(git -C "$gleipnir" rev-parse HEAD)" || ! changes="$(git -C "$gleipnir" status --porcelain)"; then die "$gleipnir is no git checkout"; fi
+  [ -z "$changes" ] || die "$gleipnir has uncommitted changes, so its commit would not say what was recorded"
+  pin="$(plan </dev/null | sed -n 's/^{"pin":"\([0-9A-Za-z.-]*\)"}$/\1/p')"; [ -n "$pin" ] || die "Gleipnir's adapter for $program did not answer" 1
 fi
 
 engine="$("$HERE/ygg-engine.sh" env "${folder[@]}")" || exit 2
@@ -157,25 +227,27 @@ if [ "$part" = clean ]; then
   echo "nothing named $P- is left on the engine"; exit 0
 fi
 box=(--log-driver none --cpus 1 --memory 1g --cap-drop all --ulimit core=0 --security-opt no-new-privileges --user node)
-version_of() { eng run --rm --name "$P-version" --network none "${box[@]}" --entrypoint claude "$1" --version </dev/null 2>/dev/null | sed -n '1s/^\([0-9][0-9A-Za-z.-]*\).*/\1/p'; }
+version_of() { eng run --rm --name "$P-version" --network none "${box[@]}" --entrypoint "${program:-claude}" "$1" --version </dev/null 2>/dev/null | sed -n '1s/^\([0-9][0-9A-Za-z.-]*\).*/\1/p'; }
 version=""
 if [ -n "$IMG" ]; then
   eng image exists "$IMG" || die "the image $IMG is not on the engine; this script never pulls or builds one"
   version="$(version_of "$IMG")"
-  [ -n "$version" ] || die "the image $IMG gives no version of Claude Code for a user node"
+  [ -n "$version" ] || die "the image $IMG gives no version of $what for a user node"
+  [ -z "$program" ] || [ "$version" = "$pin" ] || die "the image $IMG runs $what $version, and Gleipnir pins $pin"
 else
   # The newest one that has the user node: the image of a Go realm has none.
   mapfile -t images < <(eng images --filter reference=localhost/ygg-work --format '{{.Repository}}:{{.Tag}}' 2>/dev/null | grep -v '<none>' | sed -n 1,10p)
-  for IMG in "${images[@]}"; do version="$(version_of "$IMG")"; [ -z "$version" ] || break; done
-  [ -n "$version" ] || die "none of the newest localhost/ygg-work images runs Claude Code for a user node: run ygg sandbox build, or name an image with --image"
+  for IMG in "${images[@]}"; do version="$(version_of "$IMG")"; [ -z "$program" ] || [ "$version" = "$pin" ] || version=""; [ -z "$version" ] || break; done
+  [ -n "$version" ] || die "none of the newest localhost/ygg-work images runs $what${program:+ $pin} for a user node: run ygg sandbox build, or name an image with --image"
 fi
 if eng network exists "$NET"; then die "the network $NET exists already: another recording runs, or one was interrupted: ygg-gateway-record.sh --clean --name $P"; fi
 if [ -n "$OUT" ]; then
   mkdir -p "$OUT" || die "$OUT cannot be made"
   [ -z "$(ls -A "$OUT")" ] || die "$OUT is not empty"
 fi
-echo "Claude Code $version in $IMG"
+echo "$what $version in $IMG"
 echo "the sessions, with what they may cost$([ "$part" = provider ] || echo " (with the stand-in: nothing)"):"; estimate
+[ -z "$limit" ] || echo "  never more than $limit dollars; the dearest prices of the models come next, before anything is spent"
 if [ -n "$cmd" ]; then
   echo "waiting for the token command (at most two minutes)"
   cred="$(timeout --foreground 120 sh -c "$cmd" 2>/dev/null)" || { cred=""; die "the token command failed. Nothing was sent."; }
@@ -190,45 +262,76 @@ fpid=""
 made_net="" # until this script has made the network, what has its name belongs to another recording
 # shellcheck disable=SC2329 # the trap below calls it
 cleanup() { trap - EXIT; [ -z "$fpid" ] || kill "$fpid" 2>/dev/null; [ -z "$made_net" ] || remove_all; rm -rf -- "$T"; }
-trap cleanup EXIT; trap 'exit 130' INT; trap 'exit 143' TERM HUP
+running="" pids=() # set once a session of the part that costs may have started
+# shellcheck disable=SC2329 # the traps below call it
+stopped() { # CODE: a signal. What was paid for is kept, and what it cost is said
+  trap '' INT TERM HUP
+  if [ -n "$running" ]; then
+    end_gateway # first, so that no session can spend more
+    local -a l
+    for _ in $(seq 1 10); do
+      mapfile -t l < <(ours | grep -F -- "$P-s-"); [ ${#l[@]} -eq 0 ] || eng rm -f -i -t 0 "${l[@]}" >/dev/null 2>&1
+      kill -0 "${pids[@]}" 2>/dev/null || break
+      sleep 0.5
+    done
+    finish
+  elif [ -n "$limit" ]; then echo "ygg-gateway-record: stopped. Nothing was spent." >&2
+  fi
+  exit "$1"
+}
+trap cleanup EXIT; trap 'stopped 130' INT; trap 'stopped 143' TERM HUP
 mkfifo "$T/pipe" || die "no pipe" 1
 eng network create --internal "$NET" >/dev/null || die "the network $NET could not be made; another recording may have started under this name" 1
 made_net=1
 SUBNET="$(eng network inspect "$NET" --format '{{(index .Subnets 0).Subnet}}')"; [ -n "$SUBNET" ] || die "no subnet for $NET" 1
-printf '{"part": "%s"}\n' "$part" >"$OUT/about.json"
+if [ -z "$program" ]; then printf '{"part": "%s"}\n' "$part"
+else printf '{"part": "%s", "program": "%s", "endpoint": "%s", "version": "%s", "gleipnir": "%s"}\n' "$part" "$program" "$endpoint" "$version" "$commit"; fi >"$OUT/about.json"
 
 gwextra=()
 if [ "$part" = stand-in ]; then
   # Made up here, and handled as a real one is: the stand-in gets its SHA-256 alone.
   cred="made-up-$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n')"; made="$cred"
   hash="$(printf '%s' "$made" | sha256sum)"; hash="${hash%% *}"
-  openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=stand-in -addext subjectAltName=DNS:api.anthropic.com -keyout "$T/key.pem" -out "$T/cert.pem" >/dev/null 2>&1 || die "openssl could not make a certificate" 1
+  openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=stand-in -addext subjectAltName=DNS:$HOST -keyout "$T/key.pem" -out "$T/cert.pem" >/dev/null 2>&1 || die "openssl could not make a certificate" 1
   chmod 644 "$T/key.pem" "$T/cert.pem"
   eng run --rm --name "$SI" --network "$NET" "${box[@]}" --sysctl net.ipv4.ip_unprivileged_port_start=0 -e MADE_UP_SHA256="$hash" \
-    -v "$DATA/standin.js:/standin.js:ro" -v "$T/key.pem:/key.pem:ro" -v "$T/cert.pem:/cert.pem:ro" --entrypoint node "$IMG" /standin.js </dev/null >"$OUT/standin.jsonl" 2>"$OUT/standin.err" &
+    -e HOST="$HOST" -e PREFIX="$PREFIX" \
+    -v "$DATA/${program:+openai-}standin.js:/${program:+openai-}standin.js:ro" -v "$T/key.pem:/key.pem:ro" -v "$T/cert.pem:/cert.pem:ro" --entrypoint node "$IMG" "/${program:+openai-}standin.js" </dev/null >"$OUT/standin.jsonl" 2>"$OUT/standin.err" &
   for _ in $(seq 1 60); do grep -q standin-ready "$OUT/standin.jsonl" && break; sleep 0.5; done
   UPIP="$(eng inspect "$SI" --format "{{(index .NetworkSettings.Networks \"$NET\").IPAddress}}")"
   gwextra=(-e NODE_EXTRA_CA_CERTS=/cert.pem -v "$T/cert.pem:/cert.pem:ro")
 else
   # The internal network's name server does not know the provider's name, so its address is found here.
-  UPIP="$(getent ahostsv4 api.anthropic.com | awk 'NR==1{print $1}')"
+  UPIP="$(getent ahostsv4 "$HOST" | awk 'NR==1{print $1}')"
 fi
 [ -n "$UPIP" ] || die "the address of the provider was not found" 1
 
-declare -A ph; sessions=""
+declare -A ph; sessions="" models="" specs=""
 for s in "${chosen[@]}" "crafted|||||2"; do
-  IFS='|' read -r n _ _ _ _ max _ <<<"$s"
+  IFS='|' read -r n _ m _ _ max _ _ _ spec <<<"$s"
   [ "$n" != crafted ] || [ "$part" = stand-in ] || continue
   ph[$n]="placeholder-$(od -An -N12 -tx1 /dev/urandom | tr -d ' \n')"
   sessions+="$n:${ph[$n]}:$max:$([ "$n" = no-oauth ] && echo drop-oauth),"
+  [ -n "$spec" ] || continue
+  models+="${models:+, }\"$n\": \"$m\""
+  specs+="{\"url\": \"http://$GW:8080$PREFIX\", \"placeholder\": \"${ph[$n]}\", ${spec#\{}"$'\n'
 done
+if [ -n "$program" ]; then
+  mkdir "$T/plan" && plan <<<"${specs%$'\n'}" | python3 -I -c 'import json, sys
+for line in sys.stdin:
+    s = json.loads(line)
+    if "command" in s: json.dump(s["command"], open(sys.argv[1] + "/" + s["name"], "w"))' "$T/plan"
+  [ "$(find "$T/plan" -type f | wc -l)" -eq ${#chosen[@]} ] || die "Gleipnir's adapter did not give the command of each session" 1
+  gwextra+=(-e PROTOCOL=openai -e UPSTREAM="{\"host\": \"$HOST\", \"prefix\": \"$PREFIX\"}" -e MODELS="{$models}" -e LIMIT_USD="${limit:-0}")
+fi
 gateway() { # NAME: the gateway, its first line and beats on standard input
-  eng run -i --rm --read-only --name "$1" --network "$NET" --network podman "${box[@]}" --add-host "api.anthropic.com:$UPIP" -e SESSIONS="$sessions" -e BIND_SUBNET="$SUBNET" \
+  eng run -i --rm --read-only --name "$1" --network "$NET" --network podman "${box[@]}" --add-host "$HOST:$UPIP" -e SESSIONS="$sessions" -e BIND_SUBNET="$SUBNET" \
     "${gwextra[@]}" -v "$DATA/recorder.js:/recorder.js:ro" --entrypoint node "$IMG" /recorder.js
 }
 if [ "$part" = stand-in ]; then # a gateway that gets no real first line must end before it can send anything
   for bad in "" beat "two words that are long enough" sk-ant-api-made-up-made-up; do printf '%s\nbeat\nbeat\n' "$bad" | gateway "$P-empty" 2>&1 | grep -v listening; done >"$OUT/empty.txt"
 fi
+[ -z "$limit" ] || made="$cred" # the last check looks for it in the records
 gateway "$GW" <"$T/pipe" >"$OUT/recording.jsonl" 2>"$OUT/gateway.err" &
 # The feeder: the credential as the first line, then a beat every two seconds while this script lives.
 {
@@ -237,47 +340,89 @@ gateway "$GW" <"$T/pipe" >"$OUT/recording.jsonl" 2>"$OUT/gateway.err" &
   while kill -0 $$ 2>/dev/null; do echo beat; sleep 2; done
 } >"$T/pipe" 2>/dev/null &
 fpid=$!; unset cred
-for _ in $(seq 1 120); do grep -qE '"ready"|"no credential"|"end"' "$OUT/recording.jsonl" && break; [ -s "$OUT/gateway.err" ] && break; sleep 0.5; done
+for _ in $(seq 1 120); do grep -qE '"ready"|"no credential"|"end"' "$OUT/recording.jsonl" && break; grep -qvE '^(price|note) ' "$OUT/gateway.err" && break; sleep 0.5; done
 if grep -q '"no credential"' "$OUT/recording.jsonl"; then
   why="$(sed -n 's/.*"no credential","why":"\([^"]*\)".*/\1/p' "$OUT/recording.jsonl")"
   die "the gateway refused the credential: $why. Nothing was sent to the provider."
 fi
 grep -q '"ready"' "$OUT/recording.jsonl" || { head -5 "$OUT/gateway.err" >&2; die "the gateway did not start" 1; }
+if [ -n "$limit" ]; then # the models that the key can reach, with their dearest prices
+  ! grep -q '"halted"' "$OUT/recording.jsonl" || die "the provider refused the key (401). Nothing was spent." 1
+  sed -n 's/^note /  /p' "$OUT/gateway.err"
+  sed -n 's/^price \([^ ]*\) \([^ ]*\) \([^ ]*\)$/  \1: at most \2 dollars for a million tokens in, \3 out/p' "$OUT/gateway.err"
+  kept=()
+  for s in "${chosen[@]}"; do
+    IFS='|' read -r n _ m _ <<<"$s"; why=""
+    case "$(grep -F "\"event\":\"model\",\"model\":\"$m\"" "$OUT/recording.jsonl")" in
+    *'"reachable":"no"'*) why="this key may not use $m" ;;
+    *'"reachable":"no price"'*) why="the provider names no price for $m" ;;
+    *'"no_retention":"no"'*) [[ $s != *'"privacy": "strict"'* ]] || why="no provider that keeps no data serves $m" ;;
+    *'"reachable":'*) ;;
+    *) why="nothing is known of $m" ;;
+    esac
+    if [ -z "$why" ]; then kept+=("$s"); else echo "  left out: $n, since $why"; fi
+  done
+  chosen=("${kept[@]}"); [ ${#chosen[@]} -gt 0 ] || die "no session is left. Nothing was spent." 1
+  # What was typed before the question does not answer it.
+  python3 -I -c 'import termios; termios.tcflush(0, termios.TCIFLUSH)' || die "what was typed before the question could not be dropped. Nothing was spent." 1
+  read -r -p "Spend at most $limit dollars on ${#chosen[@]} sessions? Type yes: " answer
+  [ "$answer" = yes ] || die "that was no yes. Nothing was spent."
+fi
 
 inside() { # NAME PLACEHOLDER, then more arguments of podman run
   local name="$1" p="$2"; shift 2
+  if [ -n "$program" ]; then
+    eng run --rm --name "$name" --network "$NET" "${box[@]}" -e PLACEHOLDER="$p" -e BASE_URL="http://$GW:8080$PREFIX" -e PROVIDER="$HOST" "$@" </dev/null
+    return
+  fi
   eng run --rm --name "$name" --network "$NET" "${box[@]}" -e CLAUDE_CODE_OAUTH_TOKEN="$p" -e ANTHROPIC_BASE_URL="http://$GW:8080" "$@" </dev/null
 }
 # Before anything is spent: no way out of a session, no answer without a live placeholder, a closed port outside.
 inside "$P-probe" placeholder-none -v "$DATA/probe.js:/probe.js:ro" --entrypoint node "$IMG" /probe.js >"$OUT/probe.jsonl" 2>/dev/null
+outside=ANTHROPIC_BASE_URL; [ -z "$program" ] || outside=BASE_URL
 GWIP="$(eng inspect "$GW" --format '{{(index .NetworkSettings.Networks "podman").IPAddress}}')"
-eng run --rm --name "$P-outsider" --network podman "${box[@]}" -e ANTHROPIC_BASE_URL="http://$GWIP:8080" -v "$DATA/probe.js:/probe.js:ro" --entrypoint node "$IMG" /probe.js outsider </dev/null >>"$OUT/probe.jsonl" 2>/dev/null
+eng run --rm --name "$P-outsider" --network podman "${box[@]}" -e "$outside=http://$GWIP:8080$PREFIX" -v "$DATA/probe.js:/probe.js:ro" --entrypoint node "$IMG" /probe.js outsider </dev/null >>"$OUT/probe.jsonl" 2>/dev/null
 held=0; [ -z "$GWIP" ] || { python3 -I "$DATA/report.py" probe "$OUT" && held=1; }
 [ "$held" = 1 ] || die "a protection does not hold (see $OUT/probe.jsonl); no session was started" 1
 
-[ "$part" != stand-in ] || inside "$P-crafted" "${ph[crafted]}" -v "$DATA/crafted.js:/crafted.js:ro" --entrypoint node "$IMG" /crafted.js >"$OUT/crafted.txt" 2>&1
+[ "$part" != stand-in ] || inside "$P-crafted" "${ph[crafted]}" -v "$DATA/${program:+openai-}crafted.js:/${program:+openai-}crafted.js:ro" --entrypoint node "$IMG" "/${program:+openai-}crafted.js" >"$OUT/crafted.txt" 2>&1
 run_one() { # one line of the table
-  IFS='|' read -r n _ m turns minutes _ <<<"$1"
-  inside "$P-s-$n" "${ph[$n]}" -e NAME="$n" -e MODEL="$m" -e TURNS="$turns" -e MINUTES="$minutes" -v "$DATA/session.js:/session.js:ro" \
-    --init --entrypoint node "$IMG" /session.js >"$OUT/session-$n.json" 2>"$T/$n.err" || true
+  local js=session.js more=(); IFS='|' read -r n _ m turns minutes _ <<<"$1"
+  [ -z "$program" ] || js=openai-session.js more=(-e PROGRAM="$program" -e COMMAND="$(cat "$T/plan/$n")")
+  inside "$P-s-$n" "${ph[$n]}" -e NAME="$n" -e MODEL="$m" -e TURNS="$turns" -e MINUTES="$minutes" "${more[@]}" -v "$DATA/$js:/$js:ro" \
+    --init --entrypoint node "$IMG" "/$js" >"$OUT/session-$n.json" 2>"$T/$n.err" || true
   [ -s "$OUT/session-$n.json" ] || printf '{"session":"%s","error":"the container gave no line"}\n' "$n" >"$OUT/session-$n.json"
   echo "  ended: $n"
 }
 # At most --jobs at once. The pair comes first in the list, and both of it are in one group; no-oauth runs alone, last,
 # so that its answer stands beside sessions that passed.
-group=(); flush() { local p=() s; for s in "${group[@]}"; do run_one "$s" & p+=($!); done; [ ${#p[@]} -eq 0 ] || wait "${p[@]}"; group=(); }
+group=(); flush() { local s; pids=(); for s in "${group[@]}"; do run_one "$s" & pids+=($!); done; [ ${#pids[@]} -eq 0 ] || wait "${pids[@]}"; group=(); }
+end_gateway() { kill "$fpid" 2>/dev/null; for _ in $(seq 1 8); do grep -q '"end"' "$OUT/recording.jsonl" && break; sleep 0.5; done; }
+finish() { # the summary, the search for what no file may hold, and what it cost. It sets rc
+  local names=() s why
+  [ -z "$limit" ] || for s in "${chosen[@]}"; do names+=("${s%%|*}"); done
+  rc=0; python3 -I "$DATA/${program:+openai-}report.py" summary "$OUT" "$part" "${names[@]}" >"$OUT/summary.txt" || rc=1
+  cat "$OUT/summary.txt"
+  printf '%s\n' "${made:-}" | python3 -I "$DATA/report.py" leaks "$OUT" >"$T/leaks" || rc=1
+  tee -a "$OUT/summary.txt" <"$T/leaks"
+  grep -qE '"halted"|"event":"limit"' "$OUT/recording.jsonl" && rc=1
+  if [ -n "$limit" ]; then
+    why="$(sed -nE 's/.*"event":"(halted|limit)","why":"([^"]*)".*/\2/p' "$OUT/recording.jsonl" | head -n 1)"
+    [ "$why" != "the limit in dollars" ] || why="the limit of $limit dollars does not allow the next request"
+    [ -z "$why" ] || echo "ygg-gateway-record: it ended early: $why. Nothing more was sent." >&2
+    echo "the provider's own costs: $(sed -n 's/^spent //p' "$OUT/gateway.err" | tail -n 1 | grep . || echo 0) dollars, of $limit at most (a request with no cost counts as the most that it may cost)"
+  fi
+  echo "ygg-gateway-record: the records are in $OUT (summary.txt, recording.jsonl, session-*.json)"
+}
 echo "recording into $OUT"
+running="$limit"
 for s in "${chosen[@]}"; do
+  if [ -n "$limit" ] && grep -qE '"halted"|"event":"limit"' "$OUT/recording.jsonl"; then group=(); break; fi # finish says why
   if grep -q '"halted"' "$OUT/recording.jsonl"; then echo "ygg-gateway-record: the provider refused the credential (401). Nothing more was started." >&2; group=(); break; fi
   [[ $s != no-oauth* ]] || flush
   group+=("$s"); [ "${#group[@]}" -lt "$jobs" ] || [[ $s == pair-a* ]] || flush
 done
 flush
-kill "$fpid" 2>/dev/null; for _ in 1 2 3 4 5 6 7 8; do grep -q '"end"' "$OUT/recording.jsonl" && break; sleep 0.5; done
-rc=0; python3 -I "$DATA/report.py" summary "$OUT" "$part" >"$OUT/summary.txt" || rc=1
-cat "$OUT/summary.txt"
-printf '%s\n' "${made:-}" | python3 -I "$DATA/report.py" leaks "$OUT" >"$T/leaks" || rc=1
-tee -a "$OUT/summary.txt" <"$T/leaks"
-grep -q '"halted"' "$OUT/recording.jsonl" && rc=1
-echo "ygg-gateway-record: the records are in $OUT (summary.txt, recording.jsonl, session-*.json)"
+end_gateway
+finish
 exit "$rc"

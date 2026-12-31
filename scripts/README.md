@@ -40,6 +40,7 @@ reason in a comment above each start (`# Not in place: REASON`).
 | The real-agent smoke (v0-H17): costs money; `--dry-run` first; the cost from the ledger; a start from a planted-fault leaf; another implementer; a note before the brief; the repair path from the ledger | `scripts/ygg-smoke-real.sh --dry-run`, then without it; `--from-leaf LEAF`, `--implementer AGENT:MODEL`, `--implementer opencode:local/<name>` with `--models FILE` (a local model; OpenRouter key and `usd` caps only when a role is on OpenRouter), `--brief-note FILE` (narrows the implementer's task; the run is graded against a derived task version in its folder; the ygg line says if the build used go.work); `scripts/ygg-cost.sh LEDGER`, `scripts/ygg-repair-path.sh LEDGER`. It never prints the credentials file |
 | Prove the freeze and the thaw of the loop experiments on a real engine, with scripted agents (LX-T07): a source run's outputs become a replay, the free phase pauses at the first task (exit 4), and two thawed copies of the frozen project, each with another implementer script, reach done with different metrics | `scripts/experiment-freeze-proof.sh [--folder DIR] [--yggdrasil DIR] [--design DIR] [--source-outputs DIR] [--any-ygg]`. No credentials and no money; it prints PASS or FAIL per check, then NOTE lines with the KPIs of each cell, and keeps its folder. The thaw is `scripts/experiment_thaw.py --frozen DIR --cell DIR` (a copy of the frozen project that `ygg run resume` takes as its own); `scripts/experiment_engine.py` is what `experiment.py run --frozen DIR --ygg-config FILE` uses to run each cell on it |
 | Record what the pinned Claude Code sends to its provider, and write the lists of the gateway from it (credential gateway, R17); see [below](#when-the-pin-of-claude-code-moves) | `scripts/ygg-gateway-record.sh --stand-in [--out DIR]`: 34 short sessions against a stand-in provider on an internal network, with a made-up credential. No credentials and no money, about a minute (`--jobs 1` runs one session at a time). `--provider --token-command 'CMD'` makes the eleven of them that a real provider can answer, with the subscription: it COSTS, only a person starts it, and `--provider --estimate` prints the estimate alone. `--lists FILE [DIR...]` writes the lists from the records and prints what is new, what is gone and which session showed each entry; exit 1, with nothing written, when a session sent something that needs a person's decision, such as one of the five ways out. `--clean` removes what a killed recording left. `--image`, `--only`, `--skip`, `--aliases`, `--full-names`, `--folder` and `--name` are in its header. No agent and no model can get the credential, and the records hold names only. Test: `scripts/tests/ygg-gateway-record.test.sh` |
+| The same for OpenCode and pi, at OpenRouter and at an endpoint of the operator's own (model endpoints, R16); see [below](#when-the-pin-of-opencode-or-pi-moves) | `scripts/ygg-gateway-record.sh --stand-in --program opencode\|pi --endpoint openrouter\|own [--gleipnir DIR]`: about 30 short sessions with a made-up credential, against a stand-in that answers in each known style of reasoning. No money, about a minute. The command of each session comes from the adapter in the checkout DIR (default: the leaf here), which must have no uncommitted change, and the image must run the version that it pins. `--provider --program NAME --endpoint openrouter --limit USD` COSTS: only a person at a terminal starts it, with `OPENROUTER_API_KEY` or `--token-command`. It prints an estimate, then the prices, and asks for a yes. It sends no request that could pass the limit, which is 1 dollar at most and holds for one start. Each end, Ctrl-C included, says what was spent and which `--only` record the rest. `--lists FILE --program NAME --endpoint KIND` writes the one list of that program there |
 
 ## When the pin of Claude Code moves
 
@@ -61,4 +62,26 @@ alone. So the lists name the query `beta` with no value, and the gateway takes `
 when a newer recording shows another value.
 
 A new alias or full name needs one short session of each part (`--only alias-NAME --aliases NAME`, or
-`--only full-NAME --full-names NAME`), in a folder of its own beside the others. `--lists` reads every folder there.
+`--only full-NAME --full-names NAME`), in a folder of its own beside the others. `--lists` reads every
+folder of Claude Code there.
+
+## When the pin of OpenCode or pi moves
+
+There is one file of lists for each program at each kind of endpoint. From a checkout of Gleipnir with the new pin, and
+an image that was built with it:
+
+1. Run `scripts/ygg-gateway-record.sh --stand-in --program NAME --endpoint KIND --gleipnir DIR --out DIR1`, for
+   `openrouter` and for `own`.
+2. A person runs `--provider --program NAME --endpoint openrouter --limit USD --gleipnir DIR --out DIR2` at a terminal,
+   and types yes after the prices. A session whose model this key cannot reach is left out, with the reason, and that is
+   no failure. After an early end the finished sessions stay usable: record the rest into another folder with the
+   `--only` words that the script printed.
+3. Copy the records as above. Never copy `gateway.err`: it holds the prices and the cost.
+4. Run `--lists FILE --program NAME --endpoint KIND`, and read what it prints. It stops, and writes nothing, when a
+   session sent what the gateway refuses whatever the lists say, two efforts that differ, or signed reasoning that came
+   back changed.
+
+A record of these programs also says which words of effort a request held, whether the three strict settings were there,
+whether each picture came as `data:`, and whether signed reasoning of an earlier answer came back `same`, `changed` or
+`absent`. At a place, `(no type)` stands for an object with no type, `(null)` for a null, and `(a string)` for a string
+where a list could be.
