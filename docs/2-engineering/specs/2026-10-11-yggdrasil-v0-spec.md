@@ -16,6 +16,7 @@ related: [../../1-product/design/2026-10-11-yggdrasil-v0-design.md, ../../1-prod
 | **Research** | [`docs/5-research/`](../../5-research): harness engineering, loops/graphs/factories, orchestrator stack, web stack, hosting, curated sources |
 | **Naming** | [`naming-and-mythology.md`](https://github.com/ouroboric-dev/ouroboric/blob/main/docs/7-branding/story/naming-and-mythology.md) |
 | **Process** | [spec-driven development](https://github.com/ouroboric-dev/ouroboric/blob/main/docs/4-ways-of-working/spec-driven-development.md), [docs standard](https://github.com/ouroboric-dev/ouroboric/blob/main/docs/4-ways-of-working/docs-standard.md) |
+| **From the switch on** | a rule with these words belongs to the change [model-endpoints](../changes/2026-12-29-model-endpoints/delta.md) and does not hold today. It holds when the pointers of that change are on `main`. R1 to R40 are the numbers in its delta, which also says what holds until then |
 
 ## 1. Naming and repository layout
 
@@ -233,11 +234,11 @@ A pointer move in an umbrella means "this child, at this SHA, passed this level'
 `ygg run --project <path> --realm web --brief <brief.md> [--mode …]`:
 
 1. Resolve the project's L1 umbrella. If a leaf does not exist, create it from the realm templates.
-2. Write `run.json`: run id, realm and graph version, config hash, agent and model per role, graph
-   position, and the sha256 of the instructions, from the bytes the run loads (§4.4): every prompt the graph pack
-   gives a session (a node's own and every reviewer's) and every skill the graph names. A prompt a realm gives (a
-   leaf's implementer prompt) is hashed at its first read, as a task's loop expands, and a skill the run did not
-   hash at start is hashed when it is first loaded.
+2. Write `run.json`: run id, realm and graph version, config hash, agent and model per role (from the switch on, also
+   the endpoint that serves each step), graph position, and the sha256 of the instructions, from the bytes the run
+   loads (§4.4): every prompt the graph pack gives a session (a node's own and every reviewer's) and every skill the
+   graph names. A prompt a realm gives (a leaf's implementer prompt) is hashed at its first read, as a task's loop
+   expands, and a skill the run did not hash at start is hashed when it is first loaded.
 3. Bring up the sandboxes for each leaf (§6). Then start to walk the graph.
 
 **A request for several repositories** (since 2026-12-26, change
@@ -671,8 +672,9 @@ retrospective. It has no `ui-design`, no `generated:` and no
   one of them changed, but for a realm's own files that no run reads.
 - When a run that waits goes on, Odin MUST compare what the run keeps, and the project's pins, with what a new run would
   take now. What may differ is a closed list: versions; prompts and skills; the limits of turns, tokens and time; fewer hosts;
-  a stage or an approval point that a new run would no longer have; one more repository; a pin that the run has too; and a
-  realm's own files that no run reads. Any other difference MUST stop the run, before it writes anything, and also when
+  a stage or an approval point that a new run would no longer have; one more repository; a pin that the run has too; a
+  realm's own files that no run reads; and, from the switch on, the agent and the model that the graph gives a role for
+  which `replace` has an entry (§5). Any other difference MUST stop the run, before it writes anything, and also when
   the run itself landed the change of a realm that it uses. The refusal MUST say how the older version is put back. A run
   that is done, or that is only read, compares nothing, but for a retry of a task that it gave up.
 - A run started before the typed boundaries (§2.2) stays readable: `ygg status`, `report`, `metrics` and `doctor`
@@ -806,7 +808,7 @@ v0 ships three adapters:
 | Adapter | Invokes | Notes |
 | --- | --- | --- |
 | `claude-code` | `claude -p` with streaming JSON output | read-only roles get read/search tools only |
-| `opencode` | `opencode run` | OpenRouter models; proves the swap |
+| `opencode` | `opencode run` | OpenRouter models; from the switch on, the models of every endpoint but `claude`; proves the swap |
 | `scripted` | replays canned actions | tests only (§13) |
 
 Adapters MUST use each tool's **native headless protocol** (`claude -p` stream-json, `opencode run` /
@@ -851,39 +853,78 @@ writes nothing; it never talks to Odin, the host or the network.
 - A task for an adapter MAY hold `images`: PNG files in the session's working folder. An adapter MUST put them in the
   session's first message, in order. An adapter that cannot MUST fail the session before it starts. It MUST NOT drop
   an image.
-- An adapter MUST say whether its model reads images. `claude-code` says yes. `opencode` says yes only when the role
-  sets `images: true` in `factory.yaml`; the default is false.
-- For a role with `images: true`, `opencode` MUST declare the image input of the model in the session's
-  configuration.
+- An adapter MUST say whether its model reads images. `claude-code` says yes. From the switch on (R37), `opencode` and
+  `pi` say yes only when the entry of the model at its endpoint has `images: true`. The default is false.
+- For such a model, `opencode` and `pi` MUST declare the image input in the session's configuration.
 - The adapter contract suite MUST cover a task with images.
 - Odin MUST refuse, before the `ui-design` session, a run in which a role that declares `screens` (§4.2) does not
   read images. The message MUST name the role and the model. `ygg doctor` MUST warn of it.
 
-Roles map to agents in `factory.yaml`:
+Roles map to agents in `factory.yaml`. The example holds from the switch on (R35):
 
 ```yaml
 mode: key-points
 roles:
   planner:          { agent: claude-code, model: opus }
   implementer:      { agent: claude-code, model: sonnet }
-  reviewer-spec:    { agent: opencode,    model: openrouter/<another-vendor>, reasoning: medium }
-  reviewer-quality: { agent: opencode,    model: openrouter/<another-vendor> }
-budget: { per_run: { tokens: 20000000, turns: 2000 }, per_day: { tokens: 40000000 } }  # example values
+  reviewer-spec:    { agent: opencode,    model: qwen3.8-27b, reasoning: medium }   # a model of another vendor
+  reviewer-quality: { agent: opencode,    model: qwen3.8-27b }
+endpoints:                                     # where the models are; no role says it
+  claude: {}
+  openrouter:
+    models:
+      qwen3.8-27b:
+        as: qwen/qwen3.8-27b                   # the endpoint's own name for the model
+        context: 262144
+        output: 32768
+        efforts: [low, medium, off]
+        price: { input: 0.06, output: 1.96 }   # example values: dollars per million tokens
+serve: { default: [claude, openrouter] }       # the first one that serves a step's model gets the step
+budget:                                        # example values; a paid endpoint needs usd
+  per_run: { tokens: 20000000, turns: 2000, usd: 20 }
+  per_day: { tokens: 40000000, turns: 4000, usd: 40 }
 privacy: standard   # strict → only providers with no training and no retention
 ```
 
+- **Who does a role** (from the switch on, R5, R6 and R35):
+  - A graph MAY name the agent, the model and the reasoning effort of a role. A realm's pack MUST NOT hold `roles`.
+  - Where the graph is silent, `roles` in `factory.yaml` answers. An entry under `replace` in `factory.yaml` takes the
+    place of a graph's choice.
+  - Odin MUST refuse, before the run starts, a role that nobody gives an agent and a model.
+- **Where a model is** (from the switch on, R2, R3, R7 and R9):
+  - A model's name MUST NOT say where the model is. `endpoints` names the servers, with the facts and the price of each
+    model there. A role MUST NOT have a `price` or `images`.
+  - `ygg run --serve`, else `serve` in `factory.yaml`, says which endpoint serves a step. Odin MUST refuse, before the
+    run starts, a step that has no endpoint.
+  - A run that goes on MUST keep the endpoint of each step. Only `ygg run resume --serve` gives other ones.
 - **Usage:** tokens and turns are the primary benchmark numbers. On a subscription, the reported cost
-  is what the run would cost on the API. When a CLI reports only tokens, the adapter MUST estimate
-  cost from a price table and set `costEstimated: true`.
-- **Privacy:** `privacy: strict` MUST restrict the OpenRouter adapter to providers with no training
-  and no retention. The adapter does this through OpenRouter's provider data-policy settings (the
-  exact options are verified when the adapter is built). Policy MUST only tighten going down:
-  factory defaults → L0 → L1 → leaf.
-- **Reasoning:** a role MAY set `reasoning:` to `low`, `medium`, `high` or `off`. The default is `high`. A
-  `factory.yaml` with another value MUST be refused when it loads. The `opencode` adapter MUST pass the value
-  to the model as the reasoning effort of every request of the role, and with `off` MUST pass none. `off` gives
-  the model its own default, which made one model take its prompt for an empty message, so it is a risk the
-  operator takes. The `claude-code` and `scripted` adapters ignore the setting, as they ignore `price`.
+  is what the run would cost on the API. From the switch on (R29 and R38):
+  - `opencode` and `pi` MUST report tokens and no cost. The cost of their sessions comes from the reports of the gateway
+    (§6.3).
+  - At `openrouter`, the cost is the one that the provider reported. For an answer with tokens and no cost, it is the
+    tokens at the price of the model's entry.
+  - At an endpoint of the operator's own, the cost is always the tokens at that price. An unpaid model with no price has
+    no cost.
+  - A cost that is worked out from a price MUST have `costEstimated: true`.
+- **Privacy:** `privacy: strict` MUST restrict a session at OpenRouter to providers with no training and no retention.
+  The adapter does this through OpenRouter's provider data-policy settings: `data_collection: deny`, `zdr: true` and
+  `allow_fallbacks: false`. Policy MUST only tighten going down: factory defaults → L0 → L1 → leaf. From the switch on
+  (R17 and R40):
+  - The gateway MUST refuse a request to OpenRouter that lacks one of these settings.
+  - Odin MUST refuse a strict run that uses an endpoint of the operator's own without `private: true`. The `url` of that
+    endpoint MUST be `https`, or on this machine.
+- **Reasoning:** a role MAY set `reasoning:` to `low`, `medium`, `high` or `off`. A `factory.yaml` with another value
+  MUST be refused when it loads. The `claude-code` and `scripted` adapters ignore the setting. From the switch on (R4,
+  R11 and R39):
+  - The `efforts` of a model at its endpoint say which of these values a role may have there. Odin MUST refuse any other
+    value before the run starts, `off` too.
+  - A role that sets none gets the highest of `low`, `medium` and `high` in that list. It gets `off` when the list holds
+    nothing else.
+  - `opencode` and `pi` MUST send the value as the effort of every request. For `off` they MUST send the effort `none`.
+  - For a model that lists no efforts they MUST send no effort, and the server decides. The run MUST say so when a role
+    asks for one.
+  - OpenCode adds an effort of its own for some models. Odin MUST refuse such a model for `opencode` when its entry lists
+    no efforts.
 - **The design reviewer:** `design-reviewer` is the role of the review of the UI design (**ui-review**, §4.2). An
   operator who runs a graph with a review MUST give it a model that reads images; `ygg doctor` MUST say so when the
   role is missing.
@@ -912,8 +953,10 @@ privacy: standard   # strict → only providers with no training and no retentio
 <!-- diagram: assets/diagrams/sandbox-boundary.d2 -->
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../../assets/diagrams/rendered/sandbox-boundary.dark.svg">
-  <img alt="Sandbox boundary: Odin on the host runs the agent through podman exec with a hardened config that is never mounted; the container holds the pinned agent, one leaf and a revocable model token; egress is allowed only to model APIs and registries; host secrets and the Podman socket are never mounted" src="../../assets/diagrams/rendered/sandbox-boundary.svg">
+  <img alt="Sandbox boundary: Odin on the host runs the agent through podman exec with a hardened config that is never mounted; the container holds the pinned agent, one leaf and a placeholder, and no model credential; it reaches a model only through a gateway container, which holds the credential of its endpoint; other egress is allowed only to package registries; host secrets and the Podman socket are never mounted" src="../../assets/diagrams/rendered/sandbox-boundary.svg">
 </picture>
+
+The diagram shows the boundary from the switch on.
 
 ### 6.1 How it works
 
@@ -945,10 +988,13 @@ privacy: standard   # strict → only providers with no training and no retentio
   socket.
 - **Mounts:** the sandbox MUST mount only the leaf working tree, plus its git directory read-only
   (§3.3). It MUST NOT mount the home directory, `~/.ssh`, `~/.aws` or the Podman socket.
-- **Egress:** the default MUST be deny. An allowlist opens only the model APIs and package registries
-  that the realm needs. The firewall's DNS MUST NOT depend on an internal network's resolver forwarding outside
-  names. Claude Code's provider is no entry of the allowlist: a sandbox reaches it through the run's gateway alone
-  (§6.3), and a realm MUST NOT name `api.anthropic.com`.
+- **Egress:** the default MUST be deny. The firewall's DNS MUST NOT depend on an internal network's resolver forwarding
+  outside names. A sandbox reaches Claude Code's provider through the run's gateway alone (§6.3), and a realm MUST NOT
+  name `api.anthropic.com`. From the switch on (R26 and R33):
+  - An allowlist opens only the package registries that the realm needs.
+  - A sandbox reaches every model through the run's gateways alone.
+  - A realm MUST NOT open the host of an endpoint, at any port, and a service MUST NOT have the name of one. This holds
+    for `api.anthropic.com`, `openrouter.ai` and every endpoint in `factory.yaml`.
 - **Repo-level agent config:** managed settings MUST block repo hooks. They MUST allow exactly one MCP server,
   `ygg-submit` (§5), by its command. Sessions keep `--strict-mcp-config`, and Odin passes its own config only, so a
   leaf can add no server. A security test MUST prove it for each adapter. (Open item: whether `claude -p --bare`
@@ -963,8 +1009,10 @@ privacy: standard   # strict → only providers with no training and no retentio
 - A sandbox MUST NOT get Claude Code's token. A container outside it, the gateway, holds the token. A session gets the
   gateway's address and a placeholder that works for that session alone (change `credential-gateway-claude-code`;
   Odin, `docs/architecture.md`, "Gateway").
-- A session of OpenCode or pi on OpenRouter still gets its key as an environment variable, which its agent can read.
-  `ygg doctor` names each such role.
+- From the switch on (R1, R23 and R34), a sandbox MUST NOT get the credential of any model endpoint.
+  - A run has one gateway for each endpoint that its steps use. Each one holds the credential of its endpoint alone, if
+    there is one.
+  - The placeholder of a session works at the gateway of its own endpoint, and at no other.
 - A sandbox MUST NOT contain git or GitHub credentials. Odin MUST do all git operations from the
   host.
 
@@ -1164,10 +1212,10 @@ did not run has passed nothing. The escalation counts as one, and MUST NOT count
 
 ### 7.4 Budget cap
 
-Caps apply per run and per day, in tokens and turns (dollars on the API). When a run hits a cap, it
-MUST stop with everything resumable. The cap is a hard approval point because the operator shares the
-subscription with their daily work. Without the cap, a flaky check that keeps re-running the
-implementer would burn the weekly quota overnight.
+Caps apply per run and per day, in tokens and turns (dollars on the API; from the switch on, dollars at each endpoint
+that is `paid`, whatever the model's name, R29). When a run hits a cap, it MUST stop with everything resumable. The
+cap is a hard approval point because the operator shares the subscription with their daily work. Without the cap, a
+flaky check that keeps re-running the implementer would burn the weekly quota overnight.
 
 A node (an agent, a loop's implementer, or one of a loop's reviewers) MAY set `max_tokens`, next to `max_turns`.
 A session of the node MUST be stopped when its tokens, input plus output and not cache reads, pass the limit. It
@@ -1322,7 +1370,7 @@ Design rules:
 
 ```text
 realm-web/
-  pack.yaml        name, version, default roles/models, check commands, a build realm's `needs`
+  pack.yaml        name, version, default roles/models (none from the switch on, R5), check commands, a build realm's `needs`
   graph.yaml       the graph in §4.2
   prompts/         planner, initializer, implementer, reviewer-spec, reviewer-quality
   devcontainer/    stack layer (Dockerfile, devcontainer.json)
@@ -1761,6 +1809,8 @@ people.
 - Each line holds: time, run, node, event, attempt, agent (adapter, model, CLI version), usage,
   duration, result, refs (commit SHA, gate file), and the hash of the previous line. The hash makes
   the ledger tamper-evident.
+- From the switch on (R30), a session's line also holds the endpoint, the endpoint's own name for the model, and whether
+  the endpoint is paid. No line may hold an address of an endpoint.
 - Events: run and node start/finish, check results, approval points (pending, approved, rejected,
   auto-passed), loop attempts, escalations, routing lookups, budget warnings, policy violations,
   pointer moves.
@@ -1782,11 +1832,11 @@ The metrics are:
 - escaped defects (hidden tests failing where visible tests passed);
 - routing usage and bench right-first score.
 
-`ygg metrics --compare <runA> <runB>` prints the deltas between two runs. It also prints what differed
-between them (factory version, config hash, agents and models per role, realm version). This output is
-the "result" evidence for journal entries. Every run report MUST record the factory version and config
-hash. Any number quoted later can then be traced back to the exact setup that produced it. The comparison has a row
-for compactions (lower is better); a row where both runs have none is not printed.
+`ygg metrics --compare <runA> <runB>` prints the deltas between two runs. It also prints what differed between them
+(factory version, config hash, agents and models per role, realm version; from the switch on, the endpoint of each
+step, R30). This output is the "result" evidence for journal entries. Every run report MUST record the factory version
+and config hash. Any number quoted later can then be traced back to the exact setup that produced it. The comparison
+has a row for compactions (lower is better); a row where both runs have none is not printed.
 
 **The experiment record.** Every run has `record.json` (`ygg.run-record/v1`) in its run folder, so two runs can be
 compared by it. `ygg record RUN` rebuilds it from the ledger, the run state and the judgements, at any time. It
@@ -1953,7 +2003,8 @@ benchmarks/<task-id>/
 A session with a gateway is judged by what the gateway reported of it, never by the program's words. A 429 whose
 header `anthropic-ratelimit-unified-status` does not begin with `allowed` pauses the run with no try of `ygg`'s own,
 after the program's own tries, about three minutes. Any other 429 pauses the run when `ygg`'s tries are used up (Odin,
-`docs/architecture.md`, "Gateway").
+`docs/architecture.md`, "Gateway"). From the switch on, a session at an endpoint of the OpenAI protocol is judged by the
+table of R25: a 402 pauses the run at once, and a 429 when `ygg`'s tries are used up.
 
 `run.json` MUST be written atomically (temp file, then rename). `ygg doctor` finds and stops orphaned
 containers and processes.
@@ -1998,7 +2049,7 @@ The adversaries are named in the [naming record](https://github.com/ouroboric-de
 
 | Threat | Example | Control |
 | --- | --- | --- |
-| Prompt injection steals credentials (Loki) | a poisoned README makes the agent post `~/.aws` to a server | sandbox with no home mount, egress allowlist, dedicated revocable model tokens, no git credentials in sandboxes |
+| Prompt injection steals credentials (Loki) | a poisoned README makes the agent post `~/.aws` to a server | sandbox with no home mount, egress allowlist, dedicated revocable model credentials (from the switch on, none in a sandbox: §6.3), no git credentials in sandboxes |
 | Sandbox escape through config | agent adds `initializeCommand` to `devcontainer.json`; next `up` runs it on the host | factory-owned config outside the mount, validated before every `up` |
 | Sandbox escape through git | agent plants `.git/hooks/pre-commit`; host commit runs it | git dir out of the mount or read-only; host git with hooks disabled |
 | Gamed metrics | agent marks its own task passing or edits the ledger | Odin sole writer; read-only copies; hash-chained ledger |
