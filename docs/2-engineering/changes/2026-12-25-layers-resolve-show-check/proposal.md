@@ -1,6 +1,6 @@
 ---
 title: "ygg resolves, shows and checks the layers proposal"
-status: accepted
+status: implemented
 date: 2026-12-25
 related: ["../../../1-product/design/2026-12-23-layers-design.md", "../../../1-product/roadmap.md", "../../../5-research/2026-12-23-operator-journey-audit.md"]
 ---
