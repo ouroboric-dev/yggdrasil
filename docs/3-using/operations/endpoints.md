@@ -464,13 +464,22 @@ The switch is the update to the first `ygg` that has endpoints. That `ygg` refus
 
 Use bash or zsh. Set these names first. Use your own paths, and write each path in full, from `/`:
 
+- `WORK` is your work folder, which has `factory.yaml`.
+- `PROJECT` is the folder of a project.
+- `YGGDRASIL` is your clone of `yggdrasil`.
+- `OUROBORIC` is your clone of the company's repository. If you do not use its scripts, leave `OUROBORIC` out of both lines.
+
 ```bash
-WORK=/path/to/work                 # your work folder, with factory.yaml
-PROJECT=/path/to/project           # the folder of a project
-YGGDRASIL=/path/to/yggdrasil       # your clone of yggdrasil
-OUROBORIC=/path/to/ouroboric       # your clone of the company's repository, if you use its scripts
+WORK=/path/to/work
+PROJECT=/path/to/project
+YGGDRASIL=/path/to/yggdrasil
+OUROBORIC=/path/to/ouroboric
 CONFIG="$WORK/factory.yaml"
+: "${WORK:?}" "${PROJECT:?}" "${YGGDRASIL:?}" "${OUROBORIC:?}" "${CONFIG:?}"
 ```
+
+The last line prints nothing when each name has a value. If it prints the name of one, set that name and run the block
+again. Do not continue before that.
 
 If you start `ygg` through `ygg-engine.sh`, do it here too. In place of `ygg`, write
 `"$YGGDRASIL/scripts/ygg-engine.sh" run --folder "$WORK" -- ygg`. Where a command begins with the path of a program, such as
@@ -726,13 +735,13 @@ A run of an older `ygg` recorded no endpoints. The first resume or answer takes 
 resume can take them from `--serve`. Thus resume the run before you answer it.
 
 1. Set the names again. A new terminal does not have them. Use your own paths. If the run has a config of its own, write its
-   path at `CONFIG`:
+   path at `CONFIG`. `ID` is the id of the run:
 
    ```bash
    WORK=/path/to/work
    PROJECT=/path/to/project
    CONFIG="$WORK/factory.yaml"
-   ID=20261224-101500-a1b2c3          # the run
+   ID=20261224-101500-a1b2c3
    : "${WORK:?}" "${PROJECT:?}" "${CONFIG:?}" "${ID:?}"
    ```
 
@@ -776,22 +785,24 @@ For a run that has a config of its own, set `CONFIG` to the path of that config 
 > the path of the correct program in place of `ygg`, and add `--project` and `--config`.
 >
 > **Caution:** Do not use `ygg-proof-run.sh` or another script that starts `ygg` for the old `ygg`. The scripts are from
-> the update too, and they start the new one.
+> the update too, and they start the new one. Only `ygg-models.sh` can work with the old one, as step 6 shows.
 >
 > **Caution:** Do not run `make sync` while you need the old `ygg`. It also moves the libraries and the realms, which the old
 > config reads from the same clone. The old `ygg` can refuse a later version of them.
 
 1. Set the names again. A new terminal does not have them. Use your own paths. `GRAPH`, `BRIEF` and `DESIGN` are for new runs.
-   If your graph needs no design, leave `DESIGN` out of both lines:
+   If your graph needs no design, leave `DESIGN` out of both lines. If you do not use `ygg-models.sh`, leave `OUROBORIC` out
+   of both lines:
 
    ```bash
    WORK=/path/to/work
    PROJECT=/path/to/project
+   OUROBORIC=/path/to/ouroboric
    CONFIG="$WORK/factory.yaml"
    GRAPH=voluspa/software
    BRIEF=/path/to/brief.md
    DESIGN=/path/to/design
-   : "${WORK:?}" "${PROJECT:?}" "${CONFIG:?}" "${GRAPH:?}" "${BRIEF:?}" "${DESIGN:?}"
+   : "${WORK:?}" "${PROJECT:?}" "${OUROBORIC:?}" "${CONFIG:?}" "${GRAPH:?}" "${BRIEF:?}" "${DESIGN:?}"
    ```
 
    The last line prints nothing when each name has a value. If it prints the name of one, set that name and do this step
@@ -820,9 +831,11 @@ For a run that has a config of its own, set `CONFIG` to the path of that config 
 
    ```bash
    for config in "$CONFIG" /path/to/other.yaml; do
-     cp -p "$config.before-endpoints" "$config"
+     [ -e "$config.endpoints" ] && cp -p "$config.before-endpoints" "$config"
    done
    ```
+
+   A config with no such copy stays as it is.
 
 5. If the old images are gone, build them. Do it for each old config:
 
@@ -830,23 +843,32 @@ For a run that has a config of its own, set `CONFIG` to the path of that config 
    "$WORK/ygg-before" sandbox build --all --config "$CONFIG"
    ```
 
-6. Start new runs with the old `ygg` and the old config. Add the other options that you use today:
+6. If a role uses a server that `ygg-models.sh` runs, give that script the old `ygg` in each call. The new one refuses the old
+   config. Start the server if it does not run, and load the model:
+
+   ```bash
+   YGG_CMD="$WORK/ygg-before" "$OUROBORIC/scripts/ygg-models.sh" --folder "$WORK" start
+   YGG_CMD="$WORK/ygg-before" "$OUROBORIC/scripts/ygg-models.sh" --folder "$WORK" load glimmer-1.5-30b
+   ```
+
+7. Start new runs with the old `ygg` and the old config. If your graph needs no design, leave `--design "$DESIGN"` out. Add the
+   other options that you use today:
 
    ```bash
    "$WORK/ygg-before" run --project "$PROJECT" --config "$CONFIG" \
      --graph "$GRAPH" --brief "$BRIEF" --design "$DESIGN"
    ```
 
-7. Continue a run of the old `ygg` with the old one:
+8. Continue a run of the old `ygg` with the old one:
 
    ```bash
    ID=20261224-101500-a1b2c3
    "$WORK/ygg-before" run resume "$ID" --project "$PROJECT" --config "$CONFIG"
    ```
 
-   If it says that `run.json was written by a newer ygg`, the new `ygg` resumed this run or took an answer for it. Do step 8
+   If it says that `run.json was written by a newer ygg`, the new `ygg` resumed this run or took an answer for it. Do step 9
    for it.
-8. Finish a run that the new `ygg` started, resumed or took an answer for with the new one:
+9. Finish a run that the new `ygg` started, resumed or took an answer for with the new one:
 
    ```bash
    ID=20261224-101500-a1b2c3
@@ -854,5 +876,12 @@ For a run that has a config of its own, set `CONFIG` to the path of that config 
    ```
 
 Keep the new program and its configs until these runs are done. The cap for the day counts the runs of both programs.
-To use the new `ygg` for all runs again, copy each config that ends in `.endpoints` back over its old one. A plain `ygg` then
-uses it.
+To use the new `ygg` for all runs again, move each config that ends in `.endpoints` back over its old one. Do not copy it: if you go
+back a second time, step 2 keeps the config of that day only when no older copy is there. Then use a plain `ygg`, and add
+`--config "$CONFIG"` when you resume a run:
+
+```bash
+for config in "$CONFIG" /path/to/other.yaml; do
+  [ -e "$config.endpoints" ] && mv "$config.endpoints" "$config"
+done
+```

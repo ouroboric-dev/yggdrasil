@@ -202,7 +202,7 @@ The step in brackets is the one that builds the requirement.
   - Will read: none of these spends an attempt of a loop.
 - **R26** (modified) [M4], in Gleipnir's sandbox and Odin's `internal/run`
   - Will read: a sandbox that can hold a session reaches the gateways of its own steps, and no model server. The network of the model server is never joined. A host of a realm or a service that is an endpoint's address is refused, in every umbrella of the run.
-  - Will read: a realm that opens the host of an endpoint of the config is refused at every start and every resume, before a credential is asked for. This holds whatever steps are left, also when only steps that are done use an endpoint. At a resume the message says to start a new run, since this one keeps its realm.
+  - Will read: a realm that opens the host of an endpoint of the config is refused at every start and every resume of a run with a step at an endpoint, before a credential is asked for. This holds whatever steps are left, also when only steps that are done use an endpoint. At a resume the message says to start a new run, since this one keeps its realm.
   - Will read: the firewall opens the address of a gateway's name only when it lies in the run's own internal network.
   - Reads now: the firewall opens OpenRouter's address, or joins the network of the model server.
 - **R27** (modified) [M4], several models

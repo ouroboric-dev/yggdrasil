@@ -2027,7 +2027,7 @@ after the program's own tries, about three minutes. Any other 429 pauses the run
 table of R25: a 402 pauses the run at once, and a 429 when `ygg`'s tries are used up. A small request that meets a 5xx or
 a broken connection MUST be tried again as a session is, at every endpoint, before it stops the run (R20). An endpoint that
 only steps that are done use MUST NOT refuse, stop or fail a run (R9). A realm that opens the host of an endpoint MUST be
-refused at every start and resume, whatever steps are left (R26).
+refused at every start and resume of a run with a step at an endpoint, whatever steps are left (R26).
 
 `run.json` MUST be written atomically (temp file, then rename). `ygg doctor` finds and stops orphaned
 containers and processes.
