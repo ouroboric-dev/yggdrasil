@@ -171,7 +171,8 @@ printf '%s\n' a.sh:1\ both a.sh:2\ copy >"$T/one.out"
 check "a reason beside the flag fails" test "$(judge "$T/one.out" a.sh | wc -l)" -eq 1
 
 # The scripts of this repository. copies: those with a start that must have a copy of its own.
-copies=(lib/smoke-change-parts.sh) # the smoke of a change in several repositories, which a run in place refuses
+copies=(lib/smoke-change-parts.sh # the smoke of a change in several repositories, which a run in place refuses
+  ygg-smoke-local.sh) # the smoke of own endpoints, which searches the copy for credentials and resumes a run in it
 starts "$HERE/.." >"$T/real.out"
 check "the finder finds starts of runs in scripts/" test -s "$T/real.out"
 judge "$T/real.out" "${copies[@]}" >"$T/bad"
