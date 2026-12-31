@@ -130,7 +130,9 @@ These rules apply to the models at OpenRouter:
    llama-server -m MODEL.gguf --alias glimmer-1.5-30b --host 127.0.0.1 --port 8080 --ctx-size 65536 --parallel 1
    ```
 
-   Without `--alias`, the name of the model can be the path of its file. That path is then in the ledger.
+   Without `--alias`, the name of the model can be the path of its file. That path is then in the ledger. `ygg doctor` warns of
+   a name that looks like a path, and a redacted report hides it. A name with two slashes, such as `accounts/x/models/y`,
+   counts as a path too.
 2. Add the entry to `factory.yaml`:
 
    ```yaml
@@ -344,7 +346,7 @@ request after about five minutes of silence.
 
 Before the first session, a run sends one small request to each model that it uses. It waits five minutes at most for a
 server that loads a model. After an error of 500 or above, or a broken connection, it asks again
-after 5, 10 and 20 seconds. After 15 seconds, the terminal says what `ygg` waits for.
+after 5, 10 and 20 seconds, and says so with `ygg asks again in 5s`. After 15 seconds, the terminal says what `ygg` waits for.
 
 ## What is untested
 
@@ -390,13 +392,14 @@ The small request, before the first session. Each message begins with `endpoints
 | `it answered 429, also after five minutes` | 4 | Wait, or use another endpoint: `ygg run resume ID --serve NAMES`. |
 | `it answered 404` | 1 | Compare `as` in the entry with the list of `ygg endpoint models NAME`. Then examine the path in `url`. |
 | `it answered 403`, `400` with no word on the effort, or another code that is not here | 1 | Make sure that the credential may use this model. Compare `as` with the name on the server. Then look at the log of the server. |
-| `its answer holds the error N`, or `its answer holds an error with no code` | 1 | The server began an answer and then failed. For `N`, do what the row of that code says. With no code, look at the log of the server. |
+| `its answer holds the error N`, or `its answer holds an error with no code` | 1 | The server began an answer and then failed. For `N`, do what the row of that code says. With no code, do what the row of `500` says. |
 | `it answered 400` or `500`, and `It may not take the effort` | 1 | Set another `reasoning` as the message says. Then remove the wrong effort from `efforts`. |
-| `it answered 500` or above, `at the last of 4 tries` | 1 | Look at the server and its log. |
+| `it answered 500` or above, `at the last of 4 tries`, and `Such a fault can pass by itself: try again later` | 1 | Wait, and then run `ygg run resume ID`. If it comes again, look at the server and its log. |
 | `it answered 503`, or `no answer came` | 1 | Make sure that the server runs. Load the model on it. `ygg` waits five minutes for a server that is silent, and does not ask it again. |
 | `it answered 200, and not with one whole answer` | 1 | Make sure that `url` is that of an OpenAI interface, usually with `/v1` at its end. |
 
-A session, or for signed reasoning also the small request:
+A session, or for signed reasoning also the small request. Before each new try, the terminal says why and when: `the session
+... failed for a reason that is not the agent's: ... ygg tries it again in 5s (try 2 of 4)`. You do not have to do anything then.
 
 | What you see | What `ygg` does | What to do |
 | --- | --- | --- |
@@ -407,12 +410,12 @@ A session, or for signed reasoning also the small request:
 | the same with `the error N inside its answer`, or `an error with no code inside its answer` | It does what the row of `N` says. With no code, it does what the row of `500` says. | Do what that row says. |
 | the same with another code, such as `400`, `403` or `404` | It stops with exit code 1. | Look at the log of the server. Examine the entry of the model. |
 | `the endpoint NAME gave this session no answer. Look whether the server runs.` | It tries again. When no try is left, it stops with exit code 1. No attempt of a loop is spent. | Make sure that the server runs and has the model loaded. |
-| `the endpoint NAME gave no answer to a request of this session, which was ended for its silence. Look whether the server runs.` | It tries again. When no try is left, it stops with exit code 1. No attempt of a loop is spent. | Look at the server. If it was only slow, [set a longer `inactivity`](#set-how-long-a-server-may-be-silent). |
-| `no output for 5m0s: the session was ended as stalled` | The attempt is spent. At an endpoint other than `claude`, no request was without an answer: a tool ran for a long time, the server wrote slowly, or the program did nothing. | [Set a longer `inactivity`](#set-how-long-a-server-may-be-silent). |
+| `the endpoint NAME gave no answer to a request of this session, which was ended for its silence. Look whether the server runs. One that is only slow needs a longer endpoints.NAME.inactivity.` | It tries again. When no try is left, it stops with exit code 1. No attempt of a loop is spent. | Look at the server. If it was only slow, [set a longer `inactivity`](#set-how-long-a-server-may-be-silent). |
+| `no output for 5m0s: the session was ended as stalled` | The attempt is spent. At an endpoint other than `claude`, no request was without an answer: a tool ran for a long time, the server wrote slowly, or the program did nothing. When the gateway ended at that time, or did not report in time, you see that message instead, and no attempt is spent. | [Set a longer `inactivity`](#set-how-long-a-server-may-be-silent). |
 | a session that was ended for its silence, with the message for `402`, `429`, `500` and above, or a broken connection | It does what the row of that answer says. The program was waiting to ask again. | Do what that row says. |
 | `endpoints.NAME: the provider rejected the token (401), twice` | It ends all sessions and stops with exit code 1. | Replace the credential where the message says. |
 | `answers with signed reasoning, which opencode does not send back there` | It ends the session and stops with exit code 1. | Take pi as the agent, or another model, at the key that the message names. |
-| `the gateway refused ...` | It stops with exit code 1. | See [What to do about a message](README.md#what-to-do-about-a-message). |
+| `the gateway of NAME refused ...` | It stops with exit code 1. | See [What to do about a message](README.md#what-to-do-about-a-message). |
 
 When a gateway ended, `ygg` starts it again. A request can have been open at that moment, and `ygg` cannot know what it cost:
 
@@ -424,25 +427,29 @@ When a gateway ended, `ygg` starts it again. A request can have been open at tha
 
 `ygg` marks each cost that has an estimate in it. An estimate can also come from a price in the config, when the server gives
 no cost. What a paid endpoint billed has a mark of its own: a sum that a provider reported is not an estimate because of another
-cost beside it. The small requests before the first session are a part of the run's cost, and of no role:
+cost beside it. The small requests before the first session are a part of the run's cost, and of no role and no session:
 
 | Where | What you see |
 | --- | --- |
-| `ygg view status ID` | `(estimated)` after the cost, and after the dollars in the line of the caps |
+| `ygg view status ID` | `(estimated)` after the cost. In the line of the caps, `(estimated)` before `billed` |
 | The page of an escalation | `(estimated)` after the cost |
-| `ygg view metrics ID` | `$X of it estimated`, and `(estimated)` after the cost of a task or a role |
-| `ygg view metrics FIRST..LAST` | `~` before the cost |
+| `ygg view metrics ID` | `$X of it estimated` in the line `cost:`. For a task, a role and the line `small requests:`, `(estimated)` after the cost, and again before `billed` when that part is an estimate too |
+| `ygg view metrics FIRST..LAST` | `~` before the cost, and before the billed part when that is an estimate too |
 | `ygg view metrics --compare A B` | a line `estimated:` with the dollars of each run |
 
 An endpoint that only completed steps use does not stop a run:
 
 | What you see | What `ygg` does | What to do |
 | --- | --- | --- |
-| `endpoints.NAME is not open: ... Only steps that are done use it, so the run goes on` | It says this once, and continues. | Nothing, if no work goes back to these steps. |
-| `the step STEP has work again, and endpoints.NAME, where it runs, is not open` | It stops with exit code 1, and spends no attempt. | Correct the cause that the message names. Then run the command in the message. To use another endpoint, add `--serve NAMES` to it. |
+| `endpoints.NAME is not open: ... Only steps that are done use it, so the run goes on` | It says this once, and continues. The cause can be that the endpoint `changed since the run began to wait`: `ygg` asked for its credential with the config of before. | Nothing, if no work goes back to these steps. |
+| `the step STEP has work again, and endpoints.NAME, where it runs, is not open` | It stops with exit code 1, and spends no attempt. | Correct the cause that the message names. Then run the command in the message. Do not give your rejection again, since `ygg` recorded it. To use another endpoint, add `--serve NAMES` to the command. |
 
 `ygg` sees signed reasoning while the answer comes. So it can also end a session whose last answer has it, when the work of
 that session was complete. The leaf then holds this work until the resume.
+
+If `ygg` was killed, containers and networks of its gateways and sandboxes can stay. `ygg doctor` names them, also a network of
+a sandbox that has no container any more: `left the sandbox network ..., with no container`. To remove them, run the `ygg run
+clean` command that it prints, first without `--apply` to see the plan, and then with it.
 
 If `ygg run grade --config NEW` was killed, and `NEW` names another engine, run `ygg doctor --config NEW`. It finds what is
 left there.
@@ -509,8 +516,8 @@ If you start `ygg` through `ygg-engine.sh`, do it here too. In place of `ygg`, w
    ```
 
    If a run works in a terminal, press Ctrl-C there. A run that has stopped needs no command.
-4. Make each redacted report that you need of an earlier run. The new `ygg` refuses it for a run from before the switch. The
-   old `ygg` cannot make it either when the new one has resumed the run:
+4. Make each redacted report that you need of an earlier run. The new `ygg` refuses it for a run from before the switch, with
+   exit code 2 and the words `is from before endpoints`. The old `ygg` cannot make it either when the new one has resumed the run:
 
    ```bash
    ygg run report "$ID" --redact --project "$PROJECT" > "$WORK/report-$ID.md"

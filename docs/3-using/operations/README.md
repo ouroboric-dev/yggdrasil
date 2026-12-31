@@ -276,16 +276,16 @@ message says so: leave it there until the resume.
 | `the provider rejected the token (401), twice` | Make a new token with `claude setup-token`, put it where the message says, and run the command that ends the message |
 | `the provider answers this session 401` or `403` | Read the error type in brackets. Check the account and the role's model. Then resume. Do not replace the token for this alone |
 | `the provider still answers 429 (anthropic-ratelimit-unified-status: ...)`, exit code 4 | Wait, then `ygg run resume`. A quota is used up only when the message says so |
-| `the gateway refused ...` with `This build will refuse it again` | Do not resume with this build. Update `ygg`, or file the line, and resume with the new build |
-| `the gateway refused ...` without it | Resume. If it comes again, file the line |
-| `the gateway ended N times in M minutes`, or `the run's gateway did not start` | Run `ygg doctor`, then the command that the message gives |
-| `the gateway ended while the session ran`, `the connection to the provider broke`, or `did not report the session's end in time` | `ygg` tries again by itself. When the tries are used up, check the network and the engine, then resume |
+| `the gateway of NAME refused ...` with `This build will refuse it again` | Do not resume with this build. Update `ygg`, or file the line, and resume with the new build |
+| `the gateway of NAME refused ...` without it | Resume. If it comes again, file the line |
+| `the gateway of NAME ended N times in M minutes`, or `the run's gateway did not start` | Run `ygg doctor`, then the command that the message gives |
+| `the gateway of NAME ended while the session ran`, `the connection to the provider broke`, or `did not report the session's end in time` | `ygg` tries again by itself. When the tries are used up, check the network and the engine, then resume |
 | `a request with an unknown placeholder came while the session ran` | Resume. If it comes again, file it |
-| `the gateway refused ... and the session still succeeded or went on` (a warning) | Nothing now. If sessions need what was refused, update `ygg` or file the line |
+| `the gateway of NAME refused ... and the session still succeeded or went on` (a warning) | Nothing now. If sessions need what was refused, update `ygg` or file the line |
 | `the gateway's image ... is not there` | `ygg sandbox build`, with the flags that the message gives |
 
 `gateway.jsonl`, in the run's folder, holds what the gateway refused and counted. It holds no text of a session and no
-token. A gateway that a killed `ygg` left is named by `ygg doctor` and removed by `ygg run clean`.
+token. `ygg doctor` names a gateway or a network of a sandbox that a killed `ygg` left, and `ygg run clean --apply` removes it.
 
 ### When the pin of Claude Code moves
 

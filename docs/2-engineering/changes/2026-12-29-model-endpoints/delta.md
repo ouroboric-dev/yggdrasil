@@ -157,7 +157,7 @@ The step in brackets is the one that builds the requirement.
 - **R20** (added) [M3], the small request
   - Will read: `ygg` asks for it over the pipe with a model and the program that will use it, and with an effort or without one. No session can cause it. For `openai` it is one message, one tool, a small fixed number of tokens of answer, and the strict settings in a strict run. The number is at most 16 at `openrouter` and one at an own endpoint, in the field that the sessions use there. That some models at `openrouter` take no less than 16 is not shown by a proof. For `claude` it is the request of G12.
   - Will read: it waits up to five minutes. A 429 or a 503 is tried again until they are over, since a server may still be loading. A 200 with one whole answer passes. It proves the server, the credential, the model's name and that the effort is not refused. It does not prove that the effort does anything.
-  - Will read: a 5xx that is still there, a 529 too, and a connection that broke are tried again as often and with the same waits as for a session, at every endpoint, `claude` too. A server that gave no answer within the five minutes is not asked again.
+  - Will read: a 5xx that is still there, a 529 too, and a connection that broke are tried again as often and with the same waits as for a session, at every endpoint, `claude` too. When it fails still, the message says that such a fault can pass, and to try again later. A server that gave no answer within the five minutes is not asked again.
   - Will read: signed reasoning in its answer is reported as R19 says, when the program that will use the model does not send it back there. A few tokens may show none, so this request is not certain to find it.
   - Will read: a 401 to a session is confirmed by this request, as G12 says.
   - Will read: the closed names of R15 fail this request too, with a reason of their own, and nothing is sent.
@@ -172,7 +172,7 @@ The step in brackets is the one that builds the requirement.
   - Will read: `ygg` makes a folder of its own for each such endpoint, below the user's runtime folder, with mode 0700. The socket in it has mode 0666. A path above 107 bytes is refused before the start. `ygg` mounts the socket and never the folder.
   - Will read: each connection goes to the one address of the endpoint on this machine, and to nothing else. `ygg` reads nothing of the bytes. When one side ends, the other is closed.
   - Will read: `ygg` removes the folder at its end. A `ygg` that goes on with a run removes what a dead one left, after it knows by the run's lock that it is dead. It then starts new gateways, and never joins an old one.
-  - Will read: `ygg run clean` and `ygg run rm` remove the folders of a dead run too, with its lock held. `ygg doctor` names those that are left.
+  - Will read: `ygg run clean` and `ygg run rm` remove the folders of a dead run too, with its lock held. `ygg doctor` names those that are left. The three also find the networks of a sandbox that has no container any more.
   - Will read: before the start `ygg` checks the whole path of the folder, as the gateway does. When it is refused, the message names `XDG_RUNTIME_DIR` and what to change.
   - Will read: this code is in Odin's `guardrails.yaml` before its first line.
 
@@ -210,7 +210,8 @@ The step in brackets is the one that builds the requirement.
 - **R28** (modified) [M4], a session that is silent
   - Will read: the `inactivity` of an endpoint, when it is set, takes the place of the role's for the sessions there. Its bounds are those of the role's today.
   - Will read: the adapter's guard alone ends a silent session, after `inactivity`. OpenCode and pi have no wait of their own for a server, and the gateway has none.
-  - Will read: at `openai`, when the guard ends a session while a request had no answer at all, the server was silent. The session is tried again and spends no attempt, also when earlier requests had answers. With no request open, the program stood still, and the attempt is spent as today. An answer that began and then stopped cannot be told apart from that, and stays as today. `claude` stays as it is.
+  - Will read: at `openai`, when the guard ends a session while a request had no answer at all, the server was silent. The session is tried again and spends no attempt, also when earlier requests had answers. With no request open, the program stood still, and the attempt is spent as today. An answer that began and then stopped cannot be told apart from that, and stays as today. When the gateway ended with no answer after it, or its report came too late, no attempt is spent either. `claude` stays as it is.
+  - Will read: the terminal says each new try of a session in one line, with the session, the reason, the wait and the number of the try, at every endpoint. The message on a silent server names a longer `inactivity` too.
   - Will read: when the last answer of such a session was a fault (no connection, a 5xx, a 429 or a 402) and nothing good came after it, the row of that answer in R25 decides.
 
 ### Money, in Odin and Gungnir
@@ -230,12 +231,13 @@ The step in brackets is the one that builds the requirement.
   - Will read: each session holds the model's common name, the endpoint, the endpoint's own name for the model and whether it was paid. No line holds an address. One function reads older lines. `ygg view metrics --compare` shows a change of place as a difference of its own.
   - Will read: the metrics, the comparison, the experiment record and the run view tell of the past from the ledger, where it has the value. `run.json` can say what a step uses from now on (R9). A step that had several choices has the last one in the record, and a warning names them all.
   - Will read: the metrics count the sessions, and the outputs refused and repaired, by "role adapter model at endpoint", and an older line by "role adapter model". `local_sessions` counts the sessions at an endpoint that is not paid, but for `claude`.
-  - Will read: the small requests of R24 have the event `small_request`, one line for each agent, model, place and effort that was asked. It holds what all its tries used and how it ended: `passed`, a status, or a fixed word. It has no step and no role, and never the words of a server.
+  - Will read: the small requests of R24 have the event `small_request`, one line for each agent, model, place and effort that was asked. It holds the effort, what all its tries used and how it ended: `passed`, a status, or a fixed word. It has no step and no role, and never the words of a server.
   - Will read: the metrics and the run record give the sum of these lines as `small_requests`, a part of the run's usage and of no role. A run of an older `ygg` has none.
   - Will read: a cost that is in part an estimate is marked in the status, the page of an escalation, the metrics and the comparison.
   - Will read: the billed part has a mark of its own, `billed_estimated`. A sum that a provider reported is not marked because of an estimate beside it. The metrics by role and of a range of runs show what was billed too.
   - Will read: the spend journal of a day gets no new key, so an older `ygg` can read it.
-  - Will read: `ygg run report --redact` of a run from before the switch is refused, with the reason, whatever the config is now and also when the new `ygg` resumed the run.
+  - Will read: `ygg run report --redact` of a run from before the switch is refused, with the reason, whatever the config is now and also when the new `ygg` resumed the run. The exit code is 2. The run itself says which it is: `run.json` has `since_endpoints`, written at the start alone.
+  - Will read: a redacted report hides an endpoint's own name for a model when it looks like the path of a file. A name with two slashes or more, such as `accounts/x/models/y`, counts as one. `ygg doctor` warns of such a name at an own endpoint.
   - Will read: no error that a record keeps holds an address or a host of an endpoint. It names the endpoint as the config does, and says why. The details go to the terminal alone.
 
 ### What the operator sees
