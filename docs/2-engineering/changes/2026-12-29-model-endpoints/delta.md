@@ -77,7 +77,7 @@ The step in brackets is the one that builds the requirement.
   - Will read: a recorded endpoint that the config lacks stops the resume, by name. A run with no recorded place takes them from the config, and says so.
   - Will read: a process that waits (change `a-run-that-waits`) gives the credentials of the recorded places. An answer whose config needs another one is given back to its sender.
   - Will read: it also gives an answer back when the address, the kind or the source of the credential of one of the run's endpoints changed. A credential is never used at another address than the one that it was asked for.
-  - Will read: an endpoint that only steps that are done use never refuses, stops or fails a run. When the choice of this command does not name it, its credential is not asked for and it gets no gateway. Else it is opened as the others are; when its credential cannot be had, or its gateway does not start or is given up later, the run says so once, by the endpoint's name, and goes on. When work goes back to such a step and its endpoint is not open, the run stops before the session, with exit code 1 and no attempt spent. The message names the step and the endpoint, and says that `ygg run resume` opens it, or takes another place with `--serve`.
+  - Will read: an endpoint that only steps that are done use never refuses, stops or fails a run. When the choice of this command does not name it, its credential is not asked for and it gets no gateway. Else it is opened as the others are; when its credential cannot be had, or its gateway does not start or is given up later, the run says so once, by the endpoint's name, and goes on. A realm that opens the host of an endpoint is no need of a step, so it is refused all the same (R26). When work goes back to such a step and its endpoint is not open, the run stops before the session, with exit code 1 and no attempt spent. The message names the step and the endpoint, and says that `ygg run resume` opens it, or takes another place with `--serve`.
 
 ### What the programs send, in Gleipnir
 
@@ -157,7 +157,7 @@ The step in brackets is the one that builds the requirement.
 - **R20** (added) [M3], the small request
   - Will read: `ygg` asks for it over the pipe with a model and the program that will use it, and with an effort or without one. No session can cause it. For `openai` it is one message, one tool, a small fixed number of tokens of answer, and the strict settings in a strict run. The number is at most 16 at `openrouter` and one at an own endpoint, in the field that the sessions use there. That some models at `openrouter` take no less than 16 is not shown by a proof. For `claude` it is the request of G12.
   - Will read: it waits up to five minutes. A 429 or a 503 is tried again until they are over, since a server may still be loading. A 200 with one whole answer passes. It proves the server, the credential, the model's name and that the effort is not refused. It does not prove that the effort does anything.
-  - Will read: a 5xx that is still there, a 529 too, and a connection that broke are tried again as often and with the same waits as for a session, at every endpoint, `claude` too. When it fails still, the message says that such a fault can pass, and to try again later. A server that gave no answer within the five minutes is not asked again.
+  - Will read: a 5xx that is still there, a 529 too, and a connection that broke are tried again as often and with the same waits as for a session, at every endpoint, `claude` too. When it fails still, the message says that such a fault can pass, and to try again later. It does not say so after a 200 that was not one whole answer: at an own endpoint it says that the `url` may be wrong, since a server of another kind can answer so. A server that gave no answer within the five minutes is not asked again.
   - Will read: signed reasoning in its answer is reported as R19 says, when the program that will use the model does not send it back there. A few tokens may show none, so this request is not certain to find it.
   - Will read: a 401 to a session is confirmed by this request, as G12 says.
   - Will read: the closed names of R15 fail this request too, with a reason of their own, and nothing is sent.
@@ -202,6 +202,7 @@ The step in brackets is the one that builds the requirement.
   - Will read: none of these spends an attempt of a loop.
 - **R26** (modified) [M4], in Gleipnir's sandbox and Odin's `internal/run`
   - Will read: a sandbox that can hold a session reaches the gateways of its own steps, and no model server. The network of the model server is never joined. A host of a realm or a service that is an endpoint's address is refused, in every umbrella of the run.
+  - Will read: a realm that opens the host of an endpoint of the config is refused at every start and every resume, before a credential is asked for. This holds whatever steps are left, also when only steps that are done use an endpoint. At a resume the message says to start a new run, since this one keeps its realm.
   - Will read: the firewall opens the address of a gateway's name only when it lies in the run's own internal network.
   - Reads now: the firewall opens OpenRouter's address, or joins the network of the model server.
 - **R27** (modified) [M4], several models
@@ -237,7 +238,7 @@ The step in brackets is the one that builds the requirement.
   - Will read: the billed part has a mark of its own, `billed_estimated`. A sum that a provider reported is not marked because of an estimate beside it. The metrics by role and of a range of runs show what was billed too.
   - Will read: the spend journal of a day gets no new key, so an older `ygg` can read it.
   - Will read: `ygg run report --redact` of a run from before the switch is refused, with the reason, whatever the config is now and also when the new `ygg` resumed the run. The exit code is 2. The run itself says which it is: `run.json` has `since_endpoints`, written at the start alone.
-  - Will read: a redacted report hides an endpoint's own name for a model when it looks like the path of a file. A name with two slashes or more, such as `accounts/x/models/y`, counts as one. `ygg doctor` warns of such a name at an own endpoint.
+  - Will read: a redacted report hides an endpoint's own name for a model when it looks like the path of a file. A name with two slashes or more, such as `accounts/x/models/y`, counts as one. At an own endpoint `ygg doctor` warns of a name that is clearly a path. For a name with nothing of a path but its slashes it prints an `OK` line, which says that a redacted report hides it and that it can be the server's own name.
   - Will read: no error that a record keeps holds an address or a host of an endpoint. It names the endpoint as the config does, and says why. The details go to the terminal alone.
 
 ### What the operator sees

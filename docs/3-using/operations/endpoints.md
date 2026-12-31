@@ -28,8 +28,9 @@ These rules apply to every endpoint:
 
 - **The effort.** A role without `reasoning` gets the highest effort that `efforts` has in the entry of its model. A higher
   effort uses more tokens. At a paid endpoint, list only the efforts that you want to pay for.
-- **The realms.** A run refuses a realm that opens the host of an endpoint in your `factory.yaml`. This is so also when no
-  step uses that endpoint. `ygg doctor` warns of such a realm.
+- **The realms.** A run refuses a realm that opens the host of an endpoint in your `factory.yaml`. This is so at
+  each start and each resume, also when no step uses that endpoint, or only completed steps do. `ygg` asks for no credential
+  before this check. `ygg doctor` warns of such a realm.
 - **The key of the marks.** `ygg` keeps a file `endpoint-marks.key` beside the spend journal. Do not remove it. Without it,
   a resume cannot tell whether a server changed.
 
@@ -130,9 +131,10 @@ These rules apply to the models at OpenRouter:
    llama-server -m MODEL.gguf --alias glimmer-1.5-30b --host 127.0.0.1 --port 8080 --ctx-size 65536 --parallel 1
    ```
 
-   Without `--alias`, the name of the model can be the path of its file. That path is then in the ledger. `ygg doctor` warns of
-   a name that looks like a path, and a redacted report hides it. A name with two slashes, such as `accounts/x/models/y`,
-   counts as a path too.
+   Without `--alias`, the name of the model can be the path of its file. That path is then in the ledger. `ygg doctor`
+   gives a `WARN` for a name that is clearly a path, such as `/srv/models/x.gguf`, and a redacted report hides it. The report
+   also hides a name that has only the slashes of a path, two or more, such as `accounts/x/models/y`. For that name
+   `ygg doctor` gives an `OK` line, `it has the form of a file's path`. If it is the server's own name for the model, do nothing.
 2. Add the entry to `factory.yaml`:
 
    ```yaml
@@ -375,7 +377,7 @@ Before a run starts, or when it is taken up again:
 | `its name leads to this machine` | Write `127.0.0.1` or `localhost` in `url`. For `claude` and `openrouter`, look at the resolver and the hosts file of this machine. |
 | `its name leads to the network ... of the container engine` | Publish the port of the container on this machine. Write `localhost` and that port in `url`. |
 | A message names `XDG_RUNTIME_DIR` | Start `ygg` in a session of your own user, or set the variable to a private folder of yours. |
-| `the realm ... opens ... to a sandbox, which a run with a gateway reaches through the gateway alone` | Take the host out of `egress` in the realm. If no run needs the endpoint, you can take the endpoint out of `factory.yaml` instead. |
+| `the realm ... opens ... to a sandbox, which a run with a gateway reaches through the gateway alone` | Take the host out of `egress` in the realm. If no run needs the endpoint, you can take the endpoint out of `factory.yaml` instead. If the message ends with `start a new run: this one goes on with what it kept`, a resume keeps the old realm. Then take the host out and start a new run. |
 | `the gateway's image ... is not there` | Run the command in the message. |
 | `its credential is not a token: it needs at least 20 printable ASCII characters and no space` | Give the server a longer key. If the key is long enough, look at what the command of the credential prints. |
 | `its name could not be looked up on this machine`, or `its name has no IPv4 address` | Compare the host in `url` with the name of the server. Look at the network and the resolver of this machine. A gateway uses IPv4 only. |
@@ -396,7 +398,7 @@ The small request, before the first session. Each message begins with `endpoints
 | `it answered 400` or `500`, and `It may not take the effort` | 1 | Set another `reasoning` as the message says. Then remove the wrong effort from `efforts`. |
 | `it answered 500` or above, `at the last of 4 tries`, and `Such a fault can pass by itself: try again later` | 1 | Wait, and then run `ygg run resume ID`. If it comes again, look at the server and its log. |
 | `it answered 503`, or `no answer came` | 1 | Make sure that the server runs. Load the model on it. `ygg` waits five minutes for a server that is silent, and does not ask it again. |
-| `it answered 200, and not with one whole answer` | 1 | Make sure that `url` is that of an OpenAI interface, usually with `/v1` at its end. |
+| `it answered 200, and not with one whole answer`, and for a server of your own `The url of endpoints.NAME may be wrong` | 1 | Make sure that `url` is that of an OpenAI interface, usually with `/v1` at its end. If it is, look at the log of the server. |
 
 A session, or for signed reasoning also the small request. Before each new try, the terminal says why and when: `the session
 ... failed for a reason that is not the agent's: ... ygg tries it again in 5s (try 2 of 4)`. You do not have to do anything then.
@@ -437,7 +439,8 @@ cost beside it. The small requests before the first session are a part of the ru
 | `ygg view metrics FIRST..LAST` | `~` before the cost, and before the billed part when that is an estimate too |
 | `ygg view metrics --compare A B` | a line `estimated:` with the dollars of each run |
 
-An endpoint that only completed steps use does not stop a run:
+An endpoint that only completed steps use does not stop a run. But `ygg` refuses a realm that opens its host, as it does for
+each other endpoint:
 
 | What you see | What `ygg` does | What to do |
 | --- | --- | --- |
@@ -750,7 +753,8 @@ resume can take them from `--serve`. Thus resume the run before you answer it.
    ygg run resume "$ID" --project "$PROJECT" --config "$CONFIG" --serve claude,openrouter
    ```
 
-If `ygg` says that the run needs the `ygg` from before your last build, finish it with the old one:
+If `ygg` says that the run needs the `ygg` from before your last build, or refuses its realm because it opens the host of an
+endpoint, finish the run with the old one:
 
 ```bash
 "$WORK/ygg-before" run resume "$ID" --project "$PROJECT" --config "$CONFIG.before-endpoints"
