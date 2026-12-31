@@ -423,7 +423,8 @@ When a gateway ended, `ygg` starts it again. A request can have been open at tha
 | `the gateway of NAME ended N times in M minutes` | The run stops with exit code 1. | Run `ygg doctor`. Then run the command in the message. |
 
 `ygg` marks each cost that has an estimate in it. An estimate can also come from a price in the config, when the server gives
-no cost:
+no cost. What a paid endpoint billed has a mark of its own: a sum that a provider reported is not an estimate because of another
+cost beside it. The small requests before the first session are a part of the run's cost, and of no role:
 
 | Where | What you see |
 | --- | --- |
@@ -708,7 +709,29 @@ If `ygg` says that the run needs the `ygg` from before your last build, finish i
    "$WORK/ygg-before" sandbox build --all --config "$WORK/factory.yaml.before-endpoints"
    ```
 
-3. Start new runs with the old `ygg` and the old config:
+3. Look at the spend journal of today with the old `ygg`:
+
+   ```bash
+   "$WORK/ygg-before" doctor --project "$PROJECT" --config "$WORK/factory.yaml.before-endpoints"
+   ```
+
+   If it says that a line of a file `YYYY-MM-DD.jsonl` `is not a spend entry; fix or remove the line`, the new `ygg` ran on this
+   day. It marks a cost with `billed_estimated` or `cost_from_gateway`, and the old `ygg` does not know these marks. Until you
+   correct the file, the old `ygg` starts no session on this day. The next day has a new file.
+
+   > **Caution:** Do not remove the lines. The cap for the day would then not count what those sessions spent.
+
+   To use the old `ygg` on the same day, stop every run on this machine. Then remove the two marks and keep the lines:
+
+   ```bash
+   DAY=/path/to/spend/YYYY-MM-DD.jsonl   # the file in the message
+   cp -p "$DAY" "$WORK/spend-before.jsonl"
+   jq -c 'del(.usage.billed_estimated, .usage.cost_from_gateway)' "$WORK/spend-before.jsonl" > "$WORK/spend-new.jsonl" \
+     && cat "$WORK/spend-new.jsonl" > "$DAY"
+   ```
+
+   Do the check again. The tokens and the dollars of the day stay as they were.
+4. Start new runs with the old `ygg` and the old config:
 
    ```bash
    "$WORK/ygg-before" run --project "$PROJECT" --config "$WORK/factory.yaml.before-endpoints" \

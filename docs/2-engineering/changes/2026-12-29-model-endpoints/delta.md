@@ -230,7 +230,11 @@ The step in brackets is the one that builds the requirement.
   - Will read: each session holds the model's common name, the endpoint, the endpoint's own name for the model and whether it was paid. No line holds an address. One function reads older lines. `ygg view metrics --compare` shows a change of place as a difference of its own.
   - Will read: the metrics, the comparison, the experiment record and the run view tell of the past from the ledger, where it has the value. `run.json` can say what a step uses from now on (R9). A step that had several choices has the last one in the record, and a warning names them all.
   - Will read: the metrics count the sessions, and the outputs refused and repaired, by "role adapter model at endpoint", and an older line by "role adapter model". `local_sessions` counts the sessions at an endpoint that is not paid, but for `claude`.
+  - Will read: the small requests of R24 have the event `small_request`, one line for each agent, model, place and effort that was asked. It holds what all its tries used and how it ended: `passed`, a status, or a fixed word. It has no step and no role, and never the words of a server.
+  - Will read: the metrics and the run record give the sum of these lines as `small_requests`, a part of the run's usage and of no role. A run of an older `ygg` has none.
   - Will read: a cost that is in part an estimate is marked in the status, the page of an escalation, the metrics and the comparison.
+  - Will read: the billed part has a mark of its own, `billed_estimated`. A sum that a provider reported is not marked because of an estimate beside it. The metrics by role and of a range of runs show what was billed too.
+  - Will read: an older `ygg` refuses the spend journal of a day that holds such a mark. The page on endpoints says what to do.
   - Will read: `ygg run report --redact` of a run from before the switch is refused, with the reason.
   - Will read: no error that a record keeps holds an address or a host of an endpoint. It names the endpoint as the config does, and says why. The details go to the terminal alone.
 
