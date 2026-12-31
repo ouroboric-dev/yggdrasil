@@ -158,7 +158,11 @@ containers = [h for h in held if h[0] == "container"]
 def value(flag): return a[a.index(flag) + 1]
 if a[0] == "ps":
     by = value("--filter")
-    if by.startswith("name=^"): found = [h for h in containers if h[1].startswith(by[6:])]
+    if fault("engine.refuses") or fault("last.refused") and list(T.glob("work/*/mute/code")): sys.exit(125)
+    if fault("engine.no-json") and by.startswith("label"): print("no JSON"); sys.exit()
+    if fault("engine.other-json") and by.startswith("name"): print('[{"Names": "a text"}]'); sys.exit()
+    if fault("session.listener-ends") and by.endswith("-listener$"): sys.exit()
+    if by.startswith("name=^"): found = [h for h in containers if h[1].startswith(by[6:].rstrip("$"))]
     else:
         label, _, run = by.partition("=")[2].partition("=")
         found = [h for h in containers if label == "dev.ouroboric.ygg." + h[2] and run in ("", h[-1])]
@@ -263,7 +267,8 @@ faulty "whole.wrong-output=the output of the step is not what the session submit
 faulty "whole.no-small=the first request was not one small one" "session.no-gateway=did not reach its own gateway.*this can't tell: the other gateway" \
   "session.leaks-inspect=a credential is in .*/shown.txt" "session.blind-search=the search found no planted credential in an environment" \
   "session.wrong-credential=a server was asked with another credential" "mute.gives-up-first=the silent request was ended after [01] seconds"
-faulty "session.reaches-other=the session reached 10.89.7.3 8443" "session.reaches-server=the session reached 127.0.0.1"
+faulty "session.reaches-other=the session reached 10.89.7.3 8443" "session.reaches-server=the session reached 127.0.0.1" \
+  "session.listener-ends=this can't tell: the listener had ended" "last.refused=on the engine: the engine did not say what is left"
 smoke session.offline
 check "a machine that is offline: the checks pass" test "$rc" = 0
 check "and it is said that the providers show nothing" has "not shown: that the firewall keeps a session from openrouter.ai 443"
@@ -303,8 +308,27 @@ remove="$(sed -n 's/^smoke-local: to remove it, when the engine answers: //p' "$
 eval "$remove" >"$T/out" 2>&1; rc=$?
 check "that command removes it" nothing
 check "with exit 0" test "$rc" = 0
-"$T/tree/scripts/ygg-smoke-local.sh" --folder "$T/work" --clean "$T/umbrella" >"$T/out" 2>&1; rc=$?
+clean() { "$T/tree/scripts/ygg-smoke-local.sh" --folder "$T/work" --clean "$1" >"$T/out" 2>&1; rc=$?; }
+clean "$T/umbrella"
 check "--clean refuses a folder that is not of the script" test "$rc" = 2
+work="$(echo "$T"/work/smoke-local-*)"
+clean "$work"
+check "--clean where nothing is left: exit 0" test "$rc" = 0
+for f in refuses no-json other-json; do
+  : >"$T/faults/engine.$f"
+  clean "$work"
+  check "--clean with an engine that $f: exit 1" test "$rc" = 1
+  check "$f: and it says that it did not look" has "smoke-local: not looked at: "
+  rm "$T/faults/engine.$f"
+done
+# Another's network, and a folder in WORK whose name is no run's.
+mkdir -p "$work/x/.factory/runs/2"
+echo '{}' >"$work/x/.factory/runs/2/run.json"
+echo "network ygg20261231210000bbbbbbscratcha12345678_default" >"$T/engine/20261231-210000-bbbbbb"
+: >"$T/calls"
+clean "$work"
+check "--clean takes no other name for a run's" sh -c "! grep -q 'network rm' '$T/calls'"
+check "and is done" test "$rc" = 0
 
 # A second signal stops the end, also in the middle of a call.
 export YGG_SMOKE_CALL_LIMIT=60 YGG_SMOKE_END_LIMIT=100
@@ -319,6 +343,12 @@ for second in INT TERM; do
   check "$second: and names what is left" has "smoke-local: not looked at: "
   check "$second: and no process of its own stays" no_process
 done
+begin
+clean "$(echo "$T"/work/smoke-local-*)"
+check "--clean refuses the folder of a smoke that still runs" test "$rc" = 2
+check "and says so" grep -q "still runs" "$T/out"
+check "and its runs go on" test -n "$(ls "$T/engine")"
+kill -TERM "$p"; wait "$p"
 # In the middle of the checks too: the script does not go on with an engine that is stuck.
 export YGG_SMOKE_CALL_LIMIT=2 YGG_SMOKE_END_LIMIT=12
 begin

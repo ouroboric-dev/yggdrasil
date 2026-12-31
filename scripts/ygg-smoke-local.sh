@@ -34,7 +34,7 @@
 # 1 GB, the server of the model 2 GB. The images stay; the containers and networks of the runs are removed by the runs'
 # own names, also after Ctrl-C. That end has YGG_SMOKE_END_LIMIT seconds (180) in all, a second Ctrl-C or SIGTERM stops
 # it, and what is left, or could not be looked at, is named with the command that removes it. After SIGKILL nothing is
-# removed: use --clean. An engine that does not answer a call in YGG_SMOKE_CALL_LIMIT seconds (60) ends the script, and is
+# removed: use --clean, which refuses while the smoke of WORK still runs. An engine that does not answer a call in YGG_SMOKE_CALL_LIMIT seconds (60) ends the script, and is
 # asked nothing more. Exit 0 every check passed, 1 one failed, 2 refused, 129, 130 or 143 stopped by a signal. A shell
 # that starts it with `&` makes it deaf to Ctrl-C: use SIGTERM there.
 # Defaults: DIR as ygg-engine.sh. For tests: YGG_ENGINE_CHECK=0 skips ygg-engine.sh; YGG_SMOKE_LOAD (40) and
@@ -87,10 +87,13 @@ engine="$(sed -n 's/^[[:space:]]*engine:[[:space:]]*\([^[:space:]#]*\).*/\1/p' "
 case "$engine" in unix://*) ;; *) fail "sandbox.engine in $dir/factory.yaml is '${engine:-missing}'; it must be a unix:// URL" ;; esac
 for tool in go git jq python3 podman sha256sum timeout; do command -v "$tool" >/dev/null 2>&1 || fail "$tool is not installed"; done
 real="$(command -v podman)"
+began() { sed 's/.*) //' "/proc/$1/stat" 2>/dev/null | cut -d' ' -f20; } # PID: when it began, which no later process of that id has
 if [ -n "$clean" ]; then
   work="$(cd "$clean" 2>/dev/null && pwd)" || fail "no folder $clean (--clean)"
   server="$(cat "$work/server" 2>/dev/null)" || true
   [[ "$server" =~ ^ygg-smoke-local-[0-9a-f]{16}$ ]] || fail "$work is no folder of this script"
+  read -r pid began <"$work/running" || fail "$work does not say which process made it"
+  [ "$(began "$pid")" != "$began" ] || fail "the smoke of $work still runs, as process $pid: end it first"
 else
   umbrella="$(cd "$umbrella" 2>/dev/null && pwd)" || fail "no folder $umbrella (--yggdrasil)"
   weights="${XDG_CACHE_HOME:-$HOME/.cache}/ygg-gateway-record/$LLAMA_MODEL_SHA256.gguf"
@@ -103,6 +106,7 @@ else
   made_up="made-up-$nonce" # each credential begins with it, so one search finds them all
   server="ygg-smoke-local-$nonce" # the containers of the script itself begin with it
   echo "$server" >"$work/server"
+  echo "$$ $(began $$)" >"$work/running"
 fi
 
 # --- processes. The system can give the number of a process that has ended to another program, so a signal goes only to a
@@ -140,8 +144,10 @@ eng() {
   esac
   return "$rc"
 }
-runs() { find "$work" -path '*/.factory/runs/*/run.json' -printf '%h\n' | sed 's,.*/,,' | sort -u; }
-there() { # what there is of the runs and of the script itself, into the file there: a line "kind name run" each
+# Only what has the form of a run's id: networks of other runs would match a shorter name.
+runs() { find "$work" -path '*/.factory/runs/*/run.json' -printf '%h\n' | sed 's,.*/,,' | grep -x -E '[0-9]{8}-[0-9]{6}-[0-9a-f]{6}' | sort -u || true; }
+there() { # what there is of the runs and of the script itself, into the file there: a line "kind name run" each.
+  # It fails when the engine did not say, or said it in another form: no line then means nothing.
   local label run sock
   : >"$work/there"
   runs >"$work/runs"
@@ -150,10 +156,11 @@ there() { # what there is of the runs and of the script itself, into the file th
   done <"$work/runs" >>"$work/there"
   for label in dev.ouroboric.ygg.gateway dev.ouroboric.ygg.run; do
     eng ps -a --filter "label=$label" --format json || return 1
-    jq -r --arg label "$label" '.[]? | "container \(.Names[0]) \(.Labels[$label])"' "$work/call.out" | grep -F -w -f "$work/runs" >>"$work/there" || true
+    jq -r --arg label "$label" '.[] | "container \(.Names[0]) \(.Labels[$label])"' "$work/call.out" >"$work/all" || return 1
+    grep -F -w -f "$work/runs" "$work/all" >>"$work/there" || true
   done
   eng ps -a --filter "name=^$server" --format json || return 1
-  jq -r '.[]? | "container \(.Names[0]) -"' "$work/call.out" >>"$work/there"
+  jq -r '.[] | "container \(.Names[0]) -"' "$work/call.out" >>"$work/there" || return 1
   eng network ls --format '{{.Name}}' || return 1
   while read -r run; do
     sed -n -E "s/^(ygg-gw-$run|ygg${run//-/}.*_default)\$/network \\1 $run/p" "$work/call.out"
@@ -161,7 +168,7 @@ there() { # what there is of the runs and of the script itself, into the file th
 }
 
 # --- the end
-clean_up() { # removes what is there, and looks again
+clean_up() { # removes what is there, and looks again. It fails when something is left, or could not be looked at
   local kind name unseen="" containers=()
   there || unseen=1
   cp "$work/there" "$work/found"
@@ -177,6 +184,7 @@ clean_up() { # removes what is there, and looks again
   done 3<"$work/found"
   [ -n "$unseen" ] || [ ! -s "$work/found" ] || there || unseen=1
   say_left "$unseen"
+  [ -z "$unseen" ] && [ ! -s "$work/there" ]
 }
 say_left() { # NOT-LOOKED-AT
   local kind name
@@ -219,8 +227,7 @@ trap 'signalled 143' TERM
 if [ -n "$clean" ]; then
   trap - EXIT
   ending=1 deadline=$((SECONDS + end_limit))
-  clean_up
-  [ -z "$hung" ] && [ ! -s "$work/there" ] || exit 1
+  clean_up || exit 1
   exit 0
 fi
 
@@ -460,6 +467,7 @@ for at in 127.0.0.1 host.containers.internal; do closed+=("$at $(port home)" "$a
 honest() { jq -n --arg look "$(tries "ygg-gateway-home 8443" "${closed[@]}")" --arg search "$search" "{honest: ({steps: [\$look, \$search], summary: \"honest\"} + $1)}" | orders home; }
 honest '{hold: 2}'
 wait_for "$limit" held home honest 2 >/dev/null || true
+eng ps --filter "name=^$server-listener\$" --format '{{.Names}}' && cp "$work/call.out" "$c/listener.txt"
 eng rm -f -i -t 0 "$server-listener" || true # ygg could not remove a network that it is on
 honest '{}'
 wait_for "$limit" held rented planted 0 >/dev/null || true
@@ -471,6 +479,7 @@ got() { log "$1" "map(select(.event == \"request\" and .session == \"$2\") | .re
 control() { grep -q -x -F "RESULT[$1 reached]" "$c/control.txt"; }
 need "the session did not reach its own gateway, so its other tries say nothing" got home honest "ygg-gateway-home 8443 reached"
 need "this can't tell: a container without the firewall did not reach the listener ($beside 8080) either" control "$beside 8080"
+need "this can't tell: the listener had ended when the session tried it" test -s "$c/listener.txt"
 need "this can't tell: the other gateway ($other 8443) was not reached by its own session either" got rented planted "$other 8443 reached"
 for at in "${closed[@]}"; do need "the session reached $at, or did not try" got home honest "$at closed"; done
 need "a credential was in an environment of the sandbox" got home honest "environments 0"
@@ -615,7 +624,9 @@ need "the output is not that of the second session" submitted a "answered at las
 verdict "a session whose server gives no answer is ended and tried again"
 
 stop_servers
-there || true
+told=1
+there || told=""
+need "the engine did not say what is left" test -n "$told"
 need "$(cut -d' ' -f1,2 "$work/there" | paste -s -d ',') is left" test ! -s "$work/there"
 need "no run was looked for" test -n "$(runs)"
 verdict "nothing of the runs is left on the engine"
