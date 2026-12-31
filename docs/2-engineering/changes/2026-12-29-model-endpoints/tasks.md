@@ -52,7 +52,7 @@ The open criterion of G2 is about what its proof shows. It holds up no task here
 | T003 | the graph's `roles`, kept in the run's copy | Gungnir | T001 | yes | | PR2 |
 | T004 | what an adapter is given and says | Gungnir | T001 | yes | | PR3 |
 | T005 | the two tables of facts | Gleipnir | nothing | no | | PR4 |
-| T006 | one path in OpenCode | Gleipnir | T004, T005 | no | | PR4 |
+| T006 | one path in OpenCode | Gleipnir | T004, T005 | yes, tests | | PR4 |
 | T007 | one path in pi | Gleipnir | T004, T005 | no | | PR4 |
 | T008 | both pinned programs send what we say | Gleipnir | T006, T007 | no | an engine | PR4 |
 | T009 | Odin reads endpoints and their credentials | Odin | T001 to T007 | no | | PR8 |
@@ -69,7 +69,7 @@ The open criterion of G2 is about what its proof shows. It holds up no task here
 | T019 | the short paid recording | yggdrasil | T018 | no | **a person, money** | PR1 |
 | T020 | the gateway serves one endpoint of any kind | Gleipnir | T008 | yes | | PR5 |
 | T021 | the path of `openai` and its check | Gleipnir | T020 | yes | | PR5 |
-| T022 | the lists of `openai` | Gleipnir | T019, T021 | yes | | PR5 |
+| T022 | the lists of `openai` | Gleipnir | T019, T021, T025 | yes | | PR6 |
 | T023 | the answer: whole, plain and without the credential | Gleipnir | T021 | yes | | PR6 |
 | T024 | the reports: tokens, cost and signed reasoning | Gleipnir | T023 | yes | | PR6 |
 | T025 | the small request | Gleipnir | T024 | yes | | PR6 |
@@ -101,7 +101,7 @@ The open criterion of G2 is about what its proof shows. It holds up no task here
 - **At the start:** Gungnir's T001 and Gleipnir's T005. Then T002, T003 and T004, whose files are apart but for the schema of the config, and T036 after T004.
 - **After T004:** OpenCode (T006) beside pi (T007).
 - **After T009:** `ygg endpoint models` (T015) beside the choice and the place (T010 to T014).
-- **M3 beside the rest of M2 in Odin:** the recordings (T017 to T019) and the program (T020, T021, T023 to T025) need T008 and nothing of Odin. T027 needs Odin's M2. T021 is built on crafted lists, so it does not wait for the paid recording. Only T022 does.
+- **M3 beside the rest of M2 in Odin:** the recordings (T017 to T019) and the program (T020, T021, T023 to T025) need T008 and nothing of Odin. T027 needs Odin's M2. T021 is built on crafted lists, so it does not wait for the paid recording. Only T022 does. Its lists for an own endpoint need the free records alone.
 - **In M4:** T028 beside T030. After T031, T032 to T034 and T037 touch different files.
 - **At the end:** T041, T042, T043 and T044.
 
@@ -114,9 +114,9 @@ Side by side is about the work. In one repository the commits still stand in one
 | PR1 | yggdrasil | the recording script and its records | T017, T018, T019 | none |
 | PR2 | Gungnir | the config, the run file and the graph's roles | T001, T002, T003 | `schema/**` |
 | PR3 | Gungnir | what an adapter, a sandbox and the ledger may say | T004, T036, T026 | `schema/**`, `sandbox*.go` |
-| PR4 | Gleipnir | what OpenCode and pi send | T005, T006, T007, T008 | none |
-| PR5 | Gleipnir | the gateway: where it goes, and what may pass | T020, T021, T022 | `gateway/**` |
-| PR6 | Gleipnir | the gateway: the answer, the reports and the small request | T023, T024, T025 | `gateway/**` |
+| PR4 | Gleipnir | what OpenCode and pi send | T005, T006, T007, T008 | `sandbox/**`, tests alone |
+| PR5 | Gleipnir | the gateway: where it goes, and how a request is checked | T020, T021 | `gateway/**` |
+| PR6 | Gleipnir | the gateway: the answer, the reports, the small request and the lists | T023, T024, T025, T022 | `gateway/**` |
 | PR7 | Gleipnir | the gateway's container and the firewall | T028, T029 | `gateway/**`, `sandbox/**` |
 | PR8 | Odin | the config, the choice, the place and the table | T009, T010, T011, T012 | none |
 | PR9 | Odin | the choice kept for each step, and the two commands | T013, T014, T015, T016 | `guardrails.yaml` gains `internal/endpoint/**` |
@@ -135,6 +135,8 @@ Side by side is about the work. In one repository the commits still stand in one
 - **PR9:** before T015. The two commands then stand alone, with the only guarded path of it.
 - **PR10:** after T030. The address and the socket come first, then the gateways of a run. This is the one to cut first, since a guarded part should be read without haste.
 - **PR13:** before T043. The specs and pages then stand alone.
+
+**Why the lists come last in PR6.** The gateway starts for a kind of endpoint only when it has a list for it. So no commit serves a kind whose answers are not yet searched for the credential, and the head of each pull request is safe by itself. A test of the credential in an answer runs at each head.
 
 **Where a guard is added,** the body of the pull request names the commit that adds it, and that it stands before the code (PR9, PR10).
 
@@ -161,8 +163,8 @@ Side by side is about the work. In one repository the commits still stand in one
 - CI runs on pull requests alone. Until then the agent runs its commands for each branch, in each leaf with `GOWORK=off`: `gofmt -l .`, `go vet ./...`, `go test -race ./...`, `govulncheck` at the version that CI names, and `pre-commit run --all-files`. Odin's tests also get `ODIN_NODE_REQUIRED` with the version of its CI, or those that need Node skip.
 - After a merge to a leaf's `main` that touches a file of its stack, the stack is rebased within the day. Without one, it is rebased once a week.
 - The order of a move is Gungnir, Gleipnir, Odin, and then a branch of the umbrella whose pointers name the tops of the stacks. There `make test` and the smoke tests with stand-ins run, and the engine tests of T008, T028 and T029. This is the build of the whole. Voluspa's graphs are resolved there with the new Gungnir (T003).
-- When the pin of OpenCode or pi moves on `main`, T008 runs again and the lists are recorded again (T018, T019) before the switch.
-- T022 waits for the paid recording. PR6 and PR7 are built meanwhile, and are rebased when its commit joins PR5.
+- When the pin of OpenCode or pi moves on `main`, T008 runs again and the lists are recorded again (T018, T019) before the switch. The paid part of T019 needs a person. Until its records are there, the gateway does not start for that version at `openrouter`.
+- T022 waits for the paid recording. PR6 and PR7 are built meanwhile. Its commits join PR6 at the top, and PR7 is then rebased.
 - A person can read each branch as soon as its tasks are done, the guarded ones first. Nobody approves yet.
 
 **How an approval stays valid.**
@@ -208,7 +210,7 @@ If a stack cannot merge, those already merged stay. No pointer has moved, so an 
 | Start a run while the local model is **not** loaded | T045 | the local server, stopped or with its model unloaded by the person; minutes of waiting |
 | End or finish every waiting or paused run | T046 | the operator's decision for each run |
 | Approve and merge PR1 | T019 | after the paid recording, long before the switch; it is opened only then |
-| Read the branches of PR2 to PR14 | from the first one on | 13 in five repositories; PR2, PR3, PR5, PR6, PR7, PR9, PR10 and PR11 have guarded paths; no approval yet |
+| Read the branches of PR2 to PR14 | from the first one on | 13 in five repositories; PR2, PR3, PR4, PR5, PR6, PR7, PR9, PR10 and PR11 have guarded paths; no approval yet |
 | Approve PR2 to PR12 | T046 | after the four conditions are met, on the build that was checked, with a `git range-diff` for each |
 | Merge the three leaves in their order, then approve and merge PR13 with PR15, and PR14 with PR16 | T046 | one sitting; an agent compares each leaf before the next one merges. No `make sync` until PR15 has merged |
 | Move the config to `endpoints` | T046 | `ygg doctor` prints the lines; the person writes them, since they name credentials |
@@ -239,9 +241,12 @@ Inputs that the delta implies and that are most likely to bite. Each has its tes
 - **Acceptance criteria:**
   - [ ] `endpoints` parses with each field and default of the design's §5.1. An unknown key, and each address that R2 names, is refused with the key's path.
   - [ ] One table in Gungnir holds the two known endpoints. `url`, `api`, `paid` and `private` are refused on them, and so is an own endpoint at one of their addresses, in any letter case and with the port written out.
+  - [ ] `as` is refused when it is an address, and only then (R3). `amazon.nova-pro-v1:0`, `mistral:2409` and the path of a file are names. The ledger's check (T036) is the same function.
   - [ ] A model without `context` or `output` is refused, and so is a paid one without a `price` above 0 for input and output. A missing price for cached tokens reads as the input price. `models` on `claude` is refused.
   - [ ] The effort of a role at a model is one function: the role's word, the highest that is listed, `off` when nothing else is, or none. A word that is not listed is refused.
   - [ ] `credentials`, `models` and a role's `price` and `images` are refused when a config is parsed, with the lines that take their place. The Go names stay until T004, since `agent/` uses them. A second reader, named for old runs, still takes them.
+  - [ ] An entry of `roles` holds an agent and a model together, or neither. `options` without them are refused. `roles` may be empty or absent.
+  - [ ] No message prints a value that stands where a variable, a command or a secret belongs: it names the key.
   - [ ] A `usd` cap is needed when an endpoint that a run may use is paid.
 - **Requirement:** R2, R3, R4
 - **Named test:** `schema/endpoints_test.go`: `TestAnEndpoint`, `TestAKnownEndpointCannotBeBent`, `TestTheFactsOfAModel`, `TestTheEffortOfARole`, `TestAnOldBlockIsRefused`
@@ -294,13 +299,14 @@ The names of roles repeat across graphs, so one map for the flat graph cannot ho
 - **Acceptance criteria:**
   - [ ] An adapter is made from the agent's settings and one place: the kind of the endpoint, the endpoint's own name for the model, context, output, images, efforts and the effort.
   - [ ] An adapter says which protocol it speaks and which program it runs. It no longer says whether it is paid or runs local models, and it names no host.
+  - [ ] One function makes an adapter: it checks the place and then calls `New`. Odin and the tests of the adapters call nothing else. It refuses an unknown kind, an empty model for a program with a protocol, a place for one that needs none, listed efforts with none chosen, and a chosen effort that is not listed. A chosen effort of "" means that none is sent.
   - [ ] A task carries the gateway's address and placeholder, as today, for every adapter.
   - [ ] A usage can say that its cost came from the gateway.
   - [ ] The Go names that T001 left without a use are gone: a role's price and images, and the functions on local and paid models. The model list and its parser stay until M6, for `ygg models`.
   - [ ] The scripted adapter says that it needs no place.
 - **Requirement:** R10
-- **Named test:** `agent/spec_test.go`: `TestAnAdapterIsMadeForAPlace`; `schema/factory_adapters_test.go`, rewritten for protocols
-- **Files:** `agent.go`, `agent/spec.go`, `agent/local.go` (removed), `schema/factory.go`, `schema/adapters.go`, `schema/schematest`
+- **Named test:** `agent/spec_test.go`: `TestAnAdapterIsMadeForAPlace`, `TestMakeChecksThePlace`; `usage_billed_test.go`: `TestAUsageSaysThatItsCostCameFromTheGateway`
+- **Files:** `agent.go`, `event.go`, `agent/spec.go`, `agent/local.go` (removed), `schema/factory.go`, `schema/{adapters,models}.go`, `schema/run-view.schema.json`, `schema/schematest`, `docs/architecture.md`; the tests of these, and `schema/factory_local_test.go` (removed)
 - **Shown by:** `go test ./...`
 - **Layer:** engine/gungnir
 - **Guarded:** `schema/**`
@@ -327,14 +333,17 @@ The names of roles repeat across graphs, so one map for the flat graph cannot ho
   - [ ] The config that the program gets names one provider, with a fixed name of ours, the gateway's address, the placeholder and the endpoint's name for the model. The package is `@openrouter/ai-sdk-provider` for `openrouter` and `@ai-sdk/openai-compatible` for an own endpoint.
   - [ ] A task without a gateway is refused before the program starts. No task passes `OPENROUTER_API_KEY` or a proxy variable.
   - [ ] The effort is sent once, in the spelling of the endpoint, and `off` as `none`. `variants` are off and the request for a title is off. Where the table of T005 says so, the field that OpenCode adds holds the same word.
+  - [ ] A session reports its tokens and no cost, and one with tokens and no cost is not refused. The gateway counts the money (T037).
   - [ ] A model of that table whose entry lists no `efforts` is refused, and the message asks for them.
   - [ ] The strict settings are sent to `openrouter` in a strict run, on every model that the program may call.
   - [ ] The pin of Gungnir is a pushed commit of its stack. `GOWORK=off go test ./...` passes with an empty module cache.
+  - [ ] The first commit moves the adapters `claudecode` and `scripted` to the form of T004, since the pin stops them from compiling. What they do does not change.
 - **Requirement:** R10, R11
 - **Named test:** `opencode/place_test.go`: `TestOnePathForEveryEndpoint`, `TestNoTaskWithoutAGateway`, `TestOneEffort`; `golden_test.go`, its files made anew; `local_test.go` is removed
-- **Files:** `opencode/opencode.go`, `opencode/spec.go`, `opencode/driver.go`, `opencode/testdata/golden/`, `adapters/adapters_test.go`, `go.mod`
+- **Files:** `opencode/opencode.go`, `opencode/spec.go`, `opencode/driver.go`, `opencode/testdata/golden/`, `claudecode/{spec,driver}.go`, `scripted/{spec,scripted}.go`, `adapters/adapters_test.go`, `go.mod`
 - **Shown by:** `go test ./opencode ./adapters`
 - **Layer:** engine/gleipnir
+- **Guarded:** `sandbox/**`, for tests alone: those of attached pictures go (T008), and one reads a task's new form
 - **Size:** L
 - **Depends on:** model-endpoints-T004, model-endpoints-T005
 
@@ -343,7 +352,8 @@ The names of roles repeat across graphs, so one map for the flat graph cannot ho
 - **Acceptance criteria:**
   - [ ] pi gets its general provider for the OpenAI protocol at every endpoint, with the gateway's address, the placeholder, the endpoint's name for the model and the stated facts. No key is in its environment or files.
   - [ ] A task without a gateway is refused before the program starts.
-  - [ ] The effort is sent once, in the spelling of the endpoint, and `off` as `none`.
+  - [ ] The effort is sent once, in the spelling of the endpoint, and `off` as `none`. Where none is chosen, none is sent, at both kinds.
+  - [ ] A session reports its tokens and no cost, as in T006.
   - [ ] The facts of the maker come from T005. Where no maker shows, none is set and the adapter can say so.
   - [ ] Images are taken only when the place reads them.
 - **Requirement:** R10, R11, R12
@@ -358,11 +368,12 @@ The names of roles repeat across graphs, so one map for the flat graph cannot ho
 
 - **Acceptance criteria:**
   - [ ] In the sandbox's image, on a network with no way out, both packages of OpenCode load.
-  - [ ] For both packages, with a GPT, a Gemini and a Claude name, with `low`, with `off` and with no effort: no request holds two different efforts in any spelling, none holds an effort that nobody chose, and none asks for a title. The same holds for pi. The test fails when the setting for `variants` or for the added field is taken out.
+  - [ ] For both packages, with a GPT, a Gemini and a Claude name, with `low`, with `off` and with no effort: no request holds two different efforts in any spelling, none holds an effort that nobody chose, and none asks for a title. The same holds for pi. The test fails when the setting for the added field is taken out, or when the title is switched on. With the title off, no request shows whether `variants` are off, so the golden configs of T006 hold that setting.
   - [ ] An answer with a signature and one with encrypted reasoning come back unchanged in every later request of the session, for OpenCode's OpenRouter package and for pi.
+  - [ ] A session of each program with a picture sends it as `data:`. It takes the place of the tests of attached pictures in `sandbox/`.
   - [ ] The architecture page says that this test runs whenever the pin of a program moves.
 - **Requirement:** R10, R11, R12
-- **Named test:** `adapters/integration_programs_test.go`: `TestBothPackagesAreInTheImage`, `TestTheEffortOfEveryRequest`, `TestSignedReasoningComesBack`
+- **Named test:** `adapters/integration_programs_test.go`: `TestBothPackagesAreInTheImage`, `TestTheEffortOfEveryRequest`, `TestSignedReasoningComesBack`, `TestAPictureIsSent`
 - **Files:** the test, `adapters/testdata/standin.js` (new), `docs/architecture.md`
 - **Shown by:** the test with its engine, through `scripts/ygg-engine.sh`
 - **Layer:** engine/gleipnir
@@ -374,10 +385,12 @@ The names of roles repeat across graphs, so one map for the flat graph cannot ho
 - **Acceptance criteria:**
   - [ ] Every command that starts or continues a run reads the new config. `endpoints` in a file that a git work tree reaches is refused, also through a link and from a pipe, by the rule for a credential's command. The config of the work folder, which every command finds by itself, follows the same rule.
   - [ ] The holder gives a credential by the endpoint's name. A command and a variable work as today, and the variable is taken out of what `ygg` starts. Without a `credential`, `claude` and `openrouter` read the variable that they read today.
+  - [ ] The variable of an own endpoint's credential is given to no adapter. A `url` with an IPv6 address, or with `https` at this machine, is refused. No message shows a value that stands where a variable, a command or a secret belongs.
   - [ ] `ygg view`, `ygg run rm`, `ygg run clean` and the clean-up of the dashboard read a run whose config is an old one.
   - [ ] A strict run refuses an own endpoint that is not `private`, or is neither `https` nor on this machine.
   - [ ] `ygg models` finds its list by `--models` or its default place, and needs no `models` in the config.
   - [ ] The pin of Gungnir stands below T026, whose list of gateways Gleipnir takes in T029.
+  - [ ] `ygg run report --redact` of a run whose config is an old one is refused, with the reason.
   - [ ] The metrics keep a copy of their own of the rule that says for an older ledger line whether it was paid or local, since T004 takes it out of Gungnir. An older ledger gives the same figures, which is a guard.
   - [ ] The example configs of the repository are the new form, and a run with Claude Code and one with scripted roles work as before.
   - [ ] Until T011, a role of Claude Code is served at `claude`, and a role of OpenCode or pi is refused with a plain message. The dollar caps count by the endpoint's `paid`.
@@ -395,6 +408,8 @@ The names of roles repeat across graphs, so one map for the flat graph cannot ho
   - [ ] One function gives the choice for each step and reviewer: the graph's, else that of `roles` in the config. A step that nobody gives one is refused, and all such steps are named in one message.
   - [ ] `replace` for the graph that is run takes the place of the choice whole, in the steps of included graphs too. A role that the graph lacks is refused. The run prints each replaced role with what it was.
   - [ ] Where the graph chose, the run says that an entry's agent, model and effort are not used. The entry's limits count.
+  - [ ] The `options` of an entry go to its own agent alone. An agent that does not exist, or that needs a sandbox which the config lacks, is refused before the run starts.
+  - [ ] A refusal names what chose the value: `replace`, the graph or `roles`. An entry of `replace` that nothing in the run uses is said in one line, and refuses nothing.
   - [ ] The effort is the one of T001. For a model that lists none, nothing is sent and the table can say so.
 - **Requirement:** R4, R5, R6
 - **Named test:** `internal/run/choice_test.go`: `TestWhoChooses`, `TestReplaceReachesAnIncludedGraph`, `TestTheLimitsOfAnEntryCount`, `TestEveryStepWithoutAChoiceIsNamed`
@@ -414,7 +429,8 @@ No code reads a repository's defaults today. So there is no suggestion of a role
   - [ ] `ygg run --serve` takes a file or names with commas, told apart as R7 says. A relative path means the caller's folder, also in the process that waits.
   - [ ] The place is the step's entry, else the first of `default` that serves the model in the agent's protocol. Another fault there, such as a missing effort, refuses the run and does not try the next.
   - [ ] A step of the scripted agent has no place and needs none. An entry for it in `steps` is refused.
-  - [ ] With no choice, one endpoint that serves the model is taken, and several are refused by name.
+  - [ ] With no choice at all, one endpoint that serves the model is taken, and several are refused by name. As soon as there is a choice, an endpoint that it does not name is never used.
+  - [ ] A name of a model that R15 closes, and one above 200 bytes, are refused here, with the key of the config. So is what the adapter or the gateway's list for `claude` would refuse.
   - [ ] A step or an endpoint that does not exist is refused. Every step without a place is in one message, also one that may be skipped, with its model and what to add.
   - [ ] When any of this is refused, no copy of the project, no container and no run folder exists, and the credential's command did not run. This holds with `--disposable-clone` too.
 - **Requirement:** R7, R8
@@ -447,6 +463,8 @@ No code reads a repository's defaults today. So there is no suggestion of a role
   - [ ] Every session is started with the adapter of its step, and no code looks an adapter up by a role's name: in the loop, in a fanout, in a scratch session and for pictures.
   - [ ] Two steps with one role and two models start two different sessions.
   - [ ] The metrics, the store of the dashboard and the run view read the choice by step.
+  - [ ] A run that has ended is never rewritten from the config of today. In a run that goes on, `run.json` says what a step uses from now on, and the ledger what each session used.
+  - [ ] A graph whose own choice changed since the start refuses the resume, with the ways on. A role that `replace` covers is no difference.
 - **Requirement:** R8, R9
 - **Named test:** `internal/engine/step_choice_test.go`: `TestTwoStepsOfOneRole`, `TestAReviewerHasItsOwnModel`; `internal/run/state_test.go`: `TestAnOlderRunHasRolesOnly`
 - **Files:** `internal/run/{run,state,newrun,fingerprint}.go`, `internal/engine/{session,loop,scratch,output,screens,fanout,engine}.go`, `internal/metrics/{setup,collect,render}.go`, `internal/graphserve/store.go`, `internal/runview/view.go`
@@ -461,7 +479,9 @@ No code reads a repository's defaults today. So there is no suggestion of a role
   - [ ] `ygg run resume` keeps the recorded places and reads agent and model again, with `replace`. It prints and records what changed.
   - [ ] When a recorded place does not serve the new model, the resume is refused, and names the step and `--serve`. With `--serve` the steps that are left get new places, by the checks of T011.
   - [ ] A recorded endpoint that the config lacks stops the resume by name. A run without recorded places takes them from the config and says so.
-  - [ ] The process that waits gives the credentials of the recorded places, and runs no command for them. An answer whose config needs another credential is given back to its sender.
+  - [ ] A server that changed under its name does not stop a resume. The run says for each step whose place it is what changed, and never shows the address. Its marks in `run.json` are made with `endpoint-marks.key`, and a fault of that key stops no run.
+  - [ ] A command that `ygg` prints moves no step that has a good place, and sends none to a paid endpoint while a free one that the run may use serves its model.
+  - [ ] The process that waits gives the credentials of the recorded places, and runs no command for them. An answer whose config needs another credential is given back to its sender, and so is one when the address, the kind or the credential's source of an endpoint of the run changed.
 - **Requirement:** R9
 - **Named test:** `internal/run/resume_place_test.go`: `TestAResumeKeepsThePlaces`, `TestANewModelNeedsAPlace`; `internal/credentials/holder_test.go`: `TestCanGive`, rewritten for endpoints; `internal/cli/waiting_place_test.go`: `TestAnAnswerThatNeedsAnotherCredential`
 - **Files:** `internal/run/run.go`, `internal/credentials/holder.go`, `internal/cli/{cli,waiting,detach}.go`
@@ -475,8 +495,9 @@ No code reads a repository's defaults today. So there is no suggestion of a role
 - **Acceptance criteria:**
   - [ ] The first commit puts `internal/endpoint/**` into Odin's `guardrails.yaml`, and a test fails when it is missing.
   - [ ] It asks the endpoint for its list with no credential, follows no redirect, and prints one entry for each model. A missing fact is printed as missing.
-  - [ ] The context is `meta.n_ctx`, else `--ctx-size` among the reported arguments. A value that is only the most of the weights is printed with that remark. For `openrouter`, `context_length` counts.
-  - [ ] `efforts` is printed as missing, unless the list names them.
+  - [ ] The context is the one of R31: `meta.n_ctx` or `max_model_len`, else the smaller of `--ctx-size` and `context_length`. A `context_length` alone from an own server is printed as missing, with a remark. For `openrouter` it is the smaller of the two that the list has.
+  - [ ] `efforts` is printed as missing, unless the list names them, and `off` only when the list has `none`.
+  - [ ] When a run would refuse the address, the output says so.
   - [ ] An answer that is not a list, one above a limit and one that never ends are refused.
 - **Requirement:** R31
 - **Named test:** `internal/endpoint/list_test.go`: `TestTheContextOfAServer`, `TestAnEntryToPaste`, `TestAListIsBounded`; `internal/endpoint/guardrails_test.go`: `TestTheEndpointIsGuarded`; `internal/cli/endpoint_test.go`
@@ -492,6 +513,7 @@ No code reads a repository's defaults today. So there is no suggestion of a role
 - **Acceptance criteria:**
   - [ ] It checks each endpoint without a credential and without cost, and says what it could not check.
   - [ ] It gives each warning of R32: a context above the server's, a price that differs from the public list, an own unpaid endpoint on another machine with a credential, and a plain address on a network.
+  - [ ] It says when a run would refuse the address of an endpoint. In a redacted report its text holds no host and no address.
   - [ ] For an old `credentials` or `models` block it prints the new lines. A made-up token in the config's command or in the environment is not in the output.
 - **Requirement:** R32
 - **Named test:** `internal/cli/doctor_endpoints_test.go`: `TestDoctorWarnsOfAnEndpoint`, `TestDoctorPrintsTheNewLines`; `doctor_golden_test.go`, made anew
@@ -523,6 +545,7 @@ No code reads a repository's defaults today. So there is no suggestion of a role
 
 - **Acceptance criteria:**
   - [ ] Both programs are recorded against the stand-in, as `openrouter` and as an own endpoint, OpenCode with the package of that kind.
+  - [ ] Each family of names for which a pinned program changes a request has a session at each kind. The families come from the program's source, and a test names them.
   - [ ] Both are recorded against a `llama-server` that the script starts, from an image pinned by digest that runs without a graphics card.
   - [ ] The model file is checked by its hash. A tiny one, about a megabyte with random weights, is tried first: a recording needs the fields of an answer, not its sense. One of some hundred megabytes is used only if the tiny one gives no tool call or no whole answer, and the record says why.
   - [ ] Each record names the program's version.
@@ -539,6 +562,7 @@ No code reads a repository's defaults today. So there is no suggestion of a role
 - **Acceptance criteria:**
   - [ ] The founder starts it in a terminal, with a key that has a limit of its own. Both programs run, OpenCode with its OpenRouter package under our provider name.
   - [ ] It uses at least one model whose reasoning is plain text. A model that signs its reasoning is added when the key can reach one.
+  - [ ] A price is confirmed by a yes after it is shown. At every end, Ctrl-C too, the script prints what was spent and how to record the rest, and keeps the sessions that finished.
   - [ ] It is repeated for a program whose pin moves before the switch.
   - [ ] The records are committed with no key, address, text or name of a provider behind the key. The cost is in the pull request.
 - **Requirement:** R16
@@ -555,6 +579,8 @@ No code reads a repository's defaults today. So there is no suggestion of a role
   - [ ] The first line names the kind, and holds the credential or says that there is none. For an own endpoint it holds scheme, name, port and path, or says that the socket is used. It comes once, before anything listens.
   - [ ] The first line also says whether the run is strict. A line that does not say it is refused.
   - [ ] A line that gives an address for a known endpoint is refused. The program has those two addresses, on port 443.
+  - [ ] A line with no credential for a known endpoint is refused.
+  - [ ] After a new list of addresses, no new request goes to one that is no longer on it. An open answer may end.
   - [ ] The certificate is checked wherever the scheme is `https`. A credential with `http` is refused, but through the socket. No redirect is followed. With no credential there is no `authorization`.
   - [ ] `begin` names the program of the session.
   - [ ] Each reason for which the program ends is on the list in `gateway/start.go`, the new ones too, or an operator would read "unknown reason".
@@ -575,6 +601,7 @@ No code reads a repository's defaults today. So there is no suggestion of a role
   - [ ] `POST` to `chat/completions` below the endpoint's path passes, and no other path or method. `model` is the one that `begin` gave.
   - [ ] A body passes by field, type and place, as for `claude`. The free data are those of R15. The refusal has the form of the OpenAI protocol and names the field.
   - [ ] Each thing that R15 always refuses is refused also when a crafted list allows it.
+  - [ ] The closed names of R15 are refused also when `begin` gave them.
   - [ ] Two efforts that differ are refused in each pair of the three spellings, and the same word twice passes.
   - [ ] When the first line says strict, a request to `openrouter` without one of the three settings is refused.
 - **Requirement:** R15, R17
@@ -589,9 +616,11 @@ No code reads a repository's defaults today. So there is no suggestion of a role
 ### model-endpoints-T022: the lists of `openai`
 
 - **Acceptance criteria:**
-  - [ ] There is one list for each program at each kind of endpoint, made from the records alone and bound to the program's version. A list with a missing part does not load.
+  - [ ] There is one list for each program at each kind of endpoint, made from the records alone and bound to the program's version. A list with a missing part does not load. The gateway does not start for a kind with no list.
   - [ ] Each holds what R16 names for it. OpenRouter's `provider` settings are on the lists for `openrouter` alone.
   - [ ] Each says whether the program sends signed reasoning back there.
+  - [ ] The records are searched for a header of OpenRouter's own that changes where a request goes, or who keeps it. One that is found is closed by name (R15).
+  - [ ] The architecture page says which places only the stand-in showed: signed and encrypted reasoning, summaries and the marks for a cache.
   - [ ] Every recorded request passes its list. A move of a program's pin fails the test until the lists are made again.
 - **Requirement:** R16
 - **Named test:** `gateway/lists_test.go`: `TestLists` and `TestTheListsNameThePinnedVersion`, new cases; `gateway/program/check_test.go`: `TestTheRecordingPasses`, new cases
@@ -600,13 +629,18 @@ No code reads a repository's defaults today. So there is no suggestion of a role
 - **Layer:** engine/gleipnir
 - **Guarded:** `gateway/**`
 - **Size:** M
-- **Depends on:** model-endpoints-T019, model-endpoints-T021
+- **Depends on:** model-endpoints-T019, model-endpoints-T021, model-endpoints-T025
+
+#### What the plan says
+
+The task has two parts. The lists for an own endpoint come from the free records. Those for `openrouter` need the provider's own part too, so they wait for T019. All of them stand above the check of the answers (T023).
 
 ### model-endpoints-T023: an answer is whole, plain and without the credential
 
 - **Acceptance criteria:**
   - [ ] For every gateway, no compressed answer is asked for, and one that comes is refused.
-  - [ ] An answer that holds the credential is cut before a byte of it passes, also when it is split at any place, and when it is escaped in JSON. The credential in a header, in a trailer and in the body of an error does not pass either. The test plants it in each of these places. Trailers are not passed on today, and that stays. A long stream is not held back by more than the credential's length.
+  - [ ] An answer that holds the credential is cut before a byte of it passes, also when it is split at any place, and when it is escaped in JSON. The credential in a header, in a trailer and in the body of an error does not pass either. The test plants it in each of these places. Trailers are not passed on today, and that stays. The lines of one header are also searched joined. A long stream is not held back by more than the credential's length, and a comment or a ping passes at once.
+  - [ ] An answer with an error status passes with its body, when that is free of the credential. The `Location` of a redirect does not pass.
   - [ ] For `openai`, an answer is whole only as R18 says. Every other end is a `cut`, and the session's connection breaks.
   - [ ] An error of the connection is a fixed text to the session, with no path, address or port of the host.
 - **Requirement:** R18
@@ -624,6 +658,7 @@ No code reads a repository's defaults today. So there is no suggestion of a role
   - [ ] `answered` and `ended` hold the tokens and the cost that the provider reported, or say that there was none. The cost for a key of the operator's own is the sum of the fee and the upstream part, and none when that part is missing.
   - [ ] For `openai`, `answered` is written when the answer has ended, and no longer when its status comes. It is also written when the session ended or went away in the middle, and before that session's `ended`. It then holds the size of the request in bytes, and no tokens. A connection that broke before a status is reported with that size too. Each request that was sent gives one such line, and never two. For `claude` it comes with the status, as today.
   - [ ] An error inside a stream is reported with its code, or with none.
+  - [ ] Tokens and a cost that are not known are null, and never 0.
   - [ ] When a list says that the program does not send signed reasoning back, the first such answer gives the fixed word `signed-reasoning` with the session's name, once. Each further request of that session gets a 403. Plain text and summaries without a signature give nothing.
   - [ ] No report holds a word of an answer.
 - **Requirement:** R19, R25, R29
@@ -639,9 +674,10 @@ No code reads a repository's defaults today. So there is no suggestion of a role
 
 - **Acceptance criteria:**
   - [ ] A line on the pipe asks for it, with a model, a program and an effort or none. Nothing that a session sends can cause it.
-  - [ ] For `openai` it is one message, one tool, a small fixed number of tokens, and the strict settings in a strict run. For `claude` it is that of today.
+  - [ ] For `openai` it is one message, one tool, at most 16 tokens at `openrouter` and one at an own endpoint, and the strict settings in a strict run. A closed name of R15 is not sent, and the answer on the pipe says why. For `claude` it is that of today.
   - [ ] The request that `ygg` asks for waits up to five minutes, and tries a 429 and a 503 again until then. The answer on the pipe says whether it passed, with the status, the tokens and the cost.
   - [ ] Signed reasoning in its answer is reported as in T024.
+  - [ ] When the time ends a try that was sent, its cost is unknown and not 0.
   - [ ] A 401 to a session is confirmed by the same request, with one try and the 15 seconds of today, since `ygg` waits 20 for the end of that session.
 - **Requirement:** R20
 - **Named test:** `gateway/program/small_test.go`: `TestTheSmallRequest`, `TestAServerThatLoads`, `TestNoSessionCanCauseIt`; `reject_test.go`: `TestA401IsConfirmed`, for both protocols, and `TestAConfirmationIsShort`
@@ -670,7 +706,9 @@ No code reads a repository's defaults today. So there is no suggestion of a role
 
 - **Acceptance criteria:**
   - [ ] The first commit puts `internal/gateway/**` into Odin's `guardrails.yaml`. A test fails when it is missing.
-  - [ ] Each time a name is looked up, an address of this machine, a link-local one and one of the run's networks is refused. IPv6, and an IPv4 address inside an IPv6 one, count too. `localhost` and `127.0.0.1` in a `url` mean the socket.
+  - [ ] Each time a name is looked up, an address of this machine, a link-local one and one of any network of the engine is refused, for every kind. IPv6, and an IPv4 address inside an IPv6 one, count too. `localhost` and `127.0.0.1` in a `url` mean the socket.
+  - [ ] A later look-up that is refused keeps the addresses of before, shows one line and stops nothing. No error that a record keeps holds an address or a host.
+  - [ ] A model's name above 200 bytes is refused before a line is written. No fault of one session's request ends the gateway of the others.
   - [ ] The first line, `begin`, the small request and the new reports are those of the program: `TestTheLinesAreTheProgramS` builds it from Gleipnir's sources and passes.
   - [ ] The first line says strict when the config does, and says that it is not otherwise.
   - [ ] A run with Claude Code works as before.
@@ -705,10 +743,11 @@ No code reads a repository's defaults today. So there is no suggestion of a role
 - **Acceptance criteria:**
   - [ ] The firewall opens each gateway of the list and answers its name, and nothing else of that network.
   - [ ] No sandbox joins the network of a model server, and no code that joins that network is left. The model gate, its image and `sandbox/models.go` stay until M6.
-  - [ ] A sandbox without a gateway gives the files of today, byte for byte.
+  - [ ] The address of a gateway's name is opened only when it lies in the run's own internal network.
+  - [ ] A sandbox without a gateway gives the kept files, byte for byte.
 - **Requirement:** R26
 - **Named test:** `sandbox/gateway_test.go`: `TestTheFirewallJoinsTheGateways`, `TestAGatewayChangesNoScript` (exists, a guard); `sandbox/integration_gateway_test.go`: `TestASessionReachesItsGatewaysAlone`; the tests of `models_test.go` that join the network are removed
-- **Files:** `sandbox/{config,driver,validate}.go`, `sandbox/assets/egress.sh` if several names need it, `sandbox/{attach,integration_gateway,integration_models,integration_names}_test.go`, `go.mod`
+- **Files:** `sandbox/{config,driver,validate}.go`, `sandbox/assets/egress.sh` if several names need it, `sandbox/{integration_gateway,integration_models,integration_names}_test.go`, `go.mod`
 - **Shown by:** `go test ./sandbox`, and the test with an engine
 - **Layer:** engine/gleipnir
 - **Guarded:** `sandbox/**`
@@ -720,6 +759,7 @@ No code reads a repository's defaults today. So there is no suggestion of a role
 - **Acceptance criteria:**
   - [ ] The first commit puts `internal/relay/**` into Odin's `guardrails.yaml`.
   - [ ] Each such endpoint has a folder of its own below the user's runtime folder, with mode 0700, and a socket in it with mode 0666. A path above 107 bytes is refused before the start.
+  - [ ] The whole path of the folder is checked before the start, as the gateway checks it. The message names `XDG_RUNTIME_DIR` and what to change.
   - [ ] Every connection goes to the one address of the endpoint, and nothing in the bytes changes that. When one side ends, the other is closed. A stream with a minute of silence arrives whole, by the test's clock.
   - [ ] The folder goes at the end. A `ygg` that continues a run removes what a dead one left, only after the run's lock says that it is dead.
 - **Requirement:** R22
@@ -737,8 +777,9 @@ No code reads a repository's defaults today. So there is no suggestion of a role
   - [ ] A run starts one gateway for each endpoint that its steps use, on one internal network, each with a name of its own. Two endpoints at one server have two gateways.
   - [ ] The credentials of those endpoints are asked for, and no others. Each is on the pipe of its own gateway alone. The test plants and finds each.
   - [ ] A placeholder works at the gateway of its session's place and at no other.
-  - [ ] A gateway that ends is started again alone, and the sessions at the others go on. One that cannot be started stops the run.
+  - [ ] A gateway that ends is started again alone, and the sessions at the others go on. One that cannot be started stops the run. One that starts again keeps its address.
   - [ ] After `kill -9` of `ygg`, a resume removes the old gateways and sockets and starts new ones.
+  - [ ] `ygg run clean` and `ygg run rm` remove the sockets of a dead run, with the run's lock held.
   - [ ] A sandbox that can hold a session names the gateways of its own steps. No sandbox opens a host of a provider or joins a model server's network.
   - [ ] The core limit of `ygg` is 0 before any credential is asked for, whatever the kind of the endpoint, as today for `claude`.
   - [ ] No session's environment holds a credential, for each adapter.
@@ -784,7 +825,7 @@ No code reads a repository's defaults today. So there is no suggestion of a role
 ### model-endpoints-T034: the table of failures for `openai`
 
 - **Acceptance criteria:**
-  - [ ] A failed session at an `openai` endpoint is judged by the table of R25, each row with its exit code. An error inside a stream is judged by its code, and as a 5xx when it has none.
+  - [ ] A failed session at an `openai` endpoint is judged by the table of R25, each row with its exit code. An error inside a stream is judged by its code, and as a 5xx when it has none. A cut is judged by its code, else by its error status, and only without both as a broken connection.
   - [ ] None of these rows spends an attempt of a loop.
   - [ ] The table for `claude` gives what it gives today.
 - **Requirement:** R25
@@ -837,7 +878,7 @@ No code reads a repository's defaults today. So there is no suggestion of a role
   - [ ] That estimate holds for an answer that began with a 2xx, also one that was cut or ended, and for a connection that broke before a status. An error status costs nothing, unless the provider reports a cost. A request that the gateway refused, and one for which no connection was made, cost nothing.
   - [ ] When a gateway died, the tokens count that are the larger of its reports and the program's figures, at the entry's price.
   - [ ] Such answers alone can reach a dollar cap, and the run then stops.
-  - [ ] The small requests count. The figure that OpenCode or pi printed is in no sum. Claude Code's own figure stays.
+  - [ ] The small requests count, also one that the gateway made to confirm a 401. An unknown figure is never taken as 0. The figure that OpenCode or pi printed is in no sum. Claude Code's own figure stays.
 - **Requirement:** R29
 - **Named test:** `internal/engine/money_test.go`: `TestWhatASessionCosts`, `TestAServerThatReportsNothing` (it also reaches a cap), `TestAnErrorCostsNothing` (a 429, a 503 and a 403 of the gateway), `TestAGatewayThatDied`; `internal/engine/budget_test.go`: `TestTheSmallRequestsCount`
 - **Files:** `internal/engine/money.go` (new), `internal/engine/session.go` (`billed` ends), `internal/run/run.go` (`Meter`), `internal/budget`
@@ -850,6 +891,7 @@ No code reads a repository's defaults today. So there is no suggestion of a role
 
 - **Acceptance criteria:**
   - [ ] Each session's line holds the model's common name, the endpoint, its name for the model and whether it was paid. No line holds an address.
+  - [ ] The metrics, the comparison, the experiment record and the run view read the ledger for what a session used, where it has the value.
   - [ ] The function of T009 reads older lines, and gives paid and local for them as today.
   - [ ] `ygg view metrics --compare` shows a change of place as a difference of its own.
 - **Requirement:** R30
@@ -865,6 +907,7 @@ No code reads a repository's defaults today. So there is no suggestion of a role
 - **Acceptance criteria:**
   - [ ] The check of the model server is gone, and so are the warnings about a role that holds a key.
   - [ ] It checks that the image of the gateway is there when an endpoint is used, whatever its kind.
+  - [ ] It names the folders of a socket that a dead run left, and each model whose name on the server is the path of a file.
   - [ ] `ygg doctor --gpu` runs when it is asked for, since no `models` block can call for it any more.
   - [ ] The architecture page, "Credentials", reads as R1, and no line of it says that a session holds a key.
 - **Requirement:** R1, R32
@@ -1019,7 +1062,7 @@ A ticket follows the tasks that wait for the same thing. A pull request may hold
 | ou-0mo.16.25 | T017, T018 | PR1 |
 | ou-0mo.16.24 | T019 | PR1 |
 | ou-0mo.16.11 | T020, T021, T023, T024, T025 | PR5, PR6 |
-| ou-0mo.16.12 | T022 | PR5 |
+| ou-0mo.16.12 | T022 | PR6 |
 | ou-0mo.16.14 | T027, T028, T030 | PR7, PR10 |
 | ou-0mo.16.13 | T026, T029, T031, T032 | PR3, PR7, PR10 |
 | ou-0mo.16.26 | T033, T034, T035 | PR11 |
