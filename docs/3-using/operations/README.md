@@ -142,8 +142,9 @@ What a `pi` role reads from its settings and from `factory.yaml`:
 - `inactivity`. A `pi` session that prints nothing for 5 minutes is ended and fails that attempt. Set `inactivity` on the
   role, from `30s` to `1h`, to change the time. An endpoint can have its own `inactivity`, which then counts for the
   sessions there. Neither `pi` nor `opencode` has a wait of its own for a server: `inactivity` alone counts. `opencode`
-  prints a part of an answer only when the part is complete, so its `inactivity` must be longer than the longest answer of a
-  slow server takes, and not only its first word. See
+  prints a part of an answer, and a tool call, only when it is complete. So its `inactivity` must be longer than the longest
+  answer of a slow server and longer than the longest tool call. For both agents, a server with one slot adds the time of the
+  requests in front. See
   [Set how long a server may be silent](endpoints.md#set-how-long-a-server-may-be-silent). `pi` still tries a failed request
   three times. `pi` names a tool call when the call starts, so while a tool runs, such as
   a long build or test, the guard is held and does not end the session; it counts again, from the full time, when the

@@ -37,6 +37,17 @@ The commands use the `factory.yaml` of your work folder. To use another file, ad
 
 ## Before you start
 
+You need a work folder with a `factory.yaml`, the images, and a project. If you have none of them, do these first:
+
+- [Set up a Linux host](https://github.com/ouroboric-dev/ouroboric/blob/main/docs/2-engineering/host-setup.md#procedure) makes the work folder with `ygg init`, writes the `sandbox` section and builds the
+  images of the sandboxes and of the gateway.
+- [The first factory.yaml](https://github.com/ouroboric-dev/ouroboric/blob/main/docs/2-engineering/host-setup.md#the-first-factoryyaml) shows a whole file, with the caps in `budget`.
+- A project is a git repository with an `umbrella.yaml` in its top folder. See
+  [What the factory requires of a project](../explanation/what-the-factory-requires-of-a-project.md). Run `ygg doctor` and `ygg run` in the folder of a
+  project, or add `--project FOLDER`.
+
+Then:
+
 1. Keep `factory.yaml` out of every git repository. `ygg` refuses `endpoints` in a file of a git work tree. A
    `factory.yaml` that is committed in a project can have scripted roles only.
 2. Make sure that `factory.yaml` has a `sandbox` section. Every agent but `scripted` runs only in a sandbox.
@@ -201,7 +212,8 @@ This connection is untested. The steps come from the documents of vLLM and from 
 
 5. Do the steps of [Check the config](#check-the-config).
 
-If vLLM has an `--api-key`, add a `credential` to the entry. `ygg` sends no credential for a list, so vLLM can refuse
+If vLLM has an `--api-key`, add a `credential` to the entry. The key needs at least 20 printable ASCII characters and no space:
+`ygg` refuses a shorter one. This is so for `llama-server` too. `ygg` sends no credential for a list, so vLLM can refuse
 to give it. Then write the entry of the model by hand.
 
 ## Connect Ollama
@@ -238,8 +250,8 @@ This connection is untested. The steps come from the documents of Ollama and fro
 
 ## Set how long a server may be silent
 
-`ygg` ends a session that prints nothing for 5 minutes. A slow server can need more time for one answer. Set `inactivity` on
-its endpoint, from `30s` to `1h`:
+`ygg` ends a session of `opencode` or `pi` that prints nothing for 5 minutes. A `claude-code` session has no such limit, unless
+you set `inactivity`. A slow server can need more time. Set `inactivity` on its endpoint, from `30s` to `1h`:
 
 ```yaml
 endpoints:
@@ -247,22 +259,51 @@ endpoints:
     inactivity: 20m
 ```
 
-`opencode` prints a part of an answer only when that part is complete. So the time must be sufficient for the longest answer,
-and not only for its first word. `pi` prints each piece when it comes, and needs the time to the first piece only.
+What the time must cover:
 
-To find a value for `opencode`:
+| Agent | The time must be longer than |
+| --- | --- |
+| `opencode` | the longest answer, since `opencode` prints a part of an answer only when it is complete. Also the longest tool call, such as a full test run, with the time to write the call. `opencode` prints a tool call only when it has ended |
+| `pi` | the time to the first piece of an answer. The time of a tool does not count |
 
-1. Do one run with a long value, such as `inactivity: 1h`.
-2. Find the two speeds of the server, in tokens for each second. `llama-server` writes them in its log for each request:
-   `prompt eval time` is for reading, and `eval time` is for writing.
-3. Divide the largest prompt that you expect by the speed for reading. Divide `output` of the model's entry by the speed for
-   writing. Add the two times.
-4. Add some time, and write the result as `inactivity`.
+For both, add the time that a request waits for other requests. A server with one slot, such as `--parallel 1`, answers one
+request at a time. When two sessions ask at once, the second one hears nothing until the answer to the first is complete.
 
-For example, a server reads 500 tokens and writes 20 tokens each second. A prompt of 60000 tokens takes 120 seconds. An
-answer of 16384 tokens takes 820 seconds. The sum is approximately 16 minutes, so `20m` is a good value.
+To find a value:
 
-If the server does more than one request at a time, each one is slower. Use the speeds that it has then.
+1. Set a long value for one run, such as `inactivity: 1h`.
+2. After the run, find the two speeds of the server, in tokens for each second. `llama-server` writes them in its log for each
+   request: `prompt eval time` is for reading, and `eval time` is for writing.
+3. Calculate the reading time: divide the largest prompt that you expect by the speed for reading.
+4. Calculate the writing time: divide `output` of the model's entry by the speed for writing.
+5. Calculate the time of one session:
+
+   - For `pi`, take the reading time.
+   - For `opencode`, add the reading time, the writing time and the time of the longest tool call.
+
+6. If the server has fewer slots than sessions that ask at once, add the reading time and the writing time once for each
+   session that can be in front.
+7. Add some time, and write the result as `inactivity`.
+
+For example, a server with one slot reads 500 tokens and writes 20 tokens each second. A prompt of 60000 tokens takes
+2 minutes, and an answer of 16384 tokens takes 14 minutes:
+
+| Agent | One session at a time | Two sessions at a time |
+| --- | --- | --- |
+| `pi` | 2 minutes: the default is sufficient | 2 + 16 = 18 minutes: `20m` |
+| `opencode`, with short tool calls | 2 + 14 = 16 minutes: `20m` | 16 + 16 = 32 minutes: `40m` |
+| `opencode`, with a test run of 25 minutes | 2 + 14 + 25 = 41 minutes: `45m` | 41 + 16 = 57 minutes: `1h` |
+
+If the result is more than `1h`, do one of these:
+
+- Make `output` in the entry of the model smaller.
+- Give the server more slots, such as `--parallel 2` for `llama-server`. The slots divide the context, so make `--ctx-size`
+  larger by the same factor. Each answer is slower when the slots work at the same time.
+- Let fewer sessions ask at once. Sessions run at the same time in a step with `parallel` above 1, in a loop with more than one
+  reviewer, and in two runs that use the same server. Set `parallel: 1` in a graph of your own, put one reviewer at another
+  endpoint, or start the second run later.
+
+The `timeout` of the step still ends a session that takes too long in total.
 
 At `claude`, a longer `inactivity` does not make Claude Code wait longer for an answer. By
 [its own documentation](https://code.claude.com/docs/en/network-config#streaming-idle-watchdogs), Claude Code gives up a
@@ -298,10 +339,12 @@ request after about five minutes of silence.
    - `EFFORT` is what `ygg` sends. `none sent` means that the server decides.
    - `BILLED BY USE` says whether the step counts toward the caps in dollars.
 
-4. Load the model on a local server before you start the run.
+4. If `ygg doctor` says that the gateway's image is not there, run the command in its message.
+5. Load the model on a local server before you start the run.
 
 Before the first session, a run sends one small request to each model that it uses. It waits five minutes at most for a
-server that loads a model. It asks again after a 5xx or a broken connection, as for a session. After 15 seconds, the terminal says what `ygg` waits for.
+server that loads a model. After an error of 500 or above, or a broken connection, it asks again
+after 5, 10 and 20 seconds. After 15 seconds, the terminal says what `ygg` waits for.
 
 ## What is untested
 
@@ -319,7 +362,7 @@ server that loads a model. It asks again after a 5xx or a broken connection, as 
 
 A message names the endpoint, and never its address. Exit code 1 means that the run stopped, and exit code 4 that it is
 paused. In both cases, correct the cause, and then run `ygg run resume`. A message with `This is a fault of the factory`
-spent no attempt.
+spent no attempt. The tables have the messages that need more than they say. For another message, do what it says.
 
 Before a run starts, or when it is taken up again:
 
@@ -332,6 +375,9 @@ Before a run starts, or when it is taken up again:
 | A message names `XDG_RUNTIME_DIR` | Start `ygg` in a session of your own user, or set the variable to a private folder of yours. |
 | `the realm ... opens ... to a sandbox, which a run with a gateway reaches through the gateway alone` | Take the host out of `egress` in the realm. If no run needs the endpoint, you can take the endpoint out of `factory.yaml` instead. |
 | `the gateway's image ... is not there` | Run the command in the message. |
+| `its credential is not a token: it needs at least 20 printable ASCII characters and no space` | Give the server a longer key. If the key is long enough, look at what the command of the credential prints. |
+| `its name could not be looked up on this machine`, or `its name has no IPv4 address` | Compare the host in `url` with the name of the server. Look at the network and the resolver of this machine. A gateway uses IPv4 only. |
+| `its name leads to a link-local address` | Give the server an ordinary address in its network, and write that one or its name in `url`. |
 | `it has no lists for this kind of endpoint` | This version of OpenCode or pi is not recorded for this kind of endpoint. Use the pinned version. A maintainer must record a new one, which costs about one cent at OpenRouter. |
 | `The endpoint ... of the step ... is not as it was` | Read what changed. The run continues. If the new server is not the correct one, stop the run and correct the config. |
 
@@ -343,9 +389,11 @@ The small request, before the first session. Each message begins with `endpoints
 | `it answered 402: the credit is used up` | 4 | Add credit at the provider. |
 | `it answered 429, also after five minutes` | 4 | Wait, or use another endpoint: `ygg run resume ID --serve NAMES`. |
 | `it answered 404` | 1 | Compare `as` in the entry with the list of `ygg endpoint models NAME`. Then examine the path in `url`. |
+| `it answered 403`, `400` with no word on the effort, or another code that is not here | 1 | Make sure that the credential may use this model. Compare `as` with the name on the server. Then look at the log of the server. |
+| `its answer holds the error N`, or `its answer holds an error with no code` | 1 | The server began an answer and then failed. For `N`, do what the row of that code says. With no code, look at the log of the server. |
 | `it answered 400` or `500`, and `It may not take the effort` | 1 | Set another `reasoning` as the message says. Then remove the wrong effort from `efforts`. |
-| `it answered 500` or above | 1 | `ygg` has asked again, and no try is left. Look at the server and its log. |
-| `it answered 503`, or `no answer came` | 1 | Make sure that the server runs. Load the model on it. |
+| `it answered 500` or above, `at the last of 4 tries` | 1 | Look at the server and its log. |
+| `it answered 503`, or `no answer came` | 1 | Make sure that the server runs. Load the model on it. `ygg` waits five minutes for a server that is silent, and does not ask it again. |
 | `it answered 200, and not with one whole answer` | 1 | Make sure that `url` is that of an OpenAI interface, usually with `/v1` at its end. |
 
 A session, or for signed reasoning also the small request:
@@ -355,10 +403,12 @@ A session, or for signed reasoning also the small request:
 | `the endpoint NAME answers this session with 402` | It pauses at once, with exit code 4. | Add credit at the provider. |
 | the same with `429` | It tries again. When no try is left, it pauses with exit code 4. | Wait, or use another endpoint. |
 | the same with `408` or `500` and above, or `the connection to the provider broke` | It tries again. When no try is left, it stops with exit code 1. | Look at the server and its log. |
+| `answers this session with 401, and the gateway's own request did not confirm that the credential is rejected` | It stops with exit code 1. | Make sure that the credential may use this model. Look at the log of the server. |
+| the same with `the error N inside its answer`, or `an error with no code inside its answer` | It does what the row of `N` says. With no code, it does what the row of `500` says. | Do what that row says. |
 | the same with another code, such as `400`, `403` or `404` | It stops with exit code 1. | Look at the log of the server. Examine the entry of the model. |
 | `the endpoint NAME gave this session no answer. Look whether the server runs.` | It tries again. When no try is left, it stops with exit code 1. No attempt of a loop is spent. | Make sure that the server runs and has the model loaded. |
 | `the endpoint NAME gave no answer to a request of this session, which was ended for its silence. Look whether the server runs.` | It tries again. When no try is left, it stops with exit code 1. No attempt of a loop is spent. | Look at the server. If it was only slow, [set a longer `inactivity`](#set-how-long-a-server-may-be-silent). |
-| `no output for 5m0s: the session was ended as stalled` | The attempt is spent. No request was without an answer: the program did nothing, or an answer began and then stopped, or was slow. | If the server writes slowly, set a longer `inactivity`. |
+| `no output for 5m0s: the session was ended as stalled` | The attempt is spent. At an endpoint other than `claude`, no request was without an answer: a tool ran for a long time, the server wrote slowly, or the program did nothing. | [Set a longer `inactivity`](#set-how-long-a-server-may-be-silent). |
 | a session that was ended for its silence, with the message for `402`, `429`, `500` and above, or a broken connection | It does what the row of that answer says. The program was waiting to ask again. | Do what that row says. |
 | `endpoints.NAME: the provider rejected the token (401), twice` | It ends all sessions and stops with exit code 1. | Replace the credential where the message says. |
 | `answers with signed reasoning, which opencode does not send back there` | It ends the session and stops with exit code 1. | Take pi as the agent, or another model, at the key that the message names. |
@@ -368,7 +418,7 @@ When a gateway ended, `ygg` starts it again. A request can have been open at tha
 
 | What you see | What it means | What to do |
 | --- | --- | --- |
-| `the gateway of endpoints.NAME ended while the session ... ran, or gave no report: $X more is counted for a request that may have been open then` | `ygg` added one request to the cost, as an estimate. It is nearly always too high. The ledger has the same line. | Nothing. If you need the real cost at a paid endpoint, look at the provider's page. |
+| `the gateway of endpoints.NAME ended while the session ... ran, or gave no report. A request may have been open then, and ygg counts $X for it, which is nearly always too much` | `ygg` added one request to the cost, as an estimate. The ledger has the same line. At an endpoint with `paid: false`, the line ends with `Nothing is billed for it there`, and no cap in dollars counts it. | Nothing. If you need the real cost at a paid endpoint, look at the provider's page. |
 | `the per-run cap is reached: $X spent of $Y. This run counted $Z for requests that may have been open when a gateway ended.` | The run stops at an approval point, with exit code 3. `$Z` is the part that is such an estimate. | Compare `$X` with the provider's page. If the real cost is lower, raise `usd` in the config of the run, and answer with the command that the stop prints. |
 | `the gateway of NAME ended N times in M minutes` | The run stops with exit code 1. | Run `ygg doctor`. Then run the command in the message. |
 
@@ -383,9 +433,12 @@ no cost:
 | `ygg view metrics FIRST..LAST` | `~` before the cost |
 | `ygg view metrics --compare A B` | a line `estimated:` with the dollars of each run |
 
-An endpoint that only completed steps use does not stop a run. If its credential or its gateway fails, the run says so once
-and continues. If work goes back to such a step later, the run stops with exit code 1, and spends no attempt. Run `ygg run
-resume ID`, which opens the endpoint again, or add `--serve NAMES` to use another one.
+An endpoint that only completed steps use does not stop a run:
+
+| What you see | What `ygg` does | What to do |
+| --- | --- | --- |
+| `endpoints.NAME is not open: ... Only steps that are done use it, so the run goes on` | It says this once, and continues. | Nothing, if no work goes back to these steps. |
+| `the step STEP has work again, and endpoints.NAME, where it runs, is not open` | It stops with exit code 1, and spends no attempt. | Correct the cause that the message names. Then run the command in the message. To use another endpoint, add `--serve NAMES` to it. |
 
 `ygg` sees signed reasoning while the answer comes. So it can also end a session whose last answer has it, when the work of
 that session was complete. The leaf then holds this work until the resume.
