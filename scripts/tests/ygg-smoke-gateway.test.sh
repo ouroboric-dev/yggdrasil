@@ -85,7 +85,12 @@ export PATH="$T/bin:$PATH"
 SCRIPT="$T/tree/scripts/ygg-smoke-gateway.sh"
 smoke() { run "$SCRIPT" --folder "$T/work" --yggdrasil "$T/yggdrasil" "$@"; }
 told go-code 0
-told go-output 'smoke-gateway-checks: 2\n--- PASS: TestGatewaySmoke (1.00s)\n    --- PASS: TestGatewaySmoke/a_first_check (1.00s)\n    --- SKIP: TestGatewaySmoke/a_long_check (0.00s)\n'
+# The two checks of more than one endpoint, which have to be there by name.
+three="one run with three stand-ins, each credential planted, found and in its own gateway alone"
+places="one graph wholly at home, wholly at openrouter and split by step, with three run files"
+line() { printf '    --- %s: TestGatewaySmoke/%s (1s)\\n' "$1" "${2// /_}"; } # as go test writes it
+both="$(line PASS "$three")$(line PASS "$places")"
+told go-output 'smoke-gateway-checks: 4\n--- PASS: TestGatewaySmoke (1.00s)\n    --- PASS: TestGatewaySmoke/a_first_check (1.00s)\n    --- SKIP: TestGatewaySmoke/a_long_check (0.00s)\n'"$both"
 
 smoke
 check "without factory.yaml it is refused" test "$rc" = 2
@@ -99,20 +104,21 @@ check "every check that ran passed: exit 0" test "$rc" = 0
 check "a line for a pass" has "PASS a first check"
 check "a line for a skip" has "SKIP a long check"
 check "the last line" has "smoke-gateway: PASS"
-check "with the number of checks beside it" has "smoke-gateway: PASS (1 of 2 checks, 1 skipped;"
+check "with the number of checks beside it" has "smoke-gateway: PASS (3 of 4 checks, 1 skipped;"
 check "and the commits" has "odin 0dd1n0000000, gleipnir 9161e1000000"
 check "ygg is built beside the installed one" inlog "--beside-path"
 check "the sandbox images are built with that ygg" inlog "ygg sandbox build"
 check "the test is run with that ygg" inlog "ygg=ygg test -tags sandbox"
 check "the build's config has the budget caps that ygg wants" grep -q 'per_day' "$T"/work/smoke-gateway-*/build.yaml
 check "and the roles that it wants" grep -q 'planner:' "$T"/work/smoke-gateway-*/build.yaml
+check "and the endpoint of its role, without which ygg refuses it" grep -q -x '  claude: {}' "$T"/work/smoke-gateway-*/build.yaml
 check "an image build of the sandbox gets one CPU and 1 GB" inlog "podman build --memory 1g --memory-swap 1g --cpu-quota 100000 -t made-up ."
 check "another engine call passes as it is" inlog "podman image exists made-up"
 check "the test's own limit is under two hours without --long" inlog "-timeout 115m"
 smoke --long
 check "--long reaches the test" inlog "long=1 ygg="
 check "and the test gets the 40 minutes of that check more" inlog "-timeout 180m"
-check "with --long a check that was skipped fails the run" has "smoke-gateway: FAIL (1 of 2 checks were skipped"
+check "with --long a check that was skipped fails the run" has "smoke-gateway: FAIL (1 of 4 checks were skipped"
 check "and exit 1" test "$rc" = 1
 : >"$T/calls"
 smoke --nested
@@ -133,14 +139,27 @@ check "--nested and --long are refused together" test "$rc" = 2
 smoke
 check "without --nested the test runs every check" inlog "go only= long= "
 check "and the last line names no --nested" hasnt "--nested"
-told go-output 'smoke-gateway-checks: 3\n    --- PASS: TestGatewaySmoke/one (1s)\n    --- PASS: TestGatewaySmoke/two (1s)\n'
+told go-output 'smoke-gateway-checks: 4\n    --- PASS: TestGatewaySmoke/one (1s)\n'"$both"
 smoke
-check "a check that did not run at all fails the run" has "smoke-gateway: FAIL (2 of 3 checks ran"
+check "a check that did not run at all fails the run" has "smoke-gateway: FAIL (3 of 4 checks ran"
+# Odin may have fewer checks than this script counts on, and then its own number says nothing of it.
+told go-output 'smoke-gateway-checks: 1\n'"$(line PASS "$three")"
+smoke
+check "an odin without the check of three run files fails by its name" has "smoke-gateway: FAIL (did not pass: $places"
+told go-output 'smoke-gateway-checks: 1\n'"$(line PASS "$places")"
+smoke
+check "and one without the check of three stand-ins" has "smoke-gateway: FAIL (did not pass: $three"
+told go-output 'smoke-gateway-checks: 2\n'"$(line SKIP "$three")$(line PASS "$places")"
+smoke
+check "one of the two that was skipped fails by its name" has "smoke-gateway: FAIL (did not pass: $three"
+told go-output 'smoke-gateway-checks: 2\n'"$(line PASS "$three")        --- PASS: TestGatewaySmoke/a_group/${places// /_} (1s)\n    --- PASS: TestGatewaySmoke/a_group (1s)\n"
+smoke
+check "a part of another check with the name is not the check" has "smoke-gateway: FAIL (did not pass: $places"
 # A check with checks of its own counts once, also one with a / in its name.
-told go-output 'smoke-gateway-checks: 2\n    --- PASS: TestGatewaySmoke/a_group (1s)\n        --- PASS: TestGatewaySmoke/a_group/one (1s)\n        --- PASS: TestGatewaySmoke/a_group/two (1s)\n    --- PASS: TestGatewaySmoke/GET_/v1/models (1s)\n'
+told go-output 'smoke-gateway-checks: 4\n    --- PASS: TestGatewaySmoke/a_group (1s)\n        --- PASS: TestGatewaySmoke/a_group/one (1s)\n        --- PASS: TestGatewaySmoke/a_group/two (1s)\n    --- PASS: TestGatewaySmoke/GET_/v1/models (1s)\n'"$both"
 smoke
-check "checks of a check are not counted" has "smoke-gateway: PASS (2 of 2 checks;"
-told go-output '    --- PASS: TestGatewaySmoke/one (1s)\n'
+check "checks of a check are not counted" has "smoke-gateway: PASS (4 of 4 checks;"
+told go-output '    --- PASS: TestGatewaySmoke/one (1s)\n'"$both"
 smoke
 check "as does a test that does not say how many there are" has "smoke-gateway: FAIL (the test did not say how many checks there are"
 told go-code 1; told go-output '    --- PASS: TestGatewaySmoke/one (1s)\n    --- FAIL: TestGatewaySmoke/the_second (1s)\n    --- FAIL: TestGatewaySmoke/the_third (1s)\n'
@@ -182,7 +201,7 @@ left; touch "$T/stuck"
 smoke
 check "what cannot be removed is named" has "smoke-gateway: left: network ygg-gw-20261226-100000-abc123"
 check "a container too" has "smoke-gateway: left: container oj-t015-0000aaaa-standin"
-left; told go-code 0; told go-output 'smoke-gateway-checks: 1\n    --- PASS: TestGatewaySmoke/one (1s)\n'
+left; told go-code 0; told go-output 'smoke-gateway-checks: 3\n    --- PASS: TestGatewaySmoke/one (1s)\n'"$both"
 smoke
 check "what cannot be removed fails a run whose checks passed" test "$rc" = 1
 check "with no PASS line" hasnt "smoke-gateway: PASS"
@@ -226,7 +245,7 @@ check "and what was not looked at is named" has "smoke-gateway: could not be che
 rm "$T/slow"
 
 # A process that the test leaves in its group is ended at the limit, and named.
-left; told go-code 0; told go-output 'smoke-gateway-checks: 1\n    --- PASS: TestGatewaySmoke/one (1s)\n'; touch "$T/go-leaves"
+left; told go-code 0; told go-output 'smoke-gateway-checks: 3\n    --- PASS: TestGatewaySmoke/one (1s)\n'"$both"; touch "$T/go-leaves"
 start=$SECONDS
 YGG_SMOKE_END_LIMIT=2 smoke
 rm "$T/go-leaves"

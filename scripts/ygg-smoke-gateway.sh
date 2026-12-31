@@ -5,7 +5,7 @@
 # It builds a ygg from the umbrella's leaves beside the installed one (ygg-build.sh --beside-path), builds the sandbox
 # images, and runs Odin's TestGatewaySmoke against that ygg. It prints PASS, FAIL or SKIP with its name for each
 # check, then `smoke-gateway: PASS` or `smoke-gateway: FAIL (<first reason>)`. A check that was skipped is not a pass
-# of it. --long also runs the check of a gateway that ends every four minutes, which takes 40 minutes.
+# of it. Two checks have to pass by name: one run with three endpoints, and one graph with three run files. --long also runs the check of a gateway that ends every four minutes, which takes 40 minutes.
 # --nested runs one check alone, in minutes: in a company that lists a shop, a project with repositories of its own, a
 # session works in the shop's app, ygg is killed and the run is resumed, with two reviewers of the app. It shows that the
 # token is nowhere that the check looks, that each session gets its answers through the gateway, that the work comes to the
@@ -194,7 +194,7 @@ printf 'name: smoke\nversion: 0.1.0\ngraph: graph.yaml\nsandbox:\n  stack: %s\n'
 printf 'name: smoke\nversion: 1.0.0\nschema: 2\nnodes:\n  - { id: a, kind: agent, role: planner, prompt: p.md, scratch: true, input: [rejection], output: ygg.implement/v1 }\n' >"$work/realm/graph.yaml"
 echo "Nothing." >"$work/realm/p.md"
 # No session runs with this config; ygg wants a role and the caps all the same.
-printf 'mode: unattended\nroles:\n  planner: { agent: claude-code, model: sonnet }\nbudget:\n  per_run: { tokens: 1, turns: 1 }\n  per_day: { tokens: 1, turns: 1 }\nsandbox:\n  engine: %s\n' "$engine" >"$work/build.yaml"
+printf 'mode: unattended\nendpoints:\n  claude: {}\nroles:\n  planner: { agent: claude-code, model: sonnet }\nbudget:\n  per_run: { tokens: 1, turns: 1 }\n  per_day: { tokens: 1, turns: 1 }\nsandbox:\n  engine: %s\n' "$engine" >"$work/build.yaml"
 # `ygg sandbox build` sets no limit on an image build, so a podman of the check's own gives it one.
 mkdir -p "$work/bin"
 podman="$(command -v podman)" || fail "podman is not installed"
@@ -255,6 +255,14 @@ there="$(sed -n 's/^smoke-gateway-checks: \([0-9]\+\)$/\1/p' "$work/go-test.txt"
 # part of one.
 passed="$(grep -c '^    --- PASS: TestGatewaySmoke/' "$work/go-test.txt")" || true
 skipped="$(grep -c '^    --- SKIP: TestGatewaySmoke/' "$work/go-test.txt")" || true
+# The two checks of more than one endpoint (change model-endpoints, T040) are asked for by name: the number of checks is
+# Odin's own, and says nothing of one that Odin does not have.
+if [ -z "$first" ] && [ -z "$only" ]; then
+  for name in "one run with three stand-ins, each credential planted, found and in its own gateway alone" \
+    "one graph wholly at home, wholly at openrouter and split by step, with three run files"; do
+    grep -q -F "    --- PASS: TestGatewaySmoke/${name// /_} (" "$work/go-test.txt" || { first="did not pass: $name"; break; }
+  done
+fi
 if [ -z "$first" ]; then
   if [ -z "$there" ]; then
     first="the test did not say how many checks there are; see $work/go-test.txt"
