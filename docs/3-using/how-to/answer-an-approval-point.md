@@ -63,7 +63,8 @@ is a terminal or they have `--wait`. The exit code at a stop is 3, as always.
 - `ygg view status <run-id>` has a line `waits:` with the time. The run stays `stopped`. The run page says so too.
 - The command that answers prints what the run does, up to the next stop.
 - `ygg view status <run-id> --watch` prints the status again until the run stops running.
-- You can close the terminal. The run goes on, and so does the wait.
+- You can close the terminal. The run goes on, and so does the wait. This was tried with a closed terminal window on
+  Linux with systemd, with `KillUserProcesses=no`. The end of an SSH session was not tried.
 - Ctrl-C in the command that follows the run stops the work, as in a run that does not wait. To go on, run
   `ygg run resume <run-id>`.
 
@@ -83,6 +84,8 @@ is a terminal or they have `--wait`. The exit code at a stop is 3, as always.
 - **`ygg` refuses your answer.** The process goes on waiting.
 - **The waiting process ended.** `ygg` says that your answer was not taken, or that it may have been taken. Run
   `ygg view status <run-id>` before you send it again.
+- **Your system ends your programs when you log out,** for example systemd with `KillUserProcesses=yes`. Do not count
+  on a wait after you log out. Answer before you log out, or answer later and unlock your credentials again.
 - **Your system or your tool ended the process** with the window or session that started it. Answer as before. `ygg`
   asks for the credentials again.
 

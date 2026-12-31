@@ -172,3 +172,13 @@ None.
 - **What "the end of a tool call does not end the run" means here.** It holds for a run that waits, and for one that works apart from the call, such as a run whose sender returned. A call that is cut off with SIGINT or SIGTERM stops a run that it follows, as it does today. `setsid` does not escape `KillUserProcesses` or a tool that kills its whole control group. T011 writes down what Claude Code does.
 - **A changed source** cannot be asked by a process that has left the terminal. R9 gives the run back.
 - A script that expects exit code 3 gets it: who has no terminal and passes no `--wait` sees no change in B.
+
+**What T011 showed, on 2026-12-31.** One machine, Linux with systemd, `KillUserProcesses` `no`, a build of Odin
+`2ab3bbb`, a scripted agent and a made-up source.
+
+- **A closed terminal window.** The run still waited. An answer from a new window was taken, the run stopped at the
+  second approval point and waited again, and the source had run once in all. The waiting process was started in the
+  terminal window's own cgroup and lived after the window was closed.
+- **A tool call of Claude Code, with `--wait`.** The call ended and the run still waited.
+- **Not tested:** the end of an SSH session, since no SSH server ran on the machine.
+- **Not judged yet:** the end of the Claude Code session.

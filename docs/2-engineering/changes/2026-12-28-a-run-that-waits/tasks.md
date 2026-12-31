@@ -304,11 +304,13 @@ with the new time. An answer that leaves the run at its stop, or that ends the w
 ### a-run-that-waits-T011: the check on a real terminal and tool call, by a person
 
 - **Acceptance criteria:**
-  - [ ] On a build beside the installed one, a run with a scripted agent and a made-up source that asks in the
+  - [x] On a build beside the installed one, a run with a scripted agent and a made-up source that asks in the
         terminal: it asks once, over two approval points.
-  - [ ] The run still waits after the terminal is closed, and after the SSH session ends.
-  - [ ] The same started by a tool call of Claude Code with `--wait`: whether the process lives after the call ends,
-        and after the session ends, is written down, with the system's `KillUserProcesses`.
+  - [x] The run still waits after the terminal is closed.
+  - [ ] The run still waits after the SSH session ends.
+  - [x] The same started by a tool call of Claude Code with `--wait`: whether the process lives after the call ends is
+        written down, with the system's `KillUserProcesses`.
+  - [ ] Whether that process lives after the session ends is written down.
 - **Requirement:** R5, R7
 - **Named test:** none; it is a run
 - **Shown by:** a note in the proposal
