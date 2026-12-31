@@ -352,4 +352,5 @@ word. The rest of them:
 - The third box: `ygg-backlog-run.sh` is retired. `ygg-proof-run.sh` never gave its run the terminal, and it takes no
   `--wait`. Whether it shall is the founder's to say.
 
-The pointers moved: yggdrasil pins an Odin that holds T010, and ouroboric pins a yggdrasil that holds the scripts.
+The pointers moved: yggdrasil pins an Odin that holds T010, and ouroboric pins a yggdrasil that holds the scripts. No
+flags moved with the pin: the scripts give `/dev/null` instead.

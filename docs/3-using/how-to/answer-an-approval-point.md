@@ -37,18 +37,19 @@ the code. Read the stop before you answer it.
 ## Let a run wait for your answer
 
 A run that waits keeps your credentials in memory after it stops. You can then answer from another terminal, or through
-a program that has no token. `ygg` does not ask for the credentials again. This works on Linux.
+a program that has no token. `ygg` does not ask for the credentials again. This works on Linux. On
+another system no run waits.
 
 > **Caution:** Any program of your user can answer a run that waits, and needs no credential to do it. End the wait when
 > you no longer need it.
 
 1. Start the run in a terminal. With no terminal, add `--wait`.
 2. If the command of a credential asks you something, answer within 5 minutes.
-3. Read the line that says until when `ygg` waits. It has the command that ends the wait.
+3. When the run stops, read the line that says until when `ygg` waits. It has the command that ends the wait.
 4. Read the stop, and answer it with the steps above.
 
 `ygg run`, `ygg run resume`, `approve`, `reject` and `retry` each leave a process that waits, when their standard input
-is a terminal or they have `--wait`. The exit code at a stop is 3, as always.
+is a terminal or they have `--wait`. With `--no-wait` they leave none. The exit code at a stop is 3, as always.
 
 ### How long it waits
 
@@ -65,15 +66,17 @@ is a terminal or they have `--wait`. The exit code at a stop is 3, as always.
 - `ygg view status <run-id> --watch` prints the status again until the run stops running.
 - You can close the terminal. The run goes on, and so does the wait. This was tried with a closed terminal window on
   Linux with systemd, with `KillUserProcesses=no`. The end of an SSH session was not tried.
-- Ctrl-C in the command that follows the run stops the work, as in a run that does not wait. To go on, run
-  `ygg run resume <run-id>`.
+- Ctrl-C in the command that started the run, or that answered it, stops the work while the run works. The wait can end
+  with it. It does not end a run that already waits. To go on, run `ygg run resume <run-id>`.
+- Ctrl-C before the process takes your answer takes the answer back. Nothing is done with it.
 
 ### Stop it
 
 1. Run `ygg run stop <run-id>`.
 2. If the output says that the work was stopped, run `ygg run resume <run-id>` to go on with it.
 
-`ygg run stop` ends only a process that waits for the run. It names any other process that works on the run.
+`ygg run stop` ends the process that stays for the run, also while it works. It stops no other command: it names the
+process that works on the run, and you stop that one with Ctrl-C where it runs.
 
 ### If something is different
 
@@ -86,8 +89,8 @@ is a terminal or they have `--wait`. The exit code at a stop is 3, as always.
   `ygg view status <run-id>` before you send it again.
 - **Your system ends your programs when you log out,** for example systemd with `KillUserProcesses=yes`. Do not count
   on a wait after you log out. Answer before you log out, or answer later and unlock your credentials again.
-- **Your system or your tool ended the process** with the window or session that started it. Answer as before. `ygg`
-  asks for the credentials again.
+- **Your system or your tool ended the process** with the window or session that started it. If the run was working,
+  run `ygg run resume <run-id>`. Answer as before. `ygg` asks for the credentials again.
 
 ## Keep a script from leaving a process
 

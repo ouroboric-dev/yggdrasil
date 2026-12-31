@@ -167,7 +167,9 @@ between commands. How often the operator is asked is the tool's matter: most rem
 [a-run-that-waits](../../2-engineering/changes/2026-12-28-a-run-that-waits/proposal.md)). A `ygg` that was started in a
 terminal, or with `--wait`, leaves one process at the run's stop. It holds the run's credentials in memory, and no
 sandbox, gateway or lock of the run. An answer to that stop then usually needs no unlock. The process ends 12 hours
-after the stop, or after the time that `wait:` in the operator's config names, or with `ygg run stop`.
+after its latest stop, or after the time that `wait:` in the operator's config names, or with `ygg run stop`. So
+for such a run `ygg` keeps its copy of the credentials after the gateway has them (§5.2), and the gateway ends at the
+stop, before its `ygg` (§5.3).
 
 **Proposed.** `ygg` asks only for the credentials that the command at hand will use, and at most once in its
 life.
