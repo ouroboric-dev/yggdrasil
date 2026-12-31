@@ -25,7 +25,8 @@
 #      refused before anything is made, as ygg refuses it, and so is a block with a text of several lines, an anchor or
 #      another form that is not plain (lib/ygg-endpoints.sh says which): the message has the line and what to write.
 #      THE BLOCK IS KEPT, with your addresses and commands, in DIR/smoke-real-<time>/factory.yaml, since `ygg run
-#      resume` and the report read it there. The file has mode 600, and is removed when ygg refuses the config.
+#      resume` and the report read it there. The file has mode 600, and is removed when ygg refuses the
+#      config, and at the end of a dry run.
 #      Your endpoints must serve the reviewer too, and the example's `privacy: strict` wants `private: true` of
 #      a server of your own;
 #      With --from-leaf LEAF, the leaf repos/notes starts from the files of LEAF (without .git) instead of the
@@ -276,7 +277,9 @@ if [ -n "$serve" ]; then
   (umask 077 && awk '/^endpoints:/ { on = 1; next } /^[^ \t#}]/ { on = 0 } !on' "$work/factory.yaml" | cat - "$work/endpoints.yaml" >"$work/factory.yaml.new")
   mv "$work/factory.yaml.new" "$work/factory.yaml"
   rm -f -- "$work/endpoints.yaml"
-  echo "smoke-real: the endpoints are those of $dir/factory.yaml: change them there. A copy stays in $work/factory.yaml (mode 600), for ygg run resume and the report"
+  stays="A copy stays in $work/factory.yaml (mode 600), for ygg run resume and the report"
+  [ "$dry" -eq 0 ] || stays="The copy in $work/factory.yaml (mode 600) goes when this dry run ends"
+  echo "smoke-real: the endpoints are those of $dir/factory.yaml: change them there. $stays"
 fi
 
 # Which ygg runs. `ygg` has no version command, so the line gives the path and the modified time of the binary;
@@ -361,7 +364,7 @@ run="$ygg run --project '$project' --config '$work/factory.yaml' --graph '$realm
 if [ "$dry" -eq 1 ]; then
   echo "smoke-real: who does each step, and where:"
   eval "$run --dry-run" </dev/null || fail "ygg run would refuse this"
-  trap - EXIT
+  # drop_config still stands with --serve: no resume and no report will read the copy of the operator's endpoints
   [ "$build" -eq 0 ] || echo "smoke-real: would run: $ygg sandbox build --config '$work/factory.yaml' --realm '$realm'"
   echo "smoke-real: would run: timeout --signal=INT --kill-after=2m $wall $run"
   after_run_notes
