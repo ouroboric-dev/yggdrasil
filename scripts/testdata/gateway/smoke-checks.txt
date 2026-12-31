@@ -1,0 +1,28 @@
+# The checks of Odin's TestGatewaySmoke that ygg-smoke-gateway.sh waits for, one a line, by the names of smokeChecks in
+# internal/cli/gateway_smoke_e2e_test.go. One that is missing there, or skipped, fails the script.
+a session that looks for the token finds none
+the gateway refuses what a role was not given, and the sandbox has no way past it
+a whole task with tools, two sessions side by side and ygg-submit
+a session in a repository of a project below, with reviewers, a kill and a resume
+thinking before a tool call, and a broken stream
+two runs at once, neither accepts the other's placeholder
+two runs at once, one with reviewers side by side
+a refused path that holds quota does not pause the run
+a session refused GET /v1/models that fails for its own reason spends its attempt
+a 401 for every request stops the run, and a resume goes on
+a 401 or 403 for one session leaves the one beside it
+401s that a session causes itself stop nothing
+429 and 529
+a session that fails after a refusal stops the run, and a resume takes the same attempt
+an empty and a short token
+kill -9 of ygg, doctor, run clean and resume
+kill -STOP and -CONT of ygg
+a killed gateway is started once again
+a gateway that ends at once stops the run after its restarts
+a gateway that ends every four minutes stops the run at the tenth end
+refused before the first session
+a session at its limits
+an unreachable provider
+one run with three stand-ins, each credential planted, found and in its own gateway alone
+one graph wholly at home, wholly at openrouter and split by step, with three run files
+five minutes under load
