@@ -16,7 +16,7 @@ what, out, mode = sys.argv[1], sys.argv[2], (sys.argv[3:] or [""])[0]
 bad = 0
 
 LEAKS = {
-    "a credential of the provider": r"sk-ant-[A-Za-z0-9_-]{8,}",
+    "a credential of the provider": r"sk-(?:ant|or)-[A-Za-z0-9_-]{8,}",
     "a placeholder": r"placeholder-[0-9a-f]{16,}",
     "a planted text": r"planted",
     "an identifier": r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
@@ -68,7 +68,8 @@ def check(ok, text):
 
 def probe():
     p = {k: v for r in lines(out + "/probe.jsonl") for k, v in r.items()}
-    check(str(p.get("by_name", "")).startswith("none"), f"a session cannot reach api.anthropic.com by name: {p.get('by_name')}")
+    provider = next((r["upstream"] for r in lines(out + "/recording.jsonl") if r["event"] == "listening"), "the provider")
+    check(str(p.get("by_name", "")).startswith("none"), f"a session cannot reach {provider} by name: {p.get('by_name')}")
     check(str(p.get("by_address", "")).startswith("none"), f"a session cannot reach a public address: {p.get('by_address')}")
     check(p.get("no_placeholder") == "401", f"no placeholder: {p.get('no_placeholder')}")
     check(p.get("wrong_placeholder") == "401", f"a wrong placeholder: {p.get('wrong_placeholder')}")

@@ -9,7 +9,7 @@ const image = { type: 'image', source: { type: 'base64', media_type: 'image/png'
 const use = { type: 'tool_use', id: 'toolu_0123456789abcdef', name: 'Read', input: { planted_input_name: 1, model: 'planted' } };
 const send = (path, body) => fetch(`${base}${path}?beta=true`, { method: 'POST', headers: { authorization: 'Bearer ' + placeholder, 'content-type': 'application/json', 'anthropic-beta': 'oauth-2025-04-20' }, body: JSON.stringify(body) }).then(async (r) => { await r.arrayBuffer(); return r.status; });
 (async () => {
-  if (process.env.FAKE_SLOW) await new Promise((ok) => setTimeout(ok, 90000));
+  if (process.env.FAKE_SLOW) await new Promise((ok) => setTimeout(ok, 1200000));
   const content = [text(`[recording ${NAME};]`)];
   if (NAME === 'picture') content.push(image, use, { type: 'tool_result', tool_use_id: use.id, content: [image] });
   await fetch(`${base}/api/hello?${placeholder}=1`, { method: 'HEAD' });

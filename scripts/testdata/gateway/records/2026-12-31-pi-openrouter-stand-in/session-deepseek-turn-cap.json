@@ -1,0 +1,1 @@
+{"session":"deepseek-turn-cap","program":"pi","model":"deepseek/deepseek-v4.1-flash-1017","finished":true,"turns":4,"tool_calls":{"read":3},"tools_failed":{},"errors":0,"compactions":0,"submit_accepted":false,"version":"1.10.0","exit":0,"result":"success","seconds":0}

@@ -1,0 +1,1 @@
+{"session":"compact-picture","program":"opencode","model":"anthropic/claude-haiku-5.5","finished":true,"turns":5,"tool_calls":{"read":3},"tools_failed":{},"errors":0,"compactions":1,"submit_accepted":false,"version":"1.18.32","exit":0,"result":"success","seconds":4}
