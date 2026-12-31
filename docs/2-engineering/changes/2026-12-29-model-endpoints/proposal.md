@@ -39,7 +39,7 @@ What it asks of the change:
 - **The folder needs mode 0700 and the socket 0666.** The container's user is refused at 0600 and at 0660. Other users of the host are stopped by the folder. The path has at most 107 bytes.
 - **An open file cannot be handed over in place of the mount.** Podman ignores `--preserve-fds` without a word when it is called through `CONTAINER_HOST`, as `ygg` calls it.
 
-SELinux, a Podman machine under WSL2 and macOS are untested.
+A machine that enforces SELinux, a Podman machine under WSL2 and macOS are untested. The mount asks for a private SELinux label. Whether an enforcing machine then lets the container reach a socket of a process outside is not known.
 
 ### OpenRouter works, with its own package in OpenCode
 
@@ -65,11 +65,19 @@ Both programs ran against stand-ins first, 46 sessions, and then against OpenRou
 - **A made-up field was accepted by all three.** So an accepted request proves nothing about a setting in it.
 - **The programs count money wrongly.** Their figures were between 0 and a little over three times the provider's `usage.cost`: a general provider multiplies tokens by a stated price, and the provider that served the request may charge another. OpenCode also leaves its title request out of its count. The provider gave a cost with every answer.
 
+### The paid recording showed no field that the free ones lack
+
+A person ran it on 2026-12-31, with OpenCode through its OpenRouter package under our provider name, and with pi. Each did one task with GLM 5.3 Flash, and two short sessions with DeepSeek V4.1 Flash. The records hold no field, type, role or header that those of the stand-in lack.
+
+- **Not seen from OpenRouter itself:** signed reasoning, encrypted reasoning, summaries of it, and the marks for a cache. The lists hold their places from the stand-in alone.
+- **A model that always reasons refuses `off`.** OpenRouter answered 400 to the effort `none` for GLM 5.3 Flash, whose list of efforts there has no `none`.
+- **A new version of OpenCode or pi needs this recording again,** for about a cent, and a person has to start it. Until then the gateway does not start for that version at `openrouter`.
+
 ### The small request works on a real server
 
 One token of answer with one tool, against a `llama-server` that had the model loaded: 200 after 0.31 s, and after 0.05 s the second time.
 
-- **The list of models gives more than one context.** It said 1,048,576 as `context_length`, the most that the weights allow, and 262,144 as `meta.n_ctx`, which the server ran with.
+- **The list of models gives more than one context.** It said 1,048,576 as `context_length`, the most that the weights allow, and 262,144 as `meta.n_ctx`, which the server ran with. In a newer version of `llama-server`, `context_length` is what one request can use. So the smaller value is the safe one, and a `context_length` alone says too little.
 - **`low` changed the answer.** `high` and `none` each gave 179 characters of thinking in 48 tokens and no text, as a request with no effort did. So `none` seemed not to turn the thinking off.
 - **A made-up effort got 500,** where OpenRouter answers 400.
 - **Loading a model by a request is untested:** the model was loaded already. LM Studio and Ollama were not tried.
@@ -105,7 +113,7 @@ The example is shortened: a real table has every step of the graph.
 
 ## The switch
 
-M2, M3 and M4 are built one after the other. Their pull requests wait as a stack in each repository, with auto-merge off, and merge together. Then the umbrella's pins move once. Until then an operator's `ygg` works as today, and a repair of it can land.
+M2, M3 and M4 are built one after the other, and the lists of the gateway only after its check of the answers. So no pull request on its own serves an endpoint whose answers are not searched for the credential. Their pull requests wait as a stack in each repository, with auto-merge off, and merge together. Then the umbrella's pins move once. Until then an operator's `ygg` works as today, and a repair of it can land.
 
 The stacks merge only after all of these, on one build of the whole:
 
@@ -147,8 +155,11 @@ Guarded paths: `schema/**` and `sandbox*.go` in Gungnir, `gateway/**` and `sandb
 ## Risks
 
 - **The lists are too short.** A field that no recording showed is refused, and stops a run until there is a new `ygg`. The recordings force every field that each program knows, and the refusal names the field.
-- **Signed reasoning is untested against OpenRouter.** OpenCode's package and pi kept it against the stand-in. If the package loses it in a later version, only the test at the move of the pin shows it.
+- **Signed reasoning is untested against OpenRouter.** The paid recording saw plain text alone. OpenCode's package and pi kept it against the stand-in. If the package loses it in a later version, only the test at the move of the pin shows it.
 - **OpenCode at an own endpoint stops late with a model that signs its reasoning.** The small request may show none of it, so the stop can come in the first session, and that session's work is done again.
+- **The switch of a pin waits for a person.** The lists for `openrouter` are bound to the version of the program, and only a paid recording makes them.
+- **A machine that enforces SELinux may refuse the socket.** Nobody tried one. A server on such a machine is then out of reach until it is solved.
+- **A resume goes on when a server changed under its name.** The operator wrote the change, and the run says it. But a session then works on another server than the one before it.
 - **A local server has no gate of its own any more.** What guards it is the gateway's one path and one model. The gate's tests move to the gateway first.
 - **A broken gateway can use all that its server offers.** That is so for the gate today.
 - **`ygg` carries the bytes to a local server.** When `ygg` ends, so do the sessions on it. They do today.
@@ -185,8 +196,13 @@ Settled by the author from the proofs, each open to the founder:
 - **No second net at `openrouter`.** The gateway does not check in this version that the reasoning came back. The test at each move of the pin does.
 - **No title request.** Nobody reads the title of a session, and it costs money that the program does not count.
 - **OpenCode's `variants` are off,** which takes away most efforts of its own. Where it still adds one, that field is set to the role's word. Such a model has to list its `efforts`, or the run is refused.
-- **An effort is a stated fact.** `ygg endpoint models` never says that a server takes one because it accepted it.
-- **The context that is printed is the one the server runs with.** The most that the weights allow is never printed as the context.
+- **An effort is a stated fact.** `ygg endpoint models` never says that a server takes one because it accepted it. It prints `off` only when the provider's list has `none`, since some models always reason.
+- **The context that is printed is the one a request can use.** Where a list has two values, it is the smaller one. A `context_length` alone, from an own server, is printed as missing, since it may be the most that the weights allow.
+- **A name that lets the provider choose the model is refused,** also when the config gave it, and so are `:online` and `@preset/`. The run would not know which model answers.
+- **As soon as a run has a choice of endpoints, it uses no other.** A step that the choice does not reach is refused, and goes to no server by itself.
+- **A resume goes on when a server changed under its name.** It says for each step what changed, and never shows the address. A process that waits gives the answer back instead, since it holds a credential that was asked for the server of before.
+- **No command that `ygg` prints moves a step to a paid endpoint** while a free one that the run may use serves its model.
+- **No network of the container engine is an endpoint's address.** A server in a container is reached by its published port and `localhost`. When a later look-up of a name is refused, the run keeps the addresses of before and says so.
 
 ## Open questions
 
