@@ -7,6 +7,8 @@ The paid proof runs, in order, with their commands and what to write down, are i
 
 The local model server, from its setup to troubleshooting, is in [Local models](local-models.md).
 
+How to connect OpenRouter and servers of your own, after the switch to model endpoints, is in [Endpoints](endpoints.md).
+
 The gateway that holds Claude Code's token outside the sandboxes is below, under
 [The gateway of Claude Code](#the-gateway-of-claude-code). The first run with a subscription through it is in
 [The first real run through the gateway](gateway-first-run.md).
