@@ -16,7 +16,7 @@ related: [../../1-product/design/2026-10-11-yggdrasil-v0-design.md, ../../1-prod
 | **Research** | [`docs/5-research/`](../../5-research): harness engineering, loops/graphs/factories, orchestrator stack, web stack, hosting, curated sources |
 | **Naming** | [`naming-and-mythology.md`](https://github.com/ouroboric-dev/ouroboric/blob/main/docs/7-branding/story/naming-and-mythology.md) |
 | **Process** | [spec-driven development](https://github.com/ouroboric-dev/ouroboric/blob/main/docs/4-ways-of-working/spec-driven-development.md), [docs standard](https://github.com/ouroboric-dev/ouroboric/blob/main/docs/4-ways-of-working/docs-standard.md) |
-| **From the switch on** | a rule with these words belongs to the change [model-endpoints](../changes/2026-12-29-model-endpoints/delta.md) and does not hold today. It holds when the pointers of that change are on `main`. R1 to R40 are the numbers in its delta, which also says what holds until then |
+| **From the switch on** | a rule with these words belongs to the change [model-endpoints](../changes/2026-12-29-model-endpoints/delta.md) and does not hold today. It holds when the pointers of that change are on `main`. With these words, R1 to R40 are the numbers in its delta, which also says what holds until then |
 
 ## 1. Naming and repository layout
 
@@ -673,10 +673,11 @@ retrospective. It has no `ui-design`, no `generated:` and no
 - When a run that waits goes on, Odin MUST compare what the run keeps, and the project's pins, with what a new run would
   take now. What may differ is a closed list: versions; prompts and skills; the limits of turns, tokens and time; fewer hosts;
   a stage or an approval point that a new run would no longer have; one more repository; a pin that the run has too; a
-  realm's own files that no run reads; and, from the switch on, the agent and the model that the graph gives a role for
-  which `replace` has an entry (§5). Any other difference MUST stop the run, before it writes anything, and also when
-  the run itself landed the change of a realm that it uses. The refusal MUST say how the older version is put back. A run
-  that is done, or that is only read, compares nothing, but for a retry of a task that it gave up.
+  realm's own files that no run reads; and, from the switch on, the agent, the model and the reasoning effort that the
+  graph gives a role for which `replace` has an entry (§5). Any other difference MUST stop the run, before it
+  writes anything, and also when the run itself landed the change of a realm that it uses. The refusal MUST say how the
+  older version is put back. A run that is done, or that is only read, compares nothing, but for a retry of a task that it
+  gave up.
 - A run started before the typed boundaries (§2.2) stays readable: `ygg status`, `report`, `metrics` and `doctor`
   MUST read its state, and `ygg doctor` warns that it cannot be resumed. `ygg resume` MUST refuse it with a message
   that names the change, before it changes anything. A command MUST NOT rewrite such a run's state in the new shape.
@@ -803,12 +804,13 @@ Checks and reviewers report **findings**, a Gungnir type, not free text:
 
 ## 5. Agent adapters (Gleipnir)
 
-v0 ships three adapters:
+v0 ships four adapters:
 
 | Adapter | Invokes | Notes |
 | --- | --- | --- |
 | `claude-code` | `claude -p` with streaming JSON output | read-only roles get read/search tools only |
 | `opencode` | `opencode run` | OpenRouter models; from the switch on, the models of every endpoint but `claude`; proves the swap |
+| `pi` | `pi --mode json` | the models that `opencode` has |
 | `scripted` | replays canned actions | tests only (§13) |
 
 Adapters MUST use each tool's **native headless protocol** (`claude -p` stream-json, `opencode run` /
@@ -895,8 +897,9 @@ privacy: standard   # strict → only providers with no training and no retentio
   - A model's name MUST NOT say where the model is. `endpoints` names the servers, with the facts and the price of each
     model there. A role MUST NOT have a `price` or `images`.
   - `ygg run --serve`, else `serve` in `factory.yaml`, says which endpoint serves a step. Odin MUST refuse, before the
-    run starts, a step that has no endpoint.
-  - A run that goes on MUST keep the endpoint of each step. Only `ygg run resume --serve` gives other ones.
+    run starts, a step whose agent asks a model and that has no endpoint.
+  - A run that goes on MUST keep the endpoints that it recorded. Only `ygg run resume --serve` gives other ones, to the
+    steps that are left. A run of an older `ygg` recorded none: it MUST take them from the config, and MUST say so.
 - **Usage:** tokens and turns are the primary benchmark numbers. On a subscription, the reported cost
   is what the run would cost on the API. From the switch on (R29 and R38):
   - `opencode` and `pi` MUST report tokens and no cost. The cost of their sessions comes from the reports of the gateway
@@ -910,7 +913,7 @@ privacy: standard   # strict → only providers with no training and no retentio
   The adapter does this through OpenRouter's provider data-policy settings: `data_collection: deny`, `zdr: true` and
   `allow_fallbacks: false`. Policy MUST only tighten going down: factory defaults → L0 → L1 → leaf. From the switch on
   (R17 and R40):
-  - The gateway MUST refuse a request to OpenRouter that lacks one of these settings.
+  - In a strict run, the gateway MUST refuse a request to OpenRouter that lacks one of these settings.
   - Odin MUST refuse a strict run that uses an endpoint of the operator's own without `private: true`. The `url` of that
     endpoint MUST be `https`, or on this machine.
 - **Reasoning:** a role MAY set `reasoning:` to `low`, `medium`, `high` or `off`. A `factory.yaml` with another value

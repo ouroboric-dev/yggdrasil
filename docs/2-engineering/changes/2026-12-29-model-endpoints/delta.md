@@ -262,11 +262,11 @@ The step in brackets is the one that builds the requirement.
   - Will read: the adapters of OpenCode and pi report tokens and no cost (R10). The cost of such a session is that of R29.
   - Will read: §7.4 counts dollars by the endpoint (R29), §10.1 and §10.2 name the endpoint (R30), and §12 judges a 402 and a 429 by R25.
 - **R39** (modified) [M4], v0 spec, "Reasoning"
-  - Reads now: the adapter passes the value as the effort of every request, "and with `off` MUST pass none".
+  - Reads now: the adapter passes the value as the effort of every request, "and with `off` MUST pass none". The default is `high`.
   - Will read: a model's `efforts` say which values a role may have there, and which one a role gets that sets none (R4). So `high` is no longer the default everywhere. With `off` the adapter MUST send the effort `none`. For a model that lists no efforts it sends no effort, and a model to which OpenCode adds one is then refused for OpenCode (R11).
 - **R40** (modified) [M4], v0 spec, "Privacy"
   - Reads now: "The adapter does this through OpenRouter's provider data-policy settings".
-  - Will read: the adapter sends these settings, and the gateway refuses a request that lacks them. An own endpoint is used in a strict run only by the rule of R17.
+  - Will read: the adapter sends these settings, and in a strict run the gateway refuses a request that lacks them. An own endpoint is used in a strict run only by the rule of R17.
 
 ## Leaves
 
