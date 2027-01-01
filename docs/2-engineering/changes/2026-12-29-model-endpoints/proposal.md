@@ -80,8 +80,26 @@ One token of answer with one tool, against a `llama-server` that had the model l
 - **The list of models gives more than one context.** It said 1,048,576 as `context_length`, the most that the weights allow, and 262,144 as `meta.n_ctx`, which the server ran with. In a newer version of `llama-server`, `context_length` is what one request can use. So the smaller value is the safe one, and a `context_length` alone says too little.
 - **`low` changed the answer.** `high` and `none` each gave 179 characters of thinking in 48 tokens and no text, as a request with no effort did. So `none` seemed not to turn the thinking off.
 - **A made-up effort got 500,** where OpenRouter answers 400.
-- **Loading a model by a request is untested:** the model was loaded already. LM Studio and Ollama were not tried.
-- **OpenRouter has not seen this request.** The small requests there asked for up to 16 tokens and offered no tool.
+- **Loading a model by a request was not tested here:** the model was loaded already. [The runs by a person](#a-person-ran-it-with-real-providers) show it. LM Studio and Ollama were not tried.
+- **OpenRouter had not seen this request by then.** The small requests of the proof asked for up to 16 tokens and offered no tool. In [the runs by a person](#a-person-ran-it-with-real-providers) it passed there, with a tool.
+
+### A person ran it with real providers
+
+The founder made two runs on 2027-01-01 (T045), with a `ygg` built beside the installed one. One graph had a step with Claude Code, a step with Qwen3.8 27B on OpenRouter and a step with a model on a local `llama-server`, under a cap of 1 dollar for each run. Its [graph, run file and script](../../../../scripts/testdata/endpoints/README.md) are kept.
+
+| | Run `20270101-032913-7231b9` | Run `20270101-104430-4350e2` |
+| --- | --- | --- |
+| The local model before it | loaded | **not loaded** |
+| Result | done, 25 of 25 checks | done, 25 of 25 checks |
+| OpenRouter, in the ledger | $0.0042894 | $0.0025340 |
+| OpenRouter, on its page for activity | $0.0042881 | $0.0025331 |
+
+- **No credential was found in a sandbox.** In each session the script looked for the forms of both credentials in the environments and the usual folders. It found none, and it found a made-up one that it had planted. A search from outside for the two credentials themselves found neither: not in the arguments of the machine's processes, in what the engine shows of the containers and their logs, in the processes and files of the three sandboxes, or in the files of the runs.
+- **The addresses that were tried are closed.** Each session reached the gateway of its own endpoint. It did not reach those of the others, the two providers by name, or the local server's port at `127.0.0.1` and `host.containers.internal`.
+- **The small request loaded the local model.** In the second run all three endpoints had passed about ten seconds after the first sandbox was up, and in the first run after less than one.
+- **Claude Code's answers were not compressed.** The gateway refuses a compressed one, and both sessions finished their step.
+- **The dollars agree, but for the page's rounding.** The ledger is higher by $0.0000013 and $0.0000009. The page seems to show each request with three significant digits: the requests' costs, worked out from their tokens and the price and rounded so, add up to its totals exactly, in both runs.
+- **The runs came after the merges, not before.** The stacks of the leaves, and the pull requests of the pages and scripts, had merged by then. The runs used a build of those merged `main` branches, which equal the tested build file for file. No pointer on `main` had moved.
 
 ## What changes
 

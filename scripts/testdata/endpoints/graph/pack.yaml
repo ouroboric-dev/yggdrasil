@@ -1,0 +1,9 @@
+# The graph of the runs by a person (model-endpoints T045): one step each at claude, at openrouter and at a local
+# server.
+name: three-places
+version: 0.1.0
+graph: graph.yaml
+sandbox:
+  # yamllint disable-line rule:line-length
+  stack: docker.io/library/golang:1.26.7-bookworm@sha256:e8c859f5632dcfde7b32d2012b4351728f6437930887c2f6a91ea242459e5514
+  egress: []

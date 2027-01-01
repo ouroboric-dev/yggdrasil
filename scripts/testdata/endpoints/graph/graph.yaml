@@ -1,0 +1,25 @@
+name: three-places
+version: 1.0.0
+schema: 2
+nodes:
+  - id: at-claude
+    kind: agent
+    role: planner
+    prompt: at-claude.md
+    scratch: true
+    input: [project, rejection]
+    output: ygg.implement/v1
+  - id: at-openrouter
+    kind: agent
+    role: implementer
+    prompt: at-openrouter.md
+    scratch: true
+    input: [project, rejection]
+    output: ygg.implement/v1
+  - id: at-home
+    kind: agent
+    role: reviewer
+    prompt: at-home.md
+    scratch: true
+    input: [project, rejection]
+    output: ygg.implement/v1
