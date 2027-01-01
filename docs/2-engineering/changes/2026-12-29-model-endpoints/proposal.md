@@ -101,6 +101,23 @@ The founder made two runs on 2027-01-01 (T045), with a `ygg` built beside the in
 - **The dollars agree, but for the page's rounding.** The ledger is higher by $0.0000013 and $0.0000009. The page seems to show each request with three significant digits: the requests' costs, worked out from their tokens and the price and rounded so, add up to its totals exactly, in both runs.
 - **The runs came after the merges, not before.** The stacks of the leaves, and the pull requests of the pages and scripts, had merged by then. The runs used a build of those merged `main` branches, which equal the tested build file for file. No pointer on `main` had moved.
 
+### The switch was made
+
+On 2027-01-01 the pointers moved (T046): yggdrasil #613 merged as `fcad770`, and ouroboric #364 as `5fd17b1`. The operator's machine moved to the merged versions on the same day. An agent ran the commands at the operator's request.
+
+- **Before:** the old `ygg` and the old config were copied.
+- **The update:** both checkouts were updated and `ygg` was built. That build has one commit of Odin more than the pointer, which changes tests alone.
+- **The config:** it used Claude Code alone, so no line had to be rewritten. It gained `serve: { default: [claude] }` and `endpoints: claude: {}`.
+- **The checks:** `ygg sandbox build --all` built the images, and `ygg doctor` showed no `ERROR`. A dry run of `voluspa/software` had all 13 steps at `claude`.
+- **A small run:** the operator started `20270101-220737-087178`, one step with Claude Code at `claude`. It was done in 11 seconds and 3 turns, and answered with the exact line of the project's file. Its containers and the network of its gateway were gone afterwards. No file of the run held text with the form of a Claude token.
+
+**What did not go as planned:**
+
+- **The merges came before the runs by a person.** So the pull requests of the leaves were approved before all four conditions of [the switch](#the-switch) were met. The pointers moved after all four.
+- **The order of the merges was another one.** Odin, and the pull requests of the pages and scripts, merged some minutes before Gleipnir. Each `main` was compared with the tested build after all the merges, and not between them. They are equal, file for file.
+- **One check was still open:** that of [a run that waits](../2026-12-28-a-run-that-waits/tasks.md) on a real terminal (its T011).
+- **The way back was not tried on this machine.** The page on endpoints [describes it](../../../3-using/operations/endpoints.md#go-back), and it was rehearsed on an engine before the merges.
+
 ## What changes
 
 [The delta](delta.md) holds the requirements. In short:
@@ -169,6 +186,8 @@ Guarded paths: `schema/**` and `sandbox*.go` in Gungnir, `gateway/**` and `sandb
 - The dollars in the ledger for a session on OpenRouter equal the sum of the provider's own `usage.cost`.
 - After `kill -9` of `ygg` in the middle of an answer, no session takes the cut answer for a whole one, and the next `ygg run resume` works.
 - The switch changes no line of a graph that runs today.
+
+All of them are met on 2027-01-01. Merged tests and the smoke tests of T040 show them, and the runs of T045 show the dollars. The run wholly on OpenRouter used a stand-in. With the provider itself, one step of a run was served there.
 
 ## Risks
 
