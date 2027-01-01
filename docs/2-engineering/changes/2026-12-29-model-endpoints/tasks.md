@@ -1,6 +1,6 @@
 ---
 title: "Every model is reached through a gateway, at an endpoint tasks"
-status: accepted
+status: implemented
 date: 2026-12-29
 related: ["proposal.md", "delta.md", "../../../1-product/design/2026-12-29-model-endpoints-design.md", "../2026-12-25-credential-gateway-claude-code/tasks.md", "../2026-12-28-a-run-that-waits/tasks.md"]
 ---
@@ -26,7 +26,7 @@ The work follows the company's rules for [branches and pull requests](https://gi
 
 The open criterion of G2 is about what its proof shows. It holds up no task here, but it was to be closed or moved to T040 before the switch. Neither was done.
 
-**What is ticked below,** on 2027-01-01: a criterion that a review, a merged test or a run shows. Where a criterion was changed while it was built, the box says so. A box that is not ticked gives the reason.
+**What is ticked below,** on 2027-01-01: a criterion that a review, a merged test or a run shows. Where a criterion was changed while it was built, the box says so. A box that is not ticked gives the reason. There are five, one in T045 and four in T046. The founder accepted them, and so the change is `implemented`.
 
 ## Constraints of every task
 
@@ -562,7 +562,7 @@ No code reads a repository's defaults today. So there is no suggestion of a role
 ### model-endpoints-T019: the short paid recording, by a person
 
 - **Acceptance criteria:**
-  - [ ] The founder starts it in a terminal, with a key that has a limit of its own. Both programs run, OpenCode with its OpenRouter package under our provider name. **Not shown:** the founder started it, and both programs ran so. No record says that the key had a limit of its own.
+  - [x] The founder starts it in a terminal, with a key that has a limit of its own. Both programs run, OpenCode with its OpenRouter package under our provider name. The founder confirmed the limit on 2027-01-01.
   - [x] It uses at least one model whose reasoning is plain text. A model that signs its reasoning is added when the key can reach one.
   - [x] A price is confirmed by a yes after it is shown. At every end, Ctrl-C too, the script prints what was spent and how to record the rest, and keeps the sessions that finished.
   - [x] It is repeated for a program whose pin moves before the switch. No pin moved.
@@ -1001,7 +1001,7 @@ The task has two parts. The lists for an own endpoint come from the free records
 Done on 2027-01-01, after the merges and not before them: [the result](proposal.md#a-person-ran-it-with-real-providers).
 
 - **Acceptance criteria:**
-  - [ ] The build is that of the tops of all stacks after their last rebase, made beside the installed `ygg`. CI and T040 passed on it. No pull request of a stack was approved before. **Not met:** the pull requests were approved and merged before these runs. The build was that of the merged `main` branches, whose files are those of the tops. CI and T040 had passed on those files.
+  - [ ] The build is that of the tops of all stacks after their last rebase, made beside the installed `ygg`. CI and T040 passed on it. No pull request of a stack was approved before. **Not met, and accepted by the founder on 2027-01-01:** the pull requests were approved and merged before these runs. The build was that of the merged `main` branches, whose files are those of the tops. CI and T040 had passed on those files.
   - [x] The founder ran one graph with Claude Code, one model on OpenRouter and one on a local server, under a dollar cap. It ended done. Claude Code's answers were not compressed.
   - [x] In that run, a session on OpenRouter and one on the local server ran a script of ours that looks in the environment and tries both addresses. It prints counts and words, never a value. It found no credential and reached neither.
   - [x] A run started while the local model was not loaded. The small request loaded it, or the message said what to do.
@@ -1017,14 +1017,14 @@ Done on 2027-01-01, after the merges and not before them: [the result](proposal.
 
 ### model-endpoints-T046: the switch
 
-Done on 2027-01-01, but not in the order of the plan: [the result](proposal.md#the-switch-was-made). The criteria that are not met are about that order and the approvals. What happened in another order cannot be made good by more work.
+Done on 2027-01-01, but not in the order of the plan: [the result](proposal.md#the-switch-was-made). The criteria that are not met are about that order and the approvals. What happened in another order cannot be made good by more work, so the founder accepted it on 2027-01-01.
 
 - **Acceptance criteria:**
-  - [ ] The four conditions are met on one build, and nothing was pushed to PR2 to PR14 after it. The branch `endpoints-checked` is there in Gungnir and Gleipnir, and a fresh clone has built Gleipnir and Odin from it. **Not met:** the first condition was met before the merges, the other three after them. They were met before a pointer moved, on files equal to the tops. No branch of PR2 to PR14 was rewritten after its pull request was opened.
-  - [ ] Gungnir's merged `main` equals that build, file for file, before Gleipnir merges, and Gleipnir's before Odin merges. **Not met:** each merged `main` equals the checked build, file for file, but that was compared after all the merges. Odin merged before Gleipnir.
-  - [ ] Auto-merge was off on each pull request before its approval. PR13 and PR14 were approved only when linked with PR15 and PR16. **Not met:** auto-merge was off on PR2 to PR14, but on for PR15 and PR16, which merged three seconds after their approval. PR13 and PR14 were approved and merged alone, before PR15 and PR16 were there.
+  - [ ] The four conditions are met on one build, and nothing was pushed to PR2 to PR14 after it. The branch `endpoints-checked` is there in Gungnir and Gleipnir, and a fresh clone has built Gleipnir and Odin from it. **Not met, and accepted by the founder on 2027-01-01:** the first condition was met before the merges, the other three after them. They were met before a pointer moved, on files equal to the tops. No branch of PR2 to PR14 was rewritten after its pull request was opened.
+  - [ ] Gungnir's merged `main` equals that build, file for file, before Gleipnir merges, and Gleipnir's before Odin merges. **Not met, and accepted by the founder on 2027-01-01:** each merged `main` equals the checked build, file for file, but that was compared after all the merges. Odin merged before Gleipnir.
+  - [ ] Auto-merge was off on each pull request before its approval. PR13 and PR14 were approved only when linked with PR15 and PR16. **Not met, and accepted by the founder on 2027-01-01:** auto-merge was off on PR2 to PR14, but on for PR15 and PR16, which merged three seconds after their approval. PR13 and PR14 were approved and merged alone, before PR15 and PR16 were there.
   - [x] The ticket that moves the pins to `main` is filed. It says who deletes `endpoints-checked` and when: the bot, in Gungnir and Gleipnir, after the pins of Gleipnir and Odin name commits of `main` and the pointers and the company's pin name those versions. Nobody deletes it before, since an operator's build needs it. It is ou-4hx.
-  - [ ] The stacks merge in the order above. PR15 moves the three pointers together with PR13, and then PR16 the company's pin together with PR14. **Not met:** the order was Gungnir, Odin, PR13, PR14 and then Gleipnir, within eight minutes. PR15 and PR16 followed in their order later that day.
+  - [ ] The stacks merge in the order above. PR15 moves the three pointers together with PR13, and then PR16 the company's pin together with PR14. **Not met, and accepted by the founder on 2027-01-01:** the order was Gungnir, Odin, PR13, PR14 and then Gleipnir, within eight minutes. PR15 and PR16 followed in their order later that day.
   - [x] Jormungandr and Voluspa build and pass their tests in the umbrella with the new Gungnir. The check `test` of PR15 passed too.
   - [x] The operator ended or finished the waiting runs, wrote the new block, built the images, and `ygg doctor` shows no error. No run was waiting when this was written. An agent ran the commands at the operator's request.
   - [x] When a fault shows after the pin moved, the pin goes back, and the old config with it. The page says so. No fault has shown. The way back was rehearsed on an engine before the merges, and not tried on the operator's machine.

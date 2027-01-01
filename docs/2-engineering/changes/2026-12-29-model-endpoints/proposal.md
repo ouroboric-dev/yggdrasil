@@ -1,6 +1,6 @@
 ---
 title: "Every model is reached through a gateway, at an endpoint proposal"
-status: accepted
+status: implemented
 date: 2026-12-29
 related: ["delta.md", "../../../1-product/design/2026-12-29-model-endpoints-design.md", "../../../1-product/roadmap.md", "../2026-12-25-credential-gateway-claude-code/proposal.md", "../2026-12-28-a-run-that-waits/proposal.md", "../../specs/2026-10-25-local-models.md", "../../specs/2026-10-11-yggdrasil-v0-spec.md"]
 ---
@@ -111,7 +111,7 @@ On 2027-01-01 the pointers moved (T046): yggdrasil #613 merged as `fcad770`, and
 - **The checks:** `ygg sandbox build --all` built the images, and `ygg doctor` showed no `ERROR`. A dry run of `voluspa/software` had all 13 steps at `claude`.
 - **A small run:** the operator started `20270101-220737-087178`, one step with Claude Code at `claude`. It was done in 11 seconds and 3 turns, and answered with the exact line of the project's file. Its containers and the network of its gateway were gone afterwards. No file of the run held text with the form of a Claude token.
 
-**What did not go as planned:**
+**What did not go as planned,** which the founder accepted on 2027-01-01:
 
 - **The merges came before the runs by a person.** So the pull requests of the leaves were approved before all four conditions of [the switch](#the-switch) were met. The pointers moved after all four.
 - **The order of the merges was another one.** Odin, and the pull requests of the pages and scripts, merged some minutes before Gleipnir. Each `main` was compared with the tested build after all the merges, and not between them. They are equal, file for file.
