@@ -115,7 +115,11 @@ On 2027-01-01 the pointers moved (T046): yggdrasil #613 merged as `fcad770`, and
 
 - **The merges came before the runs by a person.** So the pull requests of the leaves were approved before all four conditions of [the switch](#the-switch) were met. The pointers moved after all four.
 - **The order of the merges was another one.** Odin, and the pull requests of the pages and scripts, merged some minutes before Gleipnir. Each `main` was compared with the tested build after all the merges, and not between them. They are equal, file for file.
-- **One check was still open:** that of [a run that waits](../2026-12-28-a-run-that-waits/tasks.md) on a real terminal (its T011).
+
+**What was still open at the switch:**
+
+- **One check by a person:** that of [a run that waits](../2026-12-28-a-run-that-waits/tasks.md) on a real terminal (its T011).
+- **One criterion of [the gateway for Claude Code](../2026-12-25-credential-gateway-claude-code/tasks.md),** in its T017, on what its proof shows. The plan wanted it closed or moved before the switch.
 - **The way back was not tried on this machine.** The page on endpoints [describes it](../../../3-using/operations/endpoints.md#go-back), and it was rehearsed on an engine before the merges.
 
 ## What changes

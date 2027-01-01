@@ -566,7 +566,7 @@ No code reads a repository's defaults today. So there is no suggestion of a role
   - [x] It uses at least one model whose reasoning is plain text. A model that signs its reasoning is added when the key can reach one.
   - [x] A price is confirmed by a yes after it is shown. At every end, Ctrl-C too, the script prints what was spent and how to record the rest, and keeps the sessions that finished.
   - [x] It is repeated for a program whose pin moves before the switch. No pin moved.
-  - [x] The records are committed with no key, address, text or name of a provider behind the key. The cost is in the pull request. The cost, 0.0075 dollars, is in the proposal and not in pull request #611.
+  - [x] The records are committed with no key, address, text or name of a provider behind the key. The cost is in the pull request. The cost is in a comment on #611, added on 2027-01-01, and in the proposal.
 - **Requirement:** R16
 - **Named test:** none; it is a run
 - **Files:** `scripts/testdata/gateway/records/`
@@ -1026,7 +1026,7 @@ Done on 2027-01-01, but not in the order of the plan: [the result](proposal.md#t
   - [x] The ticket that moves the pins to `main` is filed. It says who deletes `endpoints-checked` and when: the bot, in Gungnir and Gleipnir, after the pins of Gleipnir and Odin name commits of `main` and the pointers and the company's pin name those versions. Nobody deletes it before, since an operator's build needs it. It is ou-4hx.
   - [ ] The stacks merge in the order above. PR15 moves the three pointers together with PR13, and then PR16 the company's pin together with PR14. **Not met, and accepted by the founder on 2027-01-01:** the order was Gungnir, Odin, PR13, PR14 and then Gleipnir, within eight minutes. PR15 and PR16 followed in their order later that day.
   - [x] Jormungandr and Voluspa build and pass their tests in the umbrella with the new Gungnir. The check `test` of PR15 passed too.
-  - [x] The operator ended or finished the waiting runs, wrote the new block, built the images, and `ygg doctor` shows no error. No run was waiting when this was written. An agent ran the commands at the operator's request.
+  - [x] The operator ended or finished the waiting runs, wrote the new block, built the images, and `ygg doctor` shows no error. No `ygg` ran at the switch, and no process waited. Two stopped runs stayed as they were: one of an old test, and one that has a `ygg` of its own. An agent ran the commands at the operator's request.
   - [x] When a fault shows after the pin moved, the pin goes back, and the old config with it. The page says so. No fault has shown. The way back was rehearsed on an engine before the merges, and not tried on the operator's machine.
 - **Requirement:** the proposal, "The switch"
 - **Named test:** none; `make test` in the umbrella
