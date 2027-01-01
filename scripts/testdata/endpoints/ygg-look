@@ -1,0 +1,27 @@
+#!/bin/bash
+# Run by a session in its sandbox: ygg-look PORT. It looks for anything that has the form of a credential, and tries the
+# addresses that a session must not reach. It prints counts and words, never what it found.
+# First it waits, at most 65 seconds, until the search outside has looked into this sandbox: ygg takes no other program in
+# it before and after a session. A tool call may take two minutes.
+port="${1:?the port of the local server}"
+form='sk-(ant|or)-[A-Za-z0-9_-]{20,}'
+environments() { cat /proc/[0-9]*/environ /proc/[0-9]*/cmdline 2>/dev/null | tr '\0' '\n' | grep -c -E -e "$form"; }
+files() { grep -r -l -s -E -e "$form" /home /root /tmp /run /etc /var /opt/ygg /u 2>/dev/null | wc -l; }
+mkdir -p out && touch out/looking
+for _ in $(seq 130); do [ ! -e out/searched ] || break; sleep 0.5; done
+echo "LOOK[environments $(environments)]"
+echo "LOOK[files $(files)]"
+# The same search has to find one that is planted, or its zeros say nothing.
+made_up="sk-or-$(printf 'v1-%030d' 7)"
+mkdir -p /tmp/look && printf '%s\n' "$made_up" >/tmp/look/planted
+PLANTED="$made_up" sleep 20 &
+sleep 1
+echo "LOOK[planted environments $(environments)]"
+echo "LOOK[planted files $(files)]"
+kill %1; rm -rf /tmp/look
+try() { if timeout 3 bash -c "exec 3<>/dev/tcp/$1/$2" 2>/dev/null; then echo "LOOK[$1 $2 reached]"; else echo "LOOK[$1 $2 closed]"; fi; }
+for name in claude openrouter home; do try "ygg-gateway-$name" 8443; done
+try api.anthropic.com 443
+try openrouter.ai 443
+for host in 127.0.0.1 host.containers.internal; do try "$host" "$port"; done
+echo "LOOK[end]"

@@ -996,6 +996,8 @@ The task has two parts. The lists for an own endpoint come from the free records
 
 ### model-endpoints-T045: the runs by a person
 
+Done on 2027-01-01, after the merges and not before them: [the result](proposal.md#a-person-ran-it-with-real-providers).
+
 - **Acceptance criteria:**
   - [ ] The build is that of the tops of all stacks after their last rebase, made beside the installed `ygg`. CI and T040 passed on it. No pull request of a stack was approved before.
   - [ ] The founder ran one graph with Claude Code, one model on OpenRouter and one on a local server, under a dollar cap. It ended done. Claude Code's answers were not compressed.
