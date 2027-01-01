@@ -34,8 +34,17 @@ Build `ygg` from the merged `main` and check the engine, from the folder that ho
 does not match odin's checkout:
 
 ```zsh
-cd ouroboric && scripts/ygg-build.sh
+cd yggdrasil && scripts/ygg-build.sh
 scripts/ygg-engine.sh check
+cd ../ouroboric
+```
+
+`ygg-proof-run.sh` finds its helpers in `products/yggdrasil/scripts` of your `ouroboric` clone. If that folder is not
+there, because you did not check out the submodule, name the folder of your `yggdrasil` clone. Do this in each new
+terminal, from your `ouroboric` clone:
+
+```zsh
+export YGG_SCRIPTS="$(cd ../yggdrasil/scripts && pwd)"
 ```
 
 If the machine restarted since the last run, redo what a restart undoes, in a normal terminal tab (`sudo` needs one):
@@ -47,12 +56,12 @@ sudo mkdir -p "/run/user/$(id -u)" && sudo chown "$(id -u):$(id -g)" "/run/user/
 
 In the OpenRouter dashboard, check that the key's limit is $25 a month and see what is left of it.
 
-Check what the runs need and nothing more. Both lines print only a fact and a number, never a value; do not open the
-suites folder or the credentials file:
+Check what the runs need and nothing more. The first line prints that the folder is there, and the second prints `2`,
+the number of credentials in the file. Neither prints a value. Do not open the suites folder or the credentials file:
 
 ```zsh
 test -d $WORK/hidden-suites/client-gallery-lite/v2 && echo "the v2 suite folder is there"
-grep -c -E '^(export[[:space:]]+)?(CLAUDE_CODE_OAUTH_TOKEN|OPENROUTER_API_KEY)=.' ~/.ygg/factory.env   # 2
+grep -c -E '^(export[[:space:]]+)?(CLAUDE_CODE_OAUTH_TOKEN|OPENROUTER_API_KEY)=.' ~/.ygg/factory.env
 ```
 
 Then do the dry run of the run you are about to start. It spends nothing and loads no credential. Expect
@@ -73,7 +82,7 @@ differs. Every run of a comparison is `key-points`.
 | Run 1, the baseline | v0-H20 | `r1` | nothing: the setup every other run is held to | `scripts/ygg-proof-run.sh --name r1 --build --clip` |
 | Run 1 again | v0-H21 | `r1b` | nothing; it is the spread | `scripts/ygg-proof-run.sh --name r1b --baseline RUN1 --clip` |
 | Unattended run | v0-H27 | `r1u` | mode `unattended`; never one side of a comparison | `scripts/ygg-proof-run.sh --name r1u --mode unattended --clip` |
-| Cross-model run | v0-H22 | `r2` | the implementer only: OpenCode with `openrouter/qwen/qwen3.8-27b` | `scripts/ygg-proof-run.sh --name r2 --implementer opencode:openrouter/qwen/qwen3.8-27b --baseline RUN1 --clip` |
+| Cross-model run | v0-H22 | `r2` | the implementer only: OpenCode with `qwen3.8-27b` at OpenRouter | `scripts/ygg-proof-run.sh --name r2 --implementer opencode:qwen3.8-27b --baseline RUN1 --clip` |
 | Improvement run | v0-H23 | `r3` | the factory change that part two (an amendment) brings | `scripts/ygg-proof-run.sh --name r3 --baseline RUN1 --clip` |
 
 `RUN1` is the id of run 1, such as `20261024-101500-a1b2c3`. Write it in place of `RUN1` as it was printed.
@@ -95,12 +104,13 @@ The order is the table's order, with these gates between runs:
 | --- | --- | --- |
 | `--name NAME` | the run's name: `a-z`, `0-9` and `-` | every run |
 | `--mode MODE` | `key-points` (the default), `unattended` or `step-by-step` | rehearsal, `r1u` |
-| `--implementer AGENT:MODEL` | the implementer; `AGENT` is `claude-code`, `opencode` or `pi`, and an `opencode` or `pi` `MODEL` is `openrouter/<model>`, or `local/<name>` of the model list given with `--models FILE` | `r2` |
+| `--implementer AGENT:MODEL` | the implementer; `AGENT` is `claude-code`, `opencode` or `pi`, and `MODEL` is the name that the endpoints of the config give the model, with no `/` | `r2` |
+| `--serve WHERE` | which of your own endpoints serve the run: names with commas between, or a [run file](endpoints.md#say-where-a-run-gets-its-models). The `endpoints` of the `factory.yaml` in `--folder` then take the place of those of the example, and `DIR/proof-NAME-TIME/factory.yaml` keeps them, with your addresses and commands. Without it, the endpoints are `claude` and `openrouter`. `--continue` refuses it: a run keeps its places | none; see [Local models](local-models.md#in-the-proof-and-smoke-scripts) |
 | `--baseline RUN_ID` | also prints `ygg view metrics --compare RUN_ID <this run>`; the baseline may be in any earlier proof folder under `--folder` (exactly one must hold it, or the script refuses before it starts anything) | `r1b`, `r2`, `r3` |
 | `--continue RUN_ID` with `--approve GATE --seen CODE` (and `--note TEXT` or `--decisions FILE`), `--reject GATE --seen CODE` (with `--reason TEXT` or `--decisions FILE`) or `--resume` | continues a stopped or paused run (see "Continue a stopped run") | after any stop |
 | `--continue RUN_ID` with `--retry TASK` (and `--reason TEXT`) | takes up again a task that the run gave up (see "Take up a given-up task") | after exit 5 |
 | `--escalation-stop` | writes `gates: { escalation: stop }` into the config: the run stops at a loop that gave up and gives no task up there. `--continue` refuses it | none; for an unattended run that you watch |
-| `--reviewer-reasoning LEVEL` | the reasoning effort of the reviewer role: `low`, `medium` (the default), `high` or `off`; a `claude-code` reviewer ignores it. `--continue` refuses it | none; the default holds |
+| `--reviewer-reasoning LEVEL` | the reasoning effort of the reviewer role: `low`, `medium` (the default), `high` or `off`, and one of the `efforts` of the model at its endpoint; a `claude-code` reviewer ignores it. `--continue` refuses it | none; the default holds |
 | `--retro-agent AGENT`, `--retro-model MODEL` | the retrospective role, the agent that writes the run's retrospective; the defaults are `claude-code` and `opus`. `--continue` refuses them | none; the defaults hold |
 | `--build` | builds the sandbox images first | rehearsal, `r1` |
 | `--clip` | copies the report to the Windows clipboard | every scored run |
@@ -109,7 +119,7 @@ The order is the table's order, with these gates between runs:
 The flags that no run in the table changes keep their defaults. They exist for another machine or for a test:
 
 - Roles: `--planner AGENT:MODEL` (default `claude-code:sonnet`) and `--reviewer AGENT:MODEL` (default
-  `opencode:openrouter/qwen/qwen3.8-27b`). The implementer defaults to `claude-code:sonnet`. The reviewer's reasoning
+  `opencode:qwen3.8-27b`). The implementer defaults to `claude-code:sonnet`. The reviewer's reasoning
   is `--reviewer-reasoning`, in the table above; leave it at `medium` for every run of a comparison.
 - Caps: `--run-turns`, `--run-tokens`, `--run-usd`, `--day-turns`, `--day-tokens` and `--day-usd`.
 - Time: `--wall TIME` is a number and `s`, `m` or `h` (default `8h`).
@@ -274,7 +284,8 @@ command used them. `--continue` refuses the setup flags (`--name`, `--mode`, the
 caps, `--escalation-stop`, `--build`, `--tasks`, `--suites` and `--yggdrasil`): the run keeps its config and its
 mode. Add `--dry-run` to see what it would do. A note on `--approve` makes an intervention. A rejection takes
 `--reason` or `--decisions` and no `--note`; it advances the run at once, so it starts sessions as an approval does.
-A proof folder made before `--reviewer-reasoning` continues, and the plan shows "reasoning unset".
+A proof folder from before the switch to endpoints is refused by `--continue`. Start a new proof run, or finish that one with
+the `ygg` and the scripts of before. A proof folder made before `--reviewer-reasoning` continues, and the plan shows "reasoning unset".
 
 Never edit `factory.yaml` while a process holds the run; a stop at `budget-cap` is the one time you edit it, before you
 approve.
@@ -292,7 +303,7 @@ not `--note`), then read the run, or continue it with
 `scripts/ygg-proof-run.sh --continue RUN --resume` if the rejection left it paused:
 
 ```zsh
-scripts/ygg-engine.sh run --folder $WORK -- ygg run reject RUN GATE --seen CODE --reason "..." --project PROJECT
+../yggdrasil/scripts/ygg-engine.sh run --folder $WORK -- ygg run reject RUN GATE --seen CODE --reason "..." --project PROJECT
 ```
 
 Never pass `--mode` to a raw `ygg run approve`, `ygg run reject`, `ygg run resume` or `ygg run retry` on a scored run: the run keeps
@@ -343,7 +354,7 @@ scripts/ygg-proof-run.sh --continue RUN --resume
 ### Caps
 
 The defaults are the assumed ones: per run 1,500 turns, 12 million tokens and $5 billed; per day 2,000 turns, 24 million
-tokens and $10 billed. The dollar caps count what a paid API billed, not the estimate for a Claude Code session on the
+tokens and $10 billed. The dollar caps count what the endpoints with `paid` billed, not the estimate for a Claude Code session on the
 subscription. The OpenRouter key's $25 a month is the backstop.
 
 A stop at `budget-cap` (exit 3) is a gate. Read `ygg view metrics` and decide. To continue, raise the cap in that run's own
@@ -375,8 +386,9 @@ nothing says `n/a`. It writes nothing. `--json` prints the same figures for a to
 a project with a total line.
 
 - Tokens and turns: the sum of the sessions. The run's own totals repeat them and are left out.
-- Cost: two figures, **at API prices** (the sum of the cost fields) and **billed** (the part from a paid adapter, which is
-  anything but `claude-code` and `scripted`). A session with tokens and no cost is **unpriced**: its cost is unknown, not
+- Cost: two figures, **at API prices** (the sum of the cost fields) and **billed** (the part at
+  an endpoint that is `paid`). A part that is an estimate is marked: `$X of it estimated`, and a `~` before the cost in a
+  list of runs. A session with tokens and no cost is **unpriced**: its cost is unknown, not
   zero.
 - Wall time: **elapsed** (first line to the end) minus the approval waits and the stopped time, which leaves the
   **active** time. Grading is grade time.
@@ -395,7 +407,7 @@ a project with a total line.
 ### `ygg view metrics --compare`
 
 The comparison is B minus A: the first id is the baseline. It prints what differed (the factory build, the config hash,
-the agent and model of each role, the realm versions, the mode and the graph) and the deltas. A comparable pair names the
+the agent and model of each role, the place of each step, the realm versions, the mode and the graph) and the deltas. A comparable pair names the
 metrics that improved and the ones that got worse, and says whether the hidden score held (`reward: held`). A metric with
 no direction, such as the veto rate, is shown and never judged.
 

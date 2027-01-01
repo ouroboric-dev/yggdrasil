@@ -17,6 +17,18 @@ style: direction
 
 **Decided** is the founder's, said in the session. **Proposed** is the author's call, with its reason.
 
+> **Changed by [model endpoints](2026-12-29-model-endpoints-design.md) (2026-12-29), from the switch to endpoints
+> on.** A role's model has no place in its name, so there is no `local/<name>` and no `openrouter/<id>`. What an
+> adapter gets is the endpoint that serves the step: its protocol, the gateway's address, a placeholder, and what the
+> entry of the model says of its sizes, pictures and efforts. So these go:
+>
+> - `RunsLocal`, `Hosts` and `Paid` of the capability list: no sandbox opens a model's host, and `paid` is a word of
+>   the endpoint.
+> - the model list in `agent.Env`, and the helper that both adapters call for it.
+> - the role's `images` and `price` (§5.1).
+>
+> The registry and the session runner stand.
+
 ## 1. Summary
 
 Adding a third agent adapter today means copying 400 lines of session code and editing three places in Odin that

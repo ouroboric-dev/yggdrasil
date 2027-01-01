@@ -80,7 +80,8 @@ process that works on the run, and you stop that one with Ctrl-C where it runs.
 
 ### If something is different
 
-- **You updated `ygg`, or the config now needs another credential.** The command that answers asks for the credentials
+- **You updated `ygg`, or the config now needs another credential.** This is also so when an endpoint of the run has another
+  address, another kind or another source of its credential in the config. The command that answers asks for the credentials
   itself, and takes the place of the process that waited.
 - **You run `resume` or `retry`.** The command asks for the credentials again, and takes the place of the process. If it
   cannot get them, the process goes on waiting.

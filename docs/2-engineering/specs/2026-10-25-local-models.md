@@ -8,6 +8,22 @@ style: spec
 
 # Local models spec
 
+> **From the switch on, no run uses this spec.** It holds until the pointers of the change
+> [model-endpoints](../changes/2026-12-29-model-endpoints/delta.md) are on `main`. From then on:
+>
+> - `ygg` refuses `models` in `factory.yaml` and a role on `local/<name>`. A server of the operator's own is an entry of
+>   `endpoints`, and a run reaches it through a gateway ([Endpoints](../../3-using/operations/endpoints.md)). A session's
+>   ledger lines name that endpoint, the server's own name for the model and that it is not paid, and no longer `local`.
+>   `local_sessions` in the metrics counts the sessions at each endpoint that is not paid, but for `claude`.
+> - A run does not load a model or write the allow file, and no sandbox joins the model server's network.
+> - A graph MAY name any number of models, and two runs MAY use one server. So the first criterion of §5.2, which refuses
+>   two models, ends. The criteria 1 to 4 of §5.1, the rest of §5.2 and the criteria 1 to 4 of §5.3 end with it.
+> - `scripts/ygg-models.sh` still runs the server of §3.2 to §3.5, as one endpoint among others.
+> - The rule of §3.7 on the firewall's one resolver stays, without the model server.
+>
+> The step M6 of the [design](../../1-product/design/2026-12-29-model-endpoints-design.md) removes the model list, the gate
+> and `ygg models`, and replaces this spec.
+
 ## 1. Summary
 
 This spec says how the factory delivers the [local models design](../../1-product/design/2026-10-25-local-models-design.md).

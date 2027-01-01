@@ -5,6 +5,8 @@ date: 2026-12-24
 related: ["../../../1-product/design/2026-12-24-credential-gateway-design.md", "../../../1-product/roadmap.md"]
 ---
 
+> **Changed by [model-endpoints](../2026-12-29-model-endpoints/delta.md) (2026-12-29), from the switch to endpoints on.** The commands of the block `credentials` stand at `endpoints.<name>.credential`, in the same form. How `ygg` runs a command stands.
+
 ## Why
 
 The accepted credential gateway design (2026-12-24) keeps a model provider's token out of every session and, on the host, out of every file, environment and command line. This proposal is its step 1, and order 1 of the operator journey initiative in the roadmap: the operator's config may name a command as the source of a credential. Today `ygg` reads `CLAUDE_CODE_OAUTH_TOKEN`, `OPENROUTER_API_KEY` and each tracker's token from its own environment, which the scripts fill by sourcing a plain file. So the token is in a file, in the environment of every `ygg`, and in the environment of most programs that `ygg` starts: host git, the `podman` clients of the model commands and of doctor, and the helpers of `ygg init`. After this change an operator whose config names commands runs the factory with no credentials file, and the token is in no environment on the host except that of the one session command that still needs it until step 2 (the gateway) is built.

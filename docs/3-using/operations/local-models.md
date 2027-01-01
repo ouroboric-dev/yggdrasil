@@ -2,12 +2,16 @@
 title: Local models
 status: draft
 date: 2026-10-26
-related: [README.md, proof-runs.md, ../../2-engineering/specs/2026-10-25-local-models.md, ../../2-engineering/changes/2026-10-26-local-models-setup/proposal.md]
+related: [README.md, endpoints.md, proof-runs.md, ../../2-engineering/specs/2026-10-25-local-models.md, ../../2-engineering/changes/2026-10-26-local-models-setup/proposal.md]
 style: procedure
 ---
 
 # Local models
 
+> **From the switch to endpoints on.** What this page says of runs holds for a `ygg` that has `endpoints`. To move to it, see
+> [At the switch](endpoints.md#at-the-switch). `ygg-models.sh` is one way to start a server of your own.
+> [Endpoints](endpoints.md) has the others.
+>
 > **Work folder and WSL.** `$WORK` is your work folder: the `folder:` of `~/.ygg/config.yaml`, which `ygg init` writes. The umbrella's scripts now target a native Linux host with rootless Podman: they need no bind mount and no Podman machine. The sections of this page about WSL2, the bind mount `/mnt/wsl/ygg-bind` and the Podman machine describe the old setup and are kept until this runbook is rewritten; the current host requirements are in the umbrella's `docs/2-engineering/host-setup.md`.
 
 This page is for the operator who runs a model on their own GPU and uses it from the factory. It gives the setup,
@@ -16,11 +20,12 @@ the daily commands, how runs and the interactive tools use the server, and what 
 ## What this is
 
 One container, the model server, runs `llama-server` with one model loaded. Runs, OpenCode and Claude Code all use
-this one server. A role on a local model bills nothing, but the run records a notional cost at the model's OpenRouter
-price, so a local run compares with a paid one.
+this one server. A role on a local model bills nothing. The `price` of a model in the list is that of the same model at
+OpenRouter, so that a local run can be compared with a paid one.
 
 Every command on this page is for zsh. Run each one from your `ouroboric` clone, unless a step says otherwise. The
-scripts are in `scripts/`. The comment block at the top of each script is its full reference.
+scripts are in `scripts/`. A command that begins with `../yggdrasil/scripts/` uses a script of your `yggdrasil` clone.
+The comment block at the top of each script is its full reference.
 
 The defaults that this page uses:
 
@@ -65,8 +70,16 @@ You need:
       - { host: $WORK, engine: /mnt/wsl/ygg-bind }
   ```
 
-- Your `yggdrasil` clone beside your `ouroboric` clone, as `../yggdrasil`. For another place, add
-  `--yggdrasil DIR` to `ygg-build.sh`.
+- Your `yggdrasil` clone beside your `ouroboric` clone, as `../yggdrasil`. For another place, change
+  that path in the commands of this page.
+- The helpers of the company's scripts. They are in `products/yggdrasil/scripts` of your `ouroboric` clone. If that folder
+  is not there, because you did not check out the submodule, name the folder of your `yggdrasil` clone. Do this in each new
+  terminal, from your `ouroboric` clone:
+
+  ```zsh
+  export YGG_SCRIPTS="$(cd ../yggdrasil/scripts && pwd)"
+  ```
+
 - `go`, `git`, `sha256sum`, `python3` and `curl` on `PATH`.
 - `$(go env GOPATH)/bin` first on `PATH`, so that the `ygg` you build is the one that runs. For another place, add
   `--out FILE` to `ygg-build.sh`.
@@ -90,13 +103,13 @@ Build `ygg`, so that the `ygg` on your `PATH` has `ygg models`:
 3. Build `ygg`:
 
    ```zsh
-   scripts/ygg-build.sh
+   ../yggdrasil/scripts/ygg-build.sh
    ```
 
 4. Check the engine:
 
    ```zsh
-   scripts/ygg-engine.sh check
+   ../yggdrasil/scripts/ygg-engine.sh check
    ```
 
 If the check refuses with `XDG_RUNTIME_DIR is /run/user/<uid>, but that folder does not exist`, do one of these
@@ -172,7 +185,7 @@ What the setup made:
 - The model list, `~/.ygg/models.yaml`. It is your file. Never commit it.
 - The weights, in `$WORK/models/weights`: the two model files, `chat-template.jinja`, and `.cache/huggingface`
   (the download's own state).
-- The state, in `$WORK/models/state`: `preset.ini`, and the allow file `allowed` when a run has used the server.
+- The state, in `$WORK/models/state`: `preset.ini`, and the allow file `allowed` of a run from before the switch.
 - The image (`ygg models image` prints its tag), the container `ygg-models` and the internal network `ygg-models`.
 
 `--price`, `--weights` and `--state` count for a new list only. When the list exists, `setup` uses it as it is.
@@ -186,13 +199,12 @@ and says that the server runs without the template.
 **Caution:** `stop` and `load` do not check for runs. A `stop` or a `load` of another model under a run breaks the
 run's sessions. Stop the server or load another model only when no run uses it.
 
-To see whether a run uses the server, list the containers on its network:
+To see whether a run uses the server:
 
-```zsh
-scripts/ygg-engine.sh run -- podman container ls -a --filter network=ygg-models --format '{{.Names}}'
-```
+1. Look at the status of each run that can use it: `ygg view status RUN --project PROJECT`.
+2. If the run works or waits, look at `SERVED AT` in the table that it printed at its start.
 
-Any name other than `ygg-models` is a run's container.
+The network `ygg-models` does not show this: a run reaches the server at its port on this machine.
 
 | Task | Command | What it prints |
 | --- | --- | --- |
@@ -200,10 +212,9 @@ Any name other than `ygg-models` is a run's container.
 | Load a model | `scripts/ygg-models.sh load NAME` | `loaded NAME` |
 | Status | `scripts/ygg-models.sh status` | `running on http://127.0.0.1:8088, loaded: <name or none>`; `not running` and exit 3 |
 | Stop | `scripts/ygg-models.sh stop` | `stopped ygg-models`; the network and the image stay |
-| Read the server's log | `scripts/ygg-engine.sh run -- podman logs --tail 50 ygg-models` | the end of the log |
+| Read the server's log | `../yggdrasil/scripts/ygg-engine.sh run -- podman logs --tail 50 ygg-models` | the end of the log |
 
-`start` runs `ygg-gpu.sh check` first. It starts with no model loaded. A run loads its own model. For interactive use,
-run `load` after `start`.
+`start` runs `ygg-gpu.sh check` first. It starts with no model loaded. Run `load` after `start`.
 
 A change to the list's `args` or `context` applies at the next start: stop, then start the server.
 
@@ -216,55 +227,46 @@ swaps the model under the run. A request for the same model makes the run wait.
 
 ### In a run
 
-The rules for a local role:
+A run reaches the server as an endpoint, as it reaches any other one. The rules are in [Endpoints](endpoints.md).
 
-- The agent is `opencode` or `pi`, and the model is `local/NAME`. For `pi`, see
-  [Choose an agent for a role](README.md#choose-an-agent-for-a-role).
-- The role sets no `reasoning:`. The model list sets the effort.
-- A run names one local model. Two local roles may share it. A run whose roles name two local models is refused.
-- `models.file` is a clean absolute path.
+1. Load the model: `scripts/ygg-models.sh load NAME`.
+2. Print the entry of the server:
 
-1. Make sure that the server runs: `scripts/ygg-models.sh status`.
-2. In the run's `factory.yaml`, name the local model on the role, with two spaces before the role's name:
+   ```zsh
+   scripts/ygg-models.sh endpoint
+   ```
+
+   Expect a block `endpoints:` with the endpoint `home`: its `url`, `paid: false`, `private: true`, and each model of the
+   list with its sizes and price.
+3. Copy `home` below `endpoints` in your `factory.yaml`.
+4. If the model takes an effort, add `efforts` to its entry. If the model reads pictures, add `images: true`. The command
+   does not know these two.
+5. Name the model in a role, with no place in its name:
 
    ```yaml
    roles:
-     reviewer: { agent: opencode, model: local/qwen3.8-27b }
+     reviewer: { agent: opencode, model: qwen3.8-27b }
    ```
 
-3. In the same `factory.yaml`, add the model list:
-
-   ```yaml
-   models:
-     file: ~/.ygg/models.yaml
-   ```
-
-4. Check the config:
-
-   ```zsh
-   scripts/ygg-engine.sh run -- ygg doctor --project PROJECT --config FACTORY_YAML
-   ```
-
-   Expect a line that starts with `OK    models:`.
-
-5. Start the run as usual.
+6. Do the steps of [Check the config](endpoints.md#check-the-config). Expect `home` below `SERVED AT`.
+7. Start the run, and name the endpoint: `ygg run --serve home,claude` with your other flags.
 
 What the run does and what it counts:
 
-- Before the first sandbox starts, `ygg` checks that the server answers, writes the allow file and loads the model.
-  The load takes about 40 to 80 seconds. When the server does not answer, the run is refused and nothing is made.
-- A local session counts toward the token and turn caps. It never counts toward the dollar caps.
-- A config whose roles are all local or Claude Code needs no `usd` line in `budget`. A config with an OpenRouter
-  role still needs one, and the dollar caps count what OpenRouter billed.
-- The ledger records a local session with provider `local` and a cost at the list's price, marked as estimated.
-  `ygg view metrics` and the report show it beside the real costs.
+- The run does not start the server and does not write the allow file. Its small request before the first session may
+  make the server load the model, but no test shows this. So load the model before.
+- The server holds one model. When two roles use two models of it, the server loads the other model each time.
+- With `parallel` above 1 in the list, `ygg-models.sh endpoint` prints the part of the context that each request has.
+- A session at this endpoint counts toward the caps for tokens and turns. It never counts toward the caps in dollars.
+- A config with no paid endpoint needs no `usd` line in `budget`.
 
 ### The `designer` role
 
 The UI design of the `software` graph runs its screen sessions in the role `designer`, so that their reasoning is set
 apart from the planner's. `factory.yaml` must name this role besides `planner`, `implementer`, `reviewer` and
 `retrospective`. A model that thinks at length can use all of a session's `max_tokens` on reasoning and answer
-nothing, so cap it here: `reasoning` takes `low`, `medium`, `high` or `off` (unset means `high`).
+nothing, so cap it here: `reasoning` takes one of the `efforts` in the entry of the model. Without `reasoning`, `ygg`
+sends the highest one of them.
 
 ```yaml
 roles:
@@ -273,102 +275,82 @@ roles:
 ```
 
 - Start the `designer` on the planner's model with `reasoning: low`. Raise it only when a screen comes back plain.
-- A run with a local model sets no `reasoning` on the `designer`, as on any local role; the model list sets the
-  effort, and two local roles may share the model.
+- For a model whose entry has no `efforts`, `ygg` sends none, and the server decides. The table of the run says so.
 
 ### In the proof and smoke scripts
 
-The scripts refuse a local role without `--models`, `--models` without a local role, and roles on two local models.
-A local role needs no credential. `--reviewer-reasoning` does not apply to a local reviewer.
+The scripts take the model by its name, such as `opencode:qwen3.8-27b`. `--serve` says which of your endpoints serve the
+run. The scripts then copy the `endpoints` of the `factory.yaml` in the factory folder into the config of the run.
+
+> **Caution:** The folder of the run keeps this copy, with your addresses and commands. Do not share it.
 
 For a proof run with a local reviewer:
 
-1. Do a dry run:
+1. Make sure that `endpoints` in `factory.yaml` has `home` and `claude`.
+2. Do a dry run:
 
    ```zsh
-   scripts/ygg-proof-run.sh --name NAME --reviewer opencode:local/qwen3.8-27b \
-     --models "~/.ygg/models.yaml" --dry-run
+   scripts/ygg-proof-run.sh --name NAME --design DIR --reviewer opencode:qwen3.8-27b \
+     --serve home,claude --dry-run
    ```
 
-2. In the plan, find `the reviewer is a local model, so its reasoning is left out of the config`.
-3. When no other role is on OpenRouter, find `no role is paid per token, so the config has no usd line`.
+3. In the table, find `home` below `SERVED AT` for each step of the reviewer. `BILLED BY USE` must be `no` there.
 4. Run the same command without `--dry-run`.
+
+`--reviewer-reasoning` is `medium` when you do not set it. It must be one of the `efforts` in the entry of the model.
 
 For the real-agent smoke with a local implementer:
 
 1. Do a dry run:
 
    ```zsh
-   scripts/ygg-smoke-real.sh --dry-run --implementer opencode:local/qwen3.8-27b \
-     --models "~/.ygg/models.yaml"
+   ../yggdrasil/scripts/ygg-smoke-real.sh --dry-run --implementer opencode:qwen3.8-27b --serve home,claude
    ```
 
-2. In the plan, find `smoke-real: the implementer: { agent: opencode, model: local/qwen3.8-27b }`.
-3. Run the same command without `--dry-run`.
+2. Find `smoke-real: the implementer: { agent: opencode, model: qwen3.8-27b }`.
+3. In the table, find `home` below `SERVED AT` for the implementer.
+4. Run the same command without `--dry-run`.
 
-The smoke's reviewer stays on OpenRouter, so the smoke keeps its `usd` caps and needs `OPENROUTER_API_KEY`.
+The reviewer of the smoke uses the same model name, so it is at `home` too. To keep it at OpenRouter, give `--serve` a
+[run file](endpoints.md#say-where-a-run-gets-its-models). Both scripts always write caps in dollars.
 
-### Switch a stopped run's reviewer to the local model
+### Move a stopped run to the local model
 
-The founder did this for run 1, which stopped with an OpenRouter reviewer and resumed with the local one. The run then
-has two reviewers in its record.
+A run keeps the endpoint of each step. `ygg run resume --serve` moves the steps that are left. The run then has two places
+in its record. A run that an older `ygg` started has other steps: see [At the switch](endpoints.md#at-the-switch).
 
-Build `ygg` with `scripts/ygg-build.sh` only. A `ygg` built by hand has no build facts: the proof script refuses it,
+Build `ygg` with `../yggdrasil/scripts/ygg-build.sh` only. A `ygg` built by hand has no build facts: the proof script refuses it,
 and the run records the factory version as `odin unknown`.
-To build a second `ygg` beside the one on `PATH`, run `scripts/ygg-build.sh --out FILE --beside-path`. It prints the
+To build a second `ygg` beside the one on `PATH`, run `../yggdrasil/scripts/ygg-build.sh --out FILE --beside-path`. It prints the
 `YGG_CMD=FILE` line to use.
 
 1. Make sure that the run is stopped or paused (exit 3 or 4), not running.
-2. Make sure that the server runs: `scripts/ygg-models.sh status`.
-3. Set `W` to the run's proof folder:
+2. Load the model: `scripts/ygg-models.sh load NAME`.
+3. Make a copy of the run's config:
 
    ```zsh
-   W=$WORK/proof-NAME-TIME
+   cp -p FACTORY_YAML FACTORY_YAML.before-local
    ```
 
-4. Back up the two files you will change:
+4. Copy the endpoint `home` below `endpoints` in `FACTORY_YAML`. `scripts/ygg-models.sh endpoint` prints it. The name of
+   the model must be the one that the role has.
+5. If you rebuilt `ygg` since the run started, build the sandbox images again:
 
    ```zsh
-   cp "$W/factory.yaml" "$W/factory.yaml.before-local"
-   cp "$W/proof.meta" "$W/proof.meta.before-local"
+   ../yggdrasil/scripts/ygg-engine.sh run -- ygg sandbox build --all --config FACTORY_YAML
    ```
 
-5. In `$W/factory.yaml`, under `roles:`, change the reviewer line to this line, with its two spaces:
-
-   ```yaml
-     reviewer: { agent: opencode, model: local/qwen3.8-27b }
-   ```
-
-6. At the end of `$W/factory.yaml`, add the model list:
-
-   ```yaml
-   models:
-     file: ~/.ygg/models.yaml
-   ```
-
-7. In `$W/proof.meta`, change the `reviewer` line to `reviewer opencode:local/qwen3.8-27b`.
-8. If you rebuilt `ygg` since the run started, build the sandbox images again:
+6. Make sure that `ygg` can get the credentials of the other endpoints, from a command in the config or from your shell.
+7. Resume the run:
 
    ```zsh
-   scripts/ygg-engine.sh run -- ygg sandbox build --all --config "$W/factory.yaml"
+   ../yggdrasil/scripts/ygg-engine.sh run -- ygg run resume RUN --project PROJECT --config FACTORY_YAML --serve home,claude
    ```
 
-9. Do a dry run:
+8. Find a line `The step ... from now on. It was ...` for each step that moved. A step that is done stays where it was.
+9. Write the move down with the run's evidence.
 
-   ```zsh
-   scripts/ygg-proof-run.sh --continue RUN --resume --dry-run
-   ```
-
-10. Find the `OK    models:` line from `ygg doctor` and `dry run: nothing was started`.
-11. Resume the run:
-
-    ```zsh
-    scripts/ygg-proof-run.sh --continue RUN --resume
-    ```
-
-12. Write the switch down with the run's evidence.
-
-To go back, copy the two `.before-local` files over the changed ones while the run is stopped.
+To go back, stop the run, and resume it with the earlier endpoints: `--serve openrouter,claude`.
 
 ### In OpenCode and Claude Code
 
@@ -444,7 +426,7 @@ A model in the list has these keys:
 | --- | --- |
 | `file` | the model file, under the weights folder |
 | `context` | the context size in tokens |
-| `output` | the most output tokens that a run's OpenCode asks for; `qwen-opencode.sh` always asks for 32768 |
+| `output` | the most output tokens of one answer, for the entry that `endpoint` prints; `qwen-opencode.sh` always asks for 32768 |
 | `args` | `llama-server` preset keys, written as given (see the rules below) |
 | `download` | `repo` (`owner/name` on Hugging Face), `revision` (optional; default `main`) and `files` (paths in the repo; each lands at the same path under the weights folder) |
 | `price` | `input` and `output` (required), `cache_read` and `cache_write` (optional): OpenRouter's price in dollars per million tokens |
@@ -484,10 +466,11 @@ model's template.
 
 `setup` downloads the missing files, starts the server with the new preset and loads the model.
 
-To switch between models that are in the list, run `scripts/ygg-models.sh load NAME`. A run loads the model that its
-roles name.
+To switch between models that are in the list, run `scripts/ygg-models.sh load NAME`. Do it before the
+run starts.
 
-A change to `price` needs only the edit. The next run reads it.
+A run reads the sizes and the price from `endpoints` in `factory.yaml`, and not from this list. After a change of `context`,
+`output`, `parallel` or `price`, print the entry again with `scripts/ygg-models.sh endpoint`, and copy it.
 
 ## After a Windows driver update or on a new Podman machine
 
@@ -518,6 +501,8 @@ On a new Podman machine, `setup` builds the missing image and starts the server.
 `ygg-gpu.sh` when the machine is not the default one.
 
 ## Clean up
+
+**Caution:** `clean` does not see a run from after the switch. Run it only when no run uses the server.
 
 `clean` refuses, and changes nothing, while another container is on the model network. Except
 `<weights>/.cache/huggingface`, `clean` never deletes a folder, the model list, `chat-template.jinja` or a file that
@@ -566,13 +551,13 @@ If `clean` names containers of runs that have ended, remove those first:
 | `ygg models server` says that a folder `is under none of ...'s sandbox.mounts` | The weights or the state folder is outside every mounted folder | On a first setup, run `setup --weights DIR --state DIR` with folders under a mount, or add a mount to `factory.yaml`. For an existing list, move the folder under a mount and change the list. A symlink to a file outside the mounts does not resolve in the engine |
 | Every Claude Code request fails with HTTP 500, `System message must be at the beginning` | The fixed chat template is missing, or the list does not name it | Make sure that the model has `chat-template-file: /models/chat-template.jinja` in `args`. When no run uses the server, run `scripts/ygg-models.sh stop`, then `scripts/ygg-models.sh setup` |
 | The same HTTP 500 on another model of the list | `chat-template.jinja` holds the template of the model that `setup` loaded | When no run uses the server, stop the server, delete `<weights>/chat-template.jinja` and run `scripts/ygg-models.sh setup --model NAME`. The file then holds NAME's template |
-| A resume fails with `missing localhost/ygg-work:<tag>` | `ygg` was rebuilt from other commits, so the sandbox image tags changed | `scripts/ygg-engine.sh run -- ygg sandbox build --all --config FACTORY_YAML`, then resume |
+| A resume fails with `missing localhost/ygg-work:<tag>` | `ygg` was rebuilt from other commits, so the sandbox image tags changed | `../yggdrasil/scripts/ygg-engine.sh run -- ygg sandbox build --all --config FACTORY_YAML`, then resume |
 | `setup` or `clean` says `other containers are on the network ygg-models` | A run uses the server, or an ended run left containers | Let the run end. For an ended run, `scripts/ygg-clean.sh --dry-run`, then `scripts/ygg-clean.sh`. Run the command again |
 | `setup` fails with `the download of ... failed` | The download stopped. `hf` keeps the partial file as `.incomplete` under `<weights>/.cache/huggingface/download` | Run `scripts/ygg-models.sh setup` again |
 | A load fails (`the load failed, exit_code N`) with a model file that you put in the weights folder yourself | The file is truncated. `setup` never replaces a file that is there | Delete that file, then run `scripts/ygg-models.sh setup` |
 | `start` fails to publish the port | Another program uses port 8088 | Stop that program, or change `server.host_port` in the list |
-| `setup` fails on `ygg models sources`, or `ygg models` is unknown | The `ygg` on `PATH` is older than `ygg models` | `scripts/ygg-build.sh` |
-| `ygg run` or `ygg doctor` says `the model server does not answer` | The server is not running | `scripts/ygg-models.sh start` |
+| `setup` fails on `ygg models sources`, or `ygg models` is unknown | The `ygg` on `PATH` is older than `ygg models` | `../yggdrasil/scripts/ygg-build.sh` |
+| A run says `endpoints.home failed the small request`, and `no answer came` | The server is not running, or the load takes too long | `scripts/ygg-models.sh start`, then `scripts/ygg-models.sh load NAME`. Then resume the run |
 | The first request, or a run's start, waits for about a minute | The model loads: about 40 seconds without the draft model, 80 seconds with it | Wait. `load` waits up to 300 seconds |
 | The server goes away in a long session, and `dmesg` shows `Out of memory: Killed process (llama-server)` | WSL ran out of RAM | Lower `cache-ram` and `ctx-checkpoints` in `args`, then stop and start the server. Or give WSL more memory in `.wslconfig` |
 | `setup` refuses with `a new list needs --price` | There is no list yet | Run `setup` with `--price IN:OUT` |

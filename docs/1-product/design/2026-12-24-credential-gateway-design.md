@@ -22,6 +22,12 @@ This design carries out decision 6 of the
 [operator journey audit](../../5-research/2026-12-23-operator-journey-audit.md): no agent can read a credential.
 It needs none of the other designs of the audit, and can be built before them.
 
+> **Changed by [model endpoints](2026-12-29-model-endpoints-design.md) (2026-12-29), from the switch to endpoints
+> on.** That change takes the place of step 3 of §6: every session of a real agent reaches its model through a
+> gateway, at OpenRouter and at a server of the operator's own too. The block `credentials` of §5.1 becomes
+> `endpoints.<name>.credential`, with the same form of command. The rest of this design stands. Its requirements are
+> in the [delta](../../2-engineering/changes/2026-12-29-model-endpoints/delta.md).
+
 ## 1. Summary
 
 Today the token that pays for the models is inside every session, where the agent can print it. It reaches the

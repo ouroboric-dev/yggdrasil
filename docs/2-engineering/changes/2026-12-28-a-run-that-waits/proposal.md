@@ -5,6 +5,8 @@ date: 2026-12-28
 related: ["tasks.md", "../../../1-product/design/2026-12-28-who-decides-at-a-gate-design.md", "../2026-12-25-credential-gateway-claude-code/proposal.md", "../../specs/2026-10-11-yggdrasil-v0-spec.md"]
 ---
 
+> **Changed by [model-endpoints](../2026-12-29-model-endpoints/delta.md) (2026-12-29), from the switch to endpoints on.** The credentials that a waiting run holds are those of the places that the run recorded, one for each endpoint that its steps use. When the address, the kind or the source of the credential of such an endpoint is another one in the config, the process that waits gives the answer back, and the command that answers asks for the credentials itself.
+
 ## Why
 
 This is step I1 of the design [who decides at an approval point](../../../1-product/design/2026-12-28-who-decides-at-a-gate-design.md). It does two things. The credentials of a run are given once, at its start. An answer at an approval point counts for one stop, and for what that stop showed.

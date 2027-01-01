@@ -81,7 +81,9 @@ Gungnir's pack schema checks this file. Start from `helheim-go/pack.yaml`. A bui
   - `implementer`: `prompts/implementer.md`;
   - `checks`: the rungs a task's loop runs, in order.
 - `sandbox`: `build: devcontainer` (and a `target` when the Containerfile has several), and `egress`: the
-  smallest list of hosts that works, each with a reason in the docs (RR-19).
+  smallest list of hosts that works, each with a reason in the docs (RR-19). Do not name a host that serves models: a run
+  refuses a realm that opens `openrouter.ai`, `api.anthropic.com` or the host of an endpoint in the operator's `factory.yaml`,
+  also when no step uses that endpoint. `ygg doctor` warns of it.
 - `needs`, if the leaf needs a database or a store: the names from `gungnir`'s list, `postgres` and `s3`. A build realm
   names no service of its own (RR-27); the project's runtime realm provides each need.
 - An acceptance check, if the product needs one across leaves: a check named `accept`, and
@@ -176,11 +178,11 @@ A project pins its graph's version. A project made before the bump is refused wi
 ## 9. Build it and run it (RR-21)
 
 Run every `ygg` command that touches a sandbox inside the engine environment, from the folder that holds your
-`ouroboric` and `yggdrasil` clones side by side:
+`yggdrasil` clone:
 
 ```zsh
 cd yggdrasil/engine/odin
-../../../ouroboric/scripts/ygg-engine.sh run --folder $WORK/content -- \
+../../scripts/ygg-engine.sh run --folder $WORK/content -- \
   go run ./cmd/ygg sandbox build --config $WORK/content/factory.yaml --realm <repo>
 ```
 

@@ -5,7 +5,9 @@
 # It builds a ygg from the umbrella's leaves beside the installed one (ygg-build.sh --beside-path), builds the sandbox
 # images, and runs Odin's TestGatewaySmoke against that ygg. It prints PASS, FAIL or SKIP with its name for each
 # check, then `smoke-gateway: PASS` or `smoke-gateway: FAIL (<first reason>)`. A check that was skipped is not a pass
-# of it. --long also runs the check of a gateway that ends every four minutes, which takes 40 minutes.
+# of it. Each check of testdata/gateway/smoke-checks.txt has to pass; without --long the one of 40 minutes may be skipped.
+# A new check of Odin goes on that list. --long also runs the check of a gateway that ends every four minutes, which takes 40 minutes.
+# With --long, all 26 checks took 1 h 56 min on 2027-01-01. Without it, about 1 h 15 min by reckoning.
 # --nested runs one check alone, in minutes: in a company that lists a shop, a project with repositories of its own, a
 # session works in the shop's app, ygg is killed and the run is resumed, with two reviewers of the app. It shows that the
 # token is nowhere that the check looks, that each session gets its answers through the gateway, that the work comes to the
@@ -194,7 +196,7 @@ printf 'name: smoke\nversion: 0.1.0\ngraph: graph.yaml\nsandbox:\n  stack: %s\n'
 printf 'name: smoke\nversion: 1.0.0\nschema: 2\nnodes:\n  - { id: a, kind: agent, role: planner, prompt: p.md, scratch: true, input: [rejection], output: ygg.implement/v1 }\n' >"$work/realm/graph.yaml"
 echo "Nothing." >"$work/realm/p.md"
 # No session runs with this config; ygg wants a role and the caps all the same.
-printf 'mode: unattended\nroles:\n  planner: { agent: claude-code, model: sonnet }\nbudget:\n  per_run: { tokens: 1, turns: 1 }\n  per_day: { tokens: 1, turns: 1 }\nsandbox:\n  engine: %s\n' "$engine" >"$work/build.yaml"
+printf 'mode: unattended\nendpoints:\n  claude: {}\nroles:\n  planner: { agent: claude-code, model: sonnet }\nbudget:\n  per_run: { tokens: 1, turns: 1 }\n  per_day: { tokens: 1, turns: 1 }\nsandbox:\n  engine: %s\n' "$engine" >"$work/build.yaml"
 # `ygg sandbox build` sets no limit on an image build, so a podman of the check's own gives it one.
 mkdir -p "$work/bin"
 podman="$(command -v podman)" || fail "podman is not installed"
@@ -249,17 +251,30 @@ lines="$(sed -n 's/^ *--- \(PASS\|FAIL\|SKIP\): TestGatewaySmoke\/\([^ ]*\) .*/\
 first="$(printf '%s\n' "$lines" | sed -n 's/^FAIL //p' | head -n 1)"
 if [ -z "$first" ] && [ "$code" != 0 ]; then first="go test ended with $code and named no check; see $work/go-test.txt"; fi
 if [ -z "$first" ] && ! grep -q '^PASS ' <<<"$lines"; then first="no check ran; see $work/go-test.txt"; fi
-# Every check that there is has to have run; with --long none may be skipped either.
+# Every check that there is has to have run.
 there="$(sed -n 's/^smoke-gateway-checks: \([0-9]\+\)$/\1/p' "$work/go-test.txt" | head -n 1)"
 # A check is a subtest of TestGatewaySmoke itself, which go test indents by four spaces; what is indented further is a
 # part of one.
 passed="$(grep -c '^    --- PASS: TestGatewaySmoke/' "$work/go-test.txt")" || true
 skipped="$(grep -c '^    --- SKIP: TestGatewaySmoke/' "$work/go-test.txt")" || true
+# Each check of the list has to pass, by its name: the number of checks is Odin's own, and says nothing of one that Odin
+# no longer has. The one of 40 minutes alone may be skipped, and only without --long.
+list="$HERE/testdata/gateway/smoke-checks.txt"
+slow="a gateway that ends every four minutes stops the run at the tenth end"
+result() { grep -q -F "    --- $1: TestGatewaySmoke/${2// /_} (" <(grep '^    ---' "$work/go-test.txt"); }
+if [ -z "$first" ] && [ -z "$only" ]; then
+  while read -r name; do
+    result PASS "$name" && continue
+    [ -z "$long" ] && [ "$name" = "$slow" ] && result SKIP "$name" && continue
+    first="did not pass: $name"
+    break
+  done < <(grep -v '^#' "$list")
+fi
+sed -n 's/^    --- [A-Z]*: TestGatewaySmoke\/\([^ ]*\) .*/\1/p' "$work/go-test.txt" | tr '_' ' ' | grep -v -x -F -f "$list" |
+  sed 's,^,smoke-gateway: not in testdata/gateway/smoke-checks.txt: ,' || true
 if [ -z "$first" ]; then
   if [ -z "$there" ]; then
     first="the test did not say how many checks there are; see $work/go-test.txt"
-  elif [ -n "$long" ] && [ "$skipped" != 0 ]; then
-    first="$skipped of $there checks were skipped, and --long runs them all"
   elif [ $((passed + skipped)) != "$there" ]; then
     first="$((passed + skipped)) of $there checks ran; see $work/go-test.txt"
   fi

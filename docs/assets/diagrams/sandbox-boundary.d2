@@ -9,14 +9,19 @@ sandbox: "Agent container: non-root user" {
   style.stroke-width: 3
   agent: "agent CLI (pinned)"
   leaf: "one leaf working tree"
-  token: "dedicated, revocable model token"
+  token: "placeholder of this session,\nno model credential"
 }
+gateway: "Gateway container\none for each endpoint of the run,\nholds the endpoint's credential"
+endpoint: "Model endpoint\na provider or the operator's own server"
 net: "Internet" {
-  allowed: "model APIs and package registries\n(allowlist)"
+  allowed: "package registries\n(allowlist)"
   other: "everything else"
 }
 host.ygg -> sandbox.agent: "podman exec"
 host.config -> sandbox: "--config, never mounted"
+host.ygg -> gateway: "credential, through a pipe"
+sandbox.agent -> gateway: "requests to the model"
+gateway -> endpoint: "checked requests,\nwith the credential"
 sandbox.agent -> net.allowed: "egress allowed"
 sandbox.agent -> net.other: "blocked" {style.stroke: ${accent}; style.stroke-dash: 4}
 sandbox -> host.secrets: "never mounted" {style.stroke: ${accent}; style.stroke-dash: 4}

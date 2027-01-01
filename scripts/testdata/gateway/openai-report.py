@@ -166,7 +166,10 @@ if mode == "stand-in":
     check(not any(x["strict"] for x in (by["standard"] if router else sent)), "no other request held them")
     if router and program == "opencode":
         wanted("task", "fields", "usage.include", "messages[].name")
-        wanted("reasoning", "fields", "messages[].reasoning")
+        # OpenCode's OpenRouter package sends `reasoning` back only beside details, which `both` shows. A version that begins to
+        # send it alone is to be noticed.
+        if "reasoning" in runs:
+            check("messages[].reasoning" not in shown("reasoning", "fields"), "reasoning that came with no details is not sent back")
         wanted("off-gpt", "fields", "reasoningEffort")
         wanted("encrypted-gemini", "fields", "top_k")
 

@@ -11,6 +11,12 @@
 # github_pat_..., Bearer ...). A credential that comes from a command in the config is in no variable, so this script does
 # not know it: only `ygg run report --redact` hides it, in its own part of the report (with --config), and the end of
 # the run output (--output) is covered by the token shapes alone. Read the report before you paste it anyway.
+# The report has no host and no address of an endpoint: the endpoint's name stands there (ygg_endpoints_hide in
+# lib/ygg-endpoints.sh). The endpoints are those of --config, else of the config that the run's run.json names. When
+# neither can be read, the script says so, and hides the addresses and the known hosts only. It warns too when the config
+# is not the one that the run used (config_sha256 in run.json), or has a url in a form that it can't read.
+# A run that was resumed with another config has the earlier ones in run.json (earlier_configs): the endpoints of each that
+# can still be read are hidden too, and the script names each, since one that changed can have had another host.
 # YGG_CMD (or --ygg) is the command that runs ygg; the default is `ygg` if it is on PATH, otherwise
 # `go run ./cmd/ygg` in $YGG_ODIN (default: the odin folder next to this repo in the umbrella).
 # --clip also copies the report to the clipboard (wl-copy in a Wayland session, xclip in an X one).
@@ -20,6 +26,8 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 . "$HERE/lib/clipboard.sh"
 # shellcheck source-path=SCRIPTDIR source=lib/ygg-leaf.sh
 . "$HERE/lib/ygg-leaf.sh"
+# shellcheck source-path=SCRIPTDIR source=lib/ygg-endpoints.sh
+. "$HERE/lib/ygg-endpoints.sh"
 config='' output='' clip=0 ygg="${YGG_CMD:-}"
 usage() { echo "usage: ygg-evidence.sh [--config FILE] [--output FILE] [--ygg COMMAND] [--clip] PROJECT [RUN_ID]" >&2; exit 2; }
 pos=()
@@ -84,7 +92,32 @@ report() {
   fi
 }
 
-text="$(report | redact)"
+of_run() { python3 -I -c 'import json, sys; print(json.load(open(sys.argv[1])).get(sys.argv[2]) or "")' "$runs/$run/run.json" "$1" 2>/dev/null || true; }
+hosts="${config:-$(of_run config_path)}" used="$(of_run config_sha256)" now='' configs=()
+if [ ! -f "$hosts" ] || [ ! -r "$hosts" ]; then
+  echo "ygg-evidence: no config of the run can be read (--config), so the host of an endpoint of yours can be in the report: read it before you paste it" >&2
+else
+  configs+=("$hosts") now="$(sha256sum <"$hosts")" now="${now%% *}"
+  [ -z "$used" ] || [ "$used" = "$now" ] ||
+    echo "ygg-evidence: $hosts is not the config that the run used, or it changed since, so the host of an endpoint of then can be in the report: read it before you paste it" >&2
+fi
+while IFS= read -r -d '' sum && IFS= read -r -d '' earlier; do
+  [ "$sum" != "$now" ] || continue # the same text, wherever it stood
+  is='' # what the file is now
+  if [ -f "$earlier" ] && [ -r "$earlier" ]; then
+    is="$(sha256sum <"$earlier")"
+    [ "$earlier" = "$hosts" ] || configs+=("$earlier")
+  fi
+  if [ "${is%% *}" = "$sum" ]; then
+    echo "ygg-evidence: the run used $earlier too, before another config: the hosts of its endpoints are hidden as well" >&2
+  else
+    echo "ygg-evidence: the run used $earlier too, which changed since or can't be read, so the host of an endpoint of then can be in the report: read it before you paste it" >&2
+  fi
+done < <(python3 -I -c '
+import json, sys
+for c in json.load(open(sys.argv[1])).get("earlier_configs") or []:
+    print(c["sha256"], c["path"], sep="\0", end="\0")' "$runs/$run/run.json" 2>/dev/null)
+text="$(report | ygg_endpoints_hide "${configs[@]}" | redact)"
 printf '%s\n' "$text"
 if [ "$clip" -eq 1 ]; then
   if printf '%s\n' "$text" | ygg_clip; then echo "(copied to the clipboard)" >&2

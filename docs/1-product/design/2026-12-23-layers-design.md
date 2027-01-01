@@ -232,6 +232,11 @@ refuses these keys in a repository's defaults: the sandbox engine, any path on t
 private skills folder, the spend journal, mounts), and anything about credentials. The builder writes the exact
 list from the schema; the rule is "a key whose value is true of one machine only".
 
+> **Changed by [model endpoints](2026-12-29-model-endpoints-design.md) (2026-12-29), from the switch to endpoints
+> on.** `endpoints`, `serve` and `replace` are the operator's own, so a repository's defaults may not hold them. They
+> may hold the agent and the model of a role, since a model's name no longer says where it is served or who pays. The
+> change that brings these defaults also brings this refusal.
+
 **Proposed.** `ygg` builds a run's config in this order, each one overriding the one before:
 
 1. the defaults of each layer, from the top of the tree down to the project;

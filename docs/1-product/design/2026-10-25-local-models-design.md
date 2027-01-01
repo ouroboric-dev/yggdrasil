@@ -15,6 +15,12 @@ style: direction
 | **Engineering specs** | one change proposal, or a spec if the builder finds it bigger (§8) |
 | **Process** | tier 3, [spec-driven development](https://github.com/ouroboric-dev/ouroboric/blob/main/docs/4-ways-of-working/spec-driven-development.md) |
 
+> **Changed by [model endpoints](2026-12-29-model-endpoints-design.md) (2026-12-29), from the switch to endpoints
+> on.** A server of the operator's own is an entry of `endpoints` in `factory.yaml`, and a run reaches it through a
+> gateway. A run may use any number of local models, and it loads none of them itself. The model server, its list and
+> `ygg models` stay as one way to start such a server, until step M6 of that design removes them. The page for the
+> operator is [Endpoints](../../3-using/operations/endpoints.md).
+
 ## 1. Summary
 
 A role in `factory.yaml` can name a **local model**: a model that runs on the operator's own GPU

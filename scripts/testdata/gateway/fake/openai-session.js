@@ -43,7 +43,7 @@ async function ask(o = marked()) { // one answer, put together from its stream
     if (typeof a === 'number') { r.errors++; if (a === 400 || a === 402 || a === 401) { last = 'error'; break; } continue; }
     r.turns++; last = 'success'; if (!a.calls.length && !(a.again && !pi)) break;
     const { calls, again, reasoning, reasoning_content, reasoning_text, reasoning_opaque, reasoning_details, ...m } = a;
-    if (pi || router) { if (reasoning_details.length) m.reasoning_details = reasoning_details; if (reasoning && !pi) m.reasoning = reasoning; }
+    if (pi || router) { if (reasoning_details.length) { m.reasoning_details = reasoning_details; if (reasoning && !pi) m.reasoning = reasoning; } }
     if (pi || !router) m.reasoning_content = reasoning_content || (pi ? '' : reasoning || '');
     if (pi && reasoning_opaque) m.reasoning_opaque = reasoning_opaque; else if (pi && reasoning_text) m.reasoning_text = reasoning_text;
     body.messages.push({ ...m, ...(calls.length ? { tool_calls: calls.map(({ index, ...c }) => c) } : {}) });
