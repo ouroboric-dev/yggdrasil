@@ -24,7 +24,7 @@
 #     and tried again. The graph has no loop: that no attempt of one is spent is shown by Odin's own tests
 #   - a real server (llama-server, on the processor) answers the small request, and a session gets a whole answer
 #   - nothing of the runs is left on the engine
-# The last line is `smoke-local: PASS` or `smoke-local: FAIL (<first reason>)`. It takes about 25 minutes by reckoning (not measured yet), since no
+# The last line is `smoke-local: PASS` or `smoke-local: FAIL (<first reason>)`. It took 22 minutes on 2026-12-31, since no
 # more than two runs go at once, and the engine is asked for its lists only when something is to be seen.
 # The servers but the last are testdata/local/standin.py on 127.0.0.1. The last is the image and the model file of
 # testdata/gateway/llama.env: `ygg-gateway-record.sh --provider --program opencode --endpoint own` fetches the file.

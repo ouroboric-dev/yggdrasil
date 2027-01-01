@@ -7,6 +7,7 @@
 # check, then `smoke-gateway: PASS` or `smoke-gateway: FAIL (<first reason>)`. A check that was skipped is not a pass
 # of it. Each check of testdata/gateway/smoke-checks.txt has to pass; without --long the one of 40 minutes may be skipped.
 # A new check of Odin goes on that list. --long also runs the check of a gateway that ends every four minutes, which takes 40 minutes.
+# With --long, all 26 checks took 1 h 56 min on 2027-01-01. Without it, about 1 h 15 min by reckoning.
 # --nested runs one check alone, in minutes: in a company that lists a shop, a project with repositories of its own, a
 # session works in the shop's app, ygg is killed and the run is resumed, with two reviewers of the app. It shows that the
 # token is nowhere that the check looks, that each session gets its answers through the gateway, that the work comes to the
