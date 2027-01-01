@@ -8,8 +8,8 @@ style: spec
 
 # Local models spec
 
-> **From the switch on, no run uses this spec.** It holds until the pointers of the change
-> [model-endpoints](../changes/2026-12-29-model-endpoints/delta.md) are on `main`. From then on:
+> **Since the switch, no run uses this spec.** It held until the pointers of the change
+> [model-endpoints](../changes/2026-12-29-model-endpoints/delta.md) came to `main` on 2027-01-01. Since then:
 >
 > - `ygg` refuses `models` in `factory.yaml` and a role on `local/<name>`. A server of the operator's own is an entry of
 >   `endpoints`, and a run reaches it through a gateway ([Endpoints](../../3-using/operations/endpoints.md)). A session's
