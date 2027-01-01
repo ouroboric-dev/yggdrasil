@@ -1,6 +1,6 @@
 ---
 title: "Every model is reached through a gateway, at an endpoint delta"
-status: accepted
+status: implemented
 date: 2026-12-29
 related: ["proposal.md", "../../../1-product/design/2026-12-29-model-endpoints-design.md", "../2026-12-25-credential-gateway-claude-code/delta.md"]
 ---

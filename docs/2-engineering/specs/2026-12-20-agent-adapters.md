@@ -12,9 +12,9 @@ The engineering spec of the [agent adapters design](../../1-product/design/2026-
 changes where code lives, not what a run does: every behaviour in §4 stays as it is. Where this spec differs from the
 design, §7 says so.
 
-> **From the switch on, parts of this spec no longer hold.** The change
-> [model-endpoints](../changes/2026-12-29-model-endpoints/delta.md) (R3, R10 to R12) is built, and it holds when its
-> pointers are on `main`. From then on:
+> **Since the switch, parts of this spec no longer hold.** The change
+> [model-endpoints](../changes/2026-12-29-model-endpoints/delta.md) (R3, R10 to R12) holds since 2027-01-01, when its
+> pointers came to `main`. Since then:
 >
 > - A role names an agent and a model by its common name. `ygg` finds the endpoint that serves the step, and hands
 >   the adapter this place: the protocol, the endpoint's own name for the model, its sizes, its efforts and whether

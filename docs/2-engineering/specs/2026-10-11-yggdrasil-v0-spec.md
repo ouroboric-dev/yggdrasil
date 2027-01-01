@@ -16,7 +16,7 @@ related: [../../1-product/design/2026-10-11-yggdrasil-v0-design.md, ../../1-prod
 | **Research** | [`docs/5-research/`](../../5-research): harness engineering, loops/graphs/factories, orchestrator stack, web stack, hosting, curated sources |
 | **Naming** | [`naming-and-mythology.md`](https://github.com/ouroboric-dev/ouroboric/blob/main/docs/7-branding/story/naming-and-mythology.md) |
 | **Process** | [spec-driven development](https://github.com/ouroboric-dev/ouroboric/blob/main/docs/4-ways-of-working/spec-driven-development.md), [docs standard](https://github.com/ouroboric-dev/ouroboric/blob/main/docs/4-ways-of-working/docs-standard.md) |
-| **From the switch on** | a rule with these words belongs to the change [model-endpoints](../changes/2026-12-29-model-endpoints/delta.md) and does not hold today. It holds when the pointers of that change are on `main`. With these words, R1 to R40 are the numbers in its delta, which also says what holds until then |
+| **From the switch on** | a rule with these words belongs to the change [model-endpoints](../changes/2026-12-29-model-endpoints/delta.md) and holds since 2027-01-01, when the pointers of that change came to `main`. With these words, R1 to R40 are the numbers in its delta, which also says what held before |
 
 ## 1. Naming and repository layout
 

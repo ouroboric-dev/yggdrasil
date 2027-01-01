@@ -353,13 +353,13 @@ after 5, 10 and 20 seconds, and says so with `ygg asks again in 5s`. After 15 se
 
 ## What is untested
 
-- **OpenRouter in a run:** no run of `ygg` has reached it through the new gateway yet. Tests covered the config, and the
-  requests of OpenCode and pi to it.
-- **A llama-server on a graphics card:** a session of OpenCode got a whole answer from a real `llama-server` with a small
-  model on the processor. No run reached one on a graphics card, such as the server of `ygg-models.sh`, and no run with pi
-  reached a real `llama-server`.
+- **OpenRouter in a run:** two runs reached it, each with one short step of OpenCode and one model. No run with pi did, and no
+  long run.
+- **A llama-server on a graphics card:** two runs reached the server of `ygg-models.sh`, each with one short step of OpenCode.
+  No run with pi reached a real `llama-server`.
 - **vLLM, Ollama and LM Studio:** no person or test connected them.
-- **A model that is not loaded:** no test shows that the small request makes a server load it.
+- **A model that is not loaded:** in one run, the small request made the server of `ygg-models.sh` load it, in about ten
+  seconds. No automatic test shows it, and no other server was tried.
 - **A server on this machine, where SELinux is enforced:** the gateway possibly cannot reach it. A Podman machine under
   WSL2 and macOS are untested also.
 - **Models at OpenRouter that sign or encrypt their reasoning,** such as Claude, Gemini and GPT: the programs keep this

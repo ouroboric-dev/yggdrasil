@@ -13,9 +13,9 @@ the registry and the session runner of the [agent adapters spec](2026-12-20-agen
 [pi research](../../5-research/research-pi-headless-agent.md), whose labels (MEASURED, READ, INFERRED) it keeps. Where
 this spec differs from the design, §6 says so.
 
-> **From the switch on, parts of this spec no longer hold.** The change
-> [model-endpoints](../changes/2026-12-29-model-endpoints/delta.md) (R3, R10 to R12) is built, and it holds when its
-> pointers are on `main`. From then on:
+> **Since the switch, parts of this spec no longer hold.** The change
+> [model-endpoints](../changes/2026-12-29-model-endpoints/delta.md) (R3, R10 to R12) holds since 2027-01-01, when its
+> pointers came to `main`. Since then:
 >
 > - There is one way to a model for every endpoint. `models.json` holds one provider, `endpoint`, in the OpenAI
 >   protocol, with the address of the gateway and a placeholder. pi's built-in OpenRouter provider is not used.
