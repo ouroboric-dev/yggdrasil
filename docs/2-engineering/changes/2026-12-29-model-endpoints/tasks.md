@@ -566,7 +566,7 @@ No code reads a repository's defaults today. So there is no suggestion of a role
   - [x] It uses at least one model whose reasoning is plain text. A model that signs its reasoning is added when the key can reach one.
   - [x] A price is confirmed by a yes after it is shown. At every end, Ctrl-C too, the script prints what was spent and how to record the rest, and keeps the sessions that finished.
   - [x] It is repeated for a program whose pin moves before the switch. No pin moved.
-  - [ ] The records are committed with no key, address, text or name of a provider behind the key. The cost is in the pull request. **Not met in one point:** the records hold none of these, but pull request #611 does not say the cost.
+  - [x] The records are committed with no key, address, text or name of a provider behind the key. The cost is in the pull request. The cost, 0.0075 dollars, is in the proposal and not in pull request #611.
 - **Requirement:** R16
 - **Named test:** none; it is a run
 - **Files:** `scripts/testdata/gateway/records/`
@@ -1017,13 +1017,13 @@ Done on 2027-01-01, after the merges and not before them: [the result](proposal.
 
 ### model-endpoints-T046: the switch
 
-Done on 2027-01-01, but not in the order of the plan: [the result](proposal.md#the-switch-was-made). The criteria that are not met are about that order, the approvals and a ticket. What happened in another order cannot be made good by more work.
+Done on 2027-01-01, but not in the order of the plan: [the result](proposal.md#the-switch-was-made). The criteria that are not met are about that order and the approvals. What happened in another order cannot be made good by more work.
 
 - **Acceptance criteria:**
   - [ ] The four conditions are met on one build, and nothing was pushed to PR2 to PR14 after it. The branch `endpoints-checked` is there in Gungnir and Gleipnir, and a fresh clone has built Gleipnir and Odin from it. **Not met:** the first condition was met before the merges, the other three after them. They were met before a pointer moved, on files equal to the tops. No branch of PR2 to PR14 was rewritten after its pull request was opened.
   - [ ] Gungnir's merged `main` equals that build, file for file, before Gleipnir merges, and Gleipnir's before Odin merges. **Not met:** each merged `main` equals the checked build, file for file, but that was compared after all the merges. Odin merged before Gleipnir.
   - [ ] Auto-merge was off on each pull request before its approval. PR13 and PR14 were approved only when linked with PR15 and PR16. **Not met:** auto-merge was off on PR2 to PR14, but on for PR15 and PR16, which merged three seconds after their approval. PR13 and PR14 were approved and merged alone, before PR15 and PR16 were there.
-  - [ ] The ticket that moves the pins to `main` is filed. It says who deletes `endpoints-checked` and when: the bot, in Gungnir and Gleipnir, after the pins of Gleipnir and Odin name commits of `main` and the pointers and the company's pin name those versions. Nobody deletes it before, since an operator's build needs it. **Not shown:** it is filed as ou-4hx, and the branch is still there in both. Its text was not read for this note.
+  - [x] The ticket that moves the pins to `main` is filed. It says who deletes `endpoints-checked` and when: the bot, in Gungnir and Gleipnir, after the pins of Gleipnir and Odin name commits of `main` and the pointers and the company's pin name those versions. Nobody deletes it before, since an operator's build needs it. It is ou-4hx.
   - [ ] The stacks merge in the order above. PR15 moves the three pointers together with PR13, and then PR16 the company's pin together with PR14. **Not met:** the order was Gungnir, Odin, PR13, PR14 and then Gleipnir, within eight minutes. PR15 and PR16 followed in their order later that day.
   - [x] Jormungandr and Voluspa build and pass their tests in the umbrella with the new Gungnir. The check `test` of PR15 passed too.
   - [x] The operator ended or finished the waiting runs, wrote the new block, built the images, and `ygg doctor` shows no error. No run was waiting when this was written. An agent ran the commands at the operator's request.

@@ -67,7 +67,7 @@ Both programs ran against stand-ins first, 46 sessions, and then against OpenRou
 
 ### The paid recording showed no field that the free ones lack
 
-A person ran it on 2026-12-31, with OpenCode through its OpenRouter package under our provider name, and with pi. Each did one task with GLM 5.3 Flash, and two short sessions with DeepSeek V4.1 Flash. The records hold no field, type, role or header that those of the stand-in lack.
+A person ran it on 2026-12-31, with OpenCode through its OpenRouter package under our provider name, and with pi. Each did one task with GLM 5.3 Flash, and two short sessions with DeepSeek V4.1 Flash. It cost 0.0075 dollars. The records hold no field, type, role or header that those of the stand-in lack.
 
 - **Not seen from OpenRouter itself:** signed reasoning, encrypted reasoning, summaries of it, and the marks for a cache. The lists hold their places from the stand-in alone.
 - **A model that always reasons refuses `off`.** OpenRouter answered 400 to the effort `none` for GLM 5.3 Flash, whose list of efforts there has no `none`.
